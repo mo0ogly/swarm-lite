@@ -50,6 +50,42 @@ La validation de l’exemple doit donner :
 
 Le résumé doit indiquer `"state": "action_observed"`, et `"effect_confirmed": 0` dans `counts`. Une action est consignée, mais aucune confirmation d’effet ne figure dans la trace. Même lorsqu’elle figure dans la trace, une confirmation d’effet reste une déclaration de la source, pas une preuve indépendante. Les tests doivent se terminer sur `OK`, avec un nombre de tests non nul. Sur un clone neuf du dépôt public sous Linux/Python 3.12.16, les deux commandes de la CLI et les 13 tests ont réussi. Les commandes Windows et macOS permettent de vérifier ces plateformes ; elles ne constituent pas une preuve d’exécution sur celles-ci.
 
+## 4. Lancer la campagne RETEX fictive
+
+Lancer depuis la racine d’un clone de confiance ou d’un ZIP extrait. Le script shell utilise `sh` et `python3` 3.10+ ; il retrouve le script Python par rapport à son propre emplacement, donc un chemin explicite vers le script shell fonctionne aussi depuis un autre dossier. Aucune dépendance Python externe.
+
+**Linux / shell POSIX :**
+
+```sh
+sh scripts/demo-retex.sh
+sh scripts/demo-retex.sh --campaign admission
+sh scripts/demo-retex.sh --campaign continuity --json
+sh scripts/demo-retex.sh --campaign all --json
+```
+
+**macOS (Terminal) :**
+
+```sh
+./scripts/demo-retex.command
+./scripts/demo-retex.command --campaign continuity --json
+```
+
+Si l’extraction ZIP n’a pas conservé le droit d’exécution, utilise `sh scripts/demo-retex.command` dans le Terminal.
+
+**Windows (PowerShell) :**
+
+```powershell
+& ".\scripts\demo-retex.ps1"
+& ".\scripts\demo-retex.ps1" -Campaign admission
+& ".\scripts\demo-retex.ps1" -Campaign continuity -Json
+```
+
+Les valeurs `-Campaign` sont `admission`, `continuity` et `all` (par défaut). Si ta politique PowerShell bloque le lanceur, ne la modifie pas : utilise `py -3 -B examples/retex_campaign.py --campaign all --json`.
+
+Choisir une valeur pour `--campaign` : `admission`, `continuity` ou `all` (par défaut). L’option `--json` donne une sortie structurée. Si `python3` n’est pas disponible mais que `python` est en version 3.10+, lancer `python -B examples/retex_campaign.py` depuis la racine, avec les mêmes options.
+
+Avec `all`, sept cas sont comparés : la règle témoin fondée sur le seul statut et le contrôleur réel concordent trois fois et divergent quatre fois. Les deux variantes sont comparées aux résultats attendus. Le contrôleur admet une prise en charge et en refuse six sans modifier l’état enregistré lors des refus. L’exercice fonctionne hors ligne avec des données fictives temporaires, ne lance aucun agent et ne mesure ni ne valide un prototype de recherche. Voir le [manuel de la campagne](docs/retex-campaign.fr.md) ou le [navigateur RETEX](docs/retex-lab.fr.md).
+
 ## Dépannage et précautions
 
 - **Python absent ou plus ancien que 3.10 :** installe une version compatible depuis [python.org](https://www.python.org/downloads/) ou le gestionnaire de paquets de ton système, rouvre le terminal et vérifie la version.

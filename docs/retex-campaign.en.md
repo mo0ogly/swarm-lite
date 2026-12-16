@@ -13,7 +13,7 @@ sh scripts/demo-retex.sh --campaign continuity   # Withdrawal, uncertainty and e
 sh scripts/demo-retex.sh --json                  # Structured report
 ```
 
-On Windows without a POSIX shell: `py -3 -B examples/retex_campaign.py --json`. Exit 0 means the campaign’s assertions held. It does not mean every request was accepted. An unexpected decision or a refusal that changes the ledger fails the campaign.
+On macOS: `./scripts/demo-retex.command --json`. On Windows (PowerShell): `& ".\scripts\demo-retex.ps1" -Campaign all -Json`. If policy disallows the PowerShell launcher, run `py -3 -B examples/retex_campaign.py --json` without changing policy. Exit 0 means the campaign’s assertions held. It does not mean every request was accepted. An unexpected decision or a refusal that changes the ledger fails the campaign.
 
 ## What “without a harness” means here
 

@@ -13,7 +13,7 @@ sh scripts/demo-retex.sh --campaign continuity   # Retrait, incertitude et reçu
 sh scripts/demo-retex.sh --json                  # Sortie structurée
 ```
 
-Sous Windows, sans shell POSIX : `py -3 -B examples/retex_campaign.py --json`. Le code 0 signifie que les assertions de la campagne sont vérifiées. Il ne signifie pas que chaque demande a été acceptée. Une différence inattendue ou un registre modifié par un refus fait échouer la campagne.
+Sous macOS : `./scripts/demo-retex.command --json`. Sous Windows (PowerShell) : `& ".\scripts\demo-retex.ps1" -Campaign all -Json`. Si le lanceur PowerShell n’est pas autorisé, utiliser directement `py -3 -B examples/retex_campaign.py --json`, sans changer la politique. Le code 0 signifie que les assertions de la campagne sont vérifiées. Il ne signifie pas que chaque demande a été acceptée. Une différence inattendue ou un registre modifié par un refus fait échouer la campagne.
 
 ## Ce que « sans harnais » veut dire ici
 
