@@ -1,1 +1,1 @@
-"""Swarm-Lite: offline diagnostics, not orchestration."""
+"""Swarm-Lite: local trace diagnostics and controlled coordination."""

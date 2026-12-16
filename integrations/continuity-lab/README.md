@@ -1,0 +1,32 @@
+# Continuity lab (opt-in)
+
+This second profile ships the repaired SQLite-based continuity implementation, not a simulator of the passive diagnostic hook. It is intended for synthetic, disposable work only. `UserPromptSubmit` updates the local ledger and may return additional context; `Stop` can return `decision: block` to request a further check **during the same active turn**. It does not start a client, send traffic, dispatch work, or wake a closed thread. The code includes explicit lab CLI operations for plan binding, receipts, review and relay bookkeeping; none is invoked by these templates.
+[Français](README.fr.md)
+
+No configuration is loaded automatically. No default ledger exists. For local POSIX replay, from the repository root:
+
+```sh
+umask 077
+export SWARM_LITE_LAB_DIR="$(mktemp -d)"
+python3 -IB integrations/continuity-lab/reprise.py --help
+python3 -c 'import json, os; print(json.dumps(dict(hook_event_name="UserPromptSubmit", session_id="synthetic", cwd=os.getcwd(), turn_id="lab-1")))' |
+  python3 -IB integrations/continuity-lab/reprise.py hook
+python3 -c 'import json, os; print(json.dumps(dict(hook_event_name="Stop", session_id="synthetic", cwd=os.getcwd(), turn_id="lab-1", stop_hook_active=False)))' |
+  python3 -IB integrations/continuity-lab/reprise.py hook
+```
+
+Specify an absolute, private, disposable directory; do not reuse any installed Swarm or Codex/Claude ledger or set this variable for a real project. The lab uses only a separate file named `swarm-lite-lab.sqlite3` in that directory. That file is mutable and can contain session identifiers and evidence references. Do not copy it into GitHub. This lab is qualified on Linux only; the registry observer uses Linux-specific facilities. These examples are not an installation recommendation for ordinary projects.
+
+The inactive examples in `templates/` configure these two events only. An isolated trusted Codex project may manually merge the Codex example into `.codex/hooks.json`; an isolated Claude Code project may manually merge the Claude example into `.claude/settings.json`. Review the exact command, pass the dedicated lab environment explicitly to the started client, use a command resolved from the repository root, and never place these entries into user or system settings. Remove those exact entries to disable the profile. Do not trust or activate a command merely because it was in a downloadable repository. No native client or production restart test is claimed.
+
+Regression suite on Linux (Python 3.12.16; subprocesses are local Python test harnesses, not client launches):
+
+```sh
+python3 -B integrations/continuity-lab/run_tests.py
+```
+
+The passive adapter in [the other profile](../hooks/README.md) is read-only and never blocks. Keep the two profiles separate.
+
+The lab directory must have a canonical absolute path, belong to the current user, and have mode `0700`. Native event JSON is capped at 64 KiB; directly bound plan inputs must stay inside the lab. These checks are not sandbox isolation: use a trusted filesystem.
+
+The test runner creates a private directory on `/dev/shm` by default, on a filesystem distinct from the root filesystem. Use `--scratch` to select another trusted local filesystem if needed. It does not reuse an existing ledger.

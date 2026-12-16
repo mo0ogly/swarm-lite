@@ -2,7 +2,23 @@
 
 [Français](README.fr.md)
 
-Swarm-Lite reads a local JSON Lines trace to answer a narrow question: **what has actually been recorded for this task and revision, and where does the record stop?** It keeps acceptance, decision, observed action and claimed confirmation of effect separate. It does not take actions, schedule work, grant permissions, connect to a network, or resume a stopped conversation.
+The trace reader in Swarm-Lite reads a local JSON Lines trace to answer a narrow question: **what has actually been recorded for this task and revision, and where does the record stop?** It keeps acceptance, decision, observed action and claimed confirmation of effect separate. It does not take actions, schedule work, grant permissions, connect to a network, or resume a stopped conversation.
+
+## Controlled coordination in two commands
+
+The local control plane records the plan, exact-revision approval, exclusive claim and declared receipt or uncertainty. It does not launch a model or restart a closed thread.
+
+```sh
+python -B examples/controlled_run.py
+python -B examples/compare_interventions.py
+```
+
+- [Controlled coordination guide](docs/CONTROLLED-ORCHESTRATION.en.md) · [Research and evidence](docs/evidence.en.md) · [Test map, configurations and retrospective cases](docs/test-map.en.md)
+- [Passive diagnostic hooks](integrations/hooks/README.md) · [Isolated SQLite continuity lab](integrations/continuity-lab/README.md)
+
+- [Installation and troubleshooting](INSTALL.md)
+- [Architecture, Mermaid diagrams and conference demo](docs/orchestration.en.md)
+- [APEX](skills/apex/SKILL.md) · [reprise-mandat](skills/reprise-mandat/SKILL.md) · [AnchorOps](skills/anchorops/SKILL.md) · [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) · [Rules](rules/controlled-execution.en.md)
 
 ## Run locally
 
@@ -24,8 +40,8 @@ See the [versioned v1 input contract](docs/events-v1.md) and its [English refere
 
 ## What has been tested
 
-The local CLI and synthetic suite are intended to cover the four evidence levels, invalid input, identical and conflicting duplicates, missing parents, and independent branches without borrowing evidence. A Linux cloud run is not proof of Windows/macOS compatibility. The prepared GitHub Actions matrix is not evidence that hosted jobs, SDK integrations or real agent conversations have passed. No workflow deploys anything. See [release readiness](docs/release-readiness.md).
+The local CLI and synthetic suite are intended to cover the four evidence levels, invalid input, identical and conflicting duplicates, missing parents, and independent branches without borrowing evidence. A Linux cloud run is not proof of Windows/macOS compatibility. The [GitHub Actions matrix](https://github.com/mo0ogly/swarm-lite/actions) runs CLI tests on Ubuntu, macOS and Windows with Python 3.10 and 3.12. Check the run for your commit; it is not evidence of SDK integration or a real agent conversation. No workflow deploys anything. See [release readiness](docs/release-readiness.md).
 
 ## Rights and support
 
-This candidate uses new Python code and fictitious examples, not copies of Swarm scripts or hooks. The source is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). The license sets out the permitted noncommercial uses. It is not an OSI-approved open-source license. See [contributing](CONTRIBUTING.md), [security reporting](SECURITY.md) and the [changelog](CHANGELOG.md).
+The offline CLI and optional diagnostic adapters use public-safe code and synthetic examples. The native Swarm harness and private registers are not included. The source is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). The license sets out the permitted noncommercial uses. It is not an OSI-approved open-source license. See [contributing](CONTRIBUTING.md), [security reporting](SECURITY.md) and the [changelog](CHANGELOG.md).

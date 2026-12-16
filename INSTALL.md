@@ -1,0 +1,68 @@
+# Install and run Swarm-Lite
+
+[Français](INSTALL.fr.md)
+
+Swarm-Lite runs directly from its source directory. Use **Python 3.10 or later**. No `pip install`, administrator access, virtual environment, API key, account or third-party Python package is required. Git is optional if you download the ZIP instead. Only the download or clone needs internet access.
+
+## 1. Get the code
+
+From a writable parent directory, use Git:
+
+```text
+git clone https://github.com/mo0ogly/swarm-lite.git
+cd swarm-lite
+git rev-parse HEAD
+```
+
+Record the printed commit if you need to repeat the verification on the same source. If you do not have Git, choose **Code → Download ZIP** on the [repository](https://github.com/mo0ogly/swarm-lite), extract it, and open a terminal in the extracted directory (typically `swarm-lite-main`). In either case, check that `swarm_lite/`, `examples/` and `tests/` are side by side before running the commands below.
+
+## 2. Verify it from the repository root
+
+### Windows (PowerShell)
+
+```powershell
+py -3 --version
+py -3 -B -m swarm_lite validate examples/catalogue.jsonl
+py -3 -B -m swarm_lite summarize examples/catalogue.jsonl --task catalogue --revision 1
+py -3 -B -m unittest discover -s tests -v
+```
+
+If `py` is unavailable, substitute `python` for `py -3` on every line and check the version. Never bypass PowerShell's execution policy: these are direct commands, not a script that needs to be unblocked.
+
+### macOS or Linux (Terminal)
+
+```sh
+python3 --version
+python3 -B -m swarm_lite validate examples/catalogue.jsonl
+python3 -B -m swarm_lite summarize examples/catalogue.jsonl --task catalogue --revision 1
+python3 -B -m unittest discover -s tests -v
+```
+
+If `python3` is unavailable, use `python` only after confirming that it is Python 3.10 or newer. The first, second and third checks are not equivalent: the version command checks Python, the CLI commands check the bundled sample, and the final command runs the regression suite. `-B` prevents Python from writing bytecode caches.
+
+## 3. Read the output
+
+Validation of the sample should return:
+
+```json
+{"duplicates_input": 0, "unique_events": 3, "valid": true}
+```
+
+The sample summary should report `"state": "action_observed"` and `"effect_confirmed": 0` within `counts`. An action is recorded but the trace does not show a confirmed effect. Even when present, an effect confirmation is a claim recorded in the input, not independent proof. The test suite should end with `OK` and report a nonzero test count. A clean public clone was tested under Linux/Python 3.12.16: both CLI commands and all 13 tests passed. The Windows/macOS instructions are provided for verification, not a claim that those runs passed.
+
+## Troubleshooting and safe use
+
+- **Python not found, or older than 3.10:** install a supported Python from [python.org](https://www.python.org/downloads/) or your operating system's package manager, reopen the terminal and check the version again.
+- **No module named `swarm_lite`:** change to the extracted or cloned repository root, not its `swarm_lite/` package subdirectory. Do not solve this with a package of the same name.
+- **Input unavailable or rejected:** use the bundled fixture first. Then use an explicit local, regular UTF-8 JSON Lines file with one event per line. Do not use symlinks, network shares or paths controlled by other users. See the [v1 format](docs/events-v1.en.md). Exit code 2 means invalid or unreadable input or invalid command arguments; exit code 0 does not prove a real outcome. Check `$LASTEXITCODE` in PowerShell or `$?` immediately after the command in a POSIX shell.
+- **Using your own trace:** work on a stable, sanitized copy. Do not commit logs containing secrets or personal data. This CLI does not load native hooks, start any agent, change permissions, or send data anywhere. See [SECURITY.md](SECURITY.md).
+
+
+## Controlled coordination and hooks
+
+Run `python3 -B examples/controlled_run.py` and `python3 -B examples/compare_interventions.py` (on Windows substitute `py -3` for `python3`). Start here before enabling anything. These examples create a disposable ledger and use synthetic tasks only.
+
+- [Controlled coordination guide](docs/CONTROLLED-ORCHESTRATION.en.md): create a plan, approve an exact revision, reserve eligible work and record a receipt or uncertainty.
+- [Passive hook profile](integrations/hooks/README.md): replay the two events without writes or blocking.
+- [SQLite continuity lab](integrations/continuity-lab/README.md): the separate Python harness adapted from the Swarm case, with local state and an intra-turn Stop check. Linux bench; no native-client installation is assumed.
+- [Repository instructions](AGENTS.md) and [Claude instructions](CLAUDE.md) are not hook configuration. No profile is active after a clone or ZIP download.
