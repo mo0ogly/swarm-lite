@@ -1,0 +1,9 @@
+# Contributing / Contribuer
+
+## English
+
+Work on a topic branch and submit a focused pull request. Keep commits reviewable; use short imperative subjects such as `test: cover missing evidence`. Include the expected result, positive and negative synthetic traces, exact command, actual OS/Python version, output and remaining limits. Update both README languages and the relevant contract when behavior changes. For breaking input changes, propose a new version instead of silently reinterpreting v1. Keep generated caches, credentials, personal logs and business data out. Do not add a scheduler, action executor, installed-hook integration, offensive tool or runtime network access. The CLI is diagnostic and read-only. Link contributions to their source and rights; do not copy private Swarm project material into the candidate. Keep discussions on behavior and evidence, not people.
+
+## Français
+
+Travailler sur une branche dédiée et ouvrir une pull request ciblée. Garder des commits faciles à relire, avec des titres courts et à l’impératif, par exemple `test: cover missing evidence`. Inclure le résultat attendu, les traces synthétiques positives et négatives, la commande exacte, l’OS et la version de Python réellement utilisés, le résultat et les limites. Mettre à jour les deux README et le contrat concerné si le comportement change. Pour une incompatibilité d’entrée, proposer une nouvelle version au lieu de changer silencieusement le sens de v1. Exclure les caches, identifiants, journaux personnels et données métier. Ne pas ajouter de planificateur, d’exécuteur d’actions, d’intégration de hooks installés, d’outil offensif ni d’accès réseau à l’exécution. La CLI diagnostique en lecture seule. Documenter la provenance et les droits des contributions ; ne pas recopier le projet privé Swarm dans le candidat. Discuter du comportement et des preuves, pas des personnes.

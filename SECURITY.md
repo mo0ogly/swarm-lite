@@ -1,0 +1,5 @@
+# Security reporting / Signalement de sécurité
+
+**EN.** Do not open a public issue or post real logs. If a GitHub repository is launched and its Security tab offers **Report a vulnerability**, use that private channel. Otherwise, wait until maintainers publish a verified private reporting channel; none is declared in this candidate. Share the affected version, potential impact and the shortest sanitized description. Organisers have not committed to support windows, fix dates or response times. Do not test against systems without permission.
+
+**FR.** Ne pas ouvrir de ticket public ni publier de véritables journaux. Si un dépôt GitHub est ouvert et que l’onglet Security propose **Report a vulnerability**, utiliser ce canal privé. Sinon, attendre que les responsables publient un canal de signalement privé vérifié : aucun n’est déclaré dans ce candidat. Indiquer la version, l’impact potentiel et une description courte et expurgée. Aucun engagement de durée de support, de délai de correction ou de réponse. Ne rien tester sur des systèmes sans autorisation.
