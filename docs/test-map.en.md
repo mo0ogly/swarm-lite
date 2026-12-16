@@ -1,6 +1,6 @@
 # Tests, configurations and limits
 
-[Français](test-map.fr.md) · [Research traceability](evidence.en.md)
+[Français](test-map.fr.md) · [Research traceability](evidence.en.md) · [12-case workshop, examples and negative controls](retex-lab.en.md)
 
 This map separates reproducible local tests, a manually mediated cloud exercise, and historical observations. Counts refer to test methods or distinct demo checks, not independent hosts or scientific replications.
 

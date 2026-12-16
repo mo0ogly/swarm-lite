@@ -1,6 +1,6 @@
 # Tests, configurations et limites
 
-[English](test-map.en.md) · [Traçabilité scientifique](evidence.fr.md)
+[English](test-map.en.md) · [Traçabilité scientifique](evidence.fr.md) · [Atelier des 12 cas, exemples et contre-épreuves](retex-lab.fr.md)
 
 Cette carte sépare les tests locaux reproductibles, un exercice cloud piloté à la main et les observations historiques. Les chiffres comptent des méthodes ou contrôles de démonstration distincts, pas des hôtes indépendants ni des réplications scientifiques.
 
