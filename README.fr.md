@@ -13,7 +13,7 @@ python -B examples/controlled_run.py
 python -B examples/compare_interventions.py
 ```
 
-- [Guide d’orchestration contrôlée](docs/CONTROLLED-ORCHESTRATION.fr.md) · [Sources et preuves](docs/evidence.fr.md)
+- [Guide d’orchestration contrôlée](docs/CONTROLLED-ORCHESTRATION.fr.md) · [Sources et preuves](docs/evidence.fr.md) · [Carte des tests, configurations et cas du RETEX](docs/test-map.fr.md)
 - [Hooks de diagnostic passif](integrations/hooks/README.md) · [Laboratoire SQLite isolé](integrations/continuity-lab/README.fr.md)
 
 - [Installation et dépannage](INSTALL.fr.md)
