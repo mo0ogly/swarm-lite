@@ -1,10 +1,16 @@
 # Trois diagnostics d’orchestration : sélectionner, dater, attribuer
 
+[Navigateur RETEX](retex-lab.fr.md) · [Annexe exécution et audit](test-map.fr.md)
+
 [Retour à l’atelier](retex-lab.fr.md) · [English](retex-analysis.en.md)
 
 Ce chapitre sépare les constats historiques des exemples pédagogiques fictifs ci-dessous. Les exemples décrivent les pièces nécessaires pour conclure ; ils ne sont ni des traces de production ni des exécutions supplémentaires. Le [RETEX public](https://swarm-agentic.com/articles/swarm-orchestration-harnais/fr.html) et la [carte d’essais de la branche, figée au commit 5a34b03](https://github.com/mo0ogly/swarm-lite/blob/5a34b033e86ec38c710574b3ec0476aaf10cac06a5bf872e363a5f0897181d24/docs/test-map.fr.md) distinguent les constats R1, R2 et B r7/reçu r6.
 
+<a name="case-d01"></a>
+
 ## R1. Une compilation suspendue n’interdit pas toute revue
+
+**D01 · Périmètre :** Historique : filtre relu, test Rust non exécuté.
 
 **Constat historique.** Le filtre sélectionnait, à la lecture du code, le cas prévu. Ni le test ni le refus attendu n’ont été observés. La suspension visait la compilation, pas la revue indépendante.
 
@@ -20,7 +26,11 @@ flowchart LR
 
 **Preuve décisive.** Filtre exact, emplacement de la définition au même commit, sémantique du sélecteur et mandat qui distingue revue et exécution. Cette chaîne prouve une sélection attendue, pas un résultat observé. **Contrôles négatifs.** Filtre trop large → ambiguïté ; mauvaise révision → conclusion non transférable ; revue dépendante d’un binaire indisponible → attendre cette dépendance, sans étendre l’arrêt aux tâches indépendantes. La branche vérifie la séparation des états dans `test_reprise.py::test_build_hold_with_ready_independent_review` ; elle ne rejoue pas le test de l’article.
 
+<a name="case-d02"></a>
+
 ## R2. Une remise antérieure à Stop n’a pas été déclenchée par ce Stop
+
+**D02 · Périmètre :** Diagnostic historique de chronologie.
 
 **Constat historique.** La remise a été reçue avant Stop. Cela exclut ce Stop comme déclencheur du résultat, sans établir le véritable déclencheur.
 
@@ -39,7 +49,11 @@ sequenceDiagram
 
 **Preuve décisive.** Le reçu et le Stop sont corrélés à la bonne tâche/révision et à un ordre vérifiable (séquence commune ou relation causale attestée, pas deux horloges non rapprochées). **Contrôles négatifs.** Reçu de r3, promesse d’envoi ou fuseau/horloge non rapprochés → ordre non établi ; Stop avant reçu → causalité toujours non démontrée ; doublon de Stop → ne pas réexpédier une remise. Le test `test_reprise.py::test_duplicate_delivery_and_repeated_stop` couvre le contrôle de répétition, pas la chronologie historique. Le RETEX public reste la source de l’ordre historique.
 
+<a name="case-d03"></a>
+
 ## AnchorOps. Un rappel r7 et un reçu r6 ne valent pas une preuve r7
+
+**D03 · Périmètre :** Diagnostic historique ; rejet portable hors révision.
 
 **Constat historique.** B r7 a été déclarée prête ; un rappel a été consommé, mais le seul reçu concernait r6. AnchorOps a demandé la première action r7 et le reçu du destinataire r7, sans agir.
 

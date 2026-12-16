@@ -1,5 +1,7 @@
 # Hook et registre : six scénarios A/B historiques
 
+[Navigateur RETEX](retex-lab.fr.md) · [Annexe exécution et audit](test-map.fr.md)
+
 [Retour à l’atelier](retex-lab.fr.md) · [English](retex-hooks.en.md)
 
 [English](retex-hooks.en.md) · [Carte des tests, cas historiques](test-map.fr.md#cas-retex-expurgés-documentation-historique-uniquement)
@@ -16,7 +18,11 @@ flowchart TD
   F["6 · Décision humaine finale"] --> V["Attendre la décision distincte"]
 ```
 
+<a name="case-h01"></a>
+
 ## 1. B devient prête après le dernier Stop
+
+**H01 · Périmètre :** Historique ; contrôle local de disponibilité.
 
 ```mermaid
 flowchart LR
@@ -34,7 +40,11 @@ flowchart LR
 - **Contre-épreuve :** Ne pas fournir le reçu : B doit encore attendre A. On sépare ainsi défaut d’éligibilité et défaut de démarrage.
 - **Preuve et limite :** Les traces ordonnées de Stop, remise et disponibilité ne permettent pas d’attribuer un démarrage ultérieur à l’ancien hook. L’absence d’effet observé historiquement n’établit pas que rien ne s’est passé dans tous les cas.
 
+<a name="case-h02"></a>
+
 ## 2. Quatre Stop simultanés, une seule demande de revue
+
+**H02 · Périmètre :** Banc local ; demande ≠ action.
 
 ```mermaid
 flowchart LR
@@ -52,7 +62,11 @@ flowchart LR
 - **Contre-épreuve :** Fournir les quatre callbacks à un collecteur témoin qui compte chaque arrivée séparément. Il doit en voir quatre, pour écarter un dédoublonnage en amont du contrôle testé.
 - **Preuve et limite :** Relier quatre observations de callback à une seule demande distincte dans le même périmètre. Cela ne prouve ni travail unique ni effet externe unique.
 
+<a name="case-h03"></a>
+
 ## 3. Réponse perdue, reçu correspondant conservé
+
+**H03 · Périmètre :** Régression portable : reçu non rejoué.
 
 ```mermaid
 flowchart LR
@@ -70,7 +84,11 @@ flowchart LR
 - **Contre-épreuve :** Substituer un reçu B r1. Il ne doit pas clore r2 ; le verdict est non résolu, pas une relance automatique.
 - **Preuve et limite :** Montrer le reçu concordant côté destinataire et l’absence de rejeu sur le périmètre observé. Un reçu n’est pas une preuve indépendante d’effet sur le système cible.
 
+<a name="case-h04"></a>
+
 ## 4. Effet indéterminé
+
+**H04 · Périmètre :** Portable : état inconnu, sans rejeu.
 
 ```mermaid
 flowchart LR
@@ -88,7 +106,11 @@ flowchart LR
 - **Contre-épreuve :** Fournir une relecture synthétique distincte de la cible à la révision exacte qui satisfait la règle. Le verdict doit tenir compte de cette nouvelle preuve plutôt que s’abstenir systématiquement.
 - **Preuve et limite :** Consigner l’action observée et le manque. L’observation absente ne prouve ni succès ni échec.
 
+<a name="case-h05"></a>
+
 ## 5. Mandat révoqué ou révision périmée
+
+**H05 · Périmètre :** Régressions portables : retrait et mauvaise révision.
 
 ```mermaid
 flowchart LR
@@ -106,7 +128,11 @@ flowchart LR
 - **Contre-épreuve :** Fournir un accord non retiré pour la révision demandée, avec dépendances satisfaites. Cela doit lever ce motif de blocage sans établir un démarrage.
 - **Preuve et limite :** Consigner le périmètre et la décision applicable pour la même demande. Cet essai n’authentifie personne ni ne prouve un droit dans un système externe.
 
+<a name="case-h06"></a>
+
 ## 6. Décision finale humaine
+
+**H06 · Périmètre :** Régression portable : le reçu ne vaut pas accord.
 
 ```mermaid
 flowchart LR

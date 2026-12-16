@@ -1,18 +1,33 @@
-# Atelier RETEX : décider à partir de la bonne preuve
+# RETEX : 12 cas, un seul parcours de preuves
 
-[English](retex-lab.en.md) · [Carte historique](test-map.fr.md) · [Sources et preuves](evidence.fr.md) · [Installation](../INSTALL.fr.md)
+[English](retex-lab.en.md) · [Annexe tests et CI](test-map.fr.md) · [Recherche et sources](evidence.fr.md)
 
-Ce dossier approfondit **neuf scénarios comparatifs retracés dans le RETEX et trois cas d’analyse**. Les exemples sont réécrits avec des données fictives. Les traces originales, les identifiants et les notes privées ne sont pas publiés. Les anciens scénarios ne sont pas annoncés comme rejoués sur le kit actuel.
+Commencer ici. Les neuf cas hooks/pilote et les trois diagnostics sont historiques ; les exemples réécrits utilisent des données fictives. Les tests portables actuels vérifient des analogues précis, ni un déploiement en production ni un réveil automatique.
 
-## Parcours
+## Choisir un parcours
 
-| Groupe | Cas | Document |
-|---|---:|---|
-| Hooks et registre : distinguer disponibilité, contrôle, reçu, mandat et décision finale | 6 | [Les six cas A/B](retex-hooks.fr.md) |
-| Pilote simulé : arbitrer des prises concurrentes, un retrait et l’incertitude | 3 | [Les trois cas du pilote](retex-pilot.fr.md) |
-| Analyse : sélectionner le bon test, qualifier la chronologie, rapprocher une révision | 3 | [Les trois cas d’analyse](retex-analysis.fr.md) |
+- **Découvrir (6 min) :** commencer par [D01](retex-analysis.fr.md#case-d01), puis [H03](retex-hooks.fr.md#case-h03) et [P01](retex-pilot.fr.md#case-p01). Terminer par la [démo de conférence](CONTROLLED-ORCHESTRATION.fr.md).
+- **Exécuter :** suivre [l’installation](../INSTALL.fr.md), puis les [commandes et profils](test-map.fr.md#profils-et-commandes). Utiliser des données fictives et une copie jetable. Une répétition sur papier reste une illustration, pas un test réussi.
+- **Auditer :** partir des identifiants ci-dessous et de la [carte recherche–preuves](evidence.fr.md). Les méthodes exactes, le lien CI et les décomptes historiques sont dans [l’annexe](test-map.fr.md).
 
-## Comment noter un essai
+## Navigateur des cas
+
+| ID | Cas | Preuve ou analogue portable |
+|---|---|---|
+| H01 | [Prête après le dernier Stop](retex-hooks.fr.md#case-h01) | Historique ; contrôle local de disponibilité |
+| H02 | [Quatre Stop, une demande de revue](retex-hooks.fr.md#case-h02) | Banc local ; demande ≠ action |
+| H03 | [Réponse perdue, reçu conservé](retex-hooks.fr.md#case-h03) | Régression portable : reçu non rejoué |
+| H04 | [Effet indéterminé](retex-hooks.fr.md#case-h04) | Portable : état inconnu, sans rejeu |
+| H05 | [Mandat retiré ou révision périmée](retex-hooks.fr.md#case-h05) | Régressions portables : retrait et mauvaise révision |
+| H06 | [Décision finale humaine](retex-hooks.fr.md#case-h06) | Régression portable : le reçu ne vaut pas accord |
+| P01 | [Deux prises concurrentes](retex-pilot.fr.md#case-p01) | Démo portable : une prise ; aucun effet réel prouvé |
+| P02 | [Mandat retiré, résultat incertain](retex-pilot.fr.md#case-p02) | Contrôles portables distincts : retrait et incertitude |
+| P03 | [Reçu présent, réservation incertaine](retex-pilot.fr.md#case-p03) | Portable : pas de rejeu ; enveloppe ≠ remise |
+| D01 | [Suspendre la compilation sans bloquer la revue](retex-analysis.fr.md#case-d01) | Historique : filtre relu, test Rust non exécuté |
+| D02 | [Remise antérieure à Stop](retex-analysis.fr.md#case-d02) | Diagnostic historique de chronologie |
+| D03 | [B r7 prête, reçu de r6](retex-analysis.fr.md#case-d03) | Diagnostic historique ; rejet portable hors révision |
+
+## Interpréter la preuve
 
 ```mermaid
 flowchart LR
@@ -25,30 +40,4 @@ flowchart LR
   G --> H["Chercher la pièce manquante sans rejouer à l’aveugle"]
 ```
 
-- **Niveau 1 :** une déclaration structurée existe. Une réservation n’est pas un démarrage et un reçu désigne seulement ce qu’une source dit avoir reçu.
-- **Niveau 2 :** un essai local observe un comportement déterminé sur des données maîtrisées. C’est le niveau des régressions ci-dessous.
-- **Niveau 3 :** un effet externe est vérifié indépendamment pour la même tâche et la même révision. Ce niveau n’est pas démontré par cet atelier.
-- **Ne pas confondre refus et incertitude.** Si une demande hors révision est effectivement rejetée, le refus est observable. Si le reçu manque après une tentative potentiellement exécutée, l’effet reste inconnu.
-
-## Régressions du contrôleur portable
-
-Depuis la racine du dépôt, sur un clone de confiance :
-
-```sh
-python -B -m unittest discover -s tests -p test_retex_regressions.py -v
-```
-
-Les [six régressions](../tests/test_retex_regressions.py) démarrent un nouveau registre jetable à chaque cas. Elles vérifient :
-
-1. un reçu établi n’est ni rejoué ni remplacé ;
-2. une autorisation révoquée avant prise en charge n’est pas réutilisable ;
-3. une branche incertaine ne bloque pas une branche indépendante déjà autorisée, mais bloque sa dépendante ;
-4. les reçus amont ne valent ni validation humaine finale ni preuve d’un effet ;
-5. relire une enveloppe ne crée pas de nouveau reçu et ne révèle pas le jeton du coordinateur ;
-6. une remise hors tâche ou hors révision est refusée sans mutation ; la remise correcte clôt la révision testée.
-
-Ce sont six cas supplémentaires du **kit portable**. Ils ne s’additionnent pas avec les 103 invocations historiques et ne reproduisent pas un arrêt de client, un réveil de fil ou une action en production.
-
-## Préparer une démo de conférence
-
-Montrer d’abord un cas positif, puis l’échec contrôlé : **l’autorisation existe mais le reçu du prérequis manque**. Rejouer le même cas avec ce reçu, sans changer l’autorisation. Demander au public ce que prouve alors l’état `ready`. La réponse attendue : il indique qu’une prise en charge est admissible, pas qu’elle a eu lieu. Pour une démonstration sans machine, utiliser le même graphe et deux fiches avant/après ; annoncer explicitement qu’il s’agit d’une illustration et non d’un essai exécuté.
+Un enregistrement structuré est une déclaration. Un essai local peut établir un comportement dans les conditions testées. Aucun des deux ne constitue une preuve indépendante d’un effet externe. Une demande rejetée est un refus observé ; un reçu manquant après une action possible laisse l’effet indéterminé. La suite portable compte actuellement 32 tests, et le banc Linux facultatif en compte 57. Voir [l’annexe](test-map.fr.md) pour les exécutions et décomptes historiques distincts.

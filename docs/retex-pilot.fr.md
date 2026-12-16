@@ -1,12 +1,18 @@
 # RETEX du pilote fictif : trois cas et leurs contrôles
 
+[Navigateur RETEX](retex-lab.fr.md) · [Annexe exécution et audit](test-map.fr.md)
+
 [Retour à l’atelier](retex-lab.fr.md) · [English](retex-pilot.en.md)
 
 **Exemple fictif.** La tâche A rassemble un inventaire de cartes de démonstration. La tâche B s’en sert pour préparer une fiche imprimable. L’identifiant, la révision, l’autorisation et la référence du reçu doivent concerner la même décision. Séparer trois traces : réservation locale exclusive, première action utile du travailleur et reçu du destinataire pour cette même révision. La validation finale reste humaine.
 
 Les preuves sont de deux natures. Le pilote du 16 décembre est un banc Python historique sur des processus jetables. Les commandes ci-dessous exécutent le contrôleur actuel et ses cas fictifs, pas ce pilote. Elles ne redémarrent aucun client authentifié. Le contrôleur ne lance aucun travailleur et ne vérifie pas ce qu’affirme le reçu.
 
+<a name="case-p01"></a>
+
 ## P1 · Deux demandes de prise en charge après la fin de A
+
+**P01 · Périmètre :** Démo portable : une prise ; aucun effet réel prouvé.
 
 **Observation historique.** Le processus fictif A s’est terminé, puis deux demandes concurrentes ont tenté de prendre B. Le banc a relevé une réservation, une première action et un reçu B. La validation finale est restée humaine.
 
@@ -31,7 +37,11 @@ sequenceDiagram
 
 **Contrôles actuels.** Dans `test_concurrent_claim_and_persistence`, huit appels concurrents donnent une réservation et sept refus, et une réinitialisation ne peut pas effacer cette prise en charge. Dans `test_explicit_approval_dependency_revision_and_receipt`, B ne peut pas être prise avant le reçu de A, et A ne peut pas être clôturée avec un reçu vide, une autre révision ou un mauvais jeton. L’exemple exécutable montre aussi cette dépendance dans le registre. Une réservation ou une enveloppe générée ne compte **jamais** comme première action du travailleur : ces tests actuels ne l’observent pas.
 
+<a name="case-p02"></a>
+
 ## P2 · Mandat retiré et résultat incertain
+
+**P02 · Périmètre :** Contrôles portables distincts : retrait et incertitude.
 
 **Observation historique.** Le contrôle groupé n’a produit aucun rejeu avec un mandat retiré ou un effet indéterminé. Deux scénarios pour la fiche : l’opérateur a annulé B avant toute réservation, ou B a peut-être déjà produit sa fiche avant la perte de l’accusé. Aucun ne donne le droit de recommencer.
 
@@ -48,7 +58,11 @@ flowchart TD
 
 **Contrôles actuels.** `test_revocation_logged_and_refused_after_claim` vérifie le retrait enregistré et le refus d’une réservation après retrait. Le retrait est refusé après réservation : il n’annule pas une action. `test_unknown_does_not_retry_or_unlock_dependents` vérifie que l’incertitude bloque les dépendants, la nouvelle réservation et la clôture tardive de cette entrée. Le contrôle positif est une tâche prête et approuvée sans tentative antérieure incertaine ; il ne justifie jamais d’effacer cette incertitude. Les tests reproduisent séparément les décisions locales, pas l’expérience historique groupée.
 
+<a name="case-p03"></a>
+
 ## P3 · Reçu présent, réservation incertaine
+
+**P03 · Périmètre :** Portable : pas de rejeu ; enveloppe ≠ remise.
 
 **Observation historique.** Le contrôle groupé a gardé le reçu existant et la réservation incertaine séparés, sans rejouer B. Exemple : le destinataire possède une référence pour la fiche B révision 1, mais le coordinateur n’a pas de trace fiable de sa réservation. Conserver le reçu et rapprocher les preuves ; ne pas inventer la réservation pour compléter la chronologie.
 

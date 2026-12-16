@@ -1,12 +1,18 @@
 # Mock-pilot retrospective: three cases and their control tests
 
+[RETEX navigator](retex-lab.en.md) · [Execution and audit appendix](test-map.en.md)
+
 [Back to the workshop](retex-lab.en.md) · [Français](retex-pilot.fr.md)
 
 **Fictitious example.** Task A produces an inventory of classroom demonstration cards. Task B uses that inventory to prepare a printable handout. The task identifier, revision, approval and receipt reference belong to the same decision. Compare three separate things: an exclusive local reservation, a first useful action at the worker, and the receiving side’s receipt for the same revision. Keep final acceptance human.
 
 These are two different bodies of evidence. The 16 December mock pilot was a historical Python bench with disposable processes. The commands below run the current candidate's local controller and fixtures, not that pilot. They do not restart an authenticated client. The controller does not start a worker or verify what its receipt claims.
 
+<a name="case-p01"></a>
+
 ## P1 · Two claims after A ends
+
+**P01 · Scope :** Portable demo: one claim; no external effect shown.
 
 **Historical observation.** A fictitious A process ended; two concurrent requests contended for B. The bench logged one B reservation, one first action and one receipt. Final approval remained human.
 
@@ -31,7 +37,11 @@ sequenceDiagram
 
 **Current controls.** In `test_concurrent_claim_and_persistence`, eight simultaneous CLI calls yield one claim and seven refusals, and reinitialization cannot erase that claim. In `test_explicit_approval_dependency_revision_and_receipt`, B cannot claim before A's receipt, and A cannot complete with a blank receipt, another revision or a wrong token. The live example shows the same dependency gate in the local ledger. A successful claim or envelope generation **must not** be graded as the first worker action; the current tests do not observe a worker action.
 
+<a name="case-p02"></a>
+
 ## P2 · Mandate withdrawn and outcome uncertain
+
+**P02 · Scope :** Separate portable checks: revocation and uncertainty.
 
 **Historical observation.** The grouped check recorded no replay with withdrawn authority or uncertain effect. Consider two possible histories for the handout: the operator cancelled B before any claim, or B might already have produced a handout before its acknowledgement vanished. Neither history authorizes a second action.
 
@@ -48,7 +58,11 @@ flowchart TD
 
 **Current controls.** `test_revocation_logged_and_refused_after_claim` proves that revoking unclaimed approval prevents a subsequent claim and is recorded; revoking after claim is refused and does not undo work. `test_unknown_does_not_retry_or_unlock_dependents` proves that uncertainty keeps successors blocked and rejects both reclaim and a late completion on that entry. A fresh approved task without any uncertain prior claim is the positive counterpart; never use it to bypass the uncertain history. The tests cover these different local states separately, not the combined historical experiment.
 
+<a name="case-p03"></a>
+
 ## P3 · Receipt exists but reservation history is uncertain
+
+**P03 · Scope :** Portable: no replay; envelope ≠ delivery.
 
 **Historical observation.** The grouped check kept the existing receipt and uncertain reservation separate and did not replay B. Example: the receiver has a reference for handout B revision 1, but the coordinator lacks a reliable reservation log. Keep the receipt and reconcile it; do not reconstruct a reservation merely to make the chronology look complete.
 

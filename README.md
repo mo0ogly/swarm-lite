@@ -13,7 +13,8 @@ python -B examples/controlled_run.py
 python -B examples/compare_interventions.py
 ```
 
-- [Controlled coordination guide](docs/CONTROLLED-ORCHESTRATION.en.md) · [Research and evidence](docs/evidence.en.md) · [Test map, configurations and retrospective cases](docs/test-map.en.md) · [Retrospective workshop: 12 cases](docs/retex-lab.en.md)
+- [RETEX: start here](docs/retex-lab.en.md). Find a case, run a test, or look up a result.
+- [Controlled coordination guide](docs/CONTROLLED-ORCHESTRATION.en.md) · [Research and evidence](docs/evidence.en.md)
 - [Passive diagnostic hooks](integrations/hooks/README.md) · [Isolated SQLite continuity lab](integrations/continuity-lab/README.md)
 
 - [Installation and troubleshooting](INSTALL.md)
