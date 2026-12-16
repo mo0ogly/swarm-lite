@@ -2,7 +2,23 @@
 
 [English](README.md)
 
-Swarm-Lite lit une trace locale au format JSON Lines pour répondre à une question précise : **qu’est-ce qui a été consigné pour cette tâche et cette révision, et où la trace s’arrête-t-elle ?** Il distingue acceptation, décision, action observée et effet déclaré confirmé. Il n’exécute aucune action, ne planifie rien, n’accorde aucun droit, ne contacte aucun réseau et ne reprend pas un fil arrêté.
+Le lecteur de Swarm-Lite lit une trace locale au format JSON Lines pour répondre à une question précise : **qu’est-ce qui a été consigné pour cette tâche et cette révision, et où la trace s’arrête-t-elle ?** Il distingue acceptation, décision, action observée et effet déclaré confirmé. Il n’exécute aucune action, ne planifie rien, n’accorde aucun droit, ne contacte aucun réseau et ne reprend pas un fil arrêté.
+
+## Coordination contrôlée en deux commandes
+
+Le contrôleur local tient le plan, l’autorisation pour une révision, la prise en charge exclusive et le reçu déclaré ou l’incertitude. Il ne lance pas de modèle et ne réveille pas de fil arrêté.
+
+```sh
+python -B examples/controlled_run.py
+python -B examples/compare_interventions.py
+```
+
+- [Guide d’orchestration contrôlée](docs/CONTROLLED-ORCHESTRATION.fr.md) · [Sources et preuves](docs/evidence.fr.md)
+- [Hooks de diagnostic passif](integrations/hooks/README.md) · [Laboratoire SQLite isolé](integrations/continuity-lab/README.fr.md)
+
+- [Installation et dépannage](INSTALL.fr.md)
+- [Architecture, schémas Mermaid et démo conférence](docs/orchestration.fr.md)
+- [APEX](skills/apex/SKILL.md) · [reprise-mandat](skills/reprise-mandat/SKILL.md) · [AnchorOps](skills/anchorops/SKILL.md) · [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) · [Règles](rules/controlled-execution.fr.md)
 
 ## Lancer en local
 
@@ -24,8 +40,8 @@ Voir le [contrat d’entrée v1 versionné](docs/events-v1.md) et sa [référenc
 
 ## Ce qui a été testé
 
-La CLI locale et les tests synthétiques visent à couvrir les quatre niveaux de preuve, les entrées invalides, les doublons identiques et contradictoires, les parents absents et les branches indépendantes sans emprunt de preuve. Un essai Linux cloud ne prouve pas la compatibilité Windows/macOS. La matrice GitHub Actions préparée ne prouve ni l’exécution des jobs hébergés, ni l’intégration d’un SDK ou d’un fil réel. Aucun workflow ne déploie quoi que ce soit. Voir la [checklist de publication](docs/release-readiness.md).
+La CLI locale et les tests synthétiques visent à couvrir les quatre niveaux de preuve, les entrées invalides, les doublons identiques et contradictoires, les parents absents et les branches indépendantes sans emprunt de preuve. Un essai Linux cloud ne prouve pas la compatibilité Windows/macOS. La [matrice GitHub Actions](https://github.com/mo0ogly/swarm-lite/actions) lance les tests de la CLI sur Ubuntu, macOS et Windows avec Python 3.10 et 3.12. Consulter le résultat du commit visé : ces tests ne prouvent ni l’intégration à un SDK ni le fonctionnement dans un fil réel. Aucun workflow ne déploie quoi que ce soit. Voir la [checklist de publication](docs/release-readiness.md).
 
 ## Droits et assistance
 
-Ce candidat utilise du code Python neuf et des exemples fictifs, sans copie des scripts ni des hooks Swarm. Le code est disponible sous [licence PolyForm Noncommercial 1.0.0](LICENSE). La licence définit les usages non commerciaux autorisés. Elle n’est pas approuvée par l’OSI comme licence open source. Voir [contribution](CONTRIBUTING.md), [signalement de sécurité](SECURITY.md) et [journal des changements](CHANGELOG.md).
+La CLI hors ligne et ses adaptateurs de diagnostic facultatifs reposent sur du code prévu pour le dépôt public et des exemples fictifs. Le harnais natif et les registres privés de Swarm ne sont pas fournis. Le code est disponible sous [licence PolyForm Noncommercial 1.0.0](LICENSE). La licence définit les usages non commerciaux autorisés. Elle n’est pas approuvée par l’OSI comme licence open source. Voir [contribution](CONTRIBUTING.md), [signalement de sécurité](SECURITY.md) et [journal des changements](CHANGELOG.md).

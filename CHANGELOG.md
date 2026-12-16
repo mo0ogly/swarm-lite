@@ -6,3 +6,8 @@
 - FR : CLI hors ligne pour valider et résumer des traces synthétiques JSONL v1 ; distingue acceptation, décision, action observée et effet revendiqué.
 - EN: Bilingual documentation and a candidate tests matrix, with no deployment or release configured.
 - FR : Documentation bilingue et matrice de tests candidate, sans déploiement ni version publiée configurés.
+
+- EN: Add a local controlled coordination kit: declarative dependencies, exact-revision approval and revocation, exclusive reservation, reasoned waits and explicit receipt or uncertainty.
+- FR : Ajout d’un kit local de coordination contrôlée : dépendances déclaratives, autorisation et retrait par révision, réservation exclusive, attentes motivées, reçu ou incertitude.
+- EN: Add three portable skills, opt-in Python hook profiles, reproducible demonstrations, research traceability and bilingual installation/conference material. CI is triggered on pushes and PRs to `main`, with no deployment.
+- FR : Ajout de trois skills portables, de profils de hooks Python facultatifs, de démonstrations reproductibles, et de documentation bilingue pour l’installation, la traçabilité scientifique et la conférence. CI sur push ou PR vers `main`, sans déploiement.
