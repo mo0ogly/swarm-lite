@@ -22,9 +22,11 @@ The inactive examples in `templates/` configure these two events only. An isolat
 Regression suite on Linux (Python 3.12.16; subprocesses are local Python test harnesses, not client launches):
 
 ```sh
-(cd integrations/continuity-lab && umask 077 && python3 -B -m unittest discover -s . -v)
+python3 -B integrations/continuity-lab/run_tests.py
 ```
 
 The passive adapter in [the other profile](../hooks/README.md) is read-only and never blocks. Keep the two profiles separate.
 
 The lab directory must have a canonical absolute path, belong to the current user, and have mode `0700`. Native event JSON is capped at 64 KiB; directly bound plan inputs must stay inside the lab. These checks are not sandbox isolation: use a trusted filesystem.
+
+The test runner creates a private directory on `/dev/shm` by default, on a filesystem distinct from the root filesystem. Use `--scratch` to select another trusted local filesystem if needed. It does not reuse an existing ledger.

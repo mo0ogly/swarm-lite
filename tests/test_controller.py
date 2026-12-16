@@ -1,5 +1,6 @@
 """Integration tests of the manual controller against disposable SQLite ledgers."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
@@ -82,7 +83,7 @@ class TestController(unittest.TestCase):
         self.call_task("approve", "a", "--by", "operator")
         self.call_task("claim")
         self.call_task("revoke", "a", "--by", "reviewer", rejected=True)
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db:
             self.assertEqual(db.execute("SELECT decision,label FROM approval_log ORDER BY seq").fetchall(),
                              [("approve", "operator"), ("revoke", "reviewer"), ("approve", "operator")])
 

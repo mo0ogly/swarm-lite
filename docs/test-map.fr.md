@@ -18,7 +18,7 @@ Depuis la racine du dépôt :
 
 ```sh
 python -B -m unittest discover -s tests -v
-(cd integrations/continuity-lab && umask 077 && python -B -m unittest discover -s . -v)
+python -B integrations/continuity-lab/run_tests.py
 python -B examples/controlled_run.py
 python -B examples/compare_interventions.py --json
 ```
