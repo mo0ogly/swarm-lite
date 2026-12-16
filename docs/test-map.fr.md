@@ -1,6 +1,6 @@
 # Tests, configurations et limites
 
-[English](test-map.en.md) · [Traçabilité scientifique](evidence.fr.md) · [Atelier des 12 cas, exemples et contre-épreuves](retex-lab.fr.md)
+[English](test-map.en.md) · [Navigateur RETEX](retex-lab.fr.md) · [Traçabilité scientifique](evidence.fr.md)
 
 Cette carte sépare les tests locaux reproductibles, un exercice cloud piloté à la main et les observations historiques. Les chiffres comptent des méthodes ou contrôles de démonstration distincts, pas des hôtes indépendants ni des réplications scientifiques.
 
@@ -103,7 +103,17 @@ Les neuf anciens tests comparatifs forment un ensemble distinct. Les cinq exécu
 
 La suspension ciblée des compilations et le mandat disent ce qui ne peut pas être exécuté et ce qui reste autorisé. Vérifier les dépendances plutôt que supposer qu’une branche sans lien doit attendre. Séparer **test attendu** et **test réellement sélectionné** ; relire un filtre dans le code n’est pas exécuter le test. Dans l’article, le scénario Rust a seulement été préparé : nominal, refus et retour au nominal sont prévus, pas observés. Pour un analogue sans impact, accepter une fiche catalogue fictive, refuser une fiche à la mauvaise révision, puis accepter la fiche corrigée. Le retour court corrige le filtre ; le retour long améliore la règle de préparation du lot suivant. Au Stop, observer ce qui a déjà eu lieu et ce qui manque ; le reçu du destinataire a sa propre place dans la chronologie. La boucle de base traite une tâche ; le harnais rend visibles les contrôles et la remise, pas un réveil automatique.
 
-Historique r3 : six échecs initiaux ont été conservés, puis 50 contrôles ont été documentés en sept familles, dont huit de continuité ; six fichiers ont été installés et relus. Le diagnostic `pending --next` peut signaler un tour sans Stop, mais ne comporte pas de commande de reprise ; il fallait un rapprochement externe. Une autre série reprise-agents a conservé quatre refus de lecture initiaux et rapporté 42 tests nommés, dont sept de graphe. Le banc avec HOME isolé couvrait Submit, Stop et la répétition silencieuse, pas un redémarrage réel. La configuration commune historique listait aussi SubagentStop ; Claude avait des entrées PreToolUse/PostToolUse ciblées, pas une barrière générique. Ce kit ne livre que deux événements facultatifs en exemple. Ces chiffres décrivent des exécutions historiques distinctes, pas la CI actuelle ; ne pas les additionner aux 9, 103 ni aux suites actuelles de 26 et 57 tests.
+Historique r3 : six échecs initiaux ont été conservés, puis 50 contrôles ont été documentés en sept familles, dont huit de continuité ; six fichiers ont été installés et relus. Le diagnostic `pending --next` peut signaler un tour sans Stop, mais ne comporte pas de commande de reprise ; il fallait un rapprochement externe. Une autre série reprise-agents a conservé quatre refus de lecture initiaux et rapporté 42 tests nommés, dont sept de graphe. Le banc avec HOME isolé couvrait Submit, Stop et la répétition silencieuse, pas un redémarrage réel. La configuration commune historique listait aussi SubagentStop ; Claude avait des entrées PreToolUse/PostToolUse ciblées, pas une barrière générique. Ce kit ne livre que deux événements facultatifs en exemple. Ces chiffres décrivent des exécutions historiques distinctes, pas la CI actuelle ; ne pas les additionner aux 9, 103 ni aux suites actuelles de 32 et 57 tests.
+
+## Commandes de régression RETEX portable
+
+```sh
+python -B -m unittest discover -s tests -p test_retex_regressions.py -v
+```
+
+L’inventaire portable initial comptait 26 tests. Les six régressions RETEX ajoutées sont nommées ci-dessous : 32 tests portables dans cette version. Les 57 tests du banc Linux, les comparaisons historiques et les invocations de recettes historiques restent séparés.
+
+Chaque régression utilise un registre jetable neuf. Elle vérifie qu’un reçu établi n’est ni rejoué ni remplacé ; qu’une autorisation révoquée avant prise en charge n’est pas réutilisable ; que l’incertitude bloque la branche dépendante mais pas une branche indépendante déjà autorisée ; qu’un reçu amont n’établit ni décision humaine finale ni effet ; que relire une enveloppe ne crée pas de reçu et ne révèle pas le jeton du coordinateur ; qu’une remise hors tâche ou révision est refusée sans mutation avant que le reçu conforme ne clôture la révision testée. Ces essais ne simulent pas le redémarrage d’un client natif.
 
 ## Inventaire par source
 
@@ -141,6 +151,15 @@ Historique r3 : six échecs initiaux ont été conservés, puis 50 contrôles on
 - `test_stop_reentry_is_not_observed`
 - `test_invalid_or_unrelated_payload_is_safe`
 - `test_missing_trace_not_leaked`
+
+### [`test_retex_regressions.py`](../tests/test_retex_regressions.py) (6)
+
+- `test_completed_receipt_is_not_replayed_or_replaced`
+- `test_revocation_removes_authority_for_unclaimed_task`
+- `test_uncertain_branch_does_not_block_independent_authorized_work`
+- `test_prepared_envelope_is_not_dispatch_or_receipt`
+- `test_foreign_revision_receipt_does_not_close_claim`
+- `test_upstream_receipt_does_not_imply_final_approval_or_effect`
 
 ### [`test_criteria.py`](../integrations/continuity-lab/test_criteria.py) (12)
 
@@ -228,7 +247,7 @@ Historique r3 : six échecs initiaux ont été conservés, puis 50 contrôles on
 
 ```mermaid
 flowchart LR
-  A["Couverture locale observée"] --> B["Cœur · 26"]
+  A["Couverture locale observée"] --> B["Cœur · 32"]
   A --> C["Banc de continuité · 57"]
   A --> D["Contrôles de démo · 7"]
   A --> E["Paires appariées · 4"]

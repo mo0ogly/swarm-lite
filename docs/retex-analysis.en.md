@@ -1,10 +1,16 @@
 # Three orchestration diagnoses: selection, ordering, and attribution
 
+[RETEX navigator](retex-lab.en.md) · [Execution and audit appendix](test-map.en.md)
+
 [Back to the workshop](retex-lab.en.md) · [Français](retex-analysis.fr.md)
 
 This chapter separates historical observations from the original fictional teaching examples below. The examples describe evidence needed for a conclusion; they are neither production traces nor additional test runs. The [public case report](https://swarm-agentic.com/articles/swarm-orchestration-harnais/en.html) and the [branch test map pinned to commit 5a34b03](https://github.com/mo0ogly/swarm-lite/blob/5a34b033e86ec38c710574b3ec0476aaf10cac06a5bf872e363a5f0897181d24/docs/test-map.en.md) distinguish R1, R2, and B r7 versus the r6 receipt.
 
+<a name="case-d01"></a>
+
 ## R1. A paused build does not prohibit all review
+
+**D01 · Scope :** Historical: selector reviewed, Rust test not run.
 
 **Historical observation.** Code inspection established that the filter selected the intended case. Neither a test run nor its expected rejection was observed. The hold covered compilation, not independent review.
 
@@ -20,7 +26,11 @@ flowchart LR
 
 **Decisive evidence.** The exact selector, definition at the same commit, selection semantics, and authority that distinguishes review from execution. This chain establishes expected selection, not an observed result. **Negative controls.** A broad filter is ambiguous; a mismatched revision invalidates transfer; a review that needs an unavailable binary must wait for that dependency, not hold independent work. The branch test `test_reprise.py::test_build_hold_with_ready_independent_review` checks separation of states; it does not rerun the article's test.
 
+<a name="case-d02"></a>
+
 ## R2. A delivery before Stop was not triggered by that Stop
+
+**D02 · Scope :** Historical timeline diagnosis.
 
 **Historical observation.** The delivery was received before Stop. This rules that Stop out as the trigger, without establishing the actual trigger.
 
@@ -39,7 +49,11 @@ sequenceDiagram
 
 **Decisive evidence.** Correlate receipt and Stop to the right task and revision, with defensible order (a shared sequence or attested causal order, not two unaligned clocks). **Negative controls.** An r3 receipt, a promise to send, or unaligned clocks leave order unproven; a Stop before a receipt still does not establish causality; a repeated Stop must not resend a delivery. `test_reprise.py::test_duplicate_delivery_and_repeated_stop` checks replay behavior, not the historical chronology. The public case report is the source for that chronology.
 
+<a name="case-d03"></a>
+
 ## AnchorOps. An r7 reminder and an r6 receipt do not establish r7
+
+**D03 · Scope :** Historical diagnosis; portable revision refusal.
 
 **Historical observation.** B r7 was marked ready and a reminder was consumed, but the only receipt concerned r6. AnchorOps asked for the first r7 action and a recipient-side r7 receipt without taking action.
 

@@ -1,5 +1,7 @@
 # Hook and ledger: six historical A/B scenarios
 
+[RETEX navigator](retex-lab.en.md) · [Execution and audit appendix](test-map.en.md)
+
 [Back to the workshop](retex-lab.en.md) · [Français](retex-hooks.fr.md)
 
 [Français](retex-hooks.fr.md) · [Test map, historical capsules](test-map.en.md#sanitized-retex-capsules-historically-documented-only)
@@ -16,7 +18,11 @@ flowchart TD
   F["6 · Human final decision"] --> V["Wait for the independent decision"]
 ```
 
+<a name="case-h01"></a>
+
 ## 1. B becomes ready after the last Stop
+
+**H01 · Scope :** Historical; local readiness check.
 
 ```mermaid
 flowchart LR
@@ -34,7 +40,11 @@ flowchart LR
 - **Negative control:** Leave the receipt absent; B must still be waiting for A. This distinguishes failure to become eligible from failure to start.
 - **Proof and limit:** Ordered Stop, delivery and readiness records show the old callback cannot be credited with a later start. The absence of an effect in the historical record is not a universal proof that nothing happened.
 
+<a name="case-h02"></a>
+
 ## 2. Four concurrent Stop events produce one review prompt
+
+**H02 · Scope :** Local lab; prompt ≠ action.
 
 ```mermaid
 flowchart LR
@@ -52,7 +62,11 @@ flowchart LR
 - **Negative control:** Feed four callbacks to a dummy collector that counts each arrival independently. It should see four arrivals, demonstrating that the fixture has not collapsed them before the control under review.
 - **Proof and limit:** Correlate four callback observations to one distinct review prompt for the same scope. Even deduplicated prompts are not proof of exactly-once work or an external effect.
 
+<a name="case-h03"></a>
+
 ## 3. Response lost, matching receipt survives
+
+**H03 · Scope :** Portable regression: no receipt replay.
 
 ```mermaid
 flowchart LR
@@ -70,7 +84,11 @@ flowchart LR
 - **Negative control:** Substitute a receipt for B r1. It must not close r2. The safe verdict is unresolved, not automatic retry.
 - **Proof and limit:** Show a matching receiver-side receipt and no new replay attempt in the observed scope. Receipt presence is not independent proof of a target-system effect.
 
+<a name="case-h04"></a>
+
 ## 4. Effect cannot be determined
+
+**H04 · Scope :** Portable: unknown state, no replay.
 
 ```mermaid
 flowchart LR
@@ -88,7 +106,11 @@ flowchart LR
 - **Negative control:** Provide a distinct synthetic read-back of the exact target/revision that demonstrably satisfies the rule; the verdict should then reflect that added evidence, rather than always abstaining.
 - **Proof and limit:** Record both the observed action and the gap. A missing observation proves neither success nor failure.
 
+<a name="case-h05"></a>
+
 ## 5. Revoked mandate or stale revision
+
+**H05 · Scope :** Portable regressions: revocation and wrong revision.
 
 ```mermaid
 flowchart LR
@@ -106,7 +128,11 @@ flowchart LR
 - **Negative control:** Use an unrevoked approval for the requested revision with all dependencies satisfied. It should remove this authority blocker, without itself proving a start.
 - **Proof and limit:** Record the revised scope and effective decision for the same request. The test does not authenticate the approver or establish authorization in an external system.
 
+<a name="case-h06"></a>
+
 ## 6. Final decision stays human
+
+**H06 · Scope :** Portable regression: receipt is not approval.
 
 ```mermaid
 flowchart LR

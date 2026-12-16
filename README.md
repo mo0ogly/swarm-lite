@@ -4,21 +4,21 @@
 
 The trace reader in Swarm-Lite reads a local JSON Lines trace to answer a narrow question: **what has actually been recorded for this task and revision, and where does the record stop?** It keeps acceptance, decision, observed action and claimed confirmation of effect separate. It does not take actions, schedule work, grant permissions, connect to a network, or resume a stopped conversation.
 
-## Controlled coordination in two commands
+## Run the RETEX campaign
 
-The local control plane records the plan, exact-revision approval, exclusive claim and declared receipt or uncertainty. It does not launch a model or restart a closed thread.
+Python 3.10+ and its standard library are enough. From the repository root:
 
 ```sh
-python -B examples/controlled_run.py
-python -B examples/compare_interventions.py
+sh scripts/demo-retex.sh
 ```
 
-- [Controlled coordination guide](docs/CONTROLLED-ORCHESTRATION.en.md) · [Research and evidence](docs/evidence.en.md) · [Test map, configurations and retrospective cases](docs/test-map.en.md) · [Retrospective workshop: 12 cases](docs/retex-lab.en.md)
-- [Passive diagnostic hooks](integrations/hooks/README.md) · [Isolated SQLite continuity lab](integrations/continuity-lab/README.md)
+macOS: `./scripts/demo-retex.command`. Windows (PowerShell): `& ".\scripts\demo-retex.ps1"`.
 
-- [Installation and troubleshooting](INSTALL.md)
-- [Architecture, Mermaid diagrams and conference demo](docs/orchestration.en.md)
-- [APEX](skills/apex/SKILL.md) · [reprise-mandat](skills/reprise-mandat/SKILL.md) · [AnchorOps](skills/anchorops/SKILL.md) · [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) · [Rules](rules/controlled-execution.en.md)
+Expect seven synthetic comparisons. The two arms agree in three cases and differ in four. The actual controller makes six refusals without changing the persisted state. Both arms are checked against the expected outcomes. No worker starts, and this is not a benchmark of models or research prototypes.
+
+[RETEX navigator](docs/retex-lab.en.md) · [Campaign manual](docs/retex-campaign.en.md) · [Installation](INSTALL.md) · [Architecture and conference demo](docs/orchestration.en.md)
+
+Go further: [controlled coordination](docs/CONTROLLED-ORCHESTRATION.en.md) · [passive hooks](integrations/hooks/README.md) · [agent](AGENTS.md) and [Claude](CLAUDE.md) instructions.
 
 ## Run locally
 

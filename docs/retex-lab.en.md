@@ -1,18 +1,35 @@
-# Retrospective workshop: match the decision to the evidence
+# RETEX: 12 cases, one evidence trail
 
-[Français](retex-lab.fr.md) · [Historical map](test-map.en.md) · [Sources and evidence](evidence.en.md) · [Installation](../INSTALL.md)
+[Français](retex-lab.fr.md) · [Test and CI appendix](test-map.en.md) · [Research and sources](evidence.en.md)
 
-This workbook expands **nine comparative scenarios recorded in the retrospective and three analysis cases**. The examples use fictional data. Original logs, identifiers and private notes are not published. The historical scenarios are not presented as reruns against the current kit.
+Start here. The nine hook/pilot cases and three diagnoses are historical; their rewritten examples use fictitious data. The current portable tests check specific analogues, not a production deployment or automatic wake-up.
 
-## Workbook
+## Choose a path
 
-| Group | Cases | Guide |
-|---|---:|---|
-| Hooks and ledger: readiness, reconciliation, receipt, authorization and final decision | 6 | [Six A/B cases](retex-hooks.en.md) |
-| Mock pilot: competing claims, revocation and ambiguous evidence | 3 | [Three pilot cases](retex-pilot.en.md) |
-| Analysis: selecting the right test, ordering observations and matching revisions | 3 | [Three analysis cases](retex-analysis.en.md) |
+- **Quick walkthrough (6 min):** start with [D01](retex-analysis.en.md#case-d01), then [H03](retex-hooks.en.md#case-h03) and [P01](retex-pilot.en.md#case-p01). Finish with the [conference demo](CONTROLLED-ORCHESTRATION.en.md).
+- **Execute:** follow [installation](../INSTALL.md), then the [commands and profiles](test-map.en.md#profiles-and-commands). Use fictitious data and a disposable checkout. A paper rehearsal is an illustration, not a passing test.
+- **Audit:** use the case IDs below and the [research-to-evidence map](evidence.en.md). Exact test methods, the CI link and historical counts are kept in the [appendix](test-map.en.md).
 
-## How to qualify a test
+To replay examples and counterexamples: [campaigns with and without the harness](retex-campaign.en.md).
+
+## Case navigator
+
+| ID | Case | Evidence or portable analogue |
+|---|---|---|
+| H01 | [Ready after the last Stop](retex-hooks.en.md#case-h01) | Historical; local readiness check |
+| H02 | [Four Stops, one review prompt](retex-hooks.en.md#case-h02) | Local lab; prompt ≠ action |
+| H03 | [Lost response, retained receipt](retex-hooks.en.md#case-h03) | Portable regression: no receipt replay |
+| H04 | [Indeterminate effect](retex-hooks.en.md#case-h04) | Portable: unknown state, no replay |
+| H05 | [Revoked mandate or stale revision](retex-hooks.en.md#case-h05) | Portable regressions: revocation and wrong revision |
+| H06 | [Final human decision](retex-hooks.en.md#case-h06) | Portable regression: receipt is not approval |
+| P01 | [Two concurrent claims](retex-pilot.en.md#case-p01) | Portable demo: one claim; no external effect shown |
+| P02 | [Revoked mandate, uncertain result](retex-pilot.en.md#case-p02) | Separate portable checks: revocation and uncertainty |
+| P03 | [Receipt present, claim uncertain](retex-pilot.en.md#case-p03) | Portable: no replay; envelope ≠ delivery |
+| D01 | [Pause builds without blocking review](retex-analysis.en.md#case-d01) | Historical: selector reviewed, Rust test not run |
+| D02 | [Delivery before Stop](retex-analysis.en.md#case-d02) | Historical timeline diagnosis |
+| D03 | [B r7 ready, receipt belongs to r6](retex-analysis.en.md#case-d03) | Historical diagnosis; portable revision refusal |
+
+## Interpret the evidence
 
 ```mermaid
 flowchart LR
@@ -25,30 +42,4 @@ flowchart LR
   G --> H["Seek the missing evidence without a blind retry"]
 ```
 
-- **Level 1:** a structured assertion exists. A claim is not a start event; a receipt says what its source reports receiving.
-- **Level 2:** a local test observes a defined behavior on controlled data. This is the level of the regressions below.
-- **Level 3:** a separate check verifies an external effect for the same task and revision. This workshop does not demonstrate that level.
-- **Distinguish refusal from uncertainty.** A wrong-revision request can be observed to be refused. A missing receipt after an action that may have occurred leaves the effect unknown.
-
-## Portable controller regressions
-
-From the repository root in a trusted clone:
-
-```sh
-python -B -m unittest discover -s tests -p test_retex_regressions.py -v
-```
-
-The [six regressions](../tests/test_retex_regressions.py) create a new disposable ledger for each case. They check that:
-
-1. an existing receipt cannot be replayed or replaced;
-2. approval revoked before claim cannot be reused;
-3. an uncertain task blocks its dependent task but not an unrelated task that already has valid approval;
-4. upstream receipts do not imply final human approval or an external effect;
-5. rereading a work envelope creates no receipt and does not expose the coordinator token;
-6. a wrong-task or wrong-revision return is refused without mutation; the matching return completes the tested revision.
-
-These are six additional cases for the **portable kit**. They are not added to the 103 historical invocations and do not simulate a real client shutdown, wake a stopped thread or act on a production system.
-
-## Conference demo
-
-Show a successful case and then the negative control: **approval is present but a prerequisite receipt is missing**. Run the same case with the receipt, leaving approval unchanged. Ask what `ready` proves. Expected answer: a claim is admissible, not observed. For a paper demo, use the same graph and two before/after cards, and explicitly describe the result as an illustration rather than an executed test.
+A structured record is a claim. A local test can establish a behavior under its tested conditions. Neither is independent evidence of an external effect. A rejected request is an observed refusal; a missing receipt after a possible action leaves the effect unknown. The portable suite currently contains 32 tests and the optional Linux lab contains 57; see the [appendix](test-map.en.md) for what actually ran and the separate historical counts.

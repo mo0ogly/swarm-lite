@@ -50,6 +50,42 @@ Validation of the sample should return:
 
 The sample summary should report `"state": "action_observed"` and `"effect_confirmed": 0` within `counts`. An action is recorded but the trace does not show a confirmed effect. Even when present, an effect confirmation is a claim recorded in the input, not independent proof. The test suite should end with `OK` and report a nonzero test count. A clean public clone was tested under Linux/Python 3.12.16: both CLI commands and all 13 tests passed. The Windows/macOS instructions are provided for verification, not a claim that those runs passed.
 
+## 4. Run the synthetic RETEX campaign
+
+Run from the root of a trusted clone or extracted ZIP. The shell wrapper needs `sh` and `python3` 3.10+; it locates the Python entry point relative to the script, so an explicit path to the wrapper also works from another directory. No Python dependencies are required.
+
+**Linux / POSIX shell:**
+
+```sh
+sh scripts/demo-retex.sh
+sh scripts/demo-retex.sh --campaign admission
+sh scripts/demo-retex.sh --campaign continuity --json
+sh scripts/demo-retex.sh --campaign all --json
+```
+
+**macOS (Terminal):**
+
+```sh
+./scripts/demo-retex.command
+./scripts/demo-retex.command --campaign continuity --json
+```
+
+If ZIP extraction did not preserve the executable bit, run `sh scripts/demo-retex.command` from Terminal.
+
+**Windows (PowerShell):**
+
+```powershell
+& ".\scripts\demo-retex.ps1"
+& ".\scripts\demo-retex.ps1" -Campaign admission
+& ".\scripts\demo-retex.ps1" -Campaign continuity -Json
+```
+
+The `-Campaign` choices are `admission`, `continuity` and `all` (default). If machine policy blocks the PowerShell launcher, leave it unchanged and use `py -3 -B examples/retex_campaign.py --campaign all --json` instead.
+
+The choices for `--campaign` are `admission`, `continuity` or `all` (default). Pick one value; `--json` selects structured output. If `python3` is unavailable but `python` is 3.10+, run `python -B examples/retex_campaign.py` from the repository root instead, with the same flags.
+
+For `all`, expect seven cases: the status-only baseline and the actual controller agree three times and differ four times. Both arms are checked against the case expectations. The controller admits one claim and refuses six, without changing persisted state on refusals. The exercise works offline with temporary synthetic data, launches no worker, and does not benchmark or validate a research prototype. See the [campaign manual](docs/retex-campaign.en.md) or [RETEX navigator](docs/retex-lab.en.md).
+
 ## Troubleshooting and safe use
 
 - **Python not found, or older than 3.10:** install a supported Python from [python.org](https://www.python.org/downloads/) or your operating system's package manager, reopen the terminal and check the version again.

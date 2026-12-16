@@ -4,21 +4,21 @@
 
 Le lecteur de Swarm-Lite lit une trace locale au format JSON Lines pour répondre à une question précise : **qu’est-ce qui a été consigné pour cette tâche et cette révision, et où la trace s’arrête-t-elle ?** Il distingue acceptation, décision, action observée et effet déclaré confirmé. Il n’exécute aucune action, ne planifie rien, n’accorde aucun droit, ne contacte aucun réseau et ne reprend pas un fil arrêté.
 
-## Coordination contrôlée en deux commandes
+## Lancer la campagne RETEX
 
-Le contrôleur local tient le plan, l’autorisation pour une révision, la prise en charge exclusive et le reçu déclaré ou l’incertitude. Il ne lance pas de modèle et ne réveille pas de fil arrêté.
+Python 3.10+ et sa bibliothèque standard suffisent. Depuis la racine du dépôt :
 
 ```sh
-python -B examples/controlled_run.py
-python -B examples/compare_interventions.py
+sh scripts/demo-retex.sh
 ```
 
-- [Guide d’orchestration contrôlée](docs/CONTROLLED-ORCHESTRATION.fr.md) · [Sources et preuves](docs/evidence.fr.md) · [Carte des tests, configurations et cas du RETEX](docs/test-map.fr.md) · [Atelier RETEX : 12 cas](docs/retex-lab.fr.md)
-- [Hooks de diagnostic passif](integrations/hooks/README.md) · [Laboratoire SQLite isolé](integrations/continuity-lab/README.fr.md)
+macOS : `./scripts/demo-retex.command`. Windows (PowerShell) : `& ".\scripts\demo-retex.ps1"`.
 
-- [Installation et dépannage](INSTALL.fr.md)
-- [Architecture, schémas Mermaid et démo conférence](docs/orchestration.fr.md)
-- [APEX](skills/apex/SKILL.md) · [reprise-mandat](skills/reprise-mandat/SKILL.md) · [AnchorOps](skills/anchorops/SKILL.md) · [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) · [Règles](rules/controlled-execution.fr.md)
+La campagne compare sept cas fictifs. Les deux variantes concordent trois fois et divergent quatre fois. Le contrôleur réel oppose six refus sans modifier l’état enregistré. Les deux variantes sont vérifiées par rapport aux résultats attendus. Aucun agent n’est lancé ; ce n’est pas un benchmark de modèles ou de prototypes de recherche.
+
+[Navigateur RETEX](docs/retex-lab.fr.md) · [Manuel de la campagne](docs/retex-campaign.fr.md) · [Installation](INSTALL.fr.md) · [Architecture et démo de conférence](docs/orchestration.fr.md)
+
+Approfondir : [coordination](docs/CONTROLLED-ORCHESTRATION.fr.md) · [hooks passifs](integrations/hooks/README.md) · [consignes agents](AGENTS.md) et [Claude](CLAUDE.md).
 
 ## Lancer en local
 
