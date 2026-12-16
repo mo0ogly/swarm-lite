@@ -10,6 +10,8 @@ Start here. The nine hook/pilot cases and three diagnoses are historical; their 
 - **Execute:** follow [installation](../INSTALL.md), then the [commands and profiles](test-map.en.md#profiles-and-commands). Use fictitious data and a disposable checkout. A paper rehearsal is an illustration, not a passing test.
 - **Audit:** use the case IDs below and the [research-to-evidence map](evidence.en.md). Exact test methods, the CI link and historical counts are kept in the [appendix](test-map.en.md).
 
+To replay examples and counterexamples: [campaigns with and without the harness](retex-campaign.en.md).
+
 ## Case navigator
 
 | ID | Case | Evidence or portable analogue |

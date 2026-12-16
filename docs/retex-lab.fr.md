@@ -10,6 +10,8 @@ Commencer ici. Les neuf cas hooks/pilote et les trois diagnostics sont historiqu
 - **Exécuter :** suivre [l’installation](../INSTALL.fr.md), puis les [commandes et profils](test-map.fr.md#profils-et-commandes). Utiliser des données fictives et une copie jetable. Une répétition sur papier reste une illustration, pas un test réussi.
 - **Auditer :** partir des identifiants ci-dessous et de la [carte recherche–preuves](evidence.fr.md). Les méthodes exactes, le lien CI et les décomptes historiques sont dans [l’annexe](test-map.fr.md).
 
+Pour rejouer les exemples et contre-exemples : [campagnes avec et sans harnais](retex-campaign.fr.md).
+
 ## Navigateur des cas
 
 | ID | Cas | Preuve ou analogue portable |
