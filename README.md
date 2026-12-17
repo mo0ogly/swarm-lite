@@ -4,6 +4,14 @@
 
 The trace reader in Swarm-Lite reads a local JSON Lines trace to answer a narrow question: **what has actually been recorded for this task and revision, and where does the record stop?** It keeps acceptance, decision, observed action and claimed confirmation of effect separate. It does not take actions, schedule work, grant permissions, connect to a network, or resume a stopped conversation.
 
+## From Swarm to Swarm-Lite
+
+**Swarm** is the original agent coordination project behind this kit. Its [published field report](https://www.linkedin.com/pulse/jai-confi%25C3%25A9-la-coordination-%25C3%25A0-une-ia-pourquoi-est-ce-encore-pizzi-ftgde/) describes a practical problem: a task can be ready and authorized without having started, and a handoff receipt does not prove that the intended result took effect.
+
+**Swarm-Lite** packages two parts you can run offline: a trace reader and a local SQLite controller for checking dependencies, authorization for an exact revision, and whether a task can be claimed once. The demo runs manually on fictitious data. It does not run Swarm's original harness, start agents, resume stopped threads, or independently verify external effects.
+
+[Architecture: Swarm and Swarm-Lite](docs/orchestration.en.md) · [12 documented cases](docs/retex-lab.en.md) · [9 scenario families still to qualify](docs/retex-gaps.en.md)
+
 ## Run the RETEX campaign
 
 Python 3.10+ and its standard library are enough. From the repository root:
