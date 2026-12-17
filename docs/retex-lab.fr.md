@@ -1,6 +1,6 @@
 # RETEX : 12 cas, un seul parcours de preuves
 
-[English](retex-lab.en.md) · [Annexe tests et CI](test-map.fr.md) · [Recherche et sources](evidence.fr.md)
+[English](retex-lab.en.md) · [Annexe tests et CI](test-map.fr.md) · [Recherche et sources](evidence.fr.md) · [Scénarios à qualifier : blocages et identités](retex-gaps.fr.md)
 
 Commencer ici. Les neuf cas hooks/pilote et les trois diagnostics sont historiques ; les exemples réécrits utilisent des données fictives. Les tests portables actuels vérifient des analogues précis, ni un déploiement en production ni un réveil automatique.
 
@@ -42,4 +42,4 @@ flowchart LR
   G --> H["Chercher la pièce manquante sans rejouer à l’aveugle"]
 ```
 
-Un enregistrement structuré est une déclaration. Un essai local peut établir un comportement dans les conditions testées. Aucun des deux ne constitue une preuve indépendante d’un effet externe. Une demande rejetée est un refus observé ; un reçu manquant après une action possible laisse l’effet indéterminé. La suite portable compte actuellement 32 tests, et le banc Linux facultatif en compte 57. Voir [l’annexe](test-map.fr.md) pour les exécutions et décomptes historiques distincts.
+Un enregistrement structuré est une déclaration. Un essai local peut établir un comportement dans les conditions testées. Aucun des deux ne constitue une preuve indépendante d’un effet externe. Une demande rejetée est un refus observé ; un reçu manquant après une action possible laisse l’effet indéterminé. La suite portable compte 35 tests de Swarm-Lite et 5 exemples de modèle ; le banc Linux facultatif compte 57 tests. Voir [l’annexe](test-map.fr.md) pour les exécutions et décomptes historiques distincts.

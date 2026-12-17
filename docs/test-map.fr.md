@@ -1,6 +1,6 @@
 # Tests, configurations et limites
 
-[English](test-map.en.md) · [Navigateur RETEX](retex-lab.fr.md) · [Traçabilité scientifique](evidence.fr.md)
+[English](test-map.en.md) · [Navigateur RETEX](retex-lab.fr.md) · [Traçabilité scientifique](evidence.fr.md) · [Scénarios à qualifier : blocages et identités](retex-gaps.fr.md)
 
 Cette carte sépare les tests locaux reproductibles, un exercice cloud piloté à la main et les observations historiques. Les chiffres comptent des méthodes ou contrôles de démonstration distincts, pas des hôtes indépendants ni des réplications scientifiques.
 
@@ -103,7 +103,7 @@ Les neuf anciens tests comparatifs forment un ensemble distinct. Les cinq exécu
 
 La suspension ciblée des compilations et le mandat disent ce qui ne peut pas être exécuté et ce qui reste autorisé. Vérifier les dépendances plutôt que supposer qu’une branche sans lien doit attendre. Séparer **test attendu** et **test réellement sélectionné** ; relire un filtre dans le code n’est pas exécuter le test. Dans l’article, le scénario Rust a seulement été préparé : nominal, refus et retour au nominal sont prévus, pas observés. Pour un analogue sans impact, accepter une fiche catalogue fictive, refuser une fiche à la mauvaise révision, puis accepter la fiche corrigée. Le retour court corrige le filtre ; le retour long améliore la règle de préparation du lot suivant. Au Stop, observer ce qui a déjà eu lieu et ce qui manque ; le reçu du destinataire a sa propre place dans la chronologie. La boucle de base traite une tâche ; le harnais rend visibles les contrôles et la remise, pas un réveil automatique.
 
-Historique r3 : six échecs initiaux ont été conservés, puis 50 contrôles ont été documentés en sept familles, dont huit de continuité ; six fichiers ont été installés et relus. Le diagnostic `pending --next` peut signaler un tour sans Stop, mais ne comporte pas de commande de reprise ; il fallait un rapprochement externe. Une autre série reprise-agents a conservé quatre refus de lecture initiaux et rapporté 42 tests nommés, dont sept de graphe. Le banc avec HOME isolé couvrait Submit, Stop et la répétition silencieuse, pas un redémarrage réel. La configuration commune historique listait aussi SubagentStop ; Claude avait des entrées PreToolUse/PostToolUse ciblées, pas une barrière générique. Ce kit ne livre que deux événements facultatifs en exemple. Ces chiffres décrivent des exécutions historiques distinctes, pas la CI actuelle ; ne pas les additionner aux 9, 103 ni aux suites actuelles de 32 et 57 tests.
+Historique r3 : six échecs initiaux ont été conservés, puis 50 contrôles ont été documentés en sept familles, dont huit de continuité ; six fichiers ont été installés et relus. Le diagnostic `pending --next` peut signaler un tour sans Stop, mais ne comporte pas de commande de reprise ; il fallait un rapprochement externe. Une autre série reprise-agents a conservé quatre refus de lecture initiaux et rapporté 42 tests nommés, dont sept de graphe. Le banc avec HOME isolé couvrait Submit, Stop et la répétition silencieuse, pas un redémarrage réel. La configuration commune historique listait aussi SubagentStop ; Claude avait des entrées PreToolUse/PostToolUse ciblées, pas une barrière générique. Ce kit ne livre que deux événements facultatifs en exemple. Ces chiffres décrivent des exécutions historiques distinctes, pas la CI actuelle ; ne pas les additionner aux 9, 103 ni aux suites actuelles ni aux exemples de contrat.
 
 ## Commandes de régression RETEX portable
 
@@ -111,9 +111,22 @@ Historique r3 : six échecs initiaux ont été conservés, puis 50 contrôles on
 python -B -m unittest discover -s tests -p test_retex_regressions.py -v
 ```
 
-L’inventaire portable initial comptait 26 tests. Les six régressions RETEX ajoutées sont nommées ci-dessous : 32 tests portables dans cette version. Les 57 tests du banc Linux, les comparaisons historiques et les invocations de recettes historiques restent séparés.
+L’inventaire portable initial comptait 26 tests. Les six régressions RETEX ajoutées sont nommées ci-dessous : 32 tests portables avant le lot blocages. Les 57 tests du banc Linux, les comparaisons historiques et les invocations de recettes historiques restent séparés.
 
 Chaque régression utilise un registre jetable neuf. Elle vérifie qu’un reçu établi n’est ni rejoué ni remplacé ; qu’une autorisation révoquée avant prise en charge n’est pas réutilisable ; que l’incertitude bloque la branche dépendante mais pas une branche indépendante déjà autorisée ; qu’un reçu amont n’établit ni décision humaine finale ni effet ; que relire une enveloppe ne crée pas de reçu et ne révèle pas le jeton du coordinateur ; qu’une remise hors tâche ou révision est refusée sans mutation avant que le reçu conforme ne clôture la révision testée. Ces essais ne simulent pas le redémarrage d’un client natif.
+
+## Régressions CLI et modèles de contrat du lot blocages
+
+```sh
+python -B -m unittest discover -s tests -p 'test_retex_gap_*.py' -v
+```
+
+| Fichier | Profil | Cas et portée |
+| --- | --- | --- |
+| [`test_retex_gap_cli.py`](../tests/test_retex_gap_cli.py) | 3 régressions CLI, SQLite jetable | P0-01 : une nouvelle CLI voit B prête sans la lancer. P0-03 : le contrôleur refuse le retrait local après prise, et refuse clôture tardive/nouvelle prise quand l’état est indéterminé. Aucun retrait d’un droit en vol ni effet externe n’est exercé. |
+| [`test_retex_gap_contract.py`](../tests/test_retex_gap_contract.py) | 5 exemples de contrat fictif | P0-01 à P0-05 : candidat après interruption, indépendance de ressources/capacité, identité stable et mandat, attribution de l’effet, droits du témoin après restauration. Les fonctions de politique sont dans le banc de test, pas dans le contrôleur. |
+
+Le 17 décembre 2026, sur Linux cloud avec Python 3.12.16, les 8 méthodes ciblées, la découverte complète, le banc Linux et la démo d’origine ont réussi. La découverte complète en trouve 40 : **35 tests de Swarm-Lite et 5 exemples de modèle**. Le banc Linux optionnel (57) et les comparaisons de démo (7) sont séparés. Aucune de ces exécutions ne prouve redémarrage natif, authentification ou effet métier.
 
 ## Inventaire par source
 
@@ -247,8 +260,9 @@ Chaque régression utilise un registre jetable neuf. Elle vérifie qu’un reçu
 
 ```mermaid
 flowchart LR
-  A["Couverture locale observée"] --> B["Cœur · 32"]
+  A["Couverture locale observée"] --> B["Swarm-Lite · 35"]
   A --> C["Banc de continuité · 57"]
+  A --> F["Contrats fictifs · 5"]
   A --> D["Contrôles de démo · 7"]
   A --> E["Paires appariées · 4"]
 ```

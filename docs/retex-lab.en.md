@@ -1,6 +1,6 @@
 # RETEX: 12 cases, one evidence trail
 
-[Français](retex-lab.fr.md) · [Test and CI appendix](test-map.en.md) · [Research and sources](evidence.en.md)
+[Français](retex-lab.fr.md) · [Test and CI appendix](test-map.en.md) · [Research and sources](evidence.en.md) · [Qualification backlog: blockage and identity](retex-gaps.en.md)
 
 Start here. The nine hook/pilot cases and three diagnoses are historical; their rewritten examples use fictitious data. The current portable tests check specific analogues, not a production deployment or automatic wake-up.
 
@@ -42,4 +42,4 @@ flowchart LR
   G --> H["Seek the missing evidence without a blind retry"]
 ```
 
-A structured record is a claim. A local test can establish a behavior under its tested conditions. Neither is independent evidence of an external effect. A rejected request is an observed refusal; a missing receipt after a possible action leaves the effect unknown. The portable suite currently contains 32 tests and the optional Linux lab contains 57; see the [appendix](test-map.en.md) for what actually ran and the separate historical counts.
+A structured record is a claim. A local test can establish a behavior under its tested conditions. Neither is independent evidence of an external effect. A rejected request is an observed refusal; a missing receipt after a possible action leaves the effect unknown. The portable suite contains 35 Swarm-Lite tests and 5 model examples; the optional Linux lab contains 57 tests; see the [appendix](test-map.en.md) for what actually ran and the separate historical counts.
