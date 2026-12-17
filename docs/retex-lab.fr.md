@@ -2,6 +2,8 @@
 
 [English](retex-lab.en.md) · [Annexe tests et CI](test-map.fr.md) · [Recherche et sources](evidence.fr.md) · [Scénarios à qualifier : blocages et identités](retex-gaps.fr.md)
 
+**[21 cas : faut-il relancer, attendre ou vérifier ?](campaigns/README.fr.md)**
+
 Commencer ici. Les neuf cas hooks/pilote et les trois diagnostics sont historiques ; les exemples réécrits utilisent des données fictives. Les tests portables actuels vérifient des analogues précis, ni un déploiement en production ni un réveil automatique.
 
 ## Choisir un parcours
