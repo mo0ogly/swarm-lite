@@ -1,5 +1,6 @@
 # Your AI agent stopped. Should you restart it?
 
+[Five repeated campaigns and 21 case diagrams (French report, English diagram legends)](repetitions/README.fr.md).
 [Français](README.fr.md) · [Methods and sources (FR)](methodology.fr.md) · [Test map](../test-map.en.md) · [Original case index](../retex-lab.en.md)
 
 A colleague is waiting for a patch review. The dashboard reads “ready”. A reviewer who never started needs a handoff. A completed review needs reconciliation, not a duplicate. A withdrawn authorization rules out another attempt. The same label can hide three different decisions.

@@ -1,0 +1,12 @@
+flowchart TD
+    A["Banc : paire reçu et Stop synthétique<br/>positions, révision et séquence commune"] --> B["campaign_retex_historical.py, chronology :<br/>les positions permettent-elles une comparaison ?"]
+    B -->|Non| C["Autre révision, horloges sans lien ou égalité<br/>ordre indéterminé"]
+    B -->|Oui| D{"Reçu antérieur à Stop ?<br/>Exemple : position 41 contre 45"}
+    D -->|Oui| E["Ce Stop exclu comme cause de ce reçu"]
+    D -->|Non| F["Causalité inconnue : l’ordre ne suffit pas"]
+    E -.-> G["AnchorOps dans Swarm : rechercher un premier geste<br/>corrélé à un événement amont"]
+    F -.-> G
+    C -.-> G
+    classDef default fill:#0D3459,color:#FFDD65,stroke:#0A2340,stroke-width:1.5px;
+    classDef outside fill:#F5F7FA,color:#081D36,stroke:#081D36,stroke-width:1.5px,stroke-dasharray:5 4;
+    class G outside;

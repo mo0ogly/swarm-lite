@@ -1,5 +1,6 @@
 # Votre agent IA s’est arrêté. Faut-il le relancer ?
 
+[Cinq campagnes répétées et 21 schémas par cas](repetitions/README.fr.md).
 [English](README.md) · [Méthode et références](methodology.fr.md) · [Carte des tests](../test-map.fr.md) · [RETEX historique](../retex-lab.fr.md)
 
 Un collègue attend la revue d’un correctif. L’écran dit « prêt ». Si le premier intervenant n’a jamais commencé, il faut lui passer le relais. S’il a déjà remis sa copie, une relance crée un doublon. Si l’accord a été retiré, elle dépasse le mandat. **Même écran, trois décisions.**

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant T as Banc P02
+    participant C as controller.py
+    participant R as SQLite local
+    participant A as AnchorOps · proposé
+    participant S as Swarm · hors essai
+    T->>C: Approuver puis retirer avant la prise
+    C->>T: Prise refusée
+    T->>C: Approuver à nouveau, prendre, demander le retrait
+    C->>T: Retrait après prise refusé
+    R->>T: Journal vérifié, accord puis retrait puis accord
+    Note over T,R: Autre essai · tentative sans reçu
+    T->>C: Déclarer le résultat inconnu
+    C->>T: Reprise et tâche dépendante refusées
+    T->>C: Terminer le travail indépendant autorisé
+    C->>R: Reçu indépendant, tentative initiale toujours inconnue
+    R-->>A: Dater le retrait et la tentative, sans fusionner les essais
+    A-->>S: Décision de la personne habilitée ou constat du prestataire ?

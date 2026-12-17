@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant T as Banc H05
+    participant C as controller.py · operate
+    participant R as SQLite local
+    participant A as AnchorOps · proposé
+    participant S as Swarm · hors essai
+    T->>C: Approuver la révision 2
+    C->>R: Lire la tâche, enregistrée en révision 1
+    C->>T: Refus, révision inconnue
+    T->>C: Approuver et prendre la 1, présenter le reçu en 2
+    C->>T: Refus du reçu en 2, acceptation du reçu valide en 1
+    Note over T,R: Autre essai · tâche approuvée mais non prise
+    T->>C: Retirer l’accord avant la prise
+    C->>R: Retrait consigné
+    C->>T: Deux tentatives de prise, deux refus
+    R-->>A: Comparer version, retrait et tentative
+    A-->>S: La référence suffit-elle à identifier le PDF ?

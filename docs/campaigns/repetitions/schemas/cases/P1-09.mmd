@@ -1,0 +1,12 @@
+flowchart TD
+    A["Banc : réservation initiale puis problème de déplacement<br/>faits fournis : effet, accord, reçu et échec d’annulation"] --> B{"campaign_retex_gaps.py :<br/>reçu d’annulation et effet initial déjà établis ?"}
+    B -->|Oui| C["Constater l’annulation sans la refaire"]
+    B -->|Non| D{"Annulation en échec, effet initial<br/>ou mandat distinct manquant ? "}
+    D -->|Oui| E["Attendre : examiner l’échec ou<br/>rechercher la preuve ou l’accord manquant"]
+    D -->|Non| F["Candidat à l’examen d’une nouvelle action<br/>aucune annulation déclenchée"]
+    E -.-> G["AnchorOps et Reprise-mandat : séparer les deux effets,<br/>les deux reçus et les droits respectifs"]
+    F -.-> G
+    G -.-> H["Swarm, essai proposé : vérifier chez le prestataire<br/>avec un reçu d’annulation distinct, si autorisée"]
+    classDef default fill:#0D3459,color:#FFDD65,stroke:#0A2340,stroke-width:1.5px;
+    classDef outside fill:#F5F7FA,color:#081D36,stroke:#081D36,stroke-width:1.5px,stroke-dasharray:5 4;
+    class G,H outside;
