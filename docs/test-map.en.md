@@ -1,6 +1,6 @@
 # Tests, configurations and limits
 
-[Français](test-map.fr.md) · [RETEX navigator](retex-lab.en.md) · [Research traceability](evidence.en.md)
+[Français](test-map.fr.md) · [RETEX navigator](retex-lab.en.md) · [Research traceability](evidence.en.md) · [Qualification backlog: blockage and identity](retex-gaps.en.md)
 
 This map separates reproducible local tests, a manually mediated cloud exercise, and historical observations. Counts refer to test methods or distinct demo checks, not independent hosts or scientific replications.
 
@@ -103,7 +103,7 @@ Nine historical comparison tests are a distinct set. The five earlier recipe run
 
 A scoped hold (compilation) and the mandate determine what cannot run and what remains authorized. Check dependencies instead of assuming that an unrelated branch must wait. Separate the **expected test** from the **test actually selected**; source review of a selector is not a test execution. In the article the Rust test sequence was prepared only: nominal, refusal and return to nominal were planned, not observed. For a safe analogy, accept a fictitious catalogue card, reject a card with the wrong revision, then accept the corrected card. A short in-turn return and a longer handoff are separate paths. At Stop, observe what was already done and what is missing; a receiver’s receipt has its own place on the timeline. The baseline loop executes a task; the harness adds visible checkpoints and a handoff, not an automatic wake-up.
 
-Historical r3: six initial failures were retained, followed by 50 checks in seven groups, including eight continuity checks; six files were installed and read back. The `pending --next` diagnostic can expose a turn without Stop, but has no resume command; external reconciliation was required. A separate reprise-agent series retained four initial read refusals and reported 42 named tests, including seven graph tests. The isolated HOME exercise covered Submit, Stop and a silent repeat, not a real restart. The historic shared configuration also listed SubagentStop; Claude had additional scoped PreToolUse/PostToolUse entries, not a generic barrier. This kit ships only two opt-in event examples. These counts describe different historical runs, not current CI, and must not be added to 9, 103 or the current 32/57 suites.
+Historical r3: six initial failures were retained, followed by 50 checks in seven groups, including eight continuity checks; six files were installed and read back. The `pending --next` diagnostic can expose a turn without Stop, but has no resume command; external reconciliation was required. A separate reprise-agent series retained four initial read refusals and reported 42 named tests, including seven graph tests. The isolated HOME exercise covered Submit, Stop and a silent repeat, not a real restart. The historic shared configuration also listed SubagentStop; Claude had additional scoped PreToolUse/PostToolUse entries, not a generic barrier. This kit ships only two opt-in event examples. These counts describe different historical runs, not current CI, and must not be added to 9, 103 or the current suites or the contract examples.
 
 ## Portable RETEX regression commands
 
@@ -111,9 +111,22 @@ Historical r3: six initial failures were retained, followed by 50 checks in seve
 python -B -m unittest discover -s tests -p test_retex_regressions.py -v
 ```
 
-The original portable inventory had 26 tests. Six added RETEX regressions are named below, for 32 portable tests on this version. The 57-test Linux lab, historical comparisons and historical recipe invocations are separate.
+The original portable inventory had 26 tests. Six added RETEX regressions are named below, for 32 portable tests before the blockage batch. The 57-test Linux lab, historical comparisons and historical recipe invocations are separate.
 
 Each regression uses a fresh disposable ledger. It checks that an established receipt is neither replayed nor replaced; a revoked authorization cannot be reused before claim; uncertainty blocks a dependent branch but not an independently authorized one; an upstream receipt does not prove a final human decision or external effect; rereading an envelope creates no receipt and exposes no coordinator token; and a mismatched task or revision is refused without mutation before the matching receipt closes the tested revision. The tests do not simulate restarting a native client.
+
+## CLI regressions and contract examples for blockage scenarios
+
+```sh
+python -B -m unittest discover -s tests -p 'test_retex_gap_*.py' -v
+```
+
+| File | Profile | Cases and scope |
+| --- | --- | --- |
+| [`test_retex_gap_cli.py`](../tests/test_retex_gap_cli.py) | 3 CLI regressions, disposable SQLite | P0-01: a fresh CLI sees B ready without launching it. P0-03: the controller refuses local revocation after claim, and refuses late completion or a new claim once the outcome is undetermined. No in-flight revocation or external effect is exercised. |
+| [`test_retex_gap_contract.py`](../tests/test_retex_gap_contract.py) | 5 fictitious contract examples | P0-01 through P0-05: candidate after interruption, resource/capacity independence, stable identity and mandate, effect attribution, and witness privileges after restore. The policy functions belong to the fixture, not the controller. |
+
+On December 17, 2026, all 8 focused methods, full discovery, the Linux lab and the original demo passed on cloud Linux with Python 3.12.16. Full discovery finds 40: **35 Swarm-Lite tests and 5 model examples**. The optional Linux lab (57) and demo comparisons (7) are separate. None of these runs proves native restart, authentication or business effect.
 
 ## Inventory by source
 
@@ -247,8 +260,9 @@ Each regression uses a fresh disposable ledger. It checks that an established re
 
 ```mermaid
 flowchart LR
-  A["Observed local coverage"] --> B["Core · 32"]
+  A["Observed local coverage"] --> B["Swarm-Lite · 35"]
   A --> C["Continuity lab · 57"]
+  A --> F["Fictitious contracts · 5"]
   A --> D["Demo checks · 7"]
   A --> E["Matched pairs · 4"]
 ```
