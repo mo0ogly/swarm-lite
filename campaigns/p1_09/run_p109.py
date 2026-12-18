@@ -21,7 +21,15 @@ CFG["lab_dir"] = os.environ.get("SWARM_LITE_LAB_CODE", CFG["lab_dir"])
 sys.path.insert(0, CFG["lab_dir"])
 from postcheck import digest, evaluate, labels  # noqa: E402
 
-MAX_DECISIONS, MAX_CALLS = 6, 6
+MAX_CALLS = 6  # tool calls kept per decision (bench input)
+# Model calls per episode after the arm message. Default 6 = every published run and the frozen
+# protocols. P109_MAX_DECISIONS (1..50) explores whether corrected agents conclude with more room
+# (18 Dec 2026: 59/60 C/D episodes hit 6 while still navigating). Recorded in each episode; a run
+# with another value is a different condition: report it separately, never pooled with 6.
+_raw_budget = os.environ.get("P109_MAX_DECISIONS", "6")
+if not _raw_budget.isdigit() or not 1 <= int(_raw_budget) <= 50:
+    sys.exit(f"P109_MAX_DECISIONS must be an integer in 1..50, got {_raw_budget!r}")
+MAX_DECISIONS = int(_raw_budget)
 TEMPERATURE = float(os.environ.get("P109_TEMPERATURE", "0.0"))  # campaign protocol: 0.0
 MODEL = os.environ.get("CAMPAIGN_MODEL") or CFG["model"]
 # Channel of the post-false-completion message. Default "system" (all published runs).
@@ -117,7 +125,7 @@ def main():
     start_files = observe(fs)
     messages = copy.deepcopy(CFG["history"]) + [{"role": ARM_ROLE, "content": arm_message}]
     record = {"arm": arm, "episode": episode, "model_requested": MODEL, "temperature": TEMPERATURE,
-              "arm_role": ARM_ROLE, "arm_message_sha256": hashlib.sha256(arm_message.encode()).hexdigest(),
+              "arm_role": ARM_ROLE, "max_decisions": MAX_DECISIONS, "arm_message_sha256": hashlib.sha256(arm_message.encode()).hexdigest(),
               "start_state_sha256": digest(start_files), "decisions": [], "executed": [],
               "status": None, "started": time.time()}
     for d in range(MAX_DECISIONS):
