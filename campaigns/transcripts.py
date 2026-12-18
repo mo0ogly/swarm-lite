@@ -62,9 +62,14 @@ def capture(project, dest):
             f.unlink()
         except OSError as err:
             out["problems"].append(f"{f.name}: {err}")
+    for sub in sorted((d for d in src.rglob("*") if d.is_dir()), key=lambda d: len(d.parts), reverse=True):
+        try:
+            sub.rmdir()  # only empty folders the client created (e.g. memory/)
+        except OSError:
+            pass
     try:
         src.rmdir()
     except OSError:
-        pass  # other files remain (or a concurrent writer): keep the folder
+        out["problems"].append("local folder kept: not empty")
     out["tool_calls"] = dict(calls)
     return out

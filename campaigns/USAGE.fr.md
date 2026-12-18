@@ -99,3 +99,7 @@ PUBLISH_MASK_TERMS="nom-interne,..." python3 -I campaigns/publish_results.py cam
 ```
 
 Par exécution terminée : `manifest.json`, `resultats.md`, `resultats.csv`, `order.txt`, `episodes.sha256` (empreinte de chaque épisode brut, vérifiable avec `sha256sum -c` sur la copie brute) et `source.sha256` (empreinte de chaque original avant masquage). Chemins locaux et noms internes listés dans `PUBLISH_MASK_TERMS` (obligatoire, gardé hors du dépôt) masqués ; publication refusée (code 3, destination inchangée) si un motif masqué subsiste. Voir `campaigns/results/PROVENANCE.md`.
+
+## Transcriptions des agents
+
+Chaque banc déplace les transcriptions du client pour le projet de l’épisode, de `~/.claude/projects/` (disque local) vers `work/<épisode>/transcripts/` sur le volume de résultats (`campaigns/transcripts.py`), après vérification octet par octet, et inscrit dans l’épisode leurs SHA-256, les appels d’outils par nom et les erreurs d’outil. Un dossier local qui contient encore autre chose est conservé et signalé. Les juges restent sur les fichiers ; les transcriptions expliquent *pourquoi* un épisode échoue (par exemple un agent qui lit un fichier à un chemin inventé).

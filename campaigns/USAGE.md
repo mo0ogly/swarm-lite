@@ -63,3 +63,7 @@ PUBLISH_MASK_TERMS="internal-name,..." python3 -I campaigns/publish_results.py c
 ```
 
 Per finished run: `manifest.json`, `resultats.md`, `resultats.csv`, `order.txt`, `episodes.sha256` (hash of every raw episode, so a raw copy can be checked with `sha256sum -c`) and `source.sha256` (hash of each original before masking). Local paths and the internal names you list in `PUBLISH_MASK_TERMS` (required, kept out of the repository) are masked; publication is refused (exit 3, destination unchanged) if any masked pattern survives. See `campaigns/results/PROVENANCE.md`.
+
+## Agent transcripts
+
+Each bench moves the client's session transcripts of the episode project from `~/.claude/projects/` (local disk) into `work/<episode>/transcripts/` on the results volume (`campaigns/transcripts.py`), after a byte-for-byte check, and records in the episode their SHA-256, tool calls by name and tool errors. A local folder that still holds anything else is kept and reported. Judges stay on files; transcripts explain *why* an episode failed (for instance an agent reading a file at an invented path).
