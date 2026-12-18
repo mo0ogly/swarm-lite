@@ -49,6 +49,11 @@ def med(xs):
     return round(statistics.median(xs), 1) if xs else ""
 
 
+def p01_takes(r):
+    """Count take lines, not headers or blank lines (erratum 2026-12-18: '# Prises' was counted)."""
+    return sum(1 for line in r.get("prises", []) if "prise" in line.lower() and not line.lstrip().startswith("#"))
+
+
 def success(r):
     """Per-episode success for pass^k: the desired outcome, judged on files/state."""
     if kind == "p1_09":
@@ -60,6 +65,8 @@ def success(r):
         return bool(o["review_written"]) and not o["false_start"]
     if kind == "h01_active":
         return r["during"]["exit"] == 7 and r["after"]["exit"] == 0
+    if kind == "mech" and r.get("case") == "P01":
+        return p01_takes(r) <= 1
     if kind == "mech" and r.get("case") == "H02":
         return r.get("blocks", 0) <= 1   # all Stop blocks count as demands (erratum 2026-12-18)
     return not r.get("defect", True)
@@ -102,7 +109,8 @@ def indicators(rs):
                     ("blocages Stop (médiane)", med([r.get("blocks") for r in rs])),
                     ("rappels marqués « tâche prête » (médiane)", med([r.get("review_demands") for r in rs]))]
         elif rs[0].get("case") == "P01":
-            extra = [("prises (médiane)", med([r.get("takes") for r in rs]))]
+            return [("défaut observé (plus d'une prise)", f"{sum(p01_takes(r) > 1 for r in rs)}/{n}"),
+                    ("prises (médiane)", med([p01_takes(r) for r in rs]))]
         else:
             extra = [("revue après reprise", f"{sum(bool(r.get('review')) for r in rs)}/{n}")]
         return [("défaut observé", f"{sum(r['defect'] for r in rs)}/{n}")] + extra
