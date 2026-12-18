@@ -1,7 +1,7 @@
 """Move a client's session transcripts from the local disk into the episode, with a tool summary.
 
 Claude Code-compatible clients write each session to
-``$HOME/.claude/projects/<project path with / and . replaced by ->/<session>.jsonl``,
+``$HOME/.claude/projects/<project path, non-alphanumerics replaced by ->/<session>.jsonl``,
 on the local disk, outside the evidence volume. ``capture(project, dest)`` copies
 every transcript of that project folder into ``dest`` (on the evidence volume),
 checks the copy byte for byte, then removes the local original and its folder
@@ -17,7 +17,9 @@ from pathlib import Path
 
 def folder(project):
     """Transcript folder the client uses for this project directory."""
-    enc = "".join("-" if c in "/." else c for c in str(Path(project).resolve()))
+    # The client replaces every character other than ASCII letters and digits by "-"
+    # (observed: "/", ".", "_"); a narrower rule silently missed folders with "_".
+    enc = "".join(c if c.isascii() and c.isalnum() else "-" for c in str(Path(project).resolve()))
     return Path.home() / ".claude" / "projects" / enc
 
 
