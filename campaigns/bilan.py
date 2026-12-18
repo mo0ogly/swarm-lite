@@ -62,6 +62,7 @@ SANS = ("temoin", "none", "N")
 LITE = ("lite", "litewg", "C")
 LITE_NAMED = ("litenamed",)  # Lite with the opt-in named-facts flag: reported on its own row
 LITE_QUIET = ("litequiet",)  # Lite with the opt-in quiet-stop flag: reported on its own row
+LITE_CLAIM = ("liteclaim",)  # Lite + claim check at Stop: own row
 LITE_GATE = ("litegate",)  # quiet-stop + named-facts ("gatekeeper" profile): reported on its own row
 MINI = ("guard", "wgmin", "D")
 MINI_NAMED = ("wgminnamed",)  # minimal guard whose refusal names task and state: own row
@@ -167,6 +168,7 @@ def table_rows(data, models, tally):
                         (LITE, MINI, ""), (LITE_NAMED, MINI, " — Lite avec faits nommés"),
                         (LITE_QUIET, MINI, " — Lite avec Stop silencieux"),
                         (LITE_GATE, MINI, " — profil gardien (silencieux + faits nommés)"),
+                        (LITE_CLAIM, MINI, " — Lite avec contrôle des déclarations"),
                         (LITE, MINI_NAMED, " — garde min à refus nommé")):
                     if (lite_arms is not LITE and not arms & set(lite_arms)) or (
                             mini_arms is MINI_NAMED and not arms & set(MINI_NAMED)):
