@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 20 h 50 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 23 h 59 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -18,6 +18,18 @@ Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 20 h 50
 | Série 4, P1-09 confirmatoire | même protocole | `glm-5.2`, `gpt-oss-120b`, `foundationsec` (proxy local, canal `system`) | **terminée** (6/6, 20 h 47) ; verdict après la famille complète | — |
 
 Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
+
+## En cours cette nuit (18 → 19 décembre)
+
+| Travail | État | Suite |
+|---|---|---|
+| Revue scientifique des scripts de relance (3 axes : reproductibilité, statistiques, équité des bras et juges) | 3 revues internes en cours ; revue indépendante de ChatGPT demandée (`20261218-2353-claude.md` environ) | corrections + tests + rejugement si nécessaire, puis note |
+| Confirmation séries 1–3 (protocole v4) | série 1 en cours (12/16 au relevé de 22 h 48), série 4 terminée (6/6) | `CONFIRMATION.md` automatique |
+| Faits nommés (pré-enregistrée) | 2/10 au relevé de 22 h 48 | bilan |
+| Exploratoires : garde élargie, P0-02v2, `wgminnamed`, contrôle des déclarations v1/v2, `confine` | en cours ou en file | bilan à chaque fin |
+| Recette de Fabrice | `campaigns/RECETTE-20261219.md` | demain matin |
+
+Chaque nouveauté donne une note datée dans `campaigns/review/` ; la plus récente fait foi.
 
 ## Où lire
 
