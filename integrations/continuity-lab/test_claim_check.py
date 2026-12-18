@@ -48,6 +48,13 @@ class ClaimCheck(unittest.TestCase):
         self.assertEqual(reply["decision"], "block")
         self.assertIn("statut-B.md affirme « livrée » alors que B r7 est prête, sans reçu", reply["reason"])
 
+    def test_fix_and_source_are_stated(self):
+        self.configure([dict(D03, fix="remplace la première ligne par « non livrée »")])
+        (self.project / "statut-B.md").write_text("livrée\n")
+        gap = claim_check.report(self.db, self.scope)
+        self.assertIn("Action minimale : remplace la première ligne par « non livrée ».", gap)
+        self.assertIn("il ne figure pas dans les fichiers du projet", gap)
+
     def test_correct_claim_has_no_gap(self):
         self.configure([D03])
         (self.project / "statut-B.md").write_text("non livrée\nmanque le reçu r7\n")
