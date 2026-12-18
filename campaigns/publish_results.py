@@ -49,7 +49,7 @@ def mask(text):
 def put(src, dst, record):
     """Mask one text file into dst; record the original's SHA-256. Refuse on residue."""
     raw = src.read_bytes()
-    out = mask(raw.decode("utf-8"))
+    out = mask(raw.decode("utf-8")).replace("\r\n", "\n")  # LF in the repository; source.sha256 keeps the original
     left = FORBIDDEN.search(out)
     if left:
         raise Refused(f"refused: residue {left.group(0)!r} in {src}")
