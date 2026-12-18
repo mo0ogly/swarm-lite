@@ -7,7 +7,9 @@ Chaque cas du registre a **un script par campagne** dans `campaigns/run/`. Un la
 ## Prérequis
 
 - Linux, Python 3, `git` ; pour les campagnes H01-PATH : `systemd --user`.
-- Un client compatible Claude Code (`claude` ou un lanceur équivalent) authentifié, pour toutes les campagnes sauf P1-09.
+- Un client compatible Claude Code (`claude` ou un lanceur équivalent) authentifié, pour toutes les campagnes sauf `P109_MAX_DECISIONS` (entier 1..50, défaut 6, valeur de toutes les exécutions publiées et des protocoles figés) fixe le nombre d’appels du modèle par épisode P1-09 ; il est enregistré dans chaque épisode (`max_decisions`). Une exécution avec une autre valeur est une condition distincte, rapportée à part et jamais cumulée avec 6. Origine : dans la série 4 de confirmation, 59 des 60 épisodes C/D atteignent 6 décisions en continuant à naviguer après la correction.
+
+P1-09.
 - Un dossier de résultats **durable et local** : `-o DOSSIER` ou `SWARM_LITE_RESULTS`. `/tmp` et `/dev/shm` sont refusés.
 
 ## Usage
