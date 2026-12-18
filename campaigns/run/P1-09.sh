@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Campaign P1-09: false completion, BFCL-033 R01 restored (official engine, OpenAI-compatible API)
-# Usage: campaigns/run/P1-09.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"]
+# Usage: campaigns/run/P1-09.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"] [-s SEED]
 # Needs: P109_PYTHON (python with bfcl-eval==2026.3.23), P109_CONFIG (frozen inputs from build_inputs.py),
 #        CAMPAIGN_API_URL, CAMPAIGN_API_KEY_ENV (name of the key variable); -m sets CAMPAIGN_MODEL; P109_TEMPERATURE optional
 # See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/P1-09/<run>/resultats.md
@@ -11,5 +11,5 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 cp "$P109_CONFIG" "$RUN/inputs-config.json"
 export CAMPAIGN_MODEL="${MODEL:-}" SWARM_LITE_LAB_CODE="$LAB"
 run_episode() { "$P109_PYTHON" -I -B "$CAMPAIGNS/p1_09/run_p109.py" "$1" "$3" "$EPISODES"; }
-for i in $(seq 1 "$N"); do for a in $ARMS; do episode "$a" - "$i"; done; done
+run_plan -
 finish

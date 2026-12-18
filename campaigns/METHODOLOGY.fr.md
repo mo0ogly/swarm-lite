@@ -15,11 +15,19 @@ Les traces publiées relues, prévols, simulations ou faux appels ne comptent pa
 
 ## Protocole
 
-1. **Appariement** : même état initial, mêmes outils, même budget, même client, même modèle ; seul le bras change. Bras entrelacés dans le temps.
+1. **Appariement** : même état initial, mêmes outils, même budget, même client, même modèle ; seul le bras change. Entrelacement : en phase de confirmation seulement (ci-dessous) ; en exploration, les cas « témoin d’abord » exécutent tous les témoins puis tous les essais Lite.
 2. **Témoin d’abord** : le bras Lite n’est exécuté que si le défaut apparaît chez le témoin (sauf `-f`, alors étiqueté).
 3. **Comparateur minimal** : verrou, vérificateur ou déclencheur seul. Si la solution minimale suffit, l’effet lui est attribué, pas à Lite.
 4. **Jugement à froid** sur fichiers ou état du moteur ; jamais sur le texte de l’agent.
 5. **Conservation** : aucun épisode retiré ; interruptions comptées ; manifeste par exécution (commit, arbre modifié, empreintes, client et version, modèle).
+
+## Deux phases : exploration puis confirmation
+
+**Exploration** (sans `-s`) : 3 boucles, témoin d’abord. Elle sert à repérer les cas où le défaut apparaît et à formuler des hypothèses ; ses p-valeurs sont descriptives.
+
+**Confirmation** (`-s GRAINE`, ou `run/series.sh`) : protocole figé dans un fichier avant le premier épisode (hypothèses, mesure principale, N par bras, règle d’arrêt), copié avec son SHA-256 dans `series-<UTC>/`. Tous les bras et variantes sont entrelacés dans un ordre tiré avec la graine (`order.txt`) ; pas de porte témoin. Plusieurs modèles, plusieurs réplications indépendantes (ordre modèle × campagne retiré à chaque réplication). Seules les hypothèses pré-enregistrées sont confirmées ; tout le reste reste exploratoire.
+
+**Analyse** : `aggregate.py` regroupe par (campagne, modèle, effort, version du labo Lite, bras, variante) ; deux versions de Lite ne sont jamais fusionnées ; arbres non propres et exécutions en cours exclus et listés. Intervalle de Wilson à 95 % ; Fisher exact bilatéral contre le témoin, sans correction pour comparaisons multiples (à appliquer sur la famille pré-enregistrée). Un effet est dit reproduit seulement s’il apparaît dans le même sens sur au moins deux modèles et deux réplications.
 
 ## Rejouer
 
