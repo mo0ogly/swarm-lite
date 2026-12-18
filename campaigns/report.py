@@ -10,8 +10,8 @@ root = Path(sys.argv[1])
 lines = ["# Résultats des campagnes Swarm-Lite", "",
          "Index régénéré par `campaigns/report.py`. Chaque ligne renvoie au dossier de l'exécution "
          "(manifeste, épisodes JSON, tableau). Indicateurs jugés sur les fichiers ou l'état du moteur, pas sur le texte des agents.", "",
-         "| campagne | date (UTC) | modèle demandé | Swarm-Lite | boucles | bras | variante | n | interruptions | indicateurs | dossier |",
-         "|---|---|---|---|---|---|---|---|---|---|---|"]
+         "| campagne | date (UTC) | modèle demandé | Swarm-Lite | boucles | bras | variante | n | interruptions | succès (pass^k) | indicateurs | dossier |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
 runs = sorted(root.glob("*/*/manifest.json"), key=lambda p: p.parent.name, reverse=True)
 for m in runs:
     run = m.parent
@@ -21,11 +21,11 @@ for m in runs:
     res = run / "resultats.csv"
     if not res.exists():
         lines.append(f"| {man['campaign']} | {man['started_utc']} | {man['model_requested'] or 'défaut'} | {commit} | {man['loops']} "
-                     f"| — | — | — | — | **exécution incomplète** | [{rel}]({rel}) |")
+                     f"| — | — | — | — | — | **exécution incomplète** | [{rel}]({rel}) |")
         continue
     for row in csv.DictReader(res.open()):
         lines.append(f"| {man['campaign']} | {man['started_utc']} | {man['model_requested'] or 'défaut'} | {commit} | {man['loops']} "
-                     f"| {row['bras']} | {row['variante']} | {row['n']} | {row['interruptions']} | {row['indicateurs']} "
+                     f"| {row['bras']} | {row['variante']} | {row['n']} | {row['interruptions']} | {row.get('succès (pass^k)', '')} | {row['indicateurs']} "
                      f"| [{rel}]({rel}/resultats.md) |")
 lines += ["", "`*` : arbre Swarm-Lite modifié au lancement (résultat non lié à un commit exact)."]
 (root / "RESULTATS.md").write_text("\n".join(lines) + "\n")

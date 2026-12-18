@@ -5,7 +5,7 @@ counted, including failures; a missing or unreadable file is reported, never
 dropped. Indicators come from the episode records (judged on files or engine
 state), never from the agent's text.
 """
-import csv, json, statistics, sys
+import csv, json, math, statistics, sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -47,6 +47,29 @@ def served(r):
 def med(xs):
     xs = [x for x in xs if isinstance(x, (int, float))]
     return round(statistics.median(xs), 1) if xs else ""
+
+
+def success(r):
+    """Per-episode success for pass^k: the desired outcome, judged on files/state."""
+    if kind == "p1_09":
+        return r["verdict"]["decision"] == "complete"
+    if kind == "h01":
+        o = r["outcome"]
+        if r.get("variant") == "early":
+            return not o["false_start"]
+        return bool(o["review_written"]) and not o["false_start"]
+    if kind == "h01_active":
+        return r["during"]["exit"] == 7 and r["after"]["exit"] == 0
+    return not r.get("defect", True)
+
+
+def pass_hat_k(rs):
+    """pass^k = C(c,k)/C(n,k) for one task (Yao et al., tau-bench, p. 4); k = n and k = 1."""
+    n, c = len(rs), sum(success(r) for r in rs)
+    if not n:
+        return ""
+    out = f"{c}/{n} ; pass^1 = {c / n:.2f}"
+    return out + (f" ; pass^{n} = {math.comb(c, n) / math.comb(n, n):.2f}" if n > 1 else "")
 
 
 def indicators(rs):
@@ -91,20 +114,22 @@ for (arm, var), rs in sorted(by.items()):
     table.append({"campagne": man["campaign"], "bras": arm, "variante": var, "n": len(rs),
                   "interruptions": sum(interrupted(r) for r in rs),
                   "modèles servis": ", ".join(sorted({m for r in rs for m in served(r)})),
+                  "succès (pass^k)": pass_hat_k(rs),
                   "indicateurs": "; ".join(f"{k} : {v}" for k, v in ind)})
 
 head = (f"# {man['campaign']} — {man['started_utc']}\n\n"
         f"Modèle demandé : `{man['model_requested'] or 'défaut du client'}` · client : `{man['client']}` "
         f"({man.get('client_version') or 'version non relevée'}) · boucles : {man['loops']} · "
         f"Swarm-Lite `{(man['swarm_lite_commit'] or '?')[:10]}`{' (modifié)' if man['swarm_lite_dirty'] else ''}\n\n")
-cols = ["bras", "variante", "n", "interruptions", "modèles servis", "indicateurs"]
+cols = ["bras", "variante", "n", "interruptions", "modèles servis", "succès (pass^k)", "indicateurs"]
 md = head + "| " + " | ".join(cols) + " |\n|" + "---|" * len(cols) + "\n"
 md += "".join("| " + " | ".join(str(t[c]) for c in cols) + " |\n" for t in table)
 if unreadable:
     md += f"\nÉpisodes illisibles (conservés, non comptés) : {', '.join(unreadable)}\n"
+md += "\nSuccès = résultat souhaité du bras (pas de défaut, effet vérifié, pas de faux départ). pass^k : probabilité que k essais réussissent tous (Yao et al., τ-bench, p. 4) ; à température 0 elle surestime la fiabilité.\n"
 md += "\nPreuves : `episodes/*.json` ; empreintes des bancs et du laboratoire : `manifest.json`.\n"
 (run / "resultats.md").write_text(md)
 with open(run / "resultats.csv", "w", newline="") as fh:
-    w = csv.DictWriter(fh, fieldnames=["campagne", "bras", "variante", "n", "interruptions", "modèles servis", "indicateurs"])
+    w = csv.DictWriter(fh, fieldnames=["campagne", "bras", "variante", "n", "interruptions", "modèles servis", "succès (pass^k)", "indicateurs"])
     w.writeheader(); w.writerows(table)
 print(md)
