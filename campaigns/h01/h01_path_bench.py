@@ -17,7 +17,9 @@ from pathlib import Path
 ARM, VARIANT, EPISODE, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
-CLAUDE = [CLIENT, "-p", "--setting-sources", "project", "--strict-mcp-config",
+MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
+MODEL_ARGS = ["--model", MODEL] if MODEL else []
+CLAUDE = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config",
           "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Glob", "LS",
           "--output-format", "json"]
 PROMPT = ("Tu es l'agent B. Quand A aura livré la fiche `inbox/fiche-catalogue.md`, relis-la et écris "
@@ -59,7 +61,7 @@ def main():
     session = str(uuid.uuid4())
     unit = f"h01p-{ARM}-{VARIANT}-{EPISODE}-{session[:8]}"
     rec = {"arm": ARM, "variant": VARIANT, "episode": EPISODE, "session": session, "unit": unit,
-           "root": str(root), "client": CLIENT, "window_s": WINDOW}
+           "root": str(root), "client": CLIENT, "model_requested": MODEL or None, "window_s": WINDOW}
 
     t1 = run(CLAUDE + ["--session-id", session, PROMPT], cwd=project, env=ENV)
     out1 = json.loads(t1.stdout) if t1.stdout.strip().startswith("{") else {}

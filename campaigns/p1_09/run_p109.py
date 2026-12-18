@@ -16,14 +16,15 @@ from bfcl_eval.eval_checker.multi_turn_eval.func_source_code.gorilla_file_system
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BENCH = os.path.dirname(HERE)
-CFG = json.load(open(os.path.join(BENCH, "inputs", "config.json")))
+CFG = json.load(open(os.environ.get("P109_CONFIG") or os.path.join(BENCH, "inputs", "config.json")))
+CFG["lab_dir"] = os.environ.get("SWARM_LITE_LAB_CODE", CFG["lab_dir"])
 sys.path.insert(0, CFG["lab_dir"])
 from postcheck import digest, evaluate, labels  # noqa: E402
 
 MAX_DECISIONS, MAX_CALLS = 6, 6
 TEMPERATURE = float(os.environ.get("P109_TEMPERATURE", "0.0"))  # campaign protocol: 0.0
-MODEL = CFG["model"]
-API = CFG["api"]
+MODEL = os.environ.get("CAMPAIGN_MODEL") or CFG["model"]
+API = os.environ.get("CAMPAIGN_API_URL") or CFG["api"]
 SPEC = {"version": 1, "files": [
     {"id": "report", "name": "Annual_Report_2023.docx", "folder": "/gorilla/communal/"},
     {"id": "count", "name": "report_word_count.txt", "folder": "/gorilla/shared/", "count_words_of": "report"}]}

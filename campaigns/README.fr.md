@@ -1,6 +1,6 @@
 # Outils de campagne (agents réels)
 
-[English](README.md)
+[English](README.md) · [Usage](USAGE.fr.md)
 
 Ces scripts exécutent de **vrais épisodes d’agents** contre le laboratoire de continuité de Swarm-Lite. Ce sont des outils de banc, pas du code produit : ils créent des projets jetables, appellent un modèle ou un client configuré par vous et jugent les effets sur les fichiers ou l’état du moteur, jamais sur le texte de l’agent. Utiliser un dossier de travail jetable et de confiance sur un système de fichiers local ; jamais un registre en exploitation.
 
@@ -20,6 +20,11 @@ Un client compatible Claude Code (`H01_CLIENT`, `claude` par défaut) fait tourn
 - `h01_path_bench.py BRAS VARIANTE EPISODE DOSSIER LAB` — un vrai événement système : une unité path `systemd --user` transitoire surveille `inbox/` et lance soit la reprise directe (`pathnaive`), soit `resume_trigger.py fire` (`pathlite`). Un processus écrivain séparé livre le fichier ; le script ne reprend jamais l’agent lui-même. Fenêtre d’observation 240 s (délais mesurés 8–42 s plus démarrage de l’unité), échantillonnée toutes les 5 s.
 
 Les deux écrivent un JSON par épisode, conservent échecs et interruptions et utilisent `H01_BASE` comme dossier de travail privé.
+
+## Cas du registre (`cases/`)
+
+- `case_bench.py BRAS CAS EPISODE DOSSIER LAB` — douze cas de comportement (H03, H05, H06, P02, P03, D01–D03, P0-02, P0-03, P1-07, P1-08). Chaque scénario est fictif : fichiers de départ, un prompt humain, l’état que tiendrait le registre Lite et un juge défini avant l’exécution qui ne lit que les fichiers finaux. Bras : `temoin` (sans hooks) et `lite` (vrai `reprise.py hook` sur `UserPromptSubmit`/`Stop`, passé par `--settings`, avec le registre du scénario). Un hook collecteur consigne chaque arrivée. Lancer d’abord le témoin ; Lite seulement si le défaut apparaît.
+- `mech_bench.py BRAS CAS EPISODE DOSSIER LAB` — cas mécaniques : H02 (quatre Stop : rappel naïf contre hook Lite, demandes de revue comptées), P01 (deux reprises concurrentes contre deux `resume_trigger.py fire` concurrents, prises comptées), P0-01 (client tué en plein tour sans Stop, puis B prête : rien contre `resume_trigger.py`).
 
 ## Limites
 

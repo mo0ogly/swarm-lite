@@ -1,0 +1,33 @@
+# Running a campaign and publishing its results
+
+[Français](USAGE.fr.md) · [Tools](README.md)
+
+Each register case has **one script per campaign** in `campaigns/run/`. One launch = one campaign, one model, N loops, one timestamped results directory. Results are reproducible: Swarm-Lite commit, bench and lab hashes, requested and served model, client and version are recorded.
+
+## Requirements
+
+- Linux, Python 3, `git`; `systemd --user` for H01-PATH.
+- An authenticated Claude Code-compatible client (`claude` or an equivalent launcher) for every campaign except P1-09.
+- A **durable local** results directory: `-o DIR` or `SWARM_LITE_RESULTS`. `/tmp` and `/dev/shm` are refused.
+
+## Usage
+
+```sh
+campaigns/run/<CAMPAIGN>.sh -n LOOPS [-m MODEL] [-c CLIENT] [-o DIR] [-a "ARMS"] [-f]
+```
+
+`-n` loops (repetitions of each arm and variant, default 3); `-m` model passed to the client (`--model`) or API, empty = client default; `-c` client launcher (default `claude`); `-o` results root; `-a` arms (default: the campaign's); `-f` witness-first cases: run Lite even if the witness shows no defect.
+
+```sh
+export SWARM_LITE_RESULTS=$HOME/swarm-lite-results
+campaigns/run/H01-PATH.sh -n 3 -m claude-sonnet-5-5
+for c in H03 H05 H06 P02 P03 D01 D02 D03 P0-02 P0-03 P1-07 P1-08; do campaigns/run/$c.sh -n 3 -m MODEL; done
+```
+
+Campaigns: `H01`, `H01b`, `H01-LOOP`, `H01-PATH`, `H01-ACTIVE` (resume of a stopped thread), `H02`, `P01`, `P0-01` (mechanical), twelve behavioural cases `H03` … `P1-08` (witness first, Lite if the defect appears), `P1-09` (BFCL-033 false completion; needs `P109_PYTHON`, `P109_CONFIG`, `CAMPAIGN_API_URL`, `CAMPAIGN_API_KEY_ENV`).
+
+## Results
+
+`DIR/RESULTATS.md` indexes every run (regenerated). Each `DIR/<CAMPAIGN>/<timestamp>-<model>/` holds `manifest.json`, `episodes/*.json` (failures included), `progress.log`, `resultats.md`/`.csv` and disposable `work/`. To replay: check out the manifest commit, verify hashes, rerun the same script with the same `-n`, `-m`, `-c`. A `*` marks a dirty tree at launch. Rebuild the index with `python3 campaigns/report.py DIR`.
+
+Compare models **within** the index. Fictional simple tasks, small samples. A launch is not an effect; a refusal to stop is not a repair. The scripts grant no permission and publish nothing.

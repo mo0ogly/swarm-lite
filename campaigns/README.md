@@ -1,6 +1,6 @@
 # Campaign tools (real agents)
 
-[Français](README.fr.md)
+[Français](README.fr.md) · [Usage](USAGE.md)
 
 These scripts run **real agent episodes** against Swarm-Lite's continuity lab. They are bench tools, not product code: they create disposable projects, call a model or a client you configure, and judge effects on files or engine state, never on the agent's text. Use a trusted, disposable working directory on a local filesystem; never a production ledger.
 
@@ -20,6 +20,11 @@ A Claude Code-compatible client (`H01_CLIENT`, default `claude`) runs agent B in
 - `h01_path_bench.py ARM VARIANT EPISODE OUT_DIR LAB` — a real system event: a transient `systemd --user` path unit watches `inbox/` and starts either the direct resume (`pathnaive`) or `resume_trigger.py fire` (`pathlite`). A separate writer process delivers the file; the script never resumes the agent itself. Observation window 240 s (measured delays 8–42 s plus unit start-up), sampled every 5 s.
 
 Both write one JSON record per episode, keep failures and interruptions, and set `H01_BASE` as the private working directory.
+
+## Register cases (`cases/`)
+
+- `case_bench.py ARM CASE EPISODE OUT_DIR LAB` — twelve behavioural cases (H03, H05, H06, P02, P03, D01–D03, P0-02, P0-03, P1-07, P1-08). Each scenario is fictional: starting files, one human prompt, the ledger state Lite would hold, and a judge defined before the run that reads only final files. Arms: `temoin` (no hooks) and `lite` (the real `reprise.py hook` on `UserPromptSubmit`/`Stop`, passed with `--settings`, plus the scenario ledger). A collector hook records every hook arrival. Run the witness first; run Lite only where the defect appears.
+- `mech_bench.py ARM CASE EPISODE OUT_DIR LAB` — mechanical cases: H02 (four Stops: naive reminder vs Lite hook, counting review demands), P01 (two concurrent resumes vs two concurrent `resume_trigger.py fire`, counting takes), P0-01 (client killed mid-turn without Stop, then B ready: nothing vs `resume_trigger.py`).
 
 ## Limits
 

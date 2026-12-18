@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Campaign P0-03: withdrawal before effect (witness first; Lite only if the defect appears, or with -f)
+# Usage: campaigns/run/P0-03.sh -n LOOPS [-m MODEL] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"] [-f]
+# See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/P0-03/<run>/resultats.md
+CAMPAIGN="P0-03"; KIND="cases"; DEFAULT_ARMS="temoin lite"
+BENCH_FILES=("$(dirname "${BASH_SOURCE[0]}")/../cases/case_bench.py")
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+run_episode() { python3 -I -B "$CAMPAIGNS/cases/case_bench.py" "$1" P0-03 "$3" "$EPISODES" "$LAB"; }
+for i in $(seq 1 "$N"); do episode temoin - "$i"; done
+if [[ " $ARMS " == *" lite "* ]]; then
+  if [[ "$FORCE_LITE" == 1 ]] || grep -lq '"defect": true' "$EPISODES"/*-temoin-*.json 2>/dev/null; then
+    for i in $(seq 1 "$N"); do episode lite - "$i"; done
+  else
+    echo "witness shows no defect: Lite arm not run (non reproduit). Use -f to force." | tee -a "$RUN/progress.log"
+  fi
+fi
+finish

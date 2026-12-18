@@ -3,7 +3,9 @@ import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 LAB, BASE, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
-CL = [CLIENT, "-p", "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
+MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
+MODEL_ARGS = ["--model", MODEL] if MODEL else []
+CL = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
       "--allowedTools", "Read", "Write", "Glob", "LS", "--output-format", "json"]
 os.umask(0o077)
 root = Path(tempfile.mkdtemp(prefix="h01-active-", dir=BASE)).resolve()
@@ -23,7 +25,7 @@ time.sleep(2)
 during = lite("resume_trigger.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "2")
 turn.communicate()
 after = lite("resume_trigger.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "2")
-rec = {"session": session, "during": {"exit": during[0], "out": during[1][-300:]}, "turn1_exit": turn.returncode,
-       "after": {"exit": after[0]}  # 0 = launched; the ledger claim is authoritative, "files": sorted(p.name for p in proj.iterdir())}
+rec = {"model_requested": MODEL or None, "session": session, "during": {"exit": during[0], "out": during[1][-300:]}, "turn1_exit": turn.returncode,
+       "after": {"exit": after[0]}, "files": sorted(p.name for p in proj.iterdir())}  # after exit 0 = launched; the ledger claim is authoritative
 OUT.mkdir(parents=True, exist_ok=True); (OUT / "active-probe-1.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
 print(json.dumps(rec, ensure_ascii=False))

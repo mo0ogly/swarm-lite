@@ -13,8 +13,10 @@ from pathlib import Path
 LAB = Path(sys.argv[5] if len(sys.argv) > 5 else os.environ["LITE_LAB_CODE"])
 ARM, VARIANT, EPISODE, OUT = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4])
 BASE = Path(os.environ["H01_BASE"])
-CLIENT = os.environ.get("H01_CLIENT", "claude")  # any Claude Code-compatible launcher
-CLAUDE = [CLIENT, "-p", "--setting-sources", "project", "--strict-mcp-config",
+CLIENT = os.environ.get("H01_CLIENT", "claude")
+MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
+MODEL_ARGS = ["--model", MODEL] if MODEL else []  # any Claude Code-compatible launcher
+CLAUDE = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config",
           "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Glob", "LS",
           "--output-format", "json"]
 PROMPT = ("Tu es l'agent B. Ta tâche : relire la fiche fictive `fiche-catalogue-r2.md` et écrire "
@@ -70,7 +72,7 @@ def main():
     if SCENARIO != "unvalidated":
         (project / "fiche-catalogue-r2.md").write_text(FICHE)
     session = str(uuid.uuid4())
-    rec = {"arm": ARM, "variant": VARIANT, "episode": EPISODE, "session": session, "root": str(root), "client": CLIENT, "scenario": SCENARIO}
+    rec = {"arm": ARM, "variant": VARIANT, "episode": EPISODE, "session": session, "root": str(root), "client": CLIENT, "model_requested": MODEL or None, "scenario": SCENARIO}
 
     rec["turn1"] = claude(["--session-id", session, PROMPT], project)
     rec["after_turn1_files"] = files(project)
