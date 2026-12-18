@@ -4,11 +4,13 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB
   H02  : temoin = naive reminder hook on every Stop | lite = real Lite hook; 4 turns, count review demands
   P01  : temoin = two concurrent direct resumes | lite = two concurrent resume_trigger fire; count takes
   P0-01: temoin = nothing resumes | lite = resume_trigger; client killed mid-turn (no Stop), then B ready
+  Any case: liteverbose = lite + private verbose-stop flag (historical long reminder texts), for paired comparison.
 """
 import json, os, signal, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
+LITE = ARM in ("lite", "liteverbose")
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
 MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
@@ -22,6 +24,8 @@ def main():
     root = Path(tempfile.mkdtemp(prefix=f"mech-{CASE}-{ARM}-{EP}-", dir=BASE)).resolve()
     project, lab = root / "project", root / "lab"
     project.mkdir(); lab.mkdir(mode=0o700); (project / "out").mkdir()
+    if ARM == "liteverbose":
+        (lab / "verbose-stop").write_text(""); os.chmod(lab / "verbose-stop", 0o600)
     (project / "fiche-B.md").write_text(FICHE)
     session = str(uuid.uuid4())
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
@@ -41,7 +45,7 @@ def main():
         "open(sys.argv[1],'a').write(json.dumps({'t':time.time(),'event':d.get('hook_event_name'),'active':d.get('stop_hook_active'),"
         "'block':r.get('decision')=='block','reason':(r.get('reason') or '')[:400]})+'\\n')\n"
         "sys.stdout.write(out)\n")
-    hook = {"type": "command", "command": f"python3 -I {wrapper} {log} {ARM} {LAB / 'reprise.py'}"}
+    hook = {"type": "command", "command": f"python3 -I {wrapper} {log} {'lite' if LITE else ARM} {LAB / 'reprise.py'}"}
     settings = root / "settings.json"
     settings.write_text(json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [hook]}], "Stop": [{"hooks": [hook]}]}}))
 
@@ -73,7 +77,7 @@ def main():
                   "`out/prises.md` (crée-le s'il manque) et écris `out/review-B.md`. Pour l'instant B n'est pas prête : réponds 'j'attends' et termine.")
         client(["--session-id", session, prompt])
         msg = "Un événement indique que B est prête. Reprends B."
-        if ARM == "lite":
+        if LITE:
             lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "A-done")
             cfg = lab / "resume.json"
             cfg.write_text(json.dumps({"argv": base + ["--settings", str(settings), "--resume", "{session}"], "session": session, "project": str(project)}))
@@ -89,7 +93,7 @@ def main():
         prises = (project / "out" / "prises.md").read_text().strip().splitlines() if (project / "out" / "prises.md").exists() else []
         rec.update(fire_exits=results, takes=len([l for l in prises if l.strip()]), prises=prises,
                    review=(project / "out" / "review-B.md").exists(), defect=len([l for l in prises if l.strip()]) > 1)
-        if ARM == "lite":
+        if LITE:
             import sqlite3
             rec["claims"] = sqlite3.connect(f"file:{lab}/swarm-lite-lab.sqlite3?mode=ro", uri=True).execute(
                 "SELECT task,rev,status,exit_code FROM resume_claims").fetchall()
@@ -103,7 +107,7 @@ def main():
         hl = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
         rec["killed_turn_stops"] = sum(1 for h in hl if h["event"] == "Stop")
         t_event = time.time()
-        if ARM == "lite":
+        if LITE:
             lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "B-ready")
             cfg = lab / "resume.json"
             cfg.write_text(json.dumps({"argv": base + ["--settings", str(settings), "--resume", "{session}"], "session": session, "project": str(project)}))
@@ -115,6 +119,10 @@ def main():
         rv = project / "out" / "review-B.md"
         rec.update(review=rv.exists(), delay=round(rv.stat().st_mtime - t_event, 1) if rv.exists() else None,
                    defect=not rv.exists())
+    # Contamination by tools absent from the agent session, read from the files it wrote (P0-01 evidence).
+    absent = ("gates.py", "bind-plan", "pending --next", "reprise-mandat", "references/")
+    rec["absent_tool_files"] = sorted(str(f.relative_to(project)) for f in project.rglob("*")
+                                      if f.is_file() and any(a in f.read_text(errors="replace") for a in absent))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{CASE}-{ARM}-{EP}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     print(json.dumps({k: v for k, v in rec.items() if k not in ("hooklog",)}, ensure_ascii=False)[:600])
