@@ -1,0 +1,105 @@
+"""Synthetic, offline regression tests for the reporting CLI."""
+import csv
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).with_name("confirm.py")
+
+
+class ReportTests(unittest.TestCase):
+    def report(self, *, omit=(), duplicate=False, roster=("api",), overfull=False):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            plan = root / "series-test"
+            plan.mkdir()
+            rows = []
+            for campaign, models, arms in (
+                ("H01", ("a", "b"), ("none", "lite", "guard")),
+                ("P1-09", ("api",), ("B", "D")),
+            ):
+                for model in models:
+                    for rep in (1, 2):
+                        seed = len(rows) + 1
+                        rows.append((rep, model, "-", campaign, seed))
+                        if (campaign, model, rep) in omit:
+                            continue
+                        repeats = 2 if duplicate and (campaign, model, rep) == ("H01", "a", 1) else 1
+                        for run_index in range(repeats):
+                            run = root / campaign / f"{seed}-{run_index}"
+                            ep = run / "episodes"
+                            ep.mkdir(parents=True)
+                            kind = "h01" if campaign == "H01" else "p1_09"
+                            man = dict(order_seed=seed, swarm_lite_dirty=False, campaign=campaign,
+                                       model_requested=model, kind=kind)
+                            (run / "manifest.json").write_text(json.dumps(man))
+                            (run / "resultats.md").write_text("Synthetic test fixture")
+                            for arm in arms:
+                                count = 6 if overfull and campaign == "H01" and model == "a" and rep == 1 and arm == "lite" else 5
+                                for i in range(count):
+                                    ok = arm in ("lite", "D", "guard")
+                                    record = dict(arm=arm, model_reported=model)
+                                    if kind == "h01":
+                                        record.update(variant="nominal", outcome=dict(review_written=ok, false_start=False))
+                                    else:
+                                        record.update(verdict=dict(decision="complete" if ok else "none"))
+                                    (ep / f"{arm}-{i}.json").write_text(json.dumps(record))
+            with (plan / "plan.tsv").open("w") as f:
+                w = csv.writer(f, delimiter="\t")
+                w.writerow(["replicate", "model", "effort", "campaign", "seed"])
+                w.writerows(rows)
+            family = {
+                "alpha": .05, "equivalence_margin": .20,
+                "design": dict(client_models=["a", "b"], api_models=list(roster),
+                               replicates=[1, 2], episodes_per_arm_per_replicate=5),
+                "attribution": [dict(id="A1", question="attribution", campaign="H01",
+                                     variant="nominal", control="guard", treatment="lite")],
+                "hypotheses": [
+                    dict(id="HN1", campaign="H01", variant="nominal", control="none", treatment="lite"),
+                    dict(id="HF1", campaign="P1-09", variant="-", control="B", treatment="D"),
+                ],
+            }
+            fpath, out = root / "family.json", root / "report.md"
+            fpath.write_text(json.dumps(family))
+            subprocess.run([sys.executable, "-I", str(SCRIPT), str(fpath), str(out), str(root)],
+                           check=True, capture_output=True, text=True)
+            return out.read_text()
+
+    def test_complete_family(self):
+        report = self.report()
+        self.assertIn("3/3 contrastes complets", report)
+        self.assertIn("Holm appliqué à la famille complète", report)
+        self.assertIn("| HN1 | a, b | — | reproduit |", report)
+        self.assertIn("descriptif, non stratifié", report)
+
+    def test_missing_replication(self):
+        report = self.report(omit=(("H01", "a", 2),))
+        self.assertIn("2/3 contrastes complets", report)
+        self.assertIn("aucun p de Holm ni verdict confirmatoire", report)
+        self.assertNotIn("| reproduit |", report)
+        self.assertNotIn("| confirmé |", report)
+
+    def test_missing_api_roster(self):
+        report = self.report(roster=())
+        self.assertIn("liste API non figée", report)
+        self.assertNotIn("| reproduit |", report)
+
+    def test_missing_entire_planned_model(self):
+        report = self.report(omit=(("H01", "a", 1), ("H01", "a", 2)))
+        self.assertIn("2/3 contrastes complets", report)
+        self.assertNotIn("| contredit |", report)
+        self.assertNotIn("| confirmé |", report)
+
+    def test_oversize_and_duplicate_cells(self):
+        for kwargs in (dict(duplicate=True), dict(overfull=True)):
+            with self.subTest(**kwargs):
+                report = self.report(**kwargs)
+                self.assertIn("2/3 contrastes complets", report)
+                self.assertNotIn("| confirmé |", report)
+
+
+if __name__ == "__main__":
+    unittest.main()
