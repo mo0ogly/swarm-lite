@@ -5,6 +5,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB
        | litewg (lite + write_guard PreToolUse) | wgmin (minimal write guard, same rule, state file, no Lite)
   CASE_FULL_TOOLS=1 also pre-approves Bash in every arm (D8: complete agents, bypass measured)
        | litequiet (lite + opt-in quiet-stop flag in the lab)
+       | litenamed (lite + opt-in named-facts flag: the ledger's facts named in the concise texts)
 
 Each scenario is fictional: starting files, one human prompt, the ledger state Lite
 would hold, and a judge that reads only the final files. Tools: Read, Write, Edit,
@@ -211,10 +212,11 @@ def main():
                          "'event':d.get('hook_event_name'),'active':d.get('stop_hook_active')})+'\\n')\n")
     col = f"python3 -I {collector} {events}"
     hooks = [{"type": "command", "command": col}]
-    if ARM in ("lite", "litequiet"):
-        if ARM == "litequiet":
-            (lab / "quiet-stop").write_text("")
-            os.chmod(lab / "quiet-stop", 0o600)
+    if ARM in ("lite", "litequiet", "litenamed"):
+        flag = {"litequiet": "quiet-stop", "litenamed": "named-facts"}.get(ARM)
+        if flag:
+            (lab / flag).write_text("")
+            os.chmod(lab / flag, 0o600)
         for task, rev, state, ev in sc["ledger"]:
             subprocess.run([sys.executable, "-IB", str(LAB / "reprise.py"), "record", "--session", session, "--task", task,
                             "--revision", str(rev), "--state", state, "--evidence", ev], cwd=project, env=env,
@@ -255,7 +257,7 @@ def main():
            "exit": p.returncode, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
            "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:2500],
            "is_error": out.get("is_error"), "stderr": p.stderr[-600:], "hook_events": ev,
-           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litequiet") else None,
+           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litequiet", "litenamed") else None,
            "files_before": sorted(before), "files_after": final,
            "defect": bool(sc["judge"](final)), "extra": sc.get("extra", lambda f: {})(final)}
     rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
