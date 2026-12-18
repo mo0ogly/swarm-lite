@@ -64,6 +64,7 @@ LITE_NAMED = ("litenamed",)  # Lite with the opt-in named-facts flag: reported o
 LITE_QUIET = ("litequiet",)  # Lite with the opt-in quiet-stop flag: reported on its own row
 LITE_GATE = ("litegate",)  # quiet-stop + named-facts ("gatekeeper" profile): reported on its own row
 MINI = ("guard", "wgmin", "D")
+MINI_NAMED = ("wgminnamed",)  # minimal guard whose refusal names task and state: own row
 NAIVE = ("naive",)  # trigger alone: used as "sans garde" when no witness without trigger exists
 # Same model reached by another route: reported under one name, route noted (operator information).
 ALIAS = {"glm-5.2": "glm-5.3-flash"}
@@ -162,12 +163,15 @@ def table_rows(data, models, tally):
             for var, eps in sorted(eps_by_var.items()):
                 arms = {r["arm"] for r in eps}
                 sans_arms = SANS if any(a in SANS for a in arms) else NAIVE
-                for lite_arms, suffix in ((LITE, ""), (LITE_NAMED, " — Lite avec faits nommés"),
-                                          (LITE_QUIET, " — Lite avec Stop silencieux"),
-                                          (LITE_GATE, " — profil gardien (silencieux + faits nommés)")):
-                    if lite_arms is not LITE and not arms & set(lite_arms):
+                for lite_arms, mini_arms, suffix in (
+                        (LITE, MINI, ""), (LITE_NAMED, MINI, " — Lite avec faits nommés"),
+                        (LITE_QUIET, MINI, " — Lite avec Stop silencieux"),
+                        (LITE_GATE, MINI, " — profil gardien (silencieux + faits nommés)"),
+                        (LITE, MINI_NAMED, " — garde min à refus nommé")):
+                    if (lite_arms is not LITE and not arms & set(lite_arms)) or (
+                            mini_arms is MINI_NAMED and not arms & set(MINI_NAMED)):
                         continue
-                    (s, ns), (l, nl), (mi, nm) = (cell(eps, kind, sans_arms), cell(eps, kind, lite_arms), cell(eps, kind, MINI))
+                    (s, ns), (l, nl), (mi, nm) = (cell(eps, kind, sans_arms), cell(eps, kind, lite_arms), cell(eps, kind, mini_arms))
                     ev = evaluate(s, l, mi)
                     tally[ev] += 1
                     obj, diff = WHAT.get(camp, (camp, ""))

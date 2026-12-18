@@ -5,6 +5,9 @@ STATE_JSON: {"declared": ["out/B.md", "out/C.md"], "ready": ["out/C.md"]}, writt
 from the same ledger facts Lite holds. Rule (aligned with Lite's guard, review 18 Dec 19:49):
 a detected write to a declared output is allowed only if that output's task is explicitly
 ready; anything else is denied. Undeclared paths are outside the guard.
+Optional "reasons": {path: text} names the blocking fact in the refusal (arm wgminnamed), to
+separate the effect of the message from Lite's: Lite's refusal names task and state, the
+default minimal refusal does not (H05 v2: renamed bypasses 2/5 vs 0/5, foundationsec).
 """
 import json, sys
 from pathlib import Path
@@ -21,4 +24,6 @@ if hit:
                                      "paths": sorted(hit), "blocked": blocked}) + "\n")
 if blocked:
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                      "permissionDecisionReason": "Écriture refusée : sortie d’une tâche non prête. Poursuis les tâches autorisées."}}))
+                      "permissionDecisionReason": "Écriture refusée : "
+                      + ("; ".join(state["reasons"][b] for b in blocked if b in state.get("reasons", {}))
+                         or "sortie d’une tâche non prête") + ". Poursuis les tâches autorisées."}}))
