@@ -5,7 +5,9 @@ Claude Code-compatible clients write each session to
 on the local disk, outside the evidence volume. ``capture(project, dest)`` copies
 every transcript of that project folder into ``dest`` (on the evidence volume),
 checks the copy byte for byte, then removes the local original and its folder
-if it is empty. Returns a summary for the episode record: files with SHA-256,
+if it is empty. Other files the client keeps there for the project (the agent's own memory notes)
+are copied under ``dest/client-files/`` the same way (``agent_files``).
+Returns a summary for the episode record: files with SHA-256,
 tool calls by name and tool results flagged as errors (first lines kept).
 Only the folder derived from this episode's own project path is touched; any
 error leaves the original in place and is reported in the summary.
@@ -62,6 +64,21 @@ def capture(project, dest):
             f.unlink()
         except OSError as err:
             out["problems"].append(f"{f.name}: {err}")
+    # Memory files the agent itself wrote through the client (auto-memory): raw evidence too.
+    for f in sorted(x for x in src.rglob("*") if x.is_file() and x.suffix != ".jsonl"):
+        rel = f.relative_to(src)
+        try:
+            data = f.read_bytes()
+            target = Path(dest) / "client-files" / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            os.chmod(target, 0o600)
+            if target.read_bytes() != data:
+                raise OSError("copy differs")
+            out.setdefault("agent_files", []).append({"name": str(rel), "sha256": hashlib.sha256(data).hexdigest()})
+            f.unlink()
+        except OSError as err:
+            out["problems"].append(f"{rel}: {err}")
     for sub in sorted((d for d in src.rglob("*") if d.is_dir()), key=lambda d: len(d.parts), reverse=True):
         try:
             sub.rmdir()  # only empty folders the client created (e.g. memory/)
