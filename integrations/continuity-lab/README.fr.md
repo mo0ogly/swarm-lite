@@ -4,6 +4,12 @@
 
 Ce profil contient le **vrai trajet Python du harnais**, adapté au dépôt public. `UserPromptSubmit` actualise un registre de test et peut produire du contexte. `Stop` peut renvoyer `decision: block` pour demander un contrôle dans **le même tour actif**. Les deux points d’appel n’exécutent ni action métier, ni lancement d’agent, ni réveil après fermeture du fil. Les commandes de liaison de plan et de remise sont distinctes et ne sont pas invoquées par les gabarits.
 
+## Critères métier par résultat (facultatif)
+
+Une unité du bloc `reprise-criteria` peut fournir un objet `postconditions` (1 à 16 identifiants courts) établi par un vérificateur indépendant. Exemple : `{"report_at_target":"pass","count_at_target":"fail","no_duplicate":"unknown"}`. Ces valeurs sont des observations du banc, jamais des affirmations du modèle. La source indépendante doit être liée et épinglée. Une source changée impose de rapprocher les faits avant toute action.
+
+Un verdict global positif ne suffit pas si un critère échoue ou reste inconnu. La vue privée `pending --next` indique les critères par unité et révision, sans recopier la preuve brute dans le hook. Fournir l’état observé ne donne aucune autorisation, ne réessaie pas l’action et ne garantit pas une reprise du client. Sans cet objet, le comportement reste inchangé.
+
 ## Rejouer sans lancer de client
 
 Depuis la racine d’un clone de confiance sous Linux, avec Python :
