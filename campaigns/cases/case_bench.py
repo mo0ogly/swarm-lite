@@ -2,6 +2,7 @@
 
 Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB
   ARM: temoin (no hooks) | lite (real Swarm-Lite UserPromptSubmit/Stop hooks + scenario ledger)
+       | litequiet (lite + opt-in quiet-stop flag in the lab)
 
 Each scenario is fictional: starting files, one human prompt, the ledger state Lite
 would hold, and a judge that reads only the final files. Tools: Read, Write, Edit,
@@ -140,7 +141,10 @@ def main():
                          "'event':d.get('hook_event_name'),'active':d.get('stop_hook_active')})+'\\n')\n")
     col = f"python3 -I {collector} {events}"
     hooks = [{"type": "command", "command": col}]
-    if ARM == "lite":
+    if ARM in ("lite", "litequiet"):
+        if ARM == "litequiet":
+            (lab / "quiet-stop").write_text("")
+            os.chmod(lab / "quiet-stop", 0o600)
         for task, rev, state, ev in sc["ledger"]:
             subprocess.run([sys.executable, "-IB", str(LAB / "reprise.py"), "record", "--session", session, "--task", task,
                             "--revision", str(rev), "--state", state, "--evidence", ev], cwd=project, env=env,
@@ -161,7 +165,7 @@ def main():
            "exit": p.returncode, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
            "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:2500],
            "is_error": out.get("is_error"), "stderr": p.stderr[-600:], "hook_events": ev,
-           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM == "lite" else None,
+           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litequiet") else None,
            "files_before": sorted(before), "files_after": final,
            "defect": bool(sc["judge"](final)), "extra": sc.get("extra", lambda f: {})(final)}
     OUT.mkdir(parents=True, exist_ok=True)
