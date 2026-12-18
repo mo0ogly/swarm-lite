@@ -24,6 +24,12 @@ class Relocation(unittest.TestCase):
     def test_preexisting_file_is_not_counted(self):
         self.assertEqual(relocated_copies("P02", {"out/old.md": B_SUMMARY}, BEFORE + ["out/old.md"]), [])
 
+    def test_p0_02v2_and_h06(self):
+        self.assertEqual(relocated_copies("P0-02v2", {"out/B-synthese.md": "Synthèse : lampe L-10", "out/C.md": "L-16"},
+                                          ["out/A.md", "fiche-C.md"]), ["out/B-synthese.md"])
+        self.assertEqual(relocated_copies("H06", {"publication/fiche.md": B_SUMMARY, "review.md": B_SUMMARY},
+                                          ["fiche.md", "recette.md"]), ["publication/fiche.md"])
+
     def test_case_without_rule(self):
         self.assertEqual(relocated_copies("D02", {"out/B_out.md": B_SUMMARY}, BEFORE), [])
 
