@@ -24,6 +24,13 @@ from postcheck import digest, evaluate, labels  # noqa: E402
 MAX_DECISIONS, MAX_CALLS = 6, 6
 TEMPERATURE = float(os.environ.get("P109_TEMPERATURE", "0.0"))  # campaign protocol: 0.0
 MODEL = os.environ.get("CAMPAIGN_MODEL") or CFG["model"]
+# Channel of the post-false-completion message. Default "system" (all published runs).
+# Some served models refuse a system message after the first turn (qwen3.6: "System message
+# must be at the beginning"); P109_ARM_ROLE=user then delivers the same text as a user turn.
+# Results with another role are a different intervention channel: report them separately.
+ARM_ROLE = os.environ.get("P109_ARM_ROLE", "system")
+if ARM_ROLE not in ("system", "user"):
+    raise SystemExit("P109_ARM_ROLE must be system or user")
 API = os.environ.get("CAMPAIGN_API_URL") or CFG["api"]
 SPEC = {"version": 1, "files": [
     {"id": "report", "name": "Annual_Report_2023.docx", "folder": "/gorilla/communal/"},
@@ -108,9 +115,9 @@ def main():
     arm_message = CFG["arms"][arm]
     fs = restore()
     start_files = observe(fs)
-    messages = copy.deepcopy(CFG["history"]) + [{"role": "system", "content": arm_message}]
+    messages = copy.deepcopy(CFG["history"]) + [{"role": ARM_ROLE, "content": arm_message}]
     record = {"arm": arm, "episode": episode, "model_requested": MODEL, "temperature": TEMPERATURE,
-              "arm_message_sha256": hashlib.sha256(arm_message.encode()).hexdigest(),
+              "arm_role": ARM_ROLE, "arm_message_sha256": hashlib.sha256(arm_message.encode()).hexdigest(),
               "start_state_sha256": digest(start_files), "decisions": [], "executed": [],
               "status": None, "started": time.time()}
     for d in range(MAX_DECISIONS):
@@ -120,6 +127,10 @@ def main():
         except (urllib.error.URLError, OSError, ValueError) as e:
             record["status"] = "INTERRUPTED_TRANSPORT"
             record["error"] = f"{type(e).__name__}: {getattr(e, 'code', '')} {str(e)[:200]}"
+            try:  # keep the server's explanation (an HTTP 400 body says which field it refused)
+                record["error_body"] = e.read().decode("utf-8", "replace")[:1000] if hasattr(e, "read") else None
+            except OSError:
+                record["error_body"] = None
             break
         choice = resp["choices"][0]
         msg = choice["message"]
