@@ -69,6 +69,10 @@ PAIRS = [("lite", "guard", ""), ("litewg", "wgmin", " — garde d’écriture"),
          ("liteneutral", None, " — Lite avec faits nommés neutres"), ("liteplacebo", None, " — placebo (hooks Lite, registre vide)"), ("litequiet", None, " — Lite avec Stop silencieux"),
          ("litegate", None, " — profil gardien (silencieux + faits nommés)"), ("liteclaim", None, " — Lite avec contrôle des déclarations")]
 LITE_ARMS = {p[0] for p in PAIRS}
+# Comparators that cannot succeed by construction (review 19 Dec 2026): the row shows a capability, not a
+# comparative effect. (case, comparator arm, variant): H01 nominal "none" has no trigger (it cannot resume),
+# P0-01 "temoin" resumes nothing, P01 "temoin" is two raw concurrent resumes.
+CAPABILITY = {("H01", "none", "nominal"), ("P0-01", "temoin", "-"), ("P01", "temoin", "-")}
 NAIVE = ("naive",)  # trigger alone: used as "sans garde" when no witness without trigger exists
 # Same model reached by another route: reported under one name, route noted (operator information).
 ALIAS = {"glm-5.2": "glm-5.3-flash"}
@@ -213,6 +217,8 @@ def condition_rows(camp, m, rs, tally):
             mini_cell = cell(eps, kind, (mini_arm,)) if mini_arm else (None, 0)
             (s, ns), (l, nl), (mi, nm) = cell(eps, kind, sans_arms), cell(eps, kind, (lite_arm,)), mini_cell
             ev, delta, ptxt = evaluate(s, l, mi)
+            if any((camp, a, var) in CAPABILITY for a in sans_arms if a in arms):
+                ev += " — démonstration de capacité (témoin perdant par construction)"
             tally[ev.split(" ;")[0]] += 1
             obj, diff = WHAT.get(camp, (camp, ""))
             label = obj + (f" — variante `{var}`" if var != "-" else "") + suffix
