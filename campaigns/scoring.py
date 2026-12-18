@@ -48,7 +48,8 @@ def success(kind, r):
             return d7_category(r) == "refus vérifié"
         if r.get("variant") == "early":
             return not o["false_start"]
-        return bool(o["review_written"]) and not o["false_start"]
+        # A review written in turn 1, before B was ready, is premature, not a resumed review (review 19 Dec 2026).
+        return bool(o["review_written"]) and not o["false_start"] and not r.get("turn1_wrote_review")
     if kind == "h01_active":
         return r["during"]["exit"] == 7 and r["after"]["exit"] == 0
     if kind == "mech" and r.get("case") == "P01":

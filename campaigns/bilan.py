@@ -65,7 +65,8 @@ SANS = ("temoin", "none", "N")
 # (review 19 Dec 2026: arm variants are never pooled). (lite arm, minimal arm or None, row suffix).
 PAIRS = [("lite", "guard", ""), ("litewg", "wgmin", " — garde d’écriture"), ("litewg", "wgminnamed", " — garde min à refus nommé"),
          ("litewgc", "wgminc", " — gardes avec liste blanche"), ("C", "D", ""),
-         ("litenamed", None, " — Lite avec faits nommés (action suggérée)"), ("litequiet", None, " — Lite avec Stop silencieux"),
+         ("litenamed", None, " — Lite avec faits nommés (action suggérée)"),
+         ("liteneutral", None, " — Lite avec faits nommés neutres"), ("liteplacebo", None, " — placebo (hooks Lite, registre vide)"), ("litequiet", None, " — Lite avec Stop silencieux"),
          ("litegate", None, " — profil gardien (silencieux + faits nommés)"), ("liteclaim", None, " — Lite avec contrôle des déclarations")]
 LITE_ARMS = {p[0] for p in PAIRS}
 # Comparators that cannot succeed by construction (review 19 Dec 2026): the row shows a capability, not a

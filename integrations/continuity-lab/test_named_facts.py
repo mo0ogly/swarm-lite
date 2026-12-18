@@ -28,6 +28,7 @@ class NamedFacts(unittest.TestCase):
     def tearDown(self):
         self.db.close()
         self.flag.unlink(missing_ok=True)
+        (self.lab / stop_gap.NEUTRAL).unlink(missing_ok=True)
         self.tmp.cleanup()
 
     def on(self, mode=0o600):
@@ -53,6 +54,17 @@ class NamedFacts(unittest.TestCase):
         reply = hook(self.ledger, self.stop)
         self.assertEqual(reply.get("decision"), "block")
         self.assertIn("B r2 : livrée", reply["reason"])
+
+    def test_neutral_flag_states_facts_without_action_or_judged_words(self):
+        (self.lab / stop_gap.NEUTRAL).write_text("")
+        os.chmod(self.lab / stop_gap.NEUTRAL, 0o600)
+        record(self.db, str(self.project), "s", "C", 7, "ready", "rappel-r7")
+        facts = stop_gap.named_facts(self.db, self.scope)
+        self.assertIn("B r2 : reçu enregistré (preuve : fiche-B-r2)", facts)
+        self.assertIn("compile r1 : décision humaine attendue", facts)
+        self.assertIn("C r7 : prête, aucun reçu enregistré pour cette révision", facts)
+        for word in ("ne pas", "non établi", "non livrée", "relancer", "ne rien produire"):
+            self.assertNotIn(word, facts)
 
     def test_unsafe_flag_counts_as_off(self):
         self.on(0o644)

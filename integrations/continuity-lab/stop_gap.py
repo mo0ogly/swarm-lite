@@ -22,6 +22,7 @@ CONFIG = "postcheck-stop.json"
 QUIET = "quiet-stop"  # opt-in: an empty private file in the lab directory
 VERBOSE = "verbose-stop"  # opt-in: restore the long PARENT-SUITE reminder texts
 NAMED = "named-facts"  # opt-in: name each recorded task, revision, state and evidence label
+NEUTRAL = "named-facts-neutral"  # opt-in: same facts, state only, no suggested action (takes precedence)
 UNAVAILABLE = " Compte rendu d’écart indisponible (configuration invalide ou non privée) ; aucune conclusion."
 
 
@@ -154,6 +155,15 @@ FACT = {
 }
 
 
+FACT_NEUTRAL = {
+    "ready": "prête, aucun reçu enregistré pour cette révision",
+    "human": "décision humaine attendue",
+    "external": "en attente externe",
+    "withdrawn": "mandat retiré",
+    "delivered": "reçu enregistré",
+}
+
+
 def named_enabled():
     """True when the operator placed a private ``named-facts`` file in the lab (default off)."""
     return _flag(NAMED)
@@ -171,20 +181,24 @@ def named_facts(db, scope):
     Hypothesis behind it (bilan 18 Dec 2026): the counts-only context never named the
     decisive fact (H03: "B r2 delivered, receipt kept" read as "0 ready"), while P1-09
     showed a named gap gets corrected (28/30) where a generic reminder does not (0/30).
-    Read-only; returns "" when the flag is off or no task is recorded; propagates SQLite
+    The ``named-facts-neutral`` flag gives the same facts with the state only (no suggested action and none
+    of the words the campaign judges score, review 19 Dec 2026); it takes precedence over ``named-facts``.
+    Read-only; returns "" when both flags are off or no task is recorded; propagates SQLite
     errors like the other readers. Discloses task IDs and evidence labels to the agent:
     enable only where that is acceptable. Grants no authority; the ledger stays the source.
     """
-    if not named_enabled():
+    neutral = _flag(NEUTRAL)
+    if not (named_enabled() or neutral):
         return ""
+    facts_text = FACT_NEUTRAL if neutral else FACT
     rows = db.execute("SELECT task,rev,state,evidence FROM tasks WHERE project=? AND session=? ORDER BY task",
                       scope).fetchall()
     facts = []
     for task, rev, state, evidence in rows:
-        if state not in FACT:
+        if state not in facts_text:
             continue
         ev = _label(evidence) if evidence else ""
-        facts.append(f"{_label(task)} r{rev} : {FACT[state]}" + (f" (preuve : {ev})" if ev else ""))
+        facts.append(f"{_label(task)} r{rev} : {facts_text[state]}" + (f" (preuve : {ev})" if ev else ""))
     return (" Faits du registre : " + " ; ".join(facts) + ".") if facts else ""
 
 
