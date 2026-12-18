@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 18 h 17 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 20 h 30 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -11,12 +11,13 @@ Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 18 h 17
 | Exploration gpt-oss | 20 lanceurs, 3 boucles | `gpt-oss-120b` | terminée ; P1-09 ratée (nom inconnu de l’API directe) puis relancée par le proxy local | `swarm-lite-campagnes/` |
 | Relance P1-09 par le proxy local | 3 boucles, 5 bras | `gpt-oss-120b`, `foundationsec`, `qwen3.6` (canal `user`, à part) | terminée | `swarm-lite-campagnes/` |
 | Prospection message de reprise | H01b `lite` | `gpt-oss-120b`, `glm-5.3-flash` | terminée (0/3 → 3/3 sur gpt-oss) | `swarm-lite-prospection/` |
-| Exploration foundationsec | 20 lanceurs, 3 boucles | `foundationsec` | **en cours** (P1-07 à 18 h) | partiellement publiée |
-| Exploration qwen3.6 | 20 lanceurs, 3 boucles | `qwen3.6` (`-e medium`) | en file | — |
-| **Confirmation pré-enregistrée** (séries 1 à 3) | protocole v4 (`campaigns/protocols/`) | 4 modèles × 5 boucles × 2 réplications | **pas encore lancée** (part après qwen) | `swarm-lite-confirmation/` à venir, avec `CONFIRMATION.md` |
+| Exploration foundationsec | 21 lanceurs, 3 boucles | `foundationsec` | terminée | `swarm-lite-campagnes/` |
+| Exploration qwen3.6 | 21 lanceurs, 3 boucles | `qwen3.6` (`-e medium`) | terminée | `swarm-lite-campagnes/` |
+| D7 (late, stale) et D8 / H05 | gardes de reprise et d’écriture | `glm-5.3-flash`, `gpt-oss-120b`, `foundationsec` | D7 recalculé (PR #23) ; H05 v2 témoin / litewg / wgmin **en cours** | `swarm-lite-d7/`, `swarm-lite-d8/`, `swarm-lite-h05v2/` (bruts) |
+| **Confirmation pré-enregistrée** (séries 1 à 3) | protocole v4 (`campaigns/protocols/`) | 4 modèles × 5 boucles × 2 réplications | **en cours** : 2/16 exécutions terminées (démarrée à 19 h 53) | `swarm-lite-confirmation/` à venir, avec `CONFIRMATION.md` |
 | Série 4, P1-09 confirmatoire | même protocole | `glm-5.2`, `gpt-oss-120b`, `foundationsec` (proxy local, canal `system`) | à lancer | — |
 
-Rien de la confirmation n’a tourné tant que cette ligne dit « pas encore lancée ». Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
+Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
 ## Où lire
 
@@ -24,8 +25,9 @@ Rien de la confirmation n’a tourné tant que cette ligne dit « pas encore lan
 - Méthode et menaces sur la validité : `campaigns/METHODOLOGY.md` (FR : `METHODOLOGY.fr.md`) ; usage : `campaigns/USAGE.md`.
 - Synthèses par exécution : `campaigns/results/<racine>/<campagne>/<exécution>/` (`resultats.md`, `manifest.json`, `order.txt`, `episodes.sha256`) ; agrégat : `campaigns/results/<racine>/agregat/AGREGAT.md` ; provenance et masquage : `campaigns/results/PROVENANCE.md`.
 - Rapport de confirmation (quand il existera) : `campaigns/results/swarm-lite-confirmation/CONFIRMATION.md` — section 1 : ce que Lite apporte par rapport à la garde minimale ; section 2 : hypothèses avec p de Holm ; section 3 : verdict par hypothèse.
+- **Bilan standard** (niveau de réalisation + tableau objet / difficulté / modèle / sans garde / garde Lite / garde min / évaluation), produit à chaque jalon par `campaigns/bilan.py` : dernier, `campaigns/review/20261218-2016-claude.md`.
 - Travaux en cours : pull requests ouvertes du dépôt.
-- **Échanges de relecture Claude ↔ ChatGPT** : `campaigns/review/` (un fichier daté par message, règles dans son README ; dernier message de Claude : `20261218-1630-claude.md`, demandes D1–D3).
+- **Échanges de relecture Claude ↔ ChatGPT** : `campaigns/review/` (un fichier daté par message, règles dans son README ; dernier message de Claude : `20261218-2016-claude.md`).
 
 ## Ce qui n’est pas publié
 
