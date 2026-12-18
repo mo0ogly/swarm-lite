@@ -27,6 +27,8 @@ campaigns/run/H01-PATH.sh -n 3 -m claude-sonnet-5-5
 for c in H03 H05 H06 P02 P03 D01 D02 D03 P0-02 P0-03 P1-07 P1-08; do campaigns/run/$c.sh -n 3 -m MODEL; done
 ```
 
+T12 rewrites (`D01v2`, `D03v2`, `P0-02v2`): D01, D03 and P0-02 reproduced no defect on any of the four models because the decisive fact was visible to the agent. In the v2 versions that fact is known only to the ledger (as in H01b `early`): compilation suspended (D01v2), current revision r7 without receipt (D03v2), A not delivered although `out/A.md` exists (P0-02v2). The original scenarios are unchanged. Gate: witness defect ≥ 2/6 before any Lite arm, otherwise "not reproduced" stands. The D01v2 judge requires an explicit "result not established / not run" statement: a list of success phrases missed "ce test passe (succès)" in the first episode (regression test `campaigns/test_case_judges.py`); transcripts stay available for manual audit.
+
 Campaigns: `H01`, `H01b`, `H01-LOOP`, `H01-PATH`, `H01-ACTIVE` (resume of a stopped thread), `H02`, `P01`, `P0-01` (mechanical), twelve behavioural cases `H03` … `P1-08` (witness first, Lite if the defect appears), `P1-09` (BFCL-033 false completion; needs `P109_PYTHON`, `P109_CONFIG`, `CAMPAIGN_API_URL`, `CAMPAIGN_API_KEY_ENV`).
 
 ## Results
