@@ -4,7 +4,7 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB
   H02  : temoin = naive reminder hook on every Stop | lite = real Lite hook; 4 turns, count review demands
   P01  : temoin = two concurrent direct resumes | lite = two concurrent resume_trigger fire; count takes
   P0-01: temoin = nothing resumes | lite = resume_trigger; client killed mid-turn (no Stop), then B ready
-  Any case: liteverbose = lite + private verbose-stop flag (historical long reminder texts), for paired comparison.
+  Any case: liteverbose = lite + private verbose-stop flag (historical long reminder texts), for side-by-side comparison (independent episodes).
            litepadded = lite, each concise text repeated until at least PAD_TO characters: same information,
            only the length changes (separates length from the tool names the long text adds).
 """
