@@ -6,7 +6,7 @@ Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 16 h 50
 
 | Série | Nature | Modèles | État | Synthèses |
 |---|---|---|---|---|
-| Exploration GLM | 20 lanceurs, 3 boucles, témoin d’abord | `glm-5.3-flash` (P1-09 : `glm-5.2` par API) | terminée | `swarm-lite-campagnes/` |
+| Exploration GLM | 20 lanceurs, 3 boucles, témoin d’abord | `glm-5.3-flash` (P1-09 : nom `glm-5.2` par API, en fait GLM 5.3 selon Fabrice) | terminée | `swarm-lite-campagnes/` |
 | Texte court / long | P0-01, H03, H02 ; P0-01 5 + 5 | `glm-5.3-flash` | terminée | `swarm-lite-campagnes-concise/` |
 | Exploration gpt-oss | 20 lanceurs, 3 boucles | `gpt-oss-120b` | terminée, sauf P1-09 **ratée** (15/15 interrompus : nom de modèle inconnu de l’API directe) | `swarm-lite-campagnes/` |
 | Relance P1-09 par le proxy local du client | 3 boucles, 5 bras | `gpt-oss-120b`, `foundationsec`, `qwen3.6` | **en cours** | `swarm-lite-campagnes/` |
