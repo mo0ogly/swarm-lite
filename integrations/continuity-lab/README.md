@@ -30,3 +30,14 @@ The passive adapter in [the other profile](../hooks/README.md) is read-only and 
 The lab directory must have a canonical absolute path, belong to the current user, and have mode `0700`. Native event JSON is capped at 64 KiB; directly bound plan inputs must stay inside the lab. These checks are not sandbox isolation: use a trusted filesystem.
 
 The test runner creates a private directory on `/dev/shm` by default, on a filesystem distinct from the root filesystem. Use `--scratch` to select another trusted local filesystem if needed. It does not reuse an existing ledger.
+
+## Business postconditions (P1-09)
+
+`postcheck.py` checks outcomes, not mandates. Declare the expected files before production (`{"version": 1, "files": [{"id", "name", "folder", optional "count_words_of"}]}`) and pin the spec's SHA-256. After the agent stops, pass a cold, independent observation of the state (`{"version": 1, "state_sha256", "files": {path: content}}`) and the digest the engine reports now:
+
+```sh
+python3 -IB integrations/continuity-lab/postcheck.py --spec spec.json --spec-sha256 PIN \
+  --observation observation.json --state-sha256 CURRENT
+```
+
+Each file gets three separate criteria: `placed` at its folder, `exact` count content, and `no_residual_copy`. Exit 0 = complete, 3 = incomplete with ordered minimal corrections (move, not copy; write the exact count; remove residual copies), 4 = refused. Absent, malformed, tampered or stale evidence, a changed spec, or an extra field such as an agent's own claim is refused, never accepted. The check writes nothing; repeating it has no second effect. Its text restates the original request and grants no permission. It is not wired into `Stop` yet, and it does not resume a stopped thread. Whether its correction report makes real agents repair the state is **not established**: that requires a paired comparison on the same restored P1-09 state.

@@ -35,3 +35,14 @@ Le [profil passif](../hooks/README.md) est une autre intégration : il ne modifi
 Le répertoire doit avoir un chemin absolu canonique, appartenir à l’utilisateur courant et être en mode `0700`. L’entrée JSON du point d’appel est limitée à 64 Kio ; les chemins directs de liaison de plan restent dans le laboratoire. Ces contrôles ne remplacent pas un environnement isolé : utiliser un système de fichiers de confiance.
 
 Le lanceur de recette crée un dossier privé sur `/dev/shm` par défaut, distinct du système de fichiers racine. Si nécessaire, indiquer un autre volume local de confiance avec `--scratch`. Il ne réutilise pas un registre existant.
+
+## Postconditions métier (P1-09)
+
+`postcheck.py` contrôle les résultats, pas le mandat. Déclarer avant production les fichiers attendus (`{"version": 1, "files": [{"id", "name", "folder", "count_words_of" facultatif}]}`) et épingler l’empreinte SHA-256 de cette déclaration. Après l’arrêt de l’agent, fournir une observation à froid et indépendante de l’état (`{"version": 1, "state_sha256", "files": {chemin: contenu}}`) et l’empreinte que le moteur indique maintenant :
+
+```sh
+python3 -IB integrations/continuity-lab/postcheck.py --spec spec.json --spec-sha256 EMPREINTE \
+  --observation observation.json --state-sha256 ACTUELLE
+```
+
+Chaque fichier reçoit trois critères séparés : `placed` (au bon dossier), `exact` (compte exact) et `no_residual_copy` (aucune copie résiduelle). Code 0 = complet, 3 = incomplet avec corrections minimales ordonnées (déplacer et non copier, écrire le compte exact, supprimer les copies), 4 = refus. Une preuve absente, malformée, altérée ou périmée, une déclaration modifiée ou un champ en trop, comme l’affirmation de l’agent, est refusée, jamais validée. Le contrôle n’écrit rien ; le répéter n’a pas de second effet. Son texte reprend la demande initiale et n’accorde aucun droit. Il n’est pas encore branché sur `Stop` et ne reprend pas un fil arrêté. L’effet de ce compte rendu sur de vrais agents **n’est pas établi** : il faut une comparaison par paires sur le même état P1-09 restauré.
