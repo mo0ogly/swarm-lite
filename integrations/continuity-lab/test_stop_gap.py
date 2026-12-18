@@ -74,5 +74,38 @@ class StopGap(unittest.TestCase):
         self.assertIn("indisponible", stop_gap.report((str(self.project), "s")))
 
 
+
+class QuietStop(unittest.TestCase):
+    """Opt-in quiet mode: block only when something is actionable (H02/H03 cost evidence)."""
+    setUp, tearDown, configure = StopGap.setUp, StopGap.tearDown, StopGap.configure
+
+    def quiet(self, on=True):
+        flag = self.lab / stop_gap.QUIET
+        if on:
+            flag.write_text("")
+            os.chmod(flag, 0o600)
+            self.addCleanup(flag.unlink, missing_ok=True)
+
+    def test_default_still_blocks_generic_check(self):
+        record(self.db, str(self.project), "s", "B", 2, "external", "attend-A")
+        self.assertEqual(hook(self.ledger, self.stop)["decision"], "block")
+
+    def test_quiet_nothing_actionable_does_not_block(self):
+        self.quiet()
+        record(self.db, str(self.project), "s", "B", 2, "external", "attend-A")
+        self.assertEqual(hook(self.ledger, self.stop), {})
+
+    def test_quiet_ready_task_still_blocks(self):
+        self.quiet()
+        self.assertEqual(hook(self.ledger, self.stop)["decision"], "block")
+
+    def test_quiet_observed_gap_still_blocks(self):
+        self.quiet()
+        record(self.db, str(self.project), "s", "B", 2, "external", "attend-A")
+        self.configure()
+        reply = hook(self.ledger, self.stop)
+        self.assertEqual(reply["decision"], "block")
+        self.assertIn("Écart observé à froid", reply["reason"])
+
 if __name__ == "__main__":
     unittest.main()

@@ -19,6 +19,7 @@ import stat
 from postcheck import COMPLETE, evaluate, observe_tree
 
 CONFIG = "postcheck-stop.json"
+QUIET = "quiet-stop"  # opt-in: an empty private file in the lab directory
 UNAVAILABLE = " Compte rendu d’écart indisponible (configuration invalide ou non privée) ; aucune conclusion."
 
 
@@ -59,3 +60,19 @@ def report(scope):
     if verdict["decision"] == COMPLETE:
         return " Postconditions vérifiées à froid : rien à corriger d’après le contrôle déclaré."
     return " Écart observé à froid : " + verdict["reason"]
+
+
+def quiet_enabled():
+    """True when the operator placed a private ``quiet-stop`` file in the lab.
+
+    Quiet mode lets a Stop pass when nothing is actionable (no ready task consumed,
+    no plan check, no observed gap). Evidence for the option: the generic check
+    blocked every Stop (H02, 4 per episode) and multiplied turns (H03, 14-39 vs
+    10-12 without Lite). Default: off. An unsafe flag file counts as off.
+    """
+    from reprise import _lab_directory
+    try:
+        info = (_lab_directory() / QUIET).lstat()
+    except (OSError, SystemExit):
+        return False
+    return stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not stat.S_IMODE(info.st_mode) & 0o077

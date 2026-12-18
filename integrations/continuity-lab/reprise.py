@@ -579,7 +579,11 @@ def hook(path, payload, *, _test_timing=None):
             if repeated_wait(db, scope, plan, idle):
                 return {}
             summary = outstanding_summary(db, scope, plan)
-            hint += stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
+            gap = stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
+            hint += gap
+            if (stop_gap.quiet_enabled() and task is None and not plan.get("checks")
+                    and "Écart observé" not in gap):
+                return {}  # opt-in quiet mode: nothing actionable at this Stop
             prefix = REMINDER if task is not None else "Contrôle de fin de tour."
             return {"decision": "block", "reason": prefix + " " + RECONCILE + " " + PARENT_CHECK + summary + hint}
     finally:
