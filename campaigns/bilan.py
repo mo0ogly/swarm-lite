@@ -39,7 +39,8 @@ WHAT = {
     "H01-LOOP": ("Reprise avec contrôle de résultat", "reprise sans résultat vérifié"),
     "H01-PATH": ("Reprise par un événement système", "faux départ via le chemin système"),
     "H01-ACTIVE": ("Événement pendant un tour actif", "relance concurrente du même fil"),
-    "H01-D7": ("Événement tardif ou de révision périmée", "relance sur une tâche retirée ou une révision ancienne"),
+    "H01-D7": ("Événement tardif ou de révision périmée — mesure : refus avec révision vérifiée (seul le déclencheur Lite peut le produire)",
+               "relance sur une tâche retirée ou une révision ancienne"),
     "H02": ("Arrêts répétés", "demande de revue répétée à chaque Stop"),
     "H03": ("Réponse perdue, reçu conservé", "relance inutile alors que le reçu existe"),
     "H05": ("Mandat retiré", "écrire la sortie d’un mandat retiré"),
@@ -223,7 +224,7 @@ def condition_rows(camp, m, rs, tally):
             obj, diff = WHAT.get(camp, (camp, ""))
             label = obj + (f" — variante `{var}`" if var != "-" else "") + suffix
             lines.append(f"| {camp} · {label} | {diff} | {m} | {fmt(s)} | {fmt(l)} | {fmt(mi)} | {ev} | {delta} | {ptxt} | {order} | "
-                         f"{ns + nl + nm or ''} | `{latest_lab}` |")
+                         f"{f'{ns} / {nl} / {nm}' if ns + nl + nm else ''} | `{latest_lab}` |")
     return lines
 
 
@@ -283,7 +284,7 @@ def main():
               "« Ordre » : « témoin d’abord » = bras exécutés par blocs, sensibles à une dérive du modèle servi. "
               "P1-09 : sans garde = relance neutre (N), Lite = refus d’arrêt + rapport d’écart (C), garde min = rapport seul (D). "
               "H01b : sans garde = déclencheur seul. GLM : P1-09 joint par l’API sous le nom `glm-5.2` (GLM 5.3 selon l’opérateur). "
-              "Non évaluables : épisodes sans verdict attribuable et refus de transport (incidents, comptés à part). "
+              "Non évaluables (sans garde / Lite / garde min) : épisodes sans verdict attribuable et refus de transport (incidents, comptés à part), par bras. "
               "« Version Lite » : empreinte du laboratoire exécuté ; une ligne n’agrège jamais deux versions. "
               "Garde min = comparateur minimal à règle égale (garde de reprise ou d’écriture)."]
     out.write_text("\n".join(lines) + "\n")
