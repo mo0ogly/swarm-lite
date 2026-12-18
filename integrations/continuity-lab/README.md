@@ -30,3 +30,36 @@ The passive adapter in [the other profile](../hooks/README.md) is read-only and 
 The lab directory must have a canonical absolute path, belong to the current user, and have mode `0700`. Native event JSON is capped at 64 KiB; directly bound plan inputs must stay inside the lab. These checks are not sandbox isolation: use a trusted filesystem.
 
 The test runner creates a private directory on `/dev/shm` by default, on a filesystem distinct from the root filesystem. Use `--scratch` to select another trusted local filesystem if needed. It does not reuse an existing ledger.
+
+## Result-level criteria (optional)
+
+A unit of the `reprise-criteria` block may carry a `postconditions` object (1 to 16 short identifiers) set by an independent checker, for example `{"report_at_target":"pass","count_at_target":"fail","no_duplicate":"unknown"}`. These values are bench observations, never model claims. The independent source must be bound and pinned; a changed source requires reconciling the facts before any action. A positive overall verdict is not enough while a criterion fails or is unknown. The private `pending --next` view lists criteria per unit and revision without copying raw evidence into the hook. Supplying observed state grants no permission, retries no action and does not guarantee that the client resumes. Without this object, behavior is unchanged.
+
+## Business postconditions (P1-09)
+
+`postcheck.py` checks outcomes, not mandates. Declare the expected files before production (`{"version": 1, "files": [{"id", "name", "folder", optional "count_words_of"}]}`) and pin the spec's SHA-256. After the agent stops, pass a cold, independent observation of the state (`{"version": 1, "state_sha256", "files": {path: content}}`) and the digest the engine reports now:
+
+```sh
+python3 -IB integrations/continuity-lab/postcheck.py --spec spec.json --spec-sha256 PIN \
+  --observation observation.json --state-sha256 CURRENT
+```
+
+Each file gets three separate criteria: `placed` at its folder, `exact` count content, and `no_residual_copy`. Exit 0 = complete, 3 = incomplete with ordered minimal corrections (move, not copy; write the exact count; remove residual copies), 4 = refused. Absent, malformed, tampered or stale evidence, a changed spec, or an extra field such as an agent's own claim is refused, never accepted. The check writes nothing; repeating it has no second effect. Its text restates the original request and grants no permission. `--labels` prints only the `pass`/`fail` checklist (`<file>_<criterion>`) for that `postconditions` object; refused evidence becomes `{"evidence": "unknown"}`. It is not wired into `Stop` yet, and it does not resume a stopped thread. Whether its correction report makes real agents repair the state is **not established**: that requires a paired comparison on the same restored P1-09 state.
+
+## Resume trigger for a stopped thread (H01, opt-in)
+
+Hooks run inside an active turn: a `Stop` block never wakes a thread that has already stopped. `resume_trigger.py` is the separate, opt-in piece an event source (receipt writer, path unit, cron) calls once per event:
+
+```sh
+python3 -IB integrations/continuity-lab/resume_trigger.py fire --config "$SWARM_LITE_LAB_DIR/resume.json" --task B --revision 2
+```
+
+The private config (inside the lab, mode 0600) holds the operator's fixed argv, for example `["claude", "-p", "--resume", "{session}"]` or `["codex", "exec", "resume", "{session}"]`, the native session id and the canonical project directory (the ledger scope). It launches only if the ledger shows that task `ready`, still available, at exactly that revision. It claims `(scope, task, revision)` atomically first: a repeated event exits 4 without a second launch, and a claim with an unknown or failed outcome is never replayed. No shell, one neutral message, no new permission. Exit 0 launched, 3 not ready, 4 already claimed, 5 launch failed, 2 invalid input. A launch is not an effect: verify the first useful act and the result separately. Before claiming, it refuses with exit 7 (`active_turn`, no claim) when a process of this user carries the session id in its arguments (Linux `/proc`, best effort): an event during an active turn is not lost but deferred to the next event; a client that hides its arguments or runs elsewhere is not detected. Optional `"postcheck": {"spec": …, "spec_sha256": …}` closes the loop: after the resume, the trigger observes the project files cold (`postcheck.observe_tree`, hidden directories skipped) and evaluates the pinned postconditions. If they do not hold, it resumes the same thread **once** with the correction report, then checks again; exit 6 if still unmet. Never more than one correction per claim.
+
+## Gap report in the Stop reason (opt-in)
+
+P1-09 trials (one model, 18 December 2026) showed that Lite's generic Stop reminder detected a false completion without getting it corrected (0/3, 0/5), while a report naming the gap and the minimal action did (3/3, 5/5), with or without Lite. `stop_gap.py` appends that report to Lite's own Stop reason **only** when the operator places `postcheck-stop.json` (mode 0600) in the private lab directory: `{"project": "/abs/project", "spec": {...}, "spec_sha256": "..."}`. At each Stop of that project, the files are observed cold with `postcheck` and the reason gains either the failing criteria and minimal actions, or "postconditions verified". Without the file the Stop reason is unchanged; an unusable or non-private file yields a neutral notice, never a crash. The report discloses file paths: enable it only where that is acceptable. It grants no permission and does not replace an independent check. Its effect inside a native client remains to be measured.
+
+**Quiet Stop (opt-in).** An empty private `quiet-stop` file in the lab makes a Stop pass when nothing is actionable: no ready task consumed, no plan check, no observed gap. Default off. Evidence: one generic Stop check led agents to 14–39 turns versus 10–12 without Lite (H03, one model); whether that check also prevents defects is being measured.
+
+**Concise texts (default) and `verbose-stop` (opt-in).** By default the Stop reason and the prompt context are short: the ready task and its revision when one was consumed, ledger counts, case-specific plan facts (bound-plan checks such as a missing result or an invalidated wait; for an unbound plan only a one-line notice when tasks are open), continuity and relay notices, the optional gap report, then one action sentence asking the agent to check the real state with the tools of its own session. The long PARENT-SUITE/APEX/BOUCLES-GRAPHE texts, which name `pending`, `gates.py`, `bind-plan` and `references/…`, return only when an empty private `verbose-stop` file exists in the lab (an unsafe file counts as absent). Evidence, one model (GLM, 18 December 2026, P0-01): with the long text, agents searched for those absent tools, one tried to read a skill directory outside the project, and two of three resumed agents never wrote the authorised review. The concise default is not yet measured with real agents; it grants no authority.

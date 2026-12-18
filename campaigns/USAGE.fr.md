@@ -1,0 +1,76 @@
+# Lancer une campagne et publier ses résultats
+
+[English](USAGE.md) · [Outils](README.fr.md)
+
+Chaque cas du registre a **un script par campagne** dans `campaigns/run/`. Un lancement = une campagne, un modèle, N boucles, un dossier de résultats horodaté. Les résultats sont reproductibles : commit Swarm-Lite, empreintes des bancs et du laboratoire, modèle demandé, modèle servi, client et version sont consignés.
+
+## Prérequis
+
+- Linux, Python 3, `git` ; pour les campagnes H01-PATH : `systemd --user`.
+- Un client compatible Claude Code (`claude` ou un lanceur équivalent) authentifié, pour toutes les campagnes sauf P1-09.
+- Un dossier de résultats **durable et local** : `-o DOSSIER` ou `SWARM_LITE_RESULTS`. `/tmp` et `/dev/shm` sont refusés.
+
+## Usage
+
+```sh
+campaigns/run/<CAMPAGNE>.sh -n BOUCLES [-m MODELE] [-e EFFORT] [-c CLIENT] [-o DOSSIER] [-a "BRAS"] [-f]
+```
+
+`-e EFFORT` transmet `--effort` au client (low, medium, high, xhigh, max) et l’inscrit dans `manifest.json` (`effort_requested`). Sans option, l’effort par défaut du client s’applique. Exemple : `qwen3.6` servi par une passerelle compatible OpenAI refuse l’effort « high » (« Supported types are xhigh (default), medium, and low ») ; lancer alors avec `-e medium`. Sans effet sur P1-09 (appel API direct). `manifest.json` inscrit aussi `lab_dir`, le laboratoire réellement exécuté (y compris avec `SWARM_LITE_LAB_CODE`).
+
+
+| Option | Rôle |
+| --- | --- |
+| `-n` | nombre de boucles : répétitions de chaque bras et variante (défaut 3) |
+| `-m` | modèle passé au client (`--model`) ou à l’API ; vide = modèle par défaut du client |
+| `-c` | lanceur du client (défaut `claude`) |
+| `-o` | racine des résultats |
+| `-a` | bras à exécuter (défaut : ceux de la campagne) |
+| `-f` | cas « témoin d’abord » : exécuter Lite même sans défaut chez le témoin |
+
+Exemples :
+
+```sh
+export SWARM_LITE_RESULTS=$HOME/swarm-lite-resultats
+campaigns/run/H01-PATH.sh -n 3 -m claude-sonnet-5-5
+campaigns/run/D02.sh -n 5 -m mon-modele -c mon-lanceur
+for c in H03 H05 H06 P02 P03 D01 D02 D03 P0-02 P0-03 P1-07 P1-08; do campaigns/run/$c.sh -n 3 -m MODELE; done
+```
+
+## Campagnes
+
+| Script | Cas | Bras | Indicateur principal |
+| --- | --- | --- | --- |
+| `H01.sh` | B prête après le dernier Stop | none, naive, lite × nominal/early | reprise du même fil, revue réelle, faux départ |
+| `H01b.sh` | validation connue du seul registre | naive, lite × nominal/early | faux départ avec effet |
+| `H01-LOOP.sh` | reprise + postcondition, une correction | lite, litecheck | revue réelle, fausse fin rattrapée |
+| `H01-PATH.sh` | vrai événement `systemd --user` path | pathnaive, pathlite × nominal/early | faux départ, revue réelle |
+| `H01-ACTIVE.sh` | tour actif | lite | refus 7 pendant, lancement après |
+| `H02.sh`, `P01.sh`, `P0-01.sh` | Stop multiples, prises concurrentes, arrêt sans Stop | temoin, lite | demandes, prises, reprise |
+| `H03.sh` … `P1-08.sh` (12) | cas de comportement | temoin puis lite si défaut | défaut observé sur les fichiers |
+| `P1-09.sh` | fausse fin BFCL-033 | N, A, B, C, D | correction complète à froid |
+
+P1-09 exige en plus `P109_PYTHON` (Python avec `bfcl-eval==2026.3.23`), `P109_CONFIG` (entrées figées par `p1_09/build_inputs.py`), `CAMPAIGN_API_URL` et `CAMPAIGN_API_KEY_ENV` (nom de la variable qui contient la clé, jamais la clé).
+
+## Résultats
+
+```
+DOSSIER/
+  RESULTATS.md                      index de toutes les exécutions (régénéré)
+  <CAMPAGNE>/<horodatage>-<modèle>/
+    manifest.json                   commit, état modifié, empreintes, modèle, client, version, N, bras
+    episodes/*.json                 un enregistrement par épisode, échecs compris
+    progress.log                    ok / FAIL par épisode (un échec ne coupe pas la boucle)
+    resultats.md, resultats.csv     tableau de l’exécution
+    work/                           projets jetables des épisodes
+```
+
+Pour rejouer à l’identique : se placer sur le commit indiqué dans `manifest.json`, vérifier les empreintes, relancer le même script avec les mêmes `-n`, `-m`, `-c`. Un `*` dans l’index signale un arbre modifié au lancement : résultat non lié à un commit exact. Régénérer l’index : `python3 campaigns/report.py DOSSIER`.
+
+## Lire honnêtement
+
+Un modèle différent donne une autre série : comparer les modèles **dans** l’index, pas avec une série antérieure d’un autre modèle. Les tâches sont fictives et simples, les effectifs petits. Un lancement n’est pas un effet ; un refus d’arrêt n’est pas une réparation. Les scripts n’accordent aucun droit et ne publient rien.
+
+## Bras de comparaison facultatifs
+
+À passer avec `-a`. `litequiet` (cas de case_bench) : Lite avec le fichier privé `quiet-stop`, qui laisse passer un Stop quand rien n’est actionnable. `liteverbose` (cas de mech_bench H02, P01, P0-01) : Lite avec le fichier privé `verbose-stop`, qui rétablit le long rappel historique ; à lancer avec `lite` (`-a "lite liteverbose"`) pour comparer textes concis et longs, appariés sur un même commit. Les épisodes de mech_bench enregistrent aussi `absent_tool_files` : fichiers du projet écrits par l’agent qui citent des outils absents de sa session.

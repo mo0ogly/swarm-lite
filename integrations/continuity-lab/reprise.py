@@ -19,6 +19,7 @@ if __name__ == "__main__":
 import desktop_evidence as desktop
 import turn_continuity as continuity
 import return_relay as relay
+import stop_gap
 from plan_check import bind_criteria, bind_plan, compare_plan, plan_hint, require_desktop_return
 from reviews import known as table_exists, review
 from return_audit import PROTECTION
@@ -406,6 +407,18 @@ def repeated_wait(db, scope, plan, eligible):
     return False
 
 
+def concise_counts(db, scope):
+    """Concise prompt context: ledger counts and case-specific plan facts.
+
+    Read-only; propagates read errors like ``outstanding_summary``. Used when the
+    operator has not opted into the long texts (``verbose-stop``).
+    """
+    tasks, _known = scoped_tasks(db, scope)
+    return (f" Registre : {len(tasks['ready'])} prête(s), {len(tasks['human'])} en attente humaine, "
+            f"{len(tasks['external'])} en attente externe."
+            + stop_gap.plan_facts(compare_plan(db, scope), tasks))
+
+
 def outstanding_summary(db, scope, plan=None):
     """Return post-control counts without task IDs or proof text.
 
@@ -515,9 +528,12 @@ def hook(path, payload, *, _test_timing=None):
                 db.execute("DELETE FROM late_ready WHERE project=? AND session=?", scope)
                 return {"hookSpecificOutput": {
                     "hookEventName": "UserPromptSubmit",
-                    "additionalContext": RECONCILE + SKIP_DECISIONS + (summary or outstanding_summary(db, scope))
-                                         + ("" if summary else continuity.submit(db, scope, turn_id))
-                                         + relay.notice(db, scope)
+                    "additionalContext": (
+                        (RECONCILE + SKIP_DECISIONS + (summary or outstanding_summary(db, scope)))
+                        if stop_gap.verbose_enabled() else
+                        (stop_gap.CONTEXT + (summary or concise_counts(db, scope))))
+                    + ("" if summary else continuity.submit(db, scope, turn_id))
+                    + relay.notice(db, scope)
                 }}
 
             check = db.execute(
@@ -578,7 +594,14 @@ def hook(path, payload, *, _test_timing=None):
             if repeated_wait(db, scope, plan, idle):
                 return {}
             summary = outstanding_summary(db, scope, plan)
+            gap = stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
+            hint += gap
+            if (stop_gap.quiet_enabled() and task is None and not plan.get("checks")
+                    and "Écart observé" not in gap):
+                return {}  # opt-in quiet mode: nothing actionable at this Stop
             prefix = REMINDER if task is not None else "Contrôle de fin de tour."
+            if not stop_gap.verbose_enabled():
+                return {"decision": "block", "reason": stop_gap.concise_reason(view, task, plan, hint)}
             return {"decision": "block", "reason": prefix + " " + RECONCILE + " " + PARENT_CHECK + summary + hint}
     finally:
         db.close()

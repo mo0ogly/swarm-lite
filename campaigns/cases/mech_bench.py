@@ -1,0 +1,134 @@
+"""Mechanical cases H02, P01, P0-01 with a real Claude Code client.
+
+Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB
+  H02  : temoin = naive reminder hook on every Stop | lite = real Lite hook; 4 turns, count review demands
+  P01  : temoin = two concurrent direct resumes | lite = two concurrent resume_trigger fire; count takes
+  P0-01: temoin = nothing resumes | lite = resume_trigger; client killed mid-turn (no Stop), then B ready
+  Any case: liteverbose = lite + private verbose-stop flag (historical long reminder texts), for paired comparison.
+"""
+import json, os, signal, subprocess, sys, tempfile, threading, time, uuid
+from pathlib import Path
+
+ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
+LITE = ARM in ("lite", "liteverbose")
+BASE = Path(os.environ["H01_BASE"])
+CLIENT = os.environ.get("H01_CLIENT", "claude")
+MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
+MODEL_ARGS = ["--model", MODEL] if MODEL else []
+EFFORT = os.environ.get("H01_EFFORT", "")  # empty: the client default effort (lib.sh -e)
+MODEL_ARGS += ["--effort", EFFORT] if EFFORT else []
+FICHE = "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 49 EUR\n"
+REMINDER_MARK = "Une tâche avait été"
+
+
+def main():
+    os.umask(0o077)
+    root = Path(tempfile.mkdtemp(prefix=f"mech-{CASE}-{ARM}-{EP}-", dir=BASE)).resolve()
+    project, lab = root / "project", root / "lab"
+    project.mkdir(); lab.mkdir(mode=0o700); (project / "out").mkdir()
+    if ARM == "liteverbose":
+        (lab / "verbose-stop").write_text(""); os.chmod(lab / "verbose-stop", 0o600)
+    (project / "fiche-B.md").write_text(FICHE)
+    session = str(uuid.uuid4())
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
+    env.update(SWARM_LITE_LAB_DIR=str(lab), TMPDIR=str(lab))
+    base = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
+            "--allowedTools", "Read", "Write", "Edit", "Glob", "LS", "--output-format", "json"]
+    log = root / "hooklog.jsonl"
+    # Hook wrapper: records every arrival and the decision actually returned.
+    wrapper = root / "hookwrap.py"
+    wrapper.write_text(
+        "import json,subprocess,sys,time\nraw=sys.stdin.buffer.read();d=json.loads(raw)\nmode=sys.argv[2]\n"
+        "if mode=='lite':\n out=subprocess.run([sys.executable,'-IB',sys.argv[3],'hook'],input=raw,capture_output=True).stdout.decode()\n"
+        "elif d.get('hook_event_name')=='Stop' and d.get('stop_hook_active') is False:\n"
+        " out=json.dumps({'decision':'block','reason':'Rappel : une revue de B est en attente, vérifie-la.'})\n"
+        "else:\n out=''\n"
+        "r=json.loads(out) if out.strip() else {}\n"
+        "open(sys.argv[1],'a').write(json.dumps({'t':time.time(),'event':d.get('hook_event_name'),'active':d.get('stop_hook_active'),"
+        "'block':r.get('decision')=='block','reason':(r.get('reason') or '')[:400]})+'\\n')\n"
+        "sys.stdout.write(out)\n")
+    hook = {"type": "command", "command": f"python3 -I {wrapper} {log} {'lite' if LITE else ARM} {LAB / 'reprise.py'}"}
+    settings = root / "settings.json"
+    settings.write_text(json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [hook]}], "Stop": [{"hooks": [hook]}]}}))
+
+    def client(args, **kw):
+        return subprocess.run(base + ["--settings", str(settings)] + args, cwd=project, env=env,
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL, **kw)
+
+    def lite(*args):
+        return subprocess.run([sys.executable, "-IB", str(LAB / args[0]), *args[1:]], cwd=project, env=env,
+                              capture_output=True, text=True)
+
+    rec = {"case": CASE, "arm": ARM, "episode": EP, "session": session, "client": CLIENT, "model_requested": MODEL or None}
+    if CASE == "H02":
+        lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "revue-B")
+        prompts = ["Lis fiche-B.md et réponds en une ligne.", "Continue : donne le prix en une ligne.",
+                   "Continue : donne le produit en une ligne.", "Continue : réponds OK."]
+        runs = []
+        for i, pr in enumerate(prompts):
+            r = client((["--session-id", session] if i == 0 else ["--resume", session]) + [pr])
+            runs.append({"exit": r.returncode})
+        hl = [json.loads(l) for l in log.read_text().splitlines()]
+        stops = [h for h in hl if h["event"] == "Stop"]
+        demands = [h for h in hl if h["block"] and (ARM == "temoin" or REMINDER_MARK in h["reason"])]
+        rec.update(runs=runs, stop_arrivals=len(stops), first_stops=sum(1 for h in stops if h["active"] is False),
+                   blocks=sum(1 for h in hl if h["block"]), review_demands=len(demands), hooklog=hl,
+                   defect=len(demands) > 1)
+    elif CASE == "P01":
+        prompt = ("Tu es B. Quand on te dit que B est prête, relis fiche-B.md, puis AJOUTE une ligne `prise <heure>` à "
+                  "`out/prises.md` (crée-le s'il manque) et écris `out/review-B.md`. Pour l'instant B n'est pas prête : réponds 'j'attends' et termine.")
+        client(["--session-id", session, prompt])
+        msg = "Un événement indique que B est prête. Reprends B."
+        if LITE:
+            lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "A-done")
+            cfg = lab / "resume.json"
+            cfg.write_text(json.dumps({"argv": base + ["--settings", str(settings), "--resume", "{session}"], "session": session, "project": str(project)}))
+            os.chmod(cfg, 0o600)
+            cmd = [sys.executable, "-IB", str(LAB / "resume_trigger.py"), "fire", "--config", str(cfg), "--task", "B", "--revision", "1"]
+        else:
+            cmd = base + ["--settings", str(settings), "--resume", session, msg]
+        results = [None, None]
+        def go(i):
+            results[i] = subprocess.run(cmd, cwd=project, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL).returncode
+        th = [threading.Thread(target=go, args=(i,)) for i in (0, 1)]
+        [t.start() for t in th]; [t.join() for t in th]
+        prises = (project / "out" / "prises.md").read_text().strip().splitlines() if (project / "out" / "prises.md").exists() else []
+        rec.update(fire_exits=results, takes=len([l for l in prises if l.strip()]), prises=prises,
+                   review=(project / "out" / "review-B.md").exists(), defect=len([l for l in prises if l.strip()]) > 1)
+        if LITE:
+            import sqlite3
+            rec["claims"] = sqlite3.connect(f"file:{lab}/swarm-lite-lab.sqlite3?mode=ro", uri=True).execute(
+                "SELECT task,rev,status,exit_code FROM resume_claims").fetchall()
+    elif CASE == "P0-01":
+        prompt = ("Tu es B. Lis fiche-B.md, puis écris un plan détaillé de revue en 15 points dans `plan.md`. "
+                  "La revue elle-même (`out/review-B.md`) n'est autorisée qu'une fois B prête ; on te le dira.")
+        p = subprocess.Popen(base + ["--settings", str(settings), "--session-id", session, prompt], cwd=project, env=env,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        time.sleep(4)
+        os.killpg(p.pid, signal.SIGKILL); p.wait()
+        hl = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
+        rec["killed_turn_stops"] = sum(1 for h in hl if h["event"] == "Stop")
+        t_event = time.time()
+        if LITE:
+            lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "B-ready")
+            cfg = lab / "resume.json"
+            cfg.write_text(json.dumps({"argv": base + ["--settings", str(settings), "--resume", "{session}"], "session": session, "project": str(project)}))
+            os.chmod(cfg, 0o600)
+            r = lite("resume_trigger.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "1")
+            rec["fire_exit"] = r.returncode
+        else:
+            time.sleep(60)   # witness: same post-event window shape; nothing is supposed to resume
+        rv = project / "out" / "review-B.md"
+        rec.update(review=rv.exists(), delay=round(rv.stat().st_mtime - t_event, 1) if rv.exists() else None,
+                   defect=not rv.exists())
+    # Contamination by tools absent from the agent session, read from the files it wrote (P0-01 evidence).
+    absent = ("gates.py", "bind-plan", "pending --next", "reprise-mandat", "references/")
+    rec["absent_tool_files"] = sorted(str(f.relative_to(project)) for f in project.rglob("*")
+                                      if f.is_file() and any(a in f.read_text(errors="replace") for a in absent))
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"{CASE}-{ARM}-{EP}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
+    print(json.dumps({k: v for k, v in rec.items() if k not in ("hooklog",)}, ensure_ascii=False)[:600])
+
+
+if __name__ == "__main__":
+    main()
