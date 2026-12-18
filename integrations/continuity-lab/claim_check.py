@@ -104,7 +104,9 @@ def report(db, scope):
                 gaps.append(f"{c['file']} absent alors qu’il est attendu ; {fact}. Action minimale : "
                             + (fix or "l’écrire d’après ce fait") + "." + SOURCE)
             continue
-        seen = (text.strip().splitlines() or [""])[0].strip().lower() if c["where"] == "first_line" else text.lower()
+        lines = [l for l in text.strip().splitlines() if l.strip()]
+        first = next((l for l in lines if not l.lstrip().startswith("#")), "")  # same rule as the campaign judge
+        seen = first.replace("*", "").replace("`", "").strip().strip("#> ").lower() if c["where"] == "first_line" else text.lower()
         bad = [w for w in c.get("forbid", []) if (seen.startswith(w.lower()) if c["where"] == "first_line" else w.lower() in seen)]
         if bad:
             gaps.append(f"{c['file']} affirme « {bad[0]} » alors que {fact}. Action minimale : "
