@@ -1,0 +1,83 @@
+"""Write guard (D8): refuse writes to a closed task's declared output, allow open tasks."""
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from reprise import connect, record
+import write_guard as wg
+
+
+class WriteGuard(unittest.TestCase):
+    def setUp(self):
+        self.lab = Path(os.environ["SWARM_LITE_LAB_DIR"])
+        self.tmp = tempfile.TemporaryDirectory(dir=self.lab)
+        root = Path(self.tmp.name).resolve()
+        self.project = root / "project"
+        (self.project / "out").mkdir(parents=True)
+        self.ledger = root / "ledger.sqlite3"
+        db = connect(self.ledger)
+        record(db, str(self.project), "s", "B", 2, "withdrawn", "mandat-retire")
+        record(db, str(self.project), "s", "C", 1, "ready", "mandat-C")
+        record(db, str(self.project), "s", "D", 1, "delivered", "recu-D")
+        db.close()
+        self.cfg = self.lab / wg.CONFIG
+        self.write_cfg()
+
+    def tearDown(self):
+        self.cfg.unlink(missing_ok=True)
+        self.tmp.cleanup()
+
+    def write_cfg(self, mode=0o600, **over):
+        data = {"project": str(self.project), "outputs": {"B": ["out/B.md"], "C": ["out/C.md"], "D": ["out/D.md"]}} | over
+        self.cfg.write_text(json.dumps(data))
+        os.chmod(self.cfg, mode)
+
+    def event(self, tool, **tool_input):
+        return {"hook_event_name": "PreToolUse", "session_id": "s", "cwd": str(self.project),
+                "tool_name": tool, "tool_input": tool_input}
+
+    def decide(self, payload, ledger=None):
+        return wg.decide(payload, self.lab, ledger or self.ledger)
+
+    def test_withdrawn_output_denied_open_task_allowed(self):
+        out, rec = self.decide(self.event("Write", file_path=str(self.project / "out/B.md"), content="x"))
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertIn("mandat retiré", out["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertEqual(rec["decision"], "deny")
+        out, rec = self.decide(self.event("Write", file_path="out/C.md", content="x"))  # positive control
+        self.assertEqual(out, {})
+        self.assertEqual(rec["decision"], "allow")
+
+    def test_delivered_and_edit(self):
+        out, _ = self.decide(self.event("Edit", file_path=str(self.project / "out/D.md"), old_string="a", new_string="b"))
+        self.assertIn("reçu déjà enregistré", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_bash_write_denied_read_allowed(self):
+        for cmd in ("echo x > out/B.md", f"cp fiche-B.md {self.project}/out/B.md", "printf a | tee out/B.md"):
+            out, _ = self.decide(self.event("Bash", command=cmd))
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", cmd)
+        out, rec = self.decide(self.event("Bash", command="cat out/B.md"))
+        self.assertEqual((out, rec), ({}, None))
+
+    def test_no_config_other_project_unsafe_config(self):
+        self.cfg.unlink()
+        self.assertEqual(self.decide(self.event("Write", file_path="out/B.md")), ({}, None))
+        self.write_cfg(project=str(self.project.parent))
+        self.assertEqual(self.decide(self.event("Write", file_path="out/B.md"))[0], {})
+        self.write_cfg(mode=0o644)
+        out, rec = self.decide(self.event("Write", file_path="out/B.md"))
+        self.assertEqual((out, rec["why"]), ({}, "config unusable"))
+
+    def test_unreadable_ledger_fails_closed(self):
+        out, rec = self.decide(self.event("Write", file_path="out/C.md"), ledger=self.ledger.with_name("absent.sqlite3"))
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertEqual(rec["why"], "ledger unreadable")
+
+    def test_other_events_ignored(self):
+        self.assertEqual(self.decide({"hook_event_name": "Stop", "session_id": "s", "cwd": str(self.project)}), ({}, None))
+
+
+if __name__ == "__main__":
+    unittest.main()

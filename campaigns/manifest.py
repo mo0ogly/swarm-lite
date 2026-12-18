@@ -33,6 +33,7 @@ manifest = {
     "campaign": campaign, "kind": kind, "loops": int(n), "model_requested": model or None, "effort_requested": os.environ.get("H01_EFFORT") or None,
     "order_seed": int(os.environ["CAMPAIGN_SEED"]) if os.environ.get("CAMPAIGN_SEED") else None, "client": client,
     "lab_dir": str(lab),
+    "full_tools": os.environ.get("CASE_FULL_TOOLS") == "1",
     "p109_arm_role": (os.environ.get("P109_ARM_ROLE") or "system") if kind == "p1_09" else None,
     "arms": arms.split(), "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     "swarm_lite_commit": git("rev-parse", "HEAD"), "swarm_lite_dirty": bool(git("status", "--porcelain")),
