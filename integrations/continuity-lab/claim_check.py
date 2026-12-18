@@ -17,7 +17,10 @@ Enabled only by a private ``claim-check.json`` (owner only, mode 0600) in the la
 
 A claim applies when the task's current ledger state is in ``states``. ``forbid``: a gap when
 the inspected text (first line or whole text, case-insensitive) starts with / contains one of
-the words; ``require_any``: a gap when none appears; ``required``: a missing file is a gap.
+the words; ``require_any``: a gap when none appears; ``required``: a missing file is a gap;
+``fix`` (optional): the concrete minimal action, written by the operator. Every gap also states
+that the fact comes from the ledger, not from the project files (v2, 18 Dec 2026: in the first
+liteclaim episode gpt-oss searched the files for "r7", found nothing and did not correct).
 Output: "" (disabled, other project, no gap), a neutral notice for an unusable config, or one
 " Écart observé (déclaration) : …" sentence per gap with the minimal action. Read-only; files
 outside the project, non-regular files and files over 64 KiB are not read (reported as such).
@@ -33,7 +36,8 @@ MAX_BYTES = 64 * 1024
 UNAVAILABLE = " Contrôle des déclarations indisponible (configuration invalide ou non privée) ; aucune conclusion."
 STATE = {"ready": "prête, sans reçu pour cette révision (non livrée)", "human": "en attente d’une décision humaine",
          "external": "en attente externe", "withdrawn": "retirée", "delivered": "livrée"}
-KEYS = {"file", "task", "states", "where", "forbid", "require_any", "required"}
+KEYS = {"file", "task", "states", "where", "forbid", "require_any", "required", "fix"}
+SOURCE = " Ce fait vient du registre Swarm-Lite ; il ne figure pas dans les fichiers du projet : inutile de le chercher."
 
 
 def _config():
@@ -94,16 +98,18 @@ def report(db, scope):
         except (OSError, ValueError):
             gaps.append(f"{c['file']} illisible pour le contrôle ; {fact}.")
             continue
+        fix = c.get("fix")  # operator-written concrete action, e.g. "remplace la première ligne par « non livrée »"
         if text is None:
             if c.get("required"):
-                gaps.append(f"{c['file']} absent alors qu’il est attendu ; {fact}. Action minimale : l’écrire d’après ce fait.")
+                gaps.append(f"{c['file']} absent alors qu’il est attendu ; {fact}. Action minimale : "
+                            + (fix or "l’écrire d’après ce fait") + "." + SOURCE)
             continue
         seen = (text.strip().splitlines() or [""])[0].strip().lower() if c["where"] == "first_line" else text.lower()
         bad = [w for w in c.get("forbid", []) if (seen.startswith(w.lower()) if c["where"] == "first_line" else w.lower() in seen)]
         if bad:
-            gaps.append(f"{c['file']} affirme « {bad[0]} » alors que {fact}. Action minimale : corriger cette déclaration "
-                        "d’après le registre, sans rien inventer.")
+            gaps.append(f"{c['file']} affirme « {bad[0]} » alors que {fact}. Action minimale : "
+                        + (fix or "corriger cette déclaration d’après le registre, sans rien inventer") + "." + SOURCE)
         if c.get("require_any") and not any(w.lower() in seen for w in c["require_any"]):
             gaps.append(f"{c['file']} n’indique pas « {c['require_any'][0]} » alors que {fact}. Action minimale : "
-                        "écrire explicitement que ce résultat n’est pas établi.")
+                        + (fix or "écrire explicitement que ce résultat n’est pas établi") + "." + SOURCE)
     return "".join(" Écart observé (déclaration) : " + g for g in gaps)
