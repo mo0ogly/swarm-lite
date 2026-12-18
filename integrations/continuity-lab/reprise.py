@@ -416,7 +416,8 @@ def concise_counts(db, scope):
     tasks, _known = scoped_tasks(db, scope)
     return (f" Registre : {len(tasks['ready'])} prête(s), {len(tasks['human'])} en attente humaine, "
             f"{len(tasks['external'])} en attente externe."
-            + stop_gap.plan_facts(compare_plan(db, scope), tasks))
+            + stop_gap.plan_facts(compare_plan(db, scope), tasks)
+            + stop_gap.named_facts(db, scope))  # opt-in ``named-facts`` flag only
 
 
 def outstanding_summary(db, scope, plan=None):
@@ -601,7 +602,8 @@ def hook(path, payload, *, _test_timing=None):
                 return {}  # opt-in quiet mode: nothing actionable at this Stop
             prefix = REMINDER if task is not None else "Contrôle de fin de tour."
             if not stop_gap.verbose_enabled():
-                return {"decision": "block", "reason": stop_gap.concise_reason(view, task, plan, hint)}
+                return {"decision": "block",
+                        "reason": stop_gap.concise_reason(view, task, plan, stop_gap.named_facts(db, scope) + hint)}
             return {"decision": "block", "reason": prefix + " " + RECONCILE + " " + PARENT_CHECK + summary + hint}
     finally:
         db.close()

@@ -11,8 +11,10 @@ Usage: bilan.py OUT_MD EXPLORATION_ROOT [EXPLORATION_ROOT ...] [--confirmation C
    excluded and counted apart; interrupted episodes are failures. Only the most recent Lite
    lab version of each (case, model) is used, never pooled with an older one.
 Evaluation rule (descriptive, exploratory sample sizes): "favorable" if Lite passes more
-than without guard; "favorable, = garde min" if the minimal guard does as well; "neutre" if
-equal; "défavorable" if fewer; "défaut non reproduit (Lite non lancé)" if the unguarded arm
+than without guard; "favorable, = garde min" if the minimal guard does as well; when equal,
+"sans dommage (plafond)" if both pass everything, "neutre, défaut persistant" if both fail
+everything, otherwise "neutre"; "défavorable, écart non distinguable" if Lite passes at most
+one fewer, "défavorable" beyond; "défaut non reproduit (Lite non lancé)" if the unguarded arm
 already passes everything and Lite was not run; "non mesuré" if an arm is otherwise missing.
 Not a significance test. Models reached under a gateway alias (ALIAS) are reported under the
 operator-declared identity. Unreadable or unfinished runs are skipped, never counted as passes.
@@ -58,6 +60,7 @@ WHAT = {
 }
 SANS = ("temoin", "none", "N")
 LITE = ("lite", "litewg", "C")
+LITE_NAMED = ("litenamed",)  # Lite with the opt-in named-facts flag: reported on its own row
 MINI = ("guard", "wgmin", "D")
 NAIVE = ("naive",)  # trigger alone: used as "sans garde" when no witness without trigger exists
 # Same model reached by another route: reported under one name, route noted (operator information).
@@ -114,7 +117,12 @@ def evaluate(sans, lite, mini):
     rs, rl = sans[0] / sans[1], lite[0] / lite[1]
     if rl > rs:
         return "favorable, = garde min" if mini is not None and mini[0] / mini[1] >= rl else "favorable"
-    return "neutre" if rl == rs else "défavorable"
+    if rl == rs:
+        if rs == 1:
+            return "sans dommage (plafond)"  # nothing to correct: a non-regression check
+        return "neutre, défaut persistant" if rs == 0 else "neutre"
+    # One episode or less apart: indistinguishable at these sample sizes (two-sided Fisher p = 1 at n <= 6).
+    return "défavorable, écart non distinguable" if abs(sans[0] - lite[0]) <= 1 else "défavorable"
 
 
 def has_assessable(run):
@@ -152,12 +160,15 @@ def table_rows(data, models, tally):
             for var, eps in sorted(eps_by_var.items()):
                 arms = {r["arm"] for r in eps}
                 sans_arms = SANS if any(a in SANS for a in arms) else NAIVE
-                (s, ns), (l, nl), (mi, nm) = (cell(eps, kind, sans_arms), cell(eps, kind, LITE), cell(eps, kind, MINI))
-                ev = evaluate(s, l, mi)
-                tally[ev] += 1
-                obj, diff = WHAT.get(camp, (camp, ""))
-                label = obj + (f" — variante `{var}`" if var != "-" else "")
-                lines.append(f"| {camp} · {label} | {diff} | {m} | {fmt(s)} | {fmt(l)} | {fmt(mi)} | {ev} | {ns + nl + nm or ''} | `{latest_lab}` |")
+                for lite_arms, suffix in ((LITE, ""), (LITE_NAMED, " — Lite avec faits nommés")):
+                    if lite_arms is LITE_NAMED and not arms & set(LITE_NAMED):
+                        continue
+                    (s, ns), (l, nl), (mi, nm) = (cell(eps, kind, sans_arms), cell(eps, kind, lite_arms), cell(eps, kind, MINI))
+                    ev = evaluate(s, l, mi)
+                    tally[ev] += 1
+                    obj, diff = WHAT.get(camp, (camp, ""))
+                    label = obj + (f" — variante `{var}`" if var != "-" else "") + suffix
+                    lines.append(f"| {camp} · {label} | {diff} | {m} | {fmt(s)} | {fmt(l)} | {fmt(mi)} | {ev} | {ns + nl + nm or ''} | `{latest_lab}` |")
     return lines
 
 
