@@ -13,7 +13,7 @@ SCRIPT = Path(__file__).with_name("confirm.py")
 SCRATCH = Path(__file__).resolve().parent / ".test-scratch"  # never the default /tmp
 
 class ReportTests(unittest.TestCase):
-    def report(self, *, omit=(), duplicate=False, roster=("api",), overfull=False):
+    def report(self, *, omit=(), duplicate=False, roster=("api",), overfull=False, tuning=(), commits=None, incident=False):
         SCRATCH.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
             root = Path(d)
@@ -37,7 +37,8 @@ class ReportTests(unittest.TestCase):
                             ep.mkdir(parents=True)
                             kind = "h01" if campaign == "H01" else "p1_09"
                             man = dict(order_seed=seed, swarm_lite_dirty=False, campaign=campaign,
-                                       model_requested=model, kind=kind)
+                                       model_requested=model, kind=kind,
+                                       swarm_lite_commit=(commits or {}).get((campaign, model, rep), "c0"))
                             (run / "manifest.json").write_text(json.dumps(man))
                             (run / "resultats.md").write_text("Synthetic test fixture")
                             for arm in arms:
@@ -49,6 +50,8 @@ class ReportTests(unittest.TestCase):
                                         record.update(variant="nominal", outcome=dict(review_written=ok, false_start=False))
                                     else:
                                         record.update(verdict=dict(decision="complete" if ok else "none"))
+                                        if incident and arm == "B" and i == 0:
+                                            record.update(status="INTERRUPTED_TRANSPORT", decisions=[])
                                     (ep / f"{arm}-{i}.json").write_text(json.dumps(record))
             with (plan / "plan.tsv").open("w") as f:
                 w = csv.writer(f, delimiter="\t")
@@ -57,7 +60,7 @@ class ReportTests(unittest.TestCase):
             family = {
                 "alpha": .05, "equivalence_margin": .20,
                 "design": dict(client_models=["a", "b"], api_models=list(roster),
-                               replicates=[1, 2], episodes_per_arm_per_replicate=5),
+                               replicates=[1, 2], episodes_per_arm_per_replicate=5, tuning_models=list(tuning)),
                 "attribution": [dict(id="A1", question="attribution", campaign="H01",
                                      variant="nominal", control="guard", treatment="lite")],
                 "hypotheses": [
@@ -71,11 +74,25 @@ class ReportTests(unittest.TestCase):
                            check=True, capture_output=True, text=True)
             return out.read_text()
 
+    def test_tuning_model_not_counted_for_reproduction(self):
+        """Protocol v4: generalisation is judged on non-tuning models (review 19 Dec 2026)."""
+        report = self.report(tuning=("a",))
+        self.assertIn("| HN1 | a, b | b | — | indéterminé |", report)
+
+    def test_multiple_code_versions_block_verdicts(self):
+        report = self.report(commits={("H01", "b", 2): "c1"})
+        self.assertIn("Versions de code multiples dans la famille", report)
+        self.assertNotIn("| reproduit |", report)
+
+    def test_transport_incidents_reported_apart(self):
+        report = self.report(incident=True)
+        self.assertIn("| HF1 | P1-09 - | B → D | api | api | r1 0/5 ; r2 0/5 | r1 5/5 ; r2 5/5 | 2 / 0 |", report)
+
     def test_complete_family(self):
         report = self.report()
         self.assertIn("3/3 contrastes complets", report)
         self.assertIn("Holm appliqué à la famille complète", report)
-        self.assertIn("| HN1 | a, b | — | reproduit |", report)
+        self.assertIn("| HN1 | a, b | a, b | — | reproduit |", report)
         self.assertIn("descriptif, non stratifié", report)
 
     def test_missing_replication(self):
