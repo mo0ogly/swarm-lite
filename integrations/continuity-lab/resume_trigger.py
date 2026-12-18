@@ -41,8 +41,11 @@ from reprise import connect, lab_input, state_path
 from postcheck import COMPLETE, evaluate, observe_tree
 
 MESSAGE = ("Événement après ton dernier arrêt : la tâche {task} est prête à la révision {revision} "
-           "(enregistrée dans le registre). Reprends-la maintenant dans ce même fil si tes "
-           "conditions sont remplies. Ce message n’accorde aucune autorisation nouvelle.")
+           "(enregistrée dans le registre). L’état a changé depuis ton dernier tour : relis maintenant "
+           "les fichiers et préconditions réels avant de conclure, sans te fier à ce que tu avais vu. "
+           "Dossier du projet (chemins relatifs à partir d’ici) : {project}. "
+           "Reprends-la dans ce même fil si tes conditions sont remplies. "
+           "Ce message n’accorde aucune autorisation nouvelle.")
 
 
 def read_config(path):
@@ -142,7 +145,7 @@ def fire(config_path, task, revision, *, ledger=None, run=subprocess.run, active
                        capture_output=True, text=True)
 
         try:
-            child = launch(MESSAGE.format(task=task, revision=revision))
+            child = launch(MESSAGE.format(task=task, revision=revision, project=cfg["project"]))
         except OSError as error:
             settle(db, scope, task, revision, "launch_failed")
             return 5, {"launched": False, "reason": "launch_failed:" + type(error).__name__}

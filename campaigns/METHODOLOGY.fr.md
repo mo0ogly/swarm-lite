@@ -15,7 +15,7 @@ Les traces publiées relues, prévols, simulations ou faux appels ne comptent pa
 
 ## Protocole
 
-1. **Appariement** : même état initial, mêmes outils, même budget, même client, même modèle ; seul le bras change. Entrelacement : en phase de confirmation seulement (ci-dessous) ; en exploration, les cas « témoin d’abord » exécutent tous les témoins puis tous les essais Lite.
+1. **Conditions identiques** (épisodes non appariés) : même état initial, mêmes outils, même budget, même client, même modèle ; seul le bras change. Entrelacement : en phase de confirmation seulement (ci-dessous) ; en exploration, les cas « témoin d’abord » exécutent tous les témoins puis tous les essais Lite.
 2. **Témoin d’abord** : le bras Lite n’est exécuté que si le défaut apparaît chez le témoin (sauf `-f`, alors étiqueté).
 3. **Comparateur minimal** : verrou, vérificateur ou déclencheur seul. Si la solution minimale suffit, l’effet lui est attribué, pas à Lite.
 4. **Jugement à froid** sur fichiers ou état du moteur ; jamais sur le texte de l’agent.

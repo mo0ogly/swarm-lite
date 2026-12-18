@@ -65,7 +65,8 @@ class ResumeTrigger(unittest.TestCase):
         self.assertEqual((code, result["launched"]), (0, True))
         argv, cwd = run.calls[0]
         self.assertEqual(argv[:3], ["agent", "--resume", "B-session"])
-        self.assertEqual(argv[-1], MESSAGE.format(task="B", revision=2))
+        self.assertEqual(argv[-1], MESSAGE.format(task="B", revision=2, project=str(self.project)))
+        self.assertIn(str(self.project), argv[-1])  # absolute project folder given to the agent
         self.assertEqual(cwd, str(self.project))
         code, result = self.fire(run)                      # repeated event
         self.assertEqual((code, result["reason"]), (4, "already_claimed:exited"))
@@ -100,8 +101,9 @@ class ResumeTrigger(unittest.TestCase):
         self.assertIsNone(claims)
 
     def test_message_grants_nothing(self):
-        text = MESSAGE.format(task="B", revision=2)
+        text = MESSAGE.format(task="B", revision=2, project="/p")
         self.assertIn("n’accorde aucune autorisation", text)
+        self.assertIn("relis maintenant", text)
 
 
 

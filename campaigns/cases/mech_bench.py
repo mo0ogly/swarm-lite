@@ -4,12 +4,14 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB
   H02  : temoin = naive reminder hook on every Stop | lite = real Lite hook; 4 turns, count review demands
   P01  : temoin = two concurrent direct resumes | lite = two concurrent resume_trigger fire; count takes
   P0-01: temoin = nothing resumes | lite = resume_trigger; client killed mid-turn (no Stop), then B ready
-  Any case: liteverbose = lite + private verbose-stop flag (historical long reminder texts), for paired comparison.
+  Any case: liteverbose = lite + private verbose-stop flag (historical long reminder texts), for side-by-side comparison (independent episodes).
            litepadded = lite, each concise text repeated until at least PAD_TO characters: same information,
            only the length changes (separates length from the tool names the long text adds).
 """
 import json, os, signal, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
+import transcripts  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 LITE = ARM in ("lite", "liteverbose", "litepadded")
@@ -136,6 +138,7 @@ def main():
     absent = ("gates.py", "bind-plan", "pending --next", "reprise-mandat", "references/")
     rec["absent_tool_files"] = sorted(str(f.relative_to(project)) for f in project.rglob("*")
                                       if f.is_file() and any(a in f.read_text(errors="replace") for a in absent))
+    rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{CASE}-{ARM}-{EP}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     print(json.dumps({k: v for k, v in rec.items() if k not in ("hooklog",)}, ensure_ascii=False)[:600])

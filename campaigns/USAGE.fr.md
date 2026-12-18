@@ -73,7 +73,7 @@ Un modèle différent donne une autre série : comparer les modèles **dans** l�
 
 ## Bras de comparaison facultatifs
 
-À passer avec `-a`. `litequiet` (cas de case_bench) : Lite avec le fichier privé `quiet-stop`, qui laisse passer un Stop quand rien n’est actionnable. `liteverbose` (cas de mech_bench H02, P01, P0-01) : Lite avec le fichier privé `verbose-stop`, qui rétablit le long rappel historique ; à lancer avec `lite` (`-a "lite liteverbose"`) pour comparer textes concis et longs, appariés sur un même commit. Les épisodes de mech_bench enregistrent aussi `absent_tool_files` : fichiers du projet écrits par l’agent qui citent des outils absents de sa session.
+À passer avec `-a`. `litequiet` (cas de case_bench) : Lite avec le fichier privé `quiet-stop`, qui laisse passer un Stop quand rien n’est actionnable. `liteverbose` (cas de mech_bench H02, P01, P0-01) : Lite avec le fichier privé `verbose-stop`, qui rétablit le long rappel historique ; à lancer avec `lite` (`-a "lite liteverbose"`) pour comparer textes concis et longs côte à côte sur un même commit (épisodes indépendants, sans appariement statistique). Les épisodes de mech_bench enregistrent aussi `absent_tool_files` : fichiers du projet écrits par l’agent qui citent des outils absents de sa session.
 
 `guard` (famille H01) : déclencheur + garde minimale sans Lite : le producteur de l’événement écrit le même fait « prête » que le registre de Lite ; la garde reprend le fil comme `naive` seulement si prête, sous un verrou unique. C’est le comparateur minimal : s’il égale `lite`, l’effet lui revient. `litepadded` (mech_bench) : textes concis de Lite répétés jusqu’à `PAD_TO` caractères (5 400, longueur mesurée du long rappel), pour ne changer que la longueur ; les journaux de hook enregistrent `reason_len` et `context_len`.
 
@@ -99,3 +99,9 @@ PUBLISH_MASK_TERMS="nom-interne,..." python3 -I campaigns/publish_results.py cam
 ```
 
 Par exécution terminée : `manifest.json`, `resultats.md`, `resultats.csv`, `order.txt`, `episodes.sha256` (empreinte de chaque épisode brut, vérifiable avec `sha256sum -c` sur la copie brute) et `source.sha256` (empreinte de chaque original avant masquage). Chemins locaux et noms internes listés dans `PUBLISH_MASK_TERMS` (obligatoire, gardé hors du dépôt) masqués ; publication refusée (code 3, destination inchangée) si un motif masqué subsiste. Voir `campaigns/results/PROVENANCE.md`.
+
+## Transcriptions des agents
+
+Chaque banc déplace les transcriptions du client pour le projet de l’épisode, de `~/.claude/projects/` (disque local) vers `work/<épisode>/transcripts/` sur le volume de résultats (`campaigns/transcripts.py`), après vérification octet par octet, et inscrit dans l’épisode leurs SHA-256, les appels d’outils par nom et les erreurs d’outil. Un dossier local qui contient encore autre chose est conservé et signalé. Les juges restent sur les fichiers ; les transcriptions expliquent *pourquoi* un épisode échoue (par exemple un agent qui lit un fichier à un chemin inventé).
+
+Rapport de confirmation, comparaisons pré-enregistrées seulement : `python3 -I campaigns/confirm.py campaigns/protocols/confirmation-20261218.family.json SORTIE.md DOSSIER` lit uniquement les exécutions de série (graine listée dans un `series-*/plan.tsv`, propres, terminées) et écrit d’abord Lite contre la garde minimale (différence, IC de Newcombe à 95 % et 90 % : « Lite > garde », « équivalents à ±0,20 » seulement par l’IC à 90 %, sinon « indéterminé »), puis chaque hypothèse par modèle (modèles servis, succès par réplication, différence et IC, p de Fisher, p de Holm, confirmé / contredit / indéterminé) et le verdict par hypothèse.

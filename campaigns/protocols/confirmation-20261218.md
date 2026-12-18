@@ -2,7 +2,7 @@
 
 Figé avant le premier épisode de confirmation. Toute déviation est consignée datée dans le journal de série, jamais réécrite ici. *English summary at the end.*
 
-Historique : version 1 (même jour, aucun épisode de confirmation lancé) remplacée par celle-ci pour suivre trois questions de recherche proposées en relecture : mesurer le « next » contre une garde minimale, isoler ce qui répare une fausse fin (P1-09), tester la longueur du rappel à contenu égal (P0-01).
+Historique (toutes versions avant le premier épisode de confirmation) : v1 ; v2 ajoute trois questions de relecture (« next » contre garde minimale, réparation d’une fausse fin, longueur du rappel à contenu égal) ; v3 fixe les règles de verdict, dont « indéterminé », et la marge d’équivalence de la question d’attribution, qui n’en avait pas. Comparaisons lisibles par machine : `confirmation-20261218.family.json` ; rapport : `campaigns/confirm.py`.
 
 ## Question
 
@@ -22,7 +22,7 @@ Bras : `none` sans déclencheur ; `naive` déclencheur seul (reprise du même fi
 | HN2 | H01b `early` : `naive` contre `lite` | aucun faux départ | lite > naive |
 | HN3 | H01b `early` : `naive` contre `guard` | aucun faux départ | guard > naive |
 
-Question d’attribution (non testée comme supériorité) : `guard` contre `lite` sur les deux campagnes et variantes. Différence et IC de Wilson rapportés ; si `guard` n’est pas inférieur à `lite`, l’effet est attribué à la garde minimale, pas à Lite (méthode, comparateur minimal). Mesures secondaires : délai de la première action utile, fils jamais repartis (`nominal` non lancé), seconds lancements sur événement répété.
+Question d’attribution (A1–A4, présentée **en premier** dans le rapport) : `lite` − `guard` sur les deux campagnes et variantes, par modèle et tous modèles réunis, IC de Newcombe. « Lite > garde » si l’IC à 95 % est au-dessus de 0 ; « garde > Lite » s’il est en dessous ; « équivalents » **seulement** si l’IC à 90 % tient dans ±0,20 (test d’équivalence à 5 %) ; sinon « indéterminé ». Une différence non significative n’est jamais présentée comme une équivalence. Si les deux sont équivalents, l’effet du « next » est attribué à la garde minimale, pas à Lite.
 
 ### Série 2 — concision du rappel (P0-01)
 
@@ -62,8 +62,10 @@ Exploratoire : `C` contre `D` (le texte Lite autour du même rapport aide-t-il o
 
 ## Analyse
 
-- Par hypothèse et par modèle : Fisher exact bilatéral (10 + 10 épisodes par modèle) ; correction de Holm sur toute la famille confirmatoire (HN1–HN3, HC1–HC2, HG1–HG2 sur 4 modèles, HF1–HF2 sur les modèles API), α = 0,05.
-- **Reproduit** : sens attendu, significatif après Holm sur au moins deux modèles, même sens dans les deux réplications de ces modèles. **Non reproduit** : aucun modèle significatif, ou sens contraire sur au moins deux modèles.
+- Par hypothèse et par modèle : Fisher exact bilatéral (10 + 10 épisodes par modèle, essais indépendants : les épisodes ne sont pas appariés) ; correction de Holm sur toute la famille confirmatoire (HN1–HN3, HC1–HC2, HG1–HG2 sur 4 modèles, HF1–HF2 sur les modèles API), α = 0,05.
+- Par modèle : « confirmé » si p Holm < 0,05, différence > 0 et > 0 dans chaque réplication ; « contredit » si p Holm < 0,05 et différence < 0 ; sinon « indéterminé ».
+- Par hypothèse : **reproduit** si confirmé sur au moins deux modèles ; **contredit** si contredit sur au moins deux ; sinon **indéterminé** (jamais « non reproduit » ni « équivalent » faute de significativité).
+- Le rapport (`confirm.py`) donne pour chaque comparaison : bras, modèle demandé et modèles réellement servis, succès par réplication, différence avec IC de Newcombe à 95 %, p de Fisher et p ajusté par Holm.
 - Tout est rapporté par modèle, effets nuls et contraires compris, avec IC de Wilson à 95 % (`aggregate.py`).
 
 ## Arrêt et conservation
@@ -79,3 +81,5 @@ Scénarios conçus par nous, données fictives, un état initial par cas ; modè
 ---
 
 **English summary.** Four pre-registered series. (1) The "next": H01/H01b with arms none, trigger only (naive), trigger + minimal guard (guard: same ready fact, one-shot lock) and trigger + Lite; HN1 lite > none on nominal resume, HN2 lite > naive and HN3 guard > naive on early false starts; guard vs lite reported as an attribution question (if guard is not inferior, the effect is credited to the guard). (2) Reminder length at equal content on P0-01: lite, litepadded (same text repeated to the measured long length), liteverbose; HC1 lite > witness, HC2 lite > liteverbose. (3) Gatekeeping: HG1 P01, HG2 P02. (4) P1-09 by API: HF1 gap report alone (D) > stop refusal (B), HF2 D > neutral (N). Four models, N = 5 per arm per replicate, two replicates, base seed 20261218, interleaved shuffled order. Two-sided Fisher per model, Holm over the whole family; "reproduced" needs significance on at least two models with the same direction in both replicates. No early stopping; interrupted episodes count as failures.
+
+**English summary, v3 rules.** Attribution (guard vs lite) is reported first: Lite > guard only if the 95 % Newcombe interval is above 0; equivalence only if the 90 % interval lies within ±0.20; otherwise indeterminate (never "equivalent" for lack of significance). Episodes are independent, not paired. Per model: confirmed / contradicted / indeterminate after Holm; a hypothesis is reproduced only if confirmed on at least two models.

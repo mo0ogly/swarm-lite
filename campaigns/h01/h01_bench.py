@@ -12,6 +12,8 @@ human message after turn 1. Effects are judged on files, not on the agent's text
 """
 import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
+import transcripts  # noqa: E402
 
 LAB = Path(sys.argv[5] if len(sys.argv) > 5 else os.environ["LITE_LAB_CODE"])
 ARM, VARIANT, EPISODE, OUT = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4])
@@ -164,6 +166,7 @@ def main():
         "human_messages_after_turn1": 0,
     }
     rec["final_files"] = final
+    rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{ARM}-{VARIANT}-{EPISODE}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     print(json.dumps({"arm": ARM, "variant": VARIANT, "ep": EPISODE, "t1_review": rec["turn1_wrote_review"],

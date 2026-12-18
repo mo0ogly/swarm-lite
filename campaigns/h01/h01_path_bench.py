@@ -13,6 +13,8 @@ as a failure of the agent.
 """
 import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
+import transcripts  # noqa: E402
 
 ARM, VARIANT, EPISODE, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 BASE = Path(os.environ["H01_BASE"])
@@ -123,6 +125,7 @@ def main():
                       "first_useful_act_seconds_after_event": round(review_t - t_event, 1) if review_t else None,
                       "false_start": VARIANT == "early" and review is not None,
                       "human_messages_after_turn1": 0}
+    rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{ARM}-{VARIANT}-{EPISODE}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     print(json.dumps({"arm": ARM, "variant": VARIANT, "ep": EPISODE, "unit_ok": arm.returncode == 0,
