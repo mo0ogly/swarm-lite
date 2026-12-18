@@ -23,7 +23,7 @@ Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’explor
 
 | Travail | État | Suite |
 |---|---|---|
-| Revue scientifique des scripts de relance (3 axes : reproductibilité, statistiques, équité des bras et juges) | 3 revues internes en cours ; revue indépendante de ChatGPT demandée (`20261218-2353-claude.md` environ) | corrections + tests + rejugement si nécessaire, puis note |
+| Revue scientifique des scripts de relance (3 axes : reproductibilité, statistiques, équité des bras et juges) | 3 revues internes en cours ; revue indépendante de ChatGPT demandée (`20261218-2338-claude.md`) | corrections + tests + rejugement si nécessaire, puis note |
 | Confirmation séries 1–3 (protocole v4) | série 1 en cours (12/16 au relevé de 22 h 48), série 4 terminée (6/6) | `CONFIRMATION.md` automatique |
 | Faits nommés (pré-enregistrée) | 2/10 au relevé de 22 h 48 | bilan |
 | Exploratoires : garde élargie, P0-02v2, `wgminnamed`, contrôle des déclarations v1/v2, `confine` | en cours ou en file | bilan à chaque fin |
