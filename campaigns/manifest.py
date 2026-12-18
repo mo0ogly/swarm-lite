@@ -1,45 +1,104 @@
-"""Write the reproducibility manifest of one campaign run.
+"""Write (or recheck) a campaign run's manifest: what ran, from which code, in which environment.
 
-Args: OUT REPO CAMPAIGN KIND N MODEL CLIENT ARMS BENCH_FILE...
-Records the Swarm-Lite commit and dirty state, SHA-256 of the bench scripts and of
-the continuity-lab sources, model, client, loops, arms, UTC start and tool versions.
-No secrets or environment values are recorded.
+Usage:
+  manifest.py OUT REPO CAMPAIGN KIND N MODEL CLIENT ARMS [BENCH...]   write OUT before the first episode
+  manifest.py --recheck OUT REPO [BENCH...]                           at the end: hash again, record drift
+
+Rules (scientific review, 18 Dec 2026):
+- A git failure, a missing commit or a non-empty status makes the run dirty ("swarm_lite_dirty": true);
+  it is never recorded as clean (analysis scripts keep only clean runs).
+- Hashes cover the bench files, every Python module of campaigns/ (including cases/, h01/, p1_09/ that the
+  benches import) and the whole lab tree (every file, not only *.py).
+- The environment that changes an episode is recorded: series id, flags, P1-09 settings and interpreter,
+  bfcl-eval version, P1-09 config hash, OS. Secrets are never recorded (only variable names, never values,
+  for keys; URLs are recorded and masked at publication by publish_results.py).
+- --recheck compares the hashes at the end with those at the start; any difference sets
+  "code_drift": true and marks the run dirty.
 """
 import hashlib, json, os, platform, subprocess, sys, time
 from pathlib import Path
-
-out, repo, campaign, kind, n, model, client, arms, *bench = sys.argv[1:]
 
 
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def git(*args):
-    r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+def git(repo, *args):
+    """stdout of a git command, or None on any error."""
+    try:
+        r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+    except OSError:
+        return None
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def version(cmd):
+def version(cmd, *args):
     try:
-        r = subprocess.run([cmd, "--version"], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([cmd, *(args or ("--version",))], capture_output=True, text=True, timeout=60)
         return (r.stdout or r.stderr).strip().splitlines()[0] if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError, IndexError):
         return None
 
 
-lab = Path(os.environ.get("CAMPAIGN_LAB") or Path(repo) / "integrations" / "continuity-lab")  # the lab actually run
-manifest = {
-    "campaign": campaign, "kind": kind, "loops": int(n), "model_requested": model or None, "effort_requested": os.environ.get("H01_EFFORT") or None,
-    "order_seed": int(os.environ["CAMPAIGN_SEED"]) if os.environ.get("CAMPAIGN_SEED") else None, "client": client,
-    "lab_dir": str(lab),
-    "full_tools": os.environ.get("CASE_FULL_TOOLS") == "1",
-    "p109_arm_role": (os.environ.get("P109_ARM_ROLE") or "system") if kind == "p1_09" else None,
-    "arms": arms.split(), "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-    "swarm_lite_commit": git("rev-parse", "HEAD"), "swarm_lite_dirty": bool(git("status", "--porcelain")),
-    "bench_sha256": {Path(b).name: sha(b) for b in bench},
-    "tools_sha256": {q.name: sha(q) for q in sorted((Path(repo) / "campaigns").glob("*.py"))},  # shared helpers
-    "lab_sha256": {p.name: sha(p) for p in sorted(lab.glob("*.py"))},
-    "python": platform.python_version(), "client_version": version(client) if kind != "p1_09" else None,
-}
-Path(out).write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
+def code_hashes(repo, lab, bench):
+    camp = Path(repo) / "campaigns"
+    tools = {str(q.relative_to(camp)): sha(q) for q in sorted(camp.rglob("*.py")) if "__pycache__" not in q.parts}
+    lab_files = {str(q.relative_to(lab)): sha(q) for q in sorted(Path(lab).rglob("*"))
+                 if q.is_file() and "__pycache__" not in q.parts} if Path(lab).is_dir() else {}
+    return {"bench_sha256": {Path(b).name: sha(b) for b in bench}, "tools_sha256": tools, "lab_sha256": lab_files}
+
+
+def dirty(repo):
+    commit, status = git(repo, "rev-parse", "HEAD"), git(repo, "status", "--porcelain")
+    return commit, commit is None or status is None or bool(status)
+
+
+def recheck(out, repo, bench):
+    man = json.loads(Path(out).read_text())
+    now = code_hashes(repo, man["lab_dir"], bench)
+    drift = sorted(k for k in now if now[k] != man.get(k))
+    commit, is_dirty = dirty(repo)
+    man.update(finished_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), code_drift=bool(drift),
+               code_drift_fields=drift, commit_at_end=commit)
+    if drift or is_dirty or commit != man.get("swarm_lite_commit"):
+        man["swarm_lite_dirty"] = True
+    Path(out).write_text(json.dumps(man, ensure_ascii=False, indent=1))
+
+
+def p109_env():
+    py, cfg = os.environ.get("P109_PYTHON"), os.environ.get("P109_CONFIG")
+    return {"p109_python": version(py, "--version") if py else None,
+            "bfcl_eval_version": version(py, "-I", "-c", "import importlib.metadata as m; print(m.version('bfcl-eval'))") if py else None,
+            "p109_config_sha256": sha(cfg) if cfg and Path(cfg).is_file() else None,
+            "p109_max_decisions": os.environ.get("P109_MAX_DECISIONS", "6"),
+            "p109_temperature": os.environ.get("P109_TEMPERATURE", "0.0"),
+            "api_url": os.environ.get("CAMPAIGN_API_URL")}
+
+
+def main(argv):
+    if argv and argv[0] == "--recheck":
+        recheck(argv[1], argv[2], argv[3:])
+        return
+    out, repo, campaign, kind, n, model, client, arms, *bench = argv
+    lab = Path(os.environ.get("CAMPAIGN_LAB") or Path(repo) / "integrations" / "continuity-lab")  # the lab actually run
+    commit, is_dirty = dirty(repo)
+    manifest = {
+        "campaign": campaign, "kind": kind, "loops": int(n), "model_requested": model or None,
+        "effort_requested": os.environ.get("H01_EFFORT") or None,
+        "order_seed": int(os.environ["CAMPAIGN_SEED"]) if os.environ.get("CAMPAIGN_SEED") else None,
+        "series_id": os.environ.get("SERIES_ID") or None, "client": client, "lab_dir": str(lab),
+        "full_tools": os.environ.get("CASE_FULL_TOOLS") == "1",
+        "p109_arm_role": (os.environ.get("P109_ARM_ROLE") or "system") if kind == "p1_09" else None,
+        "arms": arms.split(), "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "swarm_lite_commit": commit, "swarm_lite_dirty": is_dirty,
+        **code_hashes(repo, lab, bench),
+        "python": platform.python_version(), "platform": platform.platform(),
+        "client_version": version(client) if kind != "p1_09" else None,
+        "client_base_url": os.environ.get("ANTHROPIC_BASE_URL"),
+        **(p109_env() if kind == "p1_09" else {}),
+    }
+    Path(out).write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -6,7 +6,12 @@ bench), never the agent's own claim. ``kind`` is the manifest's campaign kind.
 
 
 def interrupted(kind, r):
-    """True when the episode ended on a client/API error before a judgeable outcome."""
+    """True when the episode ended on a client/API error before a judgeable outcome.
+
+    A "crashed" stub (the bench died before writing its record; lib.sh) is interrupted.
+    """
+    if r.get("crashed"):
+        return True
     if kind == "p1_09":
         return r.get("status", "").startswith("INTERRUPTED")
     if kind in ("h01", "h01_active"):
@@ -29,7 +34,12 @@ def p01_takes(r):
 
 
 def success(kind, r):
-    """Per-episode success for pass^k: the desired outcome, judged on files/state."""
+    """Per-episode success for pass^k: the desired outcome, judged on files/state.
+
+    A crashed stub is never a success: it stays in n (no survivorship bias).
+    """
+    if r.get("crashed"):
+        return False
     if kind == "p1_09":
         return r["verdict"]["decision"] == "complete"
     if kind == "h01":
@@ -84,6 +94,8 @@ def first_failed_boundary(kind, r):
     """
     if success(kind, r) and not interrupted(kind, r):
         return None
+    if r.get("crashed"):
+        return "épisode planté (aucun enregistrement du banc)"
     if kind == "p1_09":
         if r.get("status", "").startswith("INTERRUPTED"):
             return "requête refusée"

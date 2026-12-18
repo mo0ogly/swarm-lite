@@ -53,8 +53,22 @@ python3 -I "$CAMPAIGNS/manifest.py" "$RUN/manifest.json" "$REPO" "$CAMPAIGN" "$K
 echo "campaign $CAMPAIGN -> $RUN (N=$N, model=${MODEL:-default}, arms=$ARMS)"
 
 episode() {  # episode ARM VARIANT INDEX: run once, keep failures, never abort the loop
-  local log="$RUN/progress.log"
-  if run_episode "$@" >>"$log" 2>&1; then echo "ok   $*" | tee -a "$log"; else echo "FAIL $* (kept)" | tee -a "$log"; fi
+  # A bench that dies before writing its record leaves a "crashed" stub, counted as an interrupted
+  # failure in n: a crash never silently leaves the denominator (survivorship bias).
+  local log="$RUN/progress.log" before after rc=0
+  before=$(find "$EPISODES" -maxdepth 1 -name '*.json' | wc -l)
+  run_episode "$@" >>"$log" 2>&1 || rc=$?
+  after=$(find "$EPISODES" -maxdepth 1 -name '*.json' | wc -l)
+  if [[ $rc -eq 0 ]]; then echo "ok   $*" | tee -a "$log"; else echo "FAIL $* (exit $rc, kept)" | tee -a "$log"; fi
+  if [[ $after -le $before ]]; then
+    python3 -I -c 'import json, sys, time
+arm, var, i, rc, case, out = sys.argv[1:7]
+json.dump({"case": case, "arm": arm, "variant": None if var == "-" else var, "episode": i, "crashed": True,
+           "status": "INTERRUPTED_CRASH", "exit": int(rc) or 99, "defect": True,
+           "recorded_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, open(out, "w"))' \
+      "$1" "$2" "$3" "$rc" "$CAMPAIGN" "$EPISODES/CRASHED-$1-$2-$3.json"
+    echo "CRASHED $* (no bench record; stub written)" | tee -a "$log"
+  fi
 }
 
 run_plan() {  # run_plan VARIANT...: every arm in $ARMS x variant x loop; shuffled with -s SEED
@@ -70,6 +84,9 @@ print("\n".join(f"{a} {v} {i}" for a, v, i in plan))' "$SEED" "$N" "$ARMS" "$@" 
 }
 
 finish() {
+  # Code drift check: the bench and lab hashes are taken again at the end; a change during the run
+  # marks it dirty (it must never be pooled as if one version had run).
+  python3 -I "$CAMPAIGNS/manifest.py" --recheck "$RUN/manifest.json" "$REPO" "${BENCH_FILES[@]}"
   python3 -I "$CAMPAIGNS/summarize.py" "$RUN"
   python3 -I "$CAMPAIGNS/report.py" "$ROOT"
   echo "results: $RUN/resultats.md ; index: $ROOT/RESULTATS.md"

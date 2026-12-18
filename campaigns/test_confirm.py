@@ -10,9 +10,12 @@ from pathlib import Path
 SCRIPT = Path(__file__).with_name("confirm.py")
 
 
+SCRATCH = Path(__file__).resolve().parent / ".test-scratch"  # never the default /tmp
+
 class ReportTests(unittest.TestCase):
     def report(self, *, omit=(), duplicate=False, roster=("api",), overfull=False):
-        with tempfile.TemporaryDirectory() as d:
+        SCRATCH.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
             root = Path(d)
             plan = root / "series-test"
             plan.mkdir()
