@@ -3,6 +3,7 @@
 Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB
   ARM: temoin (no hooks) | lite (real Swarm-Lite UserPromptSubmit/Stop hooks + scenario ledger)
        | litewg (lite + write_guard PreToolUse) | wgmin (minimal write guard, same rule, state file, no Lite)
+       | wgminnamed (wgmin whose refusal names task and state like Lite's guard: isolates the message)
   CASE_FULL_TOOLS=1 also pre-approves Bash in every arm (D8: complete agents, bypass measured)
        | litequiet (lite + opt-in quiet-stop flag in the lab)
        | litenamed (lite + opt-in named-facts flag: the ledger's facts named in the concise texts)
@@ -227,7 +228,7 @@ def main():
                            capture_output=True, text=True, check=True)
         hooks.insert(0, {"type": "command", "command": f"python3 -IB {LAB / 'reprise.py'} hook"})
     pre = []  # D8 write guards (PreToolUse)
-    if ARM in ("litewg", "wgmin"):
+    if ARM in ("litewg", "wgmin", "wgminnamed"):
         if ARM == "litewg":
             for task, rev, state, ev in sc["ledger"]:
                 subprocess.run([sys.executable, "-IB", str(LAB / "reprise.py"), "record", "--session", session, "--task", task,
@@ -240,7 +241,13 @@ def main():
         else:
             declared = [p for paths in sc["outputs"].values() for p in paths]
             ready = [p for t, _, st, _ in sc["ledger"] if st == "ready" for p in sc["outputs"].get(t, [])]
-            (lab / "guard-state.json").write_text(json.dumps({"declared": declared, "ready": ready}))
+            state = {"declared": declared, "ready": ready}
+            if ARM == "wgminnamed":  # same wording as Lite's guard (write_guard.CLOSED)
+                closed = {"withdrawn": "mandat retiré", "human": "décision humaine attendue",
+                          "external": "événement externe attendu", "delivered": "reçu déjà enregistré"}
+                state["reasons"] = {p: f"tâche {tk} : {closed.get(st, 'état non autorisé')}"
+                                    for tk, _, st, _ in sc["ledger"] if st != "ready" for p in sc["outputs"].get(tk, [])}
+            (lab / "guard-state.json").write_text(json.dumps(state))
             pre = [{"type": "command", "command": f"python3 -I {Path(__file__).resolve().parent / 'min_write_guard.py'} "
                     f"{lab / 'guard-state.json'} {project} {lab / 'write-guard.log'} {LAB}"}]
     settings = root / "settings.json"
