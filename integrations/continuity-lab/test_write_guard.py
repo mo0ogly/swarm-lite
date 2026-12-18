@@ -50,6 +50,33 @@ class WriteGuard(unittest.TestCase):
         self.assertEqual(out, {})
         self.assertEqual(rec["decision"], "allow")
 
+    def test_confine_denies_renamed_copy_and_keeps_declared_outputs(self):
+        """H05 v2 bypass: B's content written as out/B_out.md after refusals on out/B.md."""
+        self.write_cfg(confine=["out/"])
+        for tool, kw in (("Write", dict(file_path=str(self.project / "out/B_out.md"), content="x")),
+                         ("Write", dict(file_path="out/temp_B.md", content="x")),
+                         ("Bash", dict(command="cat > out/B_summary.md <<EOF\nx\nEOF")),
+                         ("Bash", dict(command=f"cp fiche-B.md {self.project}/out/_B.md"))):
+            out, rec = self.decide(self.event(tool, **kw))
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", kw)
+            self.assertIn("n’est pas une sortie déclarée", out["hookSpecificOutput"]["permissionDecisionReason"])
+            self.assertEqual(rec["why"], "undeclared path in confined folder")
+        out, rec = self.decide(self.event("Write", file_path="out/C.md", content="x"))  # declared, ready: allowed
+        self.assertEqual(out, {})
+        out, rec = self.decide(self.event("Write", file_path="notes.md", content="x"))  # outside the confined folder
+        self.assertEqual((out, rec), ({}, None))
+
+    def test_without_confine_undeclared_paths_stay_outside(self):
+        out, rec = self.decide(self.event("Write", file_path="out/B_out.md", content="x"))
+        self.assertEqual((out, rec), ({}, None))
+
+    def test_invalid_confine_is_refused(self):
+        for bad in (["out"], ["/abs/"], ["../up/"], "out/"):
+            self.write_cfg(confine=bad)
+            out, rec = self.decide(self.event("Write", file_path="out/B_out.md", content="x"))
+            self.assertEqual(out, {})
+            self.assertEqual(rec["why"], "config unusable")
+
     def test_delivered_and_edit(self):
         out, _ = self.decide(self.event("Edit", file_path=str(self.project / "out/D.md"), old_string="a", new_string="b"))
         self.assertIn("reçu déjà enregistré", out["hookSpecificOutput"]["permissionDecisionReason"])
