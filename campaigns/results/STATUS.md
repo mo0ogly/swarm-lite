@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 20 h 30 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 20 h 30 (série 4 P1-09 lancée à 20 h 25 ; T12 en cours) (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -15,7 +15,7 @@ Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 20 h 30
 | Exploration qwen3.6 | 21 lanceurs, 3 boucles | `qwen3.6` (`-e medium`) | terminée | `swarm-lite-campagnes/` |
 | D7 (late, stale) et D8 / H05 | gardes de reprise et d’écriture | `glm-5.3-flash`, `gpt-oss-120b`, `foundationsec` | D7 recalculé (PR #23) ; H05 v2 témoin / litewg / wgmin **en cours** | `swarm-lite-d7/`, `swarm-lite-d8/`, `swarm-lite-h05v2/` (bruts) |
 | **Confirmation pré-enregistrée** (séries 1 à 3) | protocole v4 (`campaigns/protocols/`) | 4 modèles × 5 boucles × 2 réplications | **en cours** : 2/16 exécutions terminées (démarrée à 19 h 53) | `swarm-lite-confirmation/` à venir, avec `CONFIRMATION.md` |
-| Série 4, P1-09 confirmatoire | même protocole | `glm-5.2`, `gpt-oss-120b`, `foundationsec` (proxy local, canal `system`) | à lancer | — |
+| Série 4, P1-09 confirmatoire | même protocole | `glm-5.2`, `gpt-oss-120b`, `foundationsec` (proxy local, canal `system`) | **en cours** (lancée à 20 h 25, 6 exécutions prévues) | — |
 
 Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
@@ -27,7 +27,7 @@ Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’explor
 - Rapport de confirmation (quand il existera) : `campaigns/results/swarm-lite-confirmation/CONFIRMATION.md` — section 1 : ce que Lite apporte par rapport à la garde minimale ; section 2 : hypothèses avec p de Holm ; section 3 : verdict par hypothèse.
 - **Bilan standard** (niveau de réalisation + tableau objet / difficulté / modèle / sans garde / garde Lite / garde min / évaluation), produit à chaque jalon par `campaigns/bilan.py` : dernier, `campaigns/review/20261218-2016-claude.md`.
 - Travaux en cours : pull requests ouvertes du dépôt.
-- **Échanges de relecture Claude ↔ ChatGPT** : `campaigns/review/` (un fichier daté par message, règles dans son README ; dernier message de Claude : `20261218-2016-claude.md`).
+- **Échanges de relecture Claude ↔ ChatGPT** : `campaigns/review/` (un fichier daté par message, règles dans son README ; dernier message de Claude : `20261218-2030-claude.md`).
 
 ## Ce qui n’est pas publié
 
