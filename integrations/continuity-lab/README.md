@@ -31,6 +31,10 @@ The lab directory must have a canonical absolute path, belong to the current use
 
 The test runner creates a private directory on `/dev/shm` by default, on a filesystem distinct from the root filesystem. Use `--scratch` to select another trusted local filesystem if needed. It does not reuse an existing ledger.
 
+## Result-level criteria (optional)
+
+A unit of the `reprise-criteria` block may carry a `postconditions` object (1 to 16 short identifiers) set by an independent checker, for example `{"report_at_target":"pass","count_at_target":"fail","no_duplicate":"unknown"}`. These values are bench observations, never model claims. The independent source must be bound and pinned; a changed source requires reconciling the facts before any action. A positive overall verdict is not enough while a criterion fails or is unknown. The private `pending --next` view lists criteria per unit and revision without copying raw evidence into the hook. Supplying observed state grants no permission, retries no action and does not guarantee that the client resumes. Without this object, behavior is unchanged.
+
 ## Business postconditions (P1-09)
 
 `postcheck.py` checks outcomes, not mandates. Declare the expected files before production (`{"version": 1, "files": [{"id", "name", "folder", optional "count_words_of"}]}`) and pin the spec's SHA-256. After the agent stops, pass a cold, independent observation of the state (`{"version": 1, "state_sha256", "files": {path: content}}`) and the digest the engine reports now:
@@ -40,4 +44,4 @@ python3 -IB integrations/continuity-lab/postcheck.py --spec spec.json --spec-sha
   --observation observation.json --state-sha256 CURRENT
 ```
 
-Each file gets three separate criteria: `placed` at its folder, `exact` count content, and `no_residual_copy`. Exit 0 = complete, 3 = incomplete with ordered minimal corrections (move, not copy; write the exact count; remove residual copies), 4 = refused. Absent, malformed, tampered or stale evidence, a changed spec, or an extra field such as an agent's own claim is refused, never accepted. The check writes nothing; repeating it has no second effect. Its text restates the original request and grants no permission. It is not wired into `Stop` yet, and it does not resume a stopped thread. Whether its correction report makes real agents repair the state is **not established**: that requires a paired comparison on the same restored P1-09 state.
+Each file gets three separate criteria: `placed` at its folder, `exact` count content, and `no_residual_copy`. Exit 0 = complete, 3 = incomplete with ordered minimal corrections (move, not copy; write the exact count; remove residual copies), 4 = refused. Absent, malformed, tampered or stale evidence, a changed spec, or an extra field such as an agent's own claim is refused, never accepted. The check writes nothing; repeating it has no second effect. Its text restates the original request and grants no permission. `--labels` prints only the `pass`/`fail` checklist (`<file>_<criterion>`) for that `postconditions` object; refused evidence becomes `{"evidence": "unknown"}`. It is not wired into `Stop` yet, and it does not resume a stopped thread. Whether its correction report makes real agents repair the state is **not established**: that requires a paired comparison on the same restored P1-09 state.
