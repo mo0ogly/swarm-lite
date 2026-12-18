@@ -115,7 +115,13 @@ def main():
     out, roots = Path(args[0]), [Path(p) for p in args[1:]]
     data = runs(roots)
     models = sorted({m for _, m in data})
-    lines = ["# Bilan Swarm-Lite", "", "## 1. Niveau de réalisation des campagnes", "",
+    lines = ["# Bilan Swarm-Lite", "",
+             "**Méthode.** `campaigns/METHODOLOGY.fr.md` (exploration puis confirmation, défaut défini avant l’essai, "
+             "verdict sur les fichiers ou l’état, jamais sur le dire de l’agent) ; protocole pré-enregistré "
+             "`campaigns/protocols/confirmation-20261218.md` (Fisher bilatéral par modèle, Holm sur la famille, "
+             "Newcombe, équivalence ±0,20 par l’IC à 90 %, « reproduit » = au moins 2 modèles, même sens dans les 2 réplications). "
+             "Ce bilan est exploratoire et descriptif ; seul `confirm.py` rend un verdict.", "",
+             "## 1. Niveau de réalisation des campagnes", "",
              "| Modèle | Campagnes d’exploration réalisées (sur 21 prévues) | Manquantes |", "|---|---|---|"]
     for m in models:
         done = [c for c in CAMPAIGNS if (c, m) in data]
