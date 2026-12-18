@@ -39,6 +39,8 @@ Compare models **within** the index. Fictional simple tasks, small samples. A la
 
 Pass them with `-a`. `litequiet` (case_bench cases): Lite plus the private `quiet-stop` flag, which lets a Stop pass when nothing is actionable. `liteverbose` (mech_bench cases H02, P01, P0-01): Lite plus the private `verbose-stop` flag, which restores the long historical reminder; run it with `lite` (`-a "lite liteverbose"`) to compare concise and long texts paired on one commit. mech_bench episodes also record `absent_tool_files`: project files the agent wrote that cite tools absent from its session.
 
+`guard` (H01 family): trigger + minimal guard without Lite: the event producer writes the same ready fact Lite's ledger holds; the guard resumes the thread like `naive` only if ready, under a one-shot lock. It is the minimal comparator: if it matches `lite`, the effect belongs to it. `litepadded` (mech_bench): Lite's concise texts repeated up to `PAD_TO` characters (5 400, the measured long reminder), so that only length changes; hook logs record `reason_len` and `context_len`.
+
 ## Confirmatory series
 
 `-s SEED` runs every arm, variant and loop of one campaign in one shuffled order (`order.txt`, `order_seed` in `manifest.json`), without the witness gate. For a full replicated design:
