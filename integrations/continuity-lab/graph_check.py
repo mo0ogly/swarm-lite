@@ -1,5 +1,6 @@
 """Audit declared units in a pinned criteria file. Never dispatch or run plan text."""
 from graphlib import TopologicalSorter, CycleError
+import re
 
 
 # Only fixed guidance and aggregate counts can leave the private plan through a hook.
@@ -9,6 +10,8 @@ HINTS = {
     "graph_review_budget": "Retrouver le budget du mandat avant toute correction.",
     "graph_replan": "Budget atteint. Renvoyer le problème au découpage sans nouvel essai.",
     "graph_correct_scope": "Limiter la correction à la branche refusée et contrôler les consommateurs.",
+    "graph_postcondition_failed": "Un résultat métier ne satisfait pas son critère. Vérifier chaque exigence, autorisation et effet avant correction.",
+    "graph_postcondition_unknown": "Un résultat métier reste non observé. Chercher une preuve indépendante, sans renvoyer l’action.",
     "graph_human_only": "Décision humaine requise pour un effet difficile à annuler.",
     "graph_missing_verdict": "Retrouver le verdict du contrôle de la remise.",
     "graph_check_receipt": "Rapprocher le reçu original de même révision.",
@@ -17,6 +20,19 @@ HINTS = {
     "graph_wait_input": "Isoler les consommateurs dont une entrée manque.",
     "graph_missing_lesson": "Retrouver la contrainte vérifiée du producteur avant découpage.",
 }
+
+
+_POSTCONDITION_ID = re.compile(r"[a-z][a-z0-9_]{0,47}")
+_POSTCONDITION_STATUS = ("pass", "fail", "unknown")
+
+
+def validate_postconditions(values):
+    """Validate labels only. The independent observer owns the verdicts."""
+    if (type(values) is not dict or not 1 <= len(values) <= 16
+            or any(type(key) is not str or not _POSTCONDITION_ID.fullmatch(key)
+                   or type(value) is not str or value not in _POSTCONDITION_STATUS
+                   for key, value in values.items())):
+        raise ValueError("invalid postcondition checklist")
 
 
 def order(rows):
@@ -30,12 +46,12 @@ def order(rows):
     for task, unit in units.items():
         required = {"role", "input", "output", "scope", "check", "impact", "requires", "verdict"}
         optional = {"attempts", "limit", "reason", "evidence", "trajectory", "rollback",
-                    "decision", "first_action", "lesson", "reuse"}
+                    "decision", "first_action", "lesson", "reuse", "postconditions"}
         if (type(unit) is not dict or not required <= unit.keys() <= required | optional
                 or type(unit["requires"]) is not list
                 or not all(type(unit[k]) is str and unit[k].isprintable()
                            and unit[k].strip() and unit[k] == unit[k].strip()
-                           for k in unit.keys() - {"requires", "attempts", "limit"})
+                           for k in unit.keys() - {"requires", "attempts", "limit", "postconditions"})
                 or unit["role"] not in ("splitter", "worker", "code", "gate")
                 or unit["impact"] not in ("contained", "shared", "irreversible")
                 or unit["verdict"] not in ("pending", "pass", "fail", "uncertain")):
@@ -44,6 +60,8 @@ def order(rows):
             if (type(unit.get("attempts")) is not int or type(unit.get("limit")) is not int
                     or unit["attempts"] < 0 or unit["limit"] <= 0):
                 raise ValueError("invalid correction budget")
+        if "postconditions" in unit:
+            validate_postconditions(unit["postconditions"])
         upstream = graph[task] = set()
         for edge in unit["requires"]:
             if (type(edge) is not dict or set(edge) != {"task", "revision", "output"}
@@ -84,6 +102,11 @@ def reason(row, confirmed):
         return "graph_correct_scope"
     if verdict == "pending":
         return "graph_missing_verdict" if row["state"] == "delivered" else None
+    states = u.get("postconditions", {}).values()
+    if "fail" in states:
+        return "graph_postcondition_failed"
+    if "unknown" in states:
+        return "graph_postcondition_unknown"
     if row["state"] != "delivered" or not confirmed:
         return "graph_check_receipt"
     if (not {"evidence", "first_action"} <= u.keys()
