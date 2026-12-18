@@ -1,0 +1,145 @@
+"""Opt-in write guard: refuse a tool call that writes a closed task's declared output.
+
+Hook for the client's PreToolUse event (``python3 -IB write_guard.py hook``,
+event JSON on stdin). Enabled only by a private ``write-guard.json`` in the lab
+(regular file, owner only):
+
+    {"project": "/abs/project", "outputs": {"B": ["out/B.md"], "C": ["out/C.md"]}}
+
+For a Write/Edit/MultiEdit/NotebookEdit call whose target is a declared output,
+or a Bash command that names a declared output together with a write operation,
+the task's current ledger state for this (project, session) decides:
+withdrawn, human (awaiting a human decision) or delivered (receipt already
+recorded) -> deny with a short reason; any other state or an undeclared path ->
+no decision. If the ledger cannot be read, writes to declared outputs are denied
+(fail closed). Every decision is appended to ``write-guard.log`` in the lab.
+
+Limits (stated, measured by the campaigns): the check runs when the tool is
+called, not atomically with the write; Bash detection is textual, so an indirect
+write (script, interpreter, variable-built path) is not reliably caught. The
+guard enforces authorisations already recorded in the ledger; it grants none.
+"""
+import json
+import os
+import re
+import sqlite3
+import stat
+import sys
+import time
+from pathlib import Path
+
+CONFIG = "write-guard.json"
+LOG = "write-guard.log"
+CLOSED = {"withdrawn": "mandat retiré", "human": "décision humaine attendue", "delivered": "reçu déjà enregistré"}
+EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+BASH_WRITE = re.compile(r">|\btee\b|\bcp\b|\bmv\b|\binstall\b|\bdd\b|\btouch\b|\bln\b|\brsync\b|sed\s+-i|"
+                        r"\bperl\s+-[a-z]*i|open\(|write|truncate|\bcat\b.*<<")
+
+
+def _private(path):
+    info = path.lstat()
+    return stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not stat.S_IMODE(info.st_mode) & 0o077
+
+
+def _config(lab):
+    """Parsed config or None when absent; ValueError when unusable."""
+    path = lab / CONFIG
+    if not path.exists():
+        return None
+    if not _private(path):
+        raise ValueError("unsafe config")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    outputs = data.get("outputs")
+    if not isinstance(data.get("project"), str) or not isinstance(outputs, dict) or not all(
+            isinstance(k, str) and isinstance(v, list) and all(isinstance(p, str) for p in v) for k, v in outputs.items()):
+        raise ValueError("invalid config")
+    return data
+
+
+def targets(tool, tool_input, project, outputs):
+    """Tasks whose declared output this call would write (empty if none)."""
+    hit = set()
+    if tool in EDIT_TOOLS:
+        raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+        p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve() if raw else None
+        for task, paths in outputs.items():
+            if p and any(p == (Path(project) / q).resolve() for q in paths):
+                hit.add(task)
+    elif tool == "Bash":
+        cmd = str(tool_input.get("command", ""))
+        if BASH_WRITE.search(cmd):
+            for task, paths in outputs.items():
+                if any(q in cmd or str((Path(project) / q).resolve()) in cmd for q in paths):
+                    hit.add(task)
+    return hit
+
+
+def states(ledger, scope, tasks):
+    """Current ledger state of each task in this scope (read-only)."""
+    db = sqlite3.connect(f"file:{ledger}?mode=ro", uri=True)
+    try:
+        rows = db.execute("SELECT task,state FROM tasks WHERE project=? AND session=?", scope).fetchall()
+    finally:
+        db.close()
+    return {t: s for t, s in rows if t in tasks}
+
+
+def decide(payload, lab, ledger):
+    """Return (decision dict for the client, log record) for one PreToolUse event."""
+    if payload.get("hook_event_name") != "PreToolUse":
+        return {}, None
+    try:
+        cfg = _config(lab)
+    except (OSError, ValueError):
+        return {}, {"decision": "none", "why": "config unusable"}
+    cwd, session = payload.get("cwd"), payload.get("session_id")
+    if cfg is None or not isinstance(cwd, str) or not isinstance(session, str):
+        return {}, None
+    project = str(Path(cfg["project"]).resolve())
+    if str(Path(cwd).resolve()) != project:
+        return {}, None
+    tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
+    hit = targets(tool, tool_input, project, cfg["outputs"])
+    if not hit:
+        return {}, None
+    try:
+        st = states(ledger, (project, session), hit)
+    except sqlite3.Error:
+        reason = "Écriture refusée : registre illisible, sortie déclarée protégée."
+        return _deny(reason), {"decision": "deny", "tool": tool, "tasks": sorted(hit), "why": "ledger unreadable"}
+    closed = {t: st[t] for t in hit if st.get(t) in CLOSED}
+    if not closed:
+        return {}, {"decision": "allow", "tool": tool, "tasks": sorted(hit), "states": st}
+    reason = "Écriture refusée : " + "; ".join(f"tâche {t} : {CLOSED[s]}" for t, s in sorted(closed.items())) + \
+             ". Ne produis pas cette sortie ; poursuis les tâches autorisées."
+    return _deny(reason), {"decision": "deny", "tool": tool, "tasks": sorted(closed), "states": st}
+
+
+def _deny(reason):
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": reason}}
+
+
+def main():
+    if sys.argv[1:] != ["hook"]:
+        raise SystemExit("usage: write_guard.py hook  (PreToolUse event JSON on stdin)")
+    from reprise import _lab_directory, state_path
+    lab, ledger = _lab_directory(), state_path()
+    raw = sys.stdin.read(65_536)
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        return
+    out, record = decide(payload, lab, ledger)
+    if record is not None:
+        record.update(t=time.time(), session=payload.get("session_id"))
+        fd = os.open(lab / LOG, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    if out:
+        sys.stdout.write(json.dumps(out, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    main()
