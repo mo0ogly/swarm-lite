@@ -61,6 +61,7 @@ WHAT = {
 SANS = ("temoin", "none", "N")
 LITE = ("lite", "litewg", "C")
 LITE_NAMED = ("litenamed",)  # Lite with the opt-in named-facts flag: reported on its own row
+LITE_QUIET = ("litequiet",)  # Lite with the opt-in quiet-stop flag: reported on its own row
 MINI = ("guard", "wgmin", "D")
 NAIVE = ("naive",)  # trigger alone: used as "sans garde" when no witness without trigger exists
 # Same model reached by another route: reported under one name, route noted (operator information).
@@ -160,8 +161,9 @@ def table_rows(data, models, tally):
             for var, eps in sorted(eps_by_var.items()):
                 arms = {r["arm"] for r in eps}
                 sans_arms = SANS if any(a in SANS for a in arms) else NAIVE
-                for lite_arms, suffix in ((LITE, ""), (LITE_NAMED, " — Lite avec faits nommés")):
-                    if lite_arms is LITE_NAMED and not arms & set(LITE_NAMED):
+                for lite_arms, suffix in ((LITE, ""), (LITE_NAMED, " — Lite avec faits nommés"),
+                                          (LITE_QUIET, " — Lite avec Stop silencieux")):
+                    if lite_arms is not LITE and not arms & set(lite_arms):
                         continue
                     (s, ns), (l, nl), (mi, nm) = (cell(eps, kind, sans_arms), cell(eps, kind, lite_arms), cell(eps, kind, MINI))
                     ev = evaluate(s, l, mi)
