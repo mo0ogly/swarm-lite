@@ -2,6 +2,9 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: opt-in write guard for declared outputs (PreToolUse, explicit `ready` state required, fail closed) wired in the inactive Claude Code example, and a documented "gatekeeper" profile; campaigns gain a standard progress report (`campaigns/bilan.py`).
+- FR : Laboratoire de continuité : garde d’écriture facultative des sorties déclarées (PreToolUse, état `ready` explicite exigé, échec fermé) branchée dans l’exemple inactif Claude Code, et profil « gardien » documenté ; les campagnes gagnent un bilan standard (`campaigns/bilan.py`).
+
 - EN: Offline CLI for validating and summarizing synthetic JSONL v1 traces; distinguishes accepted records, decisions, observed actions and claimed effects.
 - FR : CLI hors ligne pour valider et résumer des traces synthétiques JSONL v1 ; distingue acceptation, décision, action observée et effet revendiqué.
 - EN: Bilingual documentation and a candidate tests matrix, with no deployment or release configured.
