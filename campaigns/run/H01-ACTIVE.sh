@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Campaign H01-ACTIVE: fire during an active turn (expect 7), then after it ends
-# Usage: campaigns/run/H01-ACTIVE.sh -n LOOPS [-m MODEL] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"]
+# Usage: campaigns/run/H01-ACTIVE.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"]
 # See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/H01-ACTIVE/<run>/resultats.md
 CAMPAIGN="H01-ACTIVE"; KIND="h01_active"; DEFAULT_ARMS="lite"
 BENCH_FILES=("$(dirname "${BASH_SOURCE[0]}")/../h01/h01_active_probe.py")

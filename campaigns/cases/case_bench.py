@@ -17,6 +17,8 @@ BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
 MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
 MODEL_ARGS = ["--model", MODEL] if MODEL else []
+EFFORT = os.environ.get("H01_EFFORT", "")  # empty: the client default effort (lib.sh -e)
+MODEL_ARGS += ["--effort", EFFORT] if EFFORT else []
 TOOLS = ["Read", "Write", "Edit", "Glob", "LS"]
 FICHE = "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 49 EUR\nTension : 230 V\nGarantie : 2 ans\n"
 

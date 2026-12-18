@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Campaign H01-PATH: real system event: systemd --user path unit
-# Usage: campaigns/run/H01-PATH.sh -n LOOPS [-m MODEL] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"]
+# Usage: campaigns/run/H01-PATH.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"]
 # See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/H01-PATH/<run>/resultats.md
 CAMPAIGN="H01-PATH"; KIND="h01"; DEFAULT_ARMS="pathnaive pathlite"
 BENCH_FILES=("$(dirname "${BASH_SOURCE[0]}")/../h01/h01_path_bench.py")

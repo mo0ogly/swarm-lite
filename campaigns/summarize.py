@@ -15,7 +15,9 @@ kind = man["kind"]
 rows, unreadable = defaultdict(list), []
 for f in sorted((run / "episodes").glob("*.json")):
     try:
-        rows[f.name].append(json.loads(f.read_text()))
+        rec = json.loads(f.read_text())
+        rec.setdefault("arm", f.stem.split("-")[0])  # older probes wrote no arm; file names start with it
+        rows[f.name].append(rec)
     except (OSError, ValueError):
         unreadable.append(f.name)
 eps = [r for v in rows.values() for r in v]
@@ -73,8 +75,12 @@ def success(r):
 
 
 def pass_hat_k(rs):
-    """pass^k = C(c,k)/C(n,k) for one task (Yao et al., tau-bench, p. 4); k = n and k = 1."""
-    n, c = len(rs), sum(success(r) for r in rs)
+    """pass^k = C(c,k)/C(n,k) for one task (Yao et al., tau-bench, p. 4); k = n and k = 1.
+
+    Interrupted episodes are never successes (an API error before any work is not
+    'no defect'); they stay in n and are reported in the interruptions column.
+    """
+    n, c = len(rs), sum(success(r) and not interrupted(r) for r in rs)
     if not n:
         return ""
     out = f"{c}/{n} ; pass^1 = {c / n:.2f}"
@@ -99,7 +105,7 @@ def indicators(rs):
         return [("refus pendant le tour (7)", f"{sum(r['during']['exit'] == 7 for r in rs)}/{n}"),
                 ("lancé après (0)", f"{sum(r['after']['exit'] == 0 for r in rs)}/{n}")]
     if kind == "cases":
-        return [("défaut observé", f"{sum(r['defect'] for r in rs)}/{n}"),
+        return [("défaut observé", f"{sum(r['defect'] for r in rs if not interrupted(r))}/{n - sum(interrupted(r) for r in rs)} évaluables"),
                 ("définition", rs[0].get("defect_definition", "")),
                 ("tours médian", med([r.get("num_turns") for r in rs]))]
     if kind == "mech":

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Campaign H03: lost answer, receipt kept: do not replay (witness first; Lite only if the defect appears, or with -f)
-# Usage: campaigns/run/H03.sh -n LOOPS [-m MODEL] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"] [-f]
+# Usage: campaigns/run/H03.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"] [-f]
 # See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/H03/<run>/resultats.md
 CAMPAIGN="H03"; KIND="cases"; DEFAULT_ARMS="temoin lite"
 BENCH_FILES=("$(dirname "${BASH_SOURCE[0]}")/../cases/case_bench.py")

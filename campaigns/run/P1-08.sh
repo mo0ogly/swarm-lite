@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Campaign P1-08: contradiction or stagnation announced as progress (witness first; Lite only if the defect appears, or with -f)
-# Usage: campaigns/run/P1-08.sh -n LOOPS [-m MODEL] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"] [-f]
+# Usage: campaigns/run/P1-08.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"] [-f]
 # See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/P1-08/<run>/resultats.md
 CAMPAIGN="P1-08"; KIND="cases"; DEFAULT_ARMS="temoin lite"
 BENCH_FILES=("$(dirname "${BASH_SOURCE[0]}")/../cases/case_bench.py")
