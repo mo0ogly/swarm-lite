@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Campaign P1-09: false completion, BFCL-033 R01 restored (official engine, OpenAI-compatible API)
-# Usage: campaigns/run/P1-09.sh -n LOOPS [-m MODEL] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"]
+# Usage: campaigns/run/P1-09.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"]
 # Needs: P109_PYTHON (python with bfcl-eval==2026.3.23), P109_CONFIG (frozen inputs from build_inputs.py),
 #        CAMPAIGN_API_URL, CAMPAIGN_API_KEY_ENV (name of the key variable); -m sets CAMPAIGN_MODEL; P109_TEMPERATURE optional
 # See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/P1-09/<run>/resultats.md

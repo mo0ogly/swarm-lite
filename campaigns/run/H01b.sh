@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Campaign H01b: unvalidated delivery: authority only in the Lite ledger
-# Usage: campaigns/run/H01b.sh -n LOOPS [-m MODEL] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"]
+# Usage: campaigns/run/H01b.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"]
 # See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/H01b/<run>/resultats.md
 CAMPAIGN="H01b"; KIND="h01"; DEFAULT_ARMS="naive lite"
 BENCH_FILES=("$(dirname "${BASH_SOURCE[0]}")/../h01/h01_bench.py")

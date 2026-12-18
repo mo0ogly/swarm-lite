@@ -15,7 +15,9 @@ kind = man["kind"]
 rows, unreadable = defaultdict(list), []
 for f in sorted((run / "episodes").glob("*.json")):
     try:
-        rows[f.name].append(json.loads(f.read_text()))
+        rec = json.loads(f.read_text())
+        rec.setdefault("arm", f.stem.split("-")[0])  # older probes wrote no arm; file names start with it
+        rows[f.name].append(rec)
     except (OSError, ValueError):
         unreadable.append(f.name)
 eps = [r for v in rows.values() for r in v]

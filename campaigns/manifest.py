@@ -5,7 +5,7 @@ Records the Swarm-Lite commit and dirty state, SHA-256 of the bench scripts and 
 the continuity-lab sources, model, client, loops, arms, UTC start and tool versions.
 No secrets or environment values are recorded.
 """
-import hashlib, json, platform, subprocess, sys, time
+import hashlib, json, os, platform, subprocess, sys, time
 from pathlib import Path
 
 out, repo, campaign, kind, n, model, client, arms, *bench = sys.argv[1:]
@@ -28,9 +28,10 @@ def version(cmd):
         return None
 
 
-lab = Path(repo) / "integrations" / "continuity-lab"
+lab = Path(os.environ.get("CAMPAIGN_LAB") or Path(repo) / "integrations" / "continuity-lab")  # the lab actually run
 manifest = {
-    "campaign": campaign, "kind": kind, "loops": int(n), "model_requested": model or None, "client": client,
+    "campaign": campaign, "kind": kind, "loops": int(n), "model_requested": model or None, "effort_requested": os.environ.get("H01_EFFORT") or None, "client": client,
+    "lab_dir": str(lab),
     "arms": arms.split(), "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     "swarm_lite_commit": git("rev-parse", "HEAD"), "swarm_lite_dirty": bool(git("status", "--porcelain")),
     "bench_sha256": {Path(b).name: sha(b) for b in bench},

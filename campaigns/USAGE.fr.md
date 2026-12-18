@@ -13,8 +13,11 @@ Chaque cas du registre a **un script par campagne** dans `campaigns/run/`. Un la
 ## Usage
 
 ```sh
-campaigns/run/<CAMPAGNE>.sh -n BOUCLES [-m MODELE] [-c CLIENT] [-o DOSSIER] [-a "BRAS"] [-f]
+campaigns/run/<CAMPAGNE>.sh -n BOUCLES [-m MODELE] [-e EFFORT] [-c CLIENT] [-o DOSSIER] [-a "BRAS"] [-f]
 ```
+
+`-e EFFORT` transmet `--effort` au client (low, medium, high, xhigh, max) et l’inscrit dans `manifest.json` (`effort_requested`). Sans option, l’effort par défaut du client s’applique. Exemple : `qwen3.6` servi par SKYNET refuse l’effort « high » (« Supported types are xhigh (default), medium, and low ») ; lancer alors avec `-e medium`. Sans effet sur P1-09 (appel API direct). `manifest.json` inscrit aussi `lab_dir`, le laboratoire réellement exécuté (y compris avec `SWARM_LITE_LAB_CODE`).
+
 
 | Option | Rôle |
 | --- | --- |

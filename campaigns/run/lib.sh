@@ -5,6 +5,8 @@
 # Options (every campaign script):
 #   -n N        number of loops (repetitions per arm/variant), default 3
 #   -m MODEL    model passed to the client (--model) or to the API; empty = client default
+#   -e EFFORT   client effort level (--effort low|medium|high|xhigh|max); empty = client default.
+#               Ignored by P1-09 (direct API). Some served models refuse a level (qwen3.6 refused "high").
 #   -c CLIENT   Claude Code-compatible launcher (default: claude)
 #   -o DIR      results root (default: $SWARM_LITE_RESULTS; required, never /tmp)
 #   -a ARMS     space-separated arms to run (default: the campaign's arms)
@@ -18,16 +20,17 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 CAMPAIGNS="$(dirname "$HERE")"
 REPO="$(dirname "$CAMPAIGNS")"
 LAB="${SWARM_LITE_LAB_CODE:-$REPO/integrations/continuity-lab}"
-N=3; MODEL=""; CLIENT="claude"; ROOT="${SWARM_LITE_RESULTS:-}"; ARMS_OVERRIDE=""; FORCE_LITE=0
+N=3; MODEL=""; EFFORT=""; CLIENT="claude"; ROOT="${SWARM_LITE_RESULTS:-}"; ARMS_OVERRIDE=""; FORCE_LITE=0
 
-while getopts "n:m:c:o:a:fh" opt; do
+while getopts "n:m:e:c:o:a:fh" opt; do
   case "$opt" in
-    n) N="$OPTARG" ;; m) MODEL="$OPTARG" ;; c) CLIENT="$OPTARG" ;; o) ROOT="$OPTARG" ;;
+    n) N="$OPTARG" ;; m) MODEL="$OPTARG" ;; e) EFFORT="$OPTARG" ;; c) CLIENT="$OPTARG" ;; o) ROOT="$OPTARG" ;;
     a) ARMS_OVERRIDE="$OPTARG" ;; f) FORCE_LITE=1 ;;
     h|*) sed -n '2,16p' "${BASH_SOURCE[0]}"; exit 2 ;;
   esac
 done
 [[ "$N" =~ ^[1-9][0-9]*$ ]] || { echo "N must be a positive integer" >&2; exit 2; }
+case "$EFFORT" in ""|low|medium|high|xhigh|max) ;; *) echo "effort must be low, medium, high, xhigh or max" >&2; exit 2 ;; esac
 [[ -n "$ROOT" ]] || { echo "Set -o DIR or SWARM_LITE_RESULTS (a durable local directory, not /tmp)" >&2; exit 2; }
 case "$(realpath -m "$ROOT")" in /tmp|/tmp/*|/dev/shm|/dev/shm/*) echo "Refusing a volatile results root" >&2; exit 2 ;; esac
 mkdir -p "$ROOT"; ROOT="$(cd "$ROOT" && pwd -P)"
@@ -36,7 +39,7 @@ slug="$(printf '%s' "${MODEL:-default}" | tr -c 'A-Za-z0-9._-' '-')"
 RUN="$ROOT/$CAMPAIGN/$(date -u +%Y%m%dT%H%M%SZ)-$slug"
 EPISODES="$RUN/episodes"; WORK="$RUN/work"
 mkdir -p "$EPISODES" "$WORK"
-export H01_CLIENT="$CLIENT" H01_MODEL="$MODEL" H01_BASE="$WORK" TMPDIR="$WORK" TMP="$WORK" TEMP="$WORK"
+export H01_CLIENT="$CLIENT" H01_MODEL="$MODEL" H01_EFFORT="$EFFORT" CAMPAIGN_LAB="$LAB" H01_BASE="$WORK" TMPDIR="$WORK" TMP="$WORK" TEMP="$WORK"
 ARMS="${ARMS_OVERRIDE:-$DEFAULT_ARMS}"
 
 python3 -I "$CAMPAIGNS/manifest.py" "$RUN/manifest.json" "$REPO" "$CAMPAIGN" "$KIND" "$N" "$MODEL" "$CLIENT" "$ARMS" \
