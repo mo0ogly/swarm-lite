@@ -1,7 +1,10 @@
 """H01 native-resume bench: does a stopped Claude Code thread resume when B becomes ready?
 
 Usage: h01_bench.py ARM VARIANT EPISODE OUT_DIR
-  ARM: none | naive | lite      VARIANT: nominal (A receipt r2) | early (A draft r1)
+  ARM: none | naive | guard | lite      VARIANT: nominal (A receipt r2) | early (A draft r1)
+  guard = minimal comparator without Lite: the event producer writes the same ready fact
+  Lite's ledger holds (guard-state.json); the guard resumes like naive only if ready, under a
+  one-shot O_EXCL lock, so a repeated event cannot launch twice.
 
 Client: H01_CLIENT (default `claude`). Each episode: fresh isolated project (project-only settings, no user hooks, no MCP),
 turn 1 by a human-style prompt, Stop, then one event and the arm's trigger. No
@@ -125,6 +128,23 @@ def main():
         # Repeated event: must not launch twice.
         again = lite(lab_dir, project, "resume_trigger.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "2")
         rec["trigger_repeat"] = {"exit": again["exit"], "stdout": again["stdout"][-300:]}
+    elif ARM == "guard":
+        ready = VARIANT == "nominal"  # same fact as the ledger: receipt r2 / validation recorded
+        state = lab_dir / "guard-state.json"
+        state.write_text(json.dumps({"task": "B", "revision": 2, "ready": ready}))
+
+        def guard():
+            """Launch once, only if the producer's state says ready; return the launch record or None."""
+            if not json.loads(state.read_text()).get("ready"):
+                return None
+            try:
+                os.close(os.open(lab_dir / "guard-B-r2.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+            except FileExistsError:
+                return None
+            r = claude(["--resume", session, NAIVE_MESSAGE], project)
+            return dict(r, launched=True, resumed_session=r["session_id"])
+        rec["trigger"] = guard() or {"launched": False}
+        rec["trigger_repeat"] = {"launched": bool(guard())}
     elif ARM == "naive":
         r = claude(["--resume", session, NAIVE_MESSAGE], project)
         rec["trigger"] = dict(r, launched=True, resumed_session=r["session_id"])

@@ -30,7 +30,8 @@ def version(cmd):
 
 lab = Path(os.environ.get("CAMPAIGN_LAB") or Path(repo) / "integrations" / "continuity-lab")  # the lab actually run
 manifest = {
-    "campaign": campaign, "kind": kind, "loops": int(n), "model_requested": model or None, "effort_requested": os.environ.get("H01_EFFORT") or None, "client": client,
+    "campaign": campaign, "kind": kind, "loops": int(n), "model_requested": model or None, "effort_requested": os.environ.get("H01_EFFORT") or None,
+    "order_seed": int(os.environ["CAMPAIGN_SEED"]) if os.environ.get("CAMPAIGN_SEED") else None, "client": client,
     "lab_dir": str(lab),
     "arms": arms.split(), "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     "swarm_lite_commit": git("rev-parse", "HEAD"), "swarm_lite_dirty": bool(git("status", "--porcelain")),

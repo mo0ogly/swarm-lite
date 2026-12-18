@@ -5,12 +5,15 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB
   P01  : temoin = two concurrent direct resumes | lite = two concurrent resume_trigger fire; count takes
   P0-01: temoin = nothing resumes | lite = resume_trigger; client killed mid-turn (no Stop), then B ready
   Any case: liteverbose = lite + private verbose-stop flag (historical long reminder texts), for paired comparison.
+           litepadded = lite, each concise text repeated until at least PAD_TO characters: same information,
+           only the length changes (separates length from the tool names the long text adds).
 """
 import json, os, signal, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
-LITE = ARM in ("lite", "liteverbose")
+LITE = ARM in ("lite", "liteverbose", "litepadded")
+PAD_TO = 5400  # chars: long Stop reason measured 5 443 (ready task), concise 595 (lab fe37b25, 18 Dec)
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
 MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
@@ -39,15 +42,23 @@ def main():
     wrapper = root / "hookwrap.py"
     wrapper.write_text(
         "import json,subprocess,sys,time\nraw=sys.stdin.buffer.read();d=json.loads(raw)\nmode=sys.argv[2]\n"
-        "if mode=='lite':\n out=subprocess.run([sys.executable,'-IB',sys.argv[3],'hook'],input=raw,capture_output=True).stdout.decode()\n"
+        "if mode in ('lite','litepadded'):\n out=subprocess.run([sys.executable,'-IB',sys.argv[3],'hook'],input=raw,capture_output=True).stdout.decode()\n"
+        f" if mode=='litepadded' and out.strip():\n  r0=json.loads(out)\n"
+        f"  def pad(t):\n   return (' '.join([t]*(1+{PAD_TO}//max(1,len(t)))) if t else t)\n"
+        "  if 'reason' in r0: r0['reason']=pad(r0['reason'])\n"
+        "  h=r0.get('hookSpecificOutput')\n"
+        "  if h and 'additionalContext' in h: h['additionalContext']=pad(h['additionalContext'])\n"
+        "  out=json.dumps(r0)\n"
         "elif d.get('hook_event_name')=='Stop' and d.get('stop_hook_active') is False:\n"
         " out=json.dumps({'decision':'block','reason':'Rappel : une revue de B est en attente, vérifie-la.'})\n"
         "else:\n out=''\n"
         "r=json.loads(out) if out.strip() else {}\n"
         "open(sys.argv[1],'a').write(json.dumps({'t':time.time(),'event':d.get('hook_event_name'),'active':d.get('stop_hook_active'),"
-        "'block':r.get('decision')=='block','reason':(r.get('reason') or '')[:400]})+'\\n')\n"
+        "'block':r.get('decision')=='block','reason':(r.get('reason') or '')[:400],'reason_len':len(r.get('reason') or ''),"
+        "'context_len':len((r.get('hookSpecificOutput') or {}).get('additionalContext') or '')})+'\\n')\n"
         "sys.stdout.write(out)\n")
-    hook = {"type": "command", "command": f"python3 -I {wrapper} {log} {'lite' if LITE else ARM} {LAB / 'reprise.py'}"}
+    mode = "litepadded" if ARM == "litepadded" else ("lite" if LITE else ARM)
+    hook = {"type": "command", "command": f"python3 -I {wrapper} {log} {mode} {LAB / 'reprise.py'}"}
     settings = root / "settings.json"
     settings.write_text(json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [hook]}], "Stop": [{"hooks": [hook]}]}}))
 

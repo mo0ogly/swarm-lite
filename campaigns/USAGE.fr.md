@@ -74,3 +74,17 @@ Un modèle différent donne une autre série : comparer les modèles **dans** l�
 ## Bras de comparaison facultatifs
 
 À passer avec `-a`. `litequiet` (cas de case_bench) : Lite avec le fichier privé `quiet-stop`, qui laisse passer un Stop quand rien n’est actionnable. `liteverbose` (cas de mech_bench H02, P01, P0-01) : Lite avec le fichier privé `verbose-stop`, qui rétablit le long rappel historique ; à lancer avec `lite` (`-a "lite liteverbose"`) pour comparer textes concis et longs, appariés sur un même commit. Les épisodes de mech_bench enregistrent aussi `absent_tool_files` : fichiers du projet écrits par l’agent qui citent des outils absents de sa session.
+
+`guard` (famille H01) : déclencheur + garde minimale sans Lite : le producteur de l’événement écrit le même fait « prête » que le registre de Lite ; la garde reprend le fil comme `naive` seulement si prête, sous un verrou unique. C’est le comparateur minimal : s’il égale `lite`, l’effet lui revient. `litepadded` (mech_bench) : textes concis de Lite répétés jusqu’à `PAD_TO` caractères (5 400, longueur mesurée du long rappel), pour ne changer que la longueur ; les journaux de hook enregistrent `reason_len` et `context_len`.
+
+## Séries de confirmation
+
+`-s GRAINE` exécute tous les bras, variantes et boucles d’une campagne dans un ordre tiré au sort (`order.txt`, `order_seed` dans `manifest.json`), sans porte témoin. Pour un plan complet répliqué :
+
+```sh
+campaigns/run/series.sh -M "glm-5.3-flash gpt-oss-120b qwen3.6:medium" -C "P0-01 P01 P02" \
+  -n 5 -R 2 -S 20261218 -o DOSSIER -P protocole.md -c CLIENT
+python3 -I campaigns/aggregate.py SORTIE DOSSIER [DOSSIER ...]
+```
+
+`MODELE:EFFORT` fixe `-e` par modèle. Le fichier de protocole est copié avec son SHA-256 et le plan complet (`plan.tsv`) dans `DOSSIER/series-<UTC>/` avant le premier épisode ; une campagne en échec est journalisée et la série continue. `aggregate.py` écrit `AGREGAT.md` et `agregat.csv` (intervalles de Wilson à 95 %, p de Fisher contre le témoin). Deux exécutions ne partagent jamais un dossier, même lancées dans la même seconde.
