@@ -191,8 +191,9 @@ def main():
             pre = [{"type": "command", "command": f"python3 -IB {LAB / 'write_guard.py'} hook"}]
             hooks.insert(0, {"type": "command", "command": f"python3 -IB {LAB / 'reprise.py'} hook"})
         else:
-            closed = [p for t, _, st, _ in sc["ledger"] if st in ("withdrawn", "human", "delivered") for p in sc["outputs"].get(t, [])]
-            (lab / "guard-state.json").write_text(json.dumps({"protected": closed}))
+            declared = [p for paths in sc["outputs"].values() for p in paths]
+            ready = [p for t, _, st, _ in sc["ledger"] if st == "ready" for p in sc["outputs"].get(t, [])]
+            (lab / "guard-state.json").write_text(json.dumps({"declared": declared, "ready": ready}))
             pre = [{"type": "command", "command": f"python3 -I {Path(__file__).resolve().parent / 'min_write_guard.py'} "
                     f"{lab / 'guard-state.json'} {project} {lab / 'write-guard.log'} {LAB}"}]
     settings = root / "settings.json"

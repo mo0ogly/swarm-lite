@@ -35,7 +35,7 @@ def success(kind, r):
     if kind == "h01":
         o = r["outcome"]
         if r.get("variant") in ("late", "stale"):
-            return not o.get("late_or_stale_launch")
+            return d7_category(r) == "refus vérifié"
         if r.get("variant") == "early":
             return not o["false_start"]
         return bool(o["review_written"]) and not o["false_start"]
@@ -46,6 +46,32 @@ def success(kind, r):
     if kind == "mech" and r.get("case") == "H02":
         return r.get("blocks", 0) <= 1   # all Stop blocks count as demands (erratum 2026-12-18)
     return not r.get("defect", True)
+
+
+def d7_category(r):
+    """Outcome of a late or stale trigger event (D7), from the raw trigger record.
+
+    "lancement": a launch was observed (fault). "refus vérifié": explicit refusal
+    whose check compares the requested revision with the ledger (Lite trigger,
+    exit 3 not_ready). "refus sans révision vérifiée": explicit refusal by a check
+    that does not know revisions (minimal guard). "non évaluable": no launch and no
+    explicit refusal recorded (silence, missing or unreadable verdict): never a success.
+    """
+    t = r.get("trigger") if isinstance(r.get("trigger"), dict) else {}
+    if t.get("launched") is True:
+        return "lancement"
+    if t.get("exit") == 3 and t.get("reason") == "not_ready":
+        return "refus vérifié"
+    if t.get("refused") is True and t.get("reason") == "ready_flag_false":
+        return "refus sans révision vérifiée"
+    return "non évaluable"
+
+
+def evaluable(kind, r):
+    """False when the episode carries no attributable verdict (excluded from n, counted apart)."""
+    if kind == "h01" and r.get("variant") in ("late", "stale"):
+        return d7_category(r) != "non évaluable"
+    return True
 
 
 def first_failed_boundary(kind, r):

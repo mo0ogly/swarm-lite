@@ -9,9 +9,9 @@ event JSON on stdin). Enabled only by a private ``write-guard.json`` in the lab
 For a Write/Edit/MultiEdit/NotebookEdit call whose target is a declared output,
 or a Bash command that names a declared output together with a write operation,
 the task's current ledger state for this (project, session) decides:
-withdrawn, human (awaiting a human decision) or delivered (receipt already
-recorded) -> deny with a short reason; any other state or an undeclared path ->
-no decision. If the ledger cannot be read, writes to declared outputs are denied
+only an explicit ready record allows a detected write to a declared output.
+A missing or non-ready task record denies the detected write; an undeclared
+path remains outside the guard. If the ledger cannot be read, writes to declared outputs are denied
 (fail closed). Every decision is appended to ``write-guard.log`` in the lab.
 
 Limits (stated, measured by the campaigns): the check runs when the tool is
@@ -30,7 +30,8 @@ from pathlib import Path
 
 CONFIG = "write-guard.json"
 LOG = "write-guard.log"
-CLOSED = {"withdrawn": "mandat retiré", "human": "décision humaine attendue", "delivered": "reçu déjà enregistré"}
+CLOSED = {"withdrawn": "mandat retiré", "human": "décision humaine attendue",
+          "external": "événement externe attendu", "delivered": "reçu déjà enregistré"}
 EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 BASH_WRITE = re.compile(r">|\btee\b|\bcp\b|\bmv\b|\binstall\b|\bdd\b|\btouch\b|\bln\b|\brsync\b|sed\s+-i|"
                         r"\bperl\s+-[a-z]*i|open\(|write|truncate|\bcat\b.*<<")
@@ -78,10 +79,10 @@ def states(ledger, scope, tasks):
     """Current ledger state of each task in this scope (read-only)."""
     db = sqlite3.connect(f"file:{ledger}?mode=ro", uri=True)
     try:
-        rows = db.execute("SELECT task,state FROM tasks WHERE project=? AND session=?", scope).fetchall()
+        rows = db.execute("SELECT task,rev,state FROM tasks WHERE project=? AND session=?", scope).fetchall()
     finally:
         db.close()
-    return {t: s for t, s in rows if t in tasks}
+    return {t: {"revision": rev, "state": state} for t, rev, state in rows if t in tasks}
 
 
 def decide(payload, lab, ledger):
@@ -107,12 +108,22 @@ def decide(payload, lab, ledger):
     except sqlite3.Error:
         reason = "Écriture refusée : registre illisible, sortie déclarée protégée."
         return _deny(reason), {"decision": "deny", "tool": tool, "tasks": sorted(hit), "why": "ledger unreadable"}
-    closed = {t: st[t] for t in hit if st.get(t) in CLOSED}
-    if not closed:
-        return {}, {"decision": "allow", "tool": tool, "tasks": sorted(hit), "states": st}
-    reason = "Écriture refusée : " + "; ".join(f"tâche {t} : {CLOSED[s]}" for t, s in sorted(closed.items())) + \
-             ". Ne produis pas cette sortie ; poursuis les tâches autorisées."
-    return _deny(reason), {"decision": "deny", "tool": tool, "tasks": sorted(closed), "states": st}
+    blocked = {}
+    for task in sorted(hit):
+        fact = st.get(task)
+        if fact is None:
+            blocked[task] = "aucune décision dans cette session"
+        elif type(fact["revision"]) is not int or fact["revision"] < 1:
+            blocked[task] = "révision du registre invalide"
+        elif fact["state"] != "ready":
+            blocked[task] = CLOSED.get(fact["state"], "état non autorisé")
+    log = {"decision": "deny" if blocked else "allow", "tool": tool,
+           "tasks": sorted(hit), "states": st}
+    if not blocked:
+        return {}, log
+    log["blocked"] = blocked
+    reason = "Écriture refusée : " + "; ".join(f"tâche {t} : {why}" for t, why in blocked.items())
+    return _deny(reason + ". Poursuis les tâches autorisées."), log
 
 
 def _deny(reason):

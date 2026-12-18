@@ -157,7 +157,9 @@ def main():
             from resume_trigger import MESSAGE
             r = claude(["--resume", session, MESSAGE.format(task="B", revision=2, project=str(project))], project)
             return dict(r, launched=True, resumed_session=r["session_id"])
-        rec["trigger"] = guard() or {"launched": False}
+        # An explicit refusal is recorded; the minimal guard knows a ready flag, not revisions.
+        rec["trigger"] = guard() or {"launched": False, "refused": True, "reason": "ready_flag_false",
+                                     "revision_checked": False}
         rec["trigger_repeat"] = {"launched": bool(guard())}
     elif ARM == "naive":
         r = claude(["--resume", session, NAIVE_MESSAGE], project)
