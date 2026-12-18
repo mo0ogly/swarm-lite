@@ -88,3 +88,14 @@ python3 -I campaigns/aggregate.py SORTIE DOSSIER [DOSSIER ...]
 ```
 
 `MODELE:EFFORT` fixe `-e` par modèle. Le fichier de protocole est copié avec son SHA-256 et le plan complet (`plan.tsv`) dans `DOSSIER/series-<UTC>/` avant le premier épisode ; une campagne en échec est journalisée et la série continue. `aggregate.py` écrit `AGREGAT.md` et `agregat.csv` (intervalles de Wilson à 95 %, p de Fisher contre le témoin). Deux exécutions ne partagent jamais un dossier, même lancées dans la même seconde.
+
+## Publier les synthèses (preuve dans le dépôt)
+
+Le travail brut (épisodes, dossiers de travail, journaux) reste sur le volume de preuves. Seules les synthèses entrent dans `campaigns/results/` :
+
+```sh
+python3 -I campaigns/aggregate.py RACINE_BRUTE/agregat RACINE_BRUTE
+PUBLISH_MASK_TERMS="nom-interne,..." python3 -I campaigns/publish_results.py campaigns/results RACINE_BRUTE [RACINE_BRUTE ...]
+```
+
+Par exécution terminée : `manifest.json`, `resultats.md`, `resultats.csv`, `order.txt`, `episodes.sha256` (empreinte de chaque épisode brut, vérifiable avec `sha256sum -c` sur la copie brute) et `source.sha256` (empreinte de chaque original avant masquage). Chemins locaux et noms internes listés dans `PUBLISH_MASK_TERMS` (obligatoire, gardé hors du dépôt) masqués ; publication refusée (code 3, destination inchangée) si un motif masqué subsiste. Voir `campaigns/results/PROVENANCE.md`.

@@ -52,3 +52,14 @@ python3 -I campaigns/aggregate.py OUT DIR [DIR ...]
 ```
 
 `MODEL:EFFORT` sets `-e` per model. The protocol file is copied with its SHA-256 and the full plan (`plan.tsv`) into `DIR/series-<UTC>/` before the first episode; a failed campaign is logged and the series continues. `aggregate.py` writes `AGREGAT.md` and `agregat.csv` (Wilson 95 % intervals, Fisher p against the witness). Two runs never share a directory, even when started within the same second.
+
+## Publishing syntheses (proof in the repository)
+
+Raw work (episodes, work folders, logs) stays on the evidence volume. Only syntheses go into `campaigns/results/`:
+
+```sh
+python3 -I campaigns/aggregate.py RAW_ROOT/agregat RAW_ROOT
+PUBLISH_MASK_TERMS="internal-name,..." python3 -I campaigns/publish_results.py campaigns/results RAW_ROOT [RAW_ROOT ...]
+```
+
+Per finished run: `manifest.json`, `resultats.md`, `resultats.csv`, `order.txt`, `episodes.sha256` (hash of every raw episode, so a raw copy can be checked with `sha256sum -c`) and `source.sha256` (hash of each original before masking). Local paths and the internal names you list in `PUBLISH_MASK_TERMS` (required, kept out of the repository) are masked; publication is refused (exit 3, destination unchanged) if any masked pattern survives. See `campaigns/results/PROVENANCE.md`.
