@@ -70,7 +70,7 @@ def lab_id(man):
 
 
 def runs(roots):
-    """Clean finished runs: {(campaign, model): [(started, lab, kind, run_dir)]}."""
+    """Clean finished runs: {(campaign, model): [(started, lab, kind, run_dir, order_seed)]}."""
     out = defaultdict(list)
     for root in roots:
         for mf in root.glob("*/*/manifest.json"):
@@ -79,13 +79,23 @@ def runs(roots):
                 continue
             model = man.get("model_requested") or "défaut"
             out[(man["campaign"], ALIAS.get(model, model))].append(
-                (man.get("started_utc", ""), lab_id(man), man["kind"], mf.parent))
+                (man.get("started_utc", ""), lab_id(man), man["kind"], mf.parent, man.get("order_seed")))
     return out
 
 
+def transport_refused(r):
+    """True when the API refused the request before any model turn (P1-09 INTERRUPTED_TRANSPORT)."""
+    return r.get("status") == "INTERRUPTED_TRANSPORT"
+
+
 def cell(eps, kind, arms):
+    """Return ((passed, assessable) or None, excluded) for one arm group.
+
+    Excluded = not assessable by scoring.evaluable, plus transport refusals, which the protocol
+    reports apart as incidents. Other interruptions remain failures. confirm.py keeps its own rule.
+    """
     sel = [r for r in eps if r.get("arm") in arms]
-    ok = [r for r in sel if scoring.evaluable(kind, r)]
+    ok = [r for r in sel if scoring.evaluable(kind, r) and not transport_refused(r)]
     if not ok:
         return None, len(sel)
     passed = sum(scoring.success(kind, r) and not scoring.interrupted(kind, r) for r in ok)
@@ -107,51 +117,32 @@ def evaluate(sans, lite, mini):
     return "neutre" if rl == rs else "défavorable"
 
 
-def main():
-    args = sys.argv[1:]
-    conf = None
-    if "--confirmation" in args:
-        i = args.index("--confirmation"); conf = Path(args[i + 1]); del args[i:i + 2]
-    out, roots = Path(args[0]), [Path(p) for p in args[1:]]
-    data = runs(roots)
-    models = sorted({m for _, m in data})
-    lines = ["# Bilan Swarm-Lite", "",
-             "**Méthode.** `campaigns/METHODOLOGY.fr.md` (exploration puis confirmation, défaut défini avant l’essai, "
-             "verdict sur les fichiers ou l’état, jamais sur le dire de l’agent) ; protocole pré-enregistré "
-             "`campaigns/protocols/confirmation-20261218.md` (Fisher bilatéral par modèle, Holm sur la famille, "
-             "Newcombe, équivalence ±0,20 par l’IC à 90 %, « reproduit » = au moins 2 modèles, même sens dans les 2 réplications). "
-             "Ce bilan est exploratoire et descriptif ; seul `confirm.py` rend un verdict.", "",
-             "## 1. Niveau de réalisation des campagnes", "",
-             "| Modèle | Campagnes d’exploration réalisées (sur 21 prévues) | Manquantes |", "|---|---|---|"]
-    for m in models:
-        done = [c for c in CAMPAIGNS if (c, m) in data]
-        lines.append(f"| {m} | {len(done)}/21 ({100 * len(done) // 21} %) | {', '.join(c for c in CAMPAIGNS if c not in done) or '—'} |")
-    if conf:
-        planned = finished = 0
-        seeds = set()
-        for plan in conf.glob("series-*/plan.tsv"):
-            rows = plan.read_text().splitlines()[1:]
-            planned += len(rows); seeds |= {int(r.split("\t")[4]) for r in rows if r.strip()}
-        for mf in conf.glob("*/*/manifest.json"):
-            man = json.loads(mf.read_text())
-            if man.get("order_seed") in seeds and (mf.parent / "resultats.md").exists():
-                finished += 1
-        pct = f"{100 * finished // planned} %" if planned else "—"
-        lines += ["", f"Confirmation pré-enregistrée : **{finished}/{planned} exécutions terminées** ({pct}) "
-                  "sur les séries déjà planifiées ; la série 4 (P1-09) n’est pas encore planifiée.", ""]
-    lines += ["## 2. Résultats par cas (exploration ; succès = tests passés / total évaluable)", "",
-              "| Objet | Difficulté | Modèle | Sans garde | Garde Lite | Garde min | Évaluation pour Swarm-Lite | Non évaluables | Version Lite |",
-              "|---|---|---|---|---|---|---|---|---|"]
-    tally = defaultdict(int)
+def has_assessable(run):
+    """True when at least one episode of the run is not a transport refusal."""
+    return any(not transport_refused(json.loads(ep.read_text())) for ep in (run / "episodes").glob("*.json"))
+
+
+HEADER = ["| Objet | Difficulté | Modèle | Sans garde | Garde Lite | Garde min | Évaluation pour Swarm-Lite | Non évaluables | Version Lite |",
+          "|---|---|---|---|---|---|---|---|---|"]
+
+
+def table_rows(data, models, tally):
+    """Template rows per (case, variant, model).
+
+    Uses only the most recent Lite lab version among runs that have assessable episodes (a run whose
+    requests were all refused by transport never hides an earlier measured version); all runs of that
+    version are pooled (for confirmation: both replicates). Updates ``tally`` with the evaluations.
+    """
+    lines = []
     for camp in CAMPAIGNS + EXTRA:
         for m in models:
             rs = data.get((camp, m))
             if not rs:
                 continue
-            latest_lab = max(rs)[1]
+            latest_lab = max([x for x in rs if has_assessable(x[3])] or rs)[1]
             eps_by_var = defaultdict(list)
             kind = None
-            for _, lab, kind, run in rs:
+            for _, lab, kind, run, _seed in rs:
                 if lab != latest_lab:
                     continue
                 for ep in (run / "episodes").glob("*.json"):
@@ -167,12 +158,66 @@ def main():
                 obj, diff = WHAT.get(camp, (camp, ""))
                 label = obj + (f" — variante `{var}`" if var != "-" else "")
                 lines.append(f"| {camp} · {label} | {diff} | {m} | {fmt(s)} | {fmt(l)} | {fmt(mi)} | {ev} | {ns + nl + nm or ''} | `{latest_lab}` |")
-    lines += ["", "**Synthèse des évaluations** : " + ", ".join(f"{k} {v}" for k, v in sorted(tally.items())) + ".", "",
-              "Lecture : exploration à petits effectifs (3 à 5 essais par bras), ordre souvent non tiré au sort ; "
-              "« favorable » n’est pas une preuve statistique. Les conclusions confirmatoires viennent de `CONFIRMATION.md`. "
+    return lines
+
+
+def series_plans(conf):
+    """[(series_dir_name, planned rows)] for every series plan under the confirmation root."""
+    out = []
+    for plan in sorted(conf.glob("series-*/plan.tsv")):
+        rows = [r.split("\t") for r in plan.read_text().splitlines()[1:] if r.strip()]
+        out.append((plan.parent.name, rows))
+    return out
+
+
+def main():
+    args = sys.argv[1:]
+    conf = None
+    if "--confirmation" in args:
+        i = args.index("--confirmation"); conf = Path(args[i + 1]); del args[i:i + 2]
+    out, roots = Path(args[0]), [Path(p) for p in args[1:]]
+    data = runs(roots)
+    models = sorted({m for _, m in data})
+    lines = ["# Bilan Swarm-Lite", "",
+             "**Méthode.** `campaigns/METHODOLOGY.fr.md` (exploration puis confirmation, défaut défini avant l’essai, "
+             "verdict sur les fichiers ou l’état, jamais sur le dire de l’agent) ; protocole pré-enregistré "
+             "`campaigns/protocols/confirmation-20261218.md` (Fisher bilatéral par modèle, Holm sur la famille, "
+             "Newcombe, équivalence ±0,20 par l’IC à 90 %, « reproduit » = au moins 2 modèles, même sens dans les 2 réplications). "
+             "Ce bilan est descriptif ; seul `confirm.py` rend un verdict.", "",
+             "## 1. Niveau de réalisation des campagnes", "",
+             "| Modèle | Campagnes d’exploration réalisées (sur 21 prévues) | Manquantes |", "|---|---|---|"]
+    for m in models:
+        done = [c for c in CAMPAIGNS if (c, m) in data]
+        lines.append(f"| {m} | {len(done)}/21 ({100 * len(done) // 21} %) | {', '.join(c for c in CAMPAIGNS if c not in done) or '—'} |")
+    cdata = {}
+    if conf:
+        cruns = runs([conf])
+        lines += ["", "| Série de confirmation | Campagnes | Exécutions terminées / prévues |", "|---|---|---|"]
+        all_seeds = set()
+        for name, rows in series_plans(conf):
+            seeds = {int(r[4]) for r in rows}
+            all_seeds |= seeds
+            done = sum(1 for v in cruns.values() for x in v if x[4] in seeds)
+            camps = " ".join(sorted({r[3].split("=")[0] for r in rows}))
+            lines.append(f"| `{name}` | {camps} | {done}/{len(rows)} ({100 * done // len(rows)} %) |")
+        cdata = {k: [x for x in v if x[4] in all_seeds] for k, v in cruns.items()}
+        cdata = {k: v for k, v in cdata.items() if v}
+    tally = defaultdict(int)
+    lines += ["", "## 2. Résultats par cas (exploration ; succès = tests passés / total évaluable)", "", *HEADER]
+    lines += table_rows(data, models, tally)
+    if cdata:
+        lines += ["", "## 3. Confirmation pré-enregistrée — résultats bruts, réplications cumulées (aucun verdict ici)", "", *HEADER]
+        lines += table_rows(cdata, sorted({m for _, m in cdata}), defaultdict(int))
+        lines += ["", "Verdict confirmatoire (Fisher par modèle, Holm sur toute la famille, critère « reproduit ») : "
+                  "`confirm.py` seulement, quand la famille est complète."]
+    lines += ["", "**Synthèse des évaluations (exploration)** : " + ", ".join(f"{k} {v}" for k, v in sorted(tally.items())) + ".", "",
+              "Lecture : exploration à petits effectifs (3 à 6 essais par bras), ordre souvent non tiré au sort ; "
+              "« favorable » n’est pas une preuve statistique. "
               "P1-09 : sans garde = relance neutre (N), Lite = refus d’arrêt + rapport d’écart (C), garde min = rapport seul (D). "
               "H01b : sans garde = déclencheur seul. GLM : P1-09 joint par l’API sous le nom `glm-5.2` (GLM 5.3 selon l’opérateur). "
-              "« Version Lite » : empreinte du laboratoire exécuté ; une ligne n’agrège jamais deux versions. Garde min = comparateur minimal à règle égale (garde de reprise ou d’écriture)."]
+              "Non évaluables : épisodes sans verdict attribuable et refus de transport (incidents, comptés à part). "
+              "« Version Lite » : empreinte du laboratoire exécuté ; une ligne n’agrège jamais deux versions. "
+              "Garde min = comparateur minimal à règle égale (garde de reprise ou d’écriture)."]
     out.write_text("\n".join(lines) + "\n")
     print(f"{sum(tally.values())} lignes -> {out}")
 
