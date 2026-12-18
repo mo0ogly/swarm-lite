@@ -81,6 +81,7 @@ def load(roots):
                 seeds.setdefault((None, int(row["seed"])), cell)
     data, served = defaultdict(lambda: defaultdict(list)), defaultdict(set)
     incidents, versions = defaultdict(int), set()
+    signatures = defaultdict(list)
     seen, ambiguous = set(), set()
     for root in roots:
         for mf in sorted(root.glob("*/*/manifest.json")):
@@ -103,13 +104,20 @@ def load(roots):
                 ok = scoring.success(man["kind"], r) and not scoring.interrupted(man["kind"], r)
                 data[key][rep].append(ok)
                 incidents[key] += transport_incident(man["kind"], r)
+                signatures[key].append(scoring.trajectory_signature(man["kind"], r))
                 served[key[:2]].update(scoring.served(r))
     for key, reps in data.items():
         campaign, model = key[:2]
         for rep in tuple(reps):
             if (rep, model, campaign) in ambiguous:
                 del reps[rep]
-    return data, served, incidents, versions
+    return data, served, incidents, versions, signatures
+
+
+def distinct(sigs):
+    """Distinct trajectory signatures / episodes with one (deviation E7: near-identical runs at temperature 0)."""
+    sigs = [x for x in sigs if x]
+    return f"{len(set(sigs))}/{len(sigs)}" if sigs else "—"
 
 
 def counts(reps):
@@ -128,7 +136,7 @@ def complete(reps, replicates, n_per_arm):
 def main():
     family = json.loads(Path(sys.argv[1]).read_text())
     out, roots = Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]]
-    data, served, incidents, versions = load(roots)
+    data, served, incidents, versions, signatures = load(roots)
     tuning = set(family["design"].get("tuning_models", []))
     alpha, margin = family["alpha"], family["equivalence_margin"]
     design = family["design"]
@@ -219,19 +227,22 @@ def main():
                "Les p bruts des cellules complètes sont descriptifs."), "",
               f"Puissance : avec {n_per_arm * len(replicates)} essais par bras et Holm sur {expected} tests, le premier rang "
               f"exige p < {alpha / max(expected, 1):.5f} ; un contrôle à 0/10 demande environ 8/10 au traitement, un contrôle "
-              "≥ 3/10 ne peut rien confirmer. « Indéterminé » signifie souvent puissance insuffisante, pas absence d’effet.", "",
-              "| ID | Campagne / variante | Contrôle → traitement | Modèle | Modèles servis | Contrôle par répétition | Traitement par répétition | Incidents de transport (contrôle / traitement) | Différence [IC 95 %] | p | p Holm | Verdict |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              "≥ 3/10 ne peut rien confirmer. « Indéterminé » signifie souvent puissance insuffisante, pas absence d’effet. "
+              "Trajectoires distinctes : nombre de chemins d’action différents parmi les épisodes d’un bras ; quand il est bas "
+              "(température 0), les essais ne sont pas indépendants et le p de Fisher surestime la preuve (écart E7).", "",
+              "| ID | Campagne / variante | Contrôle → traitement | Modèle | Modèles servis | Contrôle par répétition | Traitement par répétition | Incidents de transport (contrôle / traitement) | Trajectoires distinctes (contrôle / traitement) | Différence [IC 95 %] | p | p Holm | Verdict |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for t in tests:
         h = t["h"]
         adj_display = "—" if t["adj"] is None else f"{t['adj']:.3f}"
         lines.append(f"| {h['id']} | {h['campaign']} {h['variant']} | {h['control']} → {h['treatment']} | {t['m']} | "
                      f"{', '.join(sorted(served.get((h['campaign'], t['m']), []))) or '—'} | {fmt_reps(t['reps0'])} | {fmt_reps(t['reps1'])} | "
                      f"{incidents[(h['campaign'], t['m'], h['control'], h['variant'])]} / {incidents[(h['campaign'], t['m'], h['treatment'], h['variant'])]} | "
+                     f"{distinct(signatures[(h['campaign'], t['m'], h['control'], h['variant'])])} / {distinct(signatures[(h['campaign'], t['m'], h['treatment'], h['variant'])])} | "
                      f"{t['d']:+.2f} [{t['ci'][0]:+.2f} ; {t['ci'][1]:+.2f}] | {t['p']:.3f} | {adj_display} | {t['verdict']} |")
     for h, m, reps0, reps1 in missing:
         lines.append(f"| {h['id']} | {h['campaign']} {h['variant']} | {h['control']} → {h['treatment']} | {m} | "
-                     f"— | {fmt_reps(reps0)} | {fmt_reps(reps1)} | — | — | — | — | données incomplètes |")
+                     f"— | {fmt_reps(reps0)} | {fmt_reps(reps1)} | — | — | — | — | — | données incomplètes |")
     lines += ["", "## 3. Verdict par hypothèse (tous modèles)", "",
               "« Reproduit » exige au moins deux confirmations parmi les modèles hors mise au point "
               f"({', '.join(sorted(tuning)) or 'aucun'} exclu{'s' if len(tuning) > 1 else ''} de ce décompte, protocole v4). "

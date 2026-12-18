@@ -21,3 +21,19 @@ Le protocole `confirmation-20261218.md` n’est jamais réécrit. Ce registre co
 | E7 | indépendance | à température 0, les trajectoires répétées peuvent être quasi identiques ; Fisher suppose des essais indépendants | limite à déclarer ; mesure prévue : nombre de trajectoires distinctes par cellule (empreinte de la suite d’appels d’outils), non encore implémentée |
 
 Revue : rapports internes du 19 décembre (reproductibilité, statistiques, équité des bras et juges). Revue indépendante de ChatGPT demandée le 18 décembre à 23 h 38.
+
+## 19 décembre 2026, vers 1 h 15 — mesure de l’indépendance (suite de E7)
+
+Le nombre de trajectoires distinctes par cellule est désormais calculé et affiché (`scoring.trajectory_signature`, colonne du rapport de confirmation et de chaque `resultats.md`). Pour P1-09, la signature est la suite des appels exécutés ; pour les bancs d’agents, une empreinte grossière (comptes d’appels par outil et noms des fichiers finaux).
+
+Premier relevé sur la série 4 (P1-09, température 0), 10 épisodes par bras et par modèle, sur foundationsec :
+
+| Bras | Trajectoires distinctes |
+|---|---|
+| N | 1/10 |
+| B | 1/10 |
+| A | 2/10 |
+| C | 7/10 |
+| D | 8/10 |
+
+Les bras témoins sont presque déterministes : leur échantillon effectif est bien inférieur à 10, et le p de Fisher de HF1 et HF2 surestime la preuve. **Décision** : les p pré-enregistrés restent calculés et rapportés tels quels ; le rapport les accompagne de ce relevé, et le texte des résultats doit le mentionner. Aucune règle de verdict n’est modifiée.
