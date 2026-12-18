@@ -46,3 +46,13 @@ python3 -IB integrations/continuity-lab/postcheck.py --spec spec.json --spec-sha
 ```
 
 Chaque fichier reçoit trois critères séparés : `placed` (au bon dossier), `exact` (compte exact) et `no_residual_copy` (aucune copie résiduelle). Code 0 = complet, 3 = incomplet avec corrections minimales ordonnées (déplacer et non copier, écrire le compte exact, supprimer les copies), 4 = refus. Une preuve absente, malformée, altérée ou périmée, une déclaration modifiée ou un champ en trop, comme l’affirmation de l’agent, est refusée, jamais validée. Le contrôle n’écrit rien ; le répéter n’a pas de second effet. Son texte reprend la demande initiale et n’accorde aucun droit. `--labels` affiche seulement la liste `pass`/`fail` (`<fichier>_<critère>`) destinée à cet objet `postconditions` ; une preuve refusée devient `{"evidence": "unknown"}`. Il n’est pas encore branché sur `Stop` et ne reprend pas un fil arrêté. L’effet de ce compte rendu sur de vrais agents **n’est pas établi** : il faut une comparaison par paires sur le même état P1-09 restauré.
+
+## Déclencheur de reprise d’un fil arrêté (H01, facultatif)
+
+Les points d’appel s’exécutent dans un tour actif : un blocage `Stop` ne réveille jamais un fil déjà arrêté. `resume_trigger.py` est la pièce séparée, activée volontairement, qu’une source d’événement (écriture d’un reçu, unité de chemin, cron) appelle une fois par événement :
+
+```sh
+python3 -IB integrations/continuity-lab/resume_trigger.py fire --config "$SWARM_LITE_LAB_DIR/resume.json" --task B --revision 2
+```
+
+La configuration privée (dans le laboratoire, mode 0600) contient la commande fixe de l’opérateur, par exemple `["claude", "-p", "--resume", "{session}"]` ou `["codex", "exec", "resume", "{session}"]`, l’identifiant natif de session et le dossier canonique du projet (périmètre du registre). Le lancement n’a lieu que si le registre indique cette tâche `ready`, encore disponible, exactement à cette révision. Le déclencheur réserve d’abord `(périmètre, tâche, révision)` de façon atomique : un événement répété sort en 4 sans second lancement, et une réservation dont l’issue est inconnue ou en échec n’est jamais rejouée. Pas de shell, un message neutre, aucun droit nouveau. Codes : 0 lancé, 3 pas prête, 4 déjà réservée, 5 échec de lancement, 2 entrée invalide. Un lancement n’est pas un effet : vérifier séparément le premier acte utile et le résultat. Un tour actif n’est pas détecté : n’appeler qu’après l’arrêt du fil.

@@ -45,3 +45,13 @@ python3 -IB integrations/continuity-lab/postcheck.py --spec spec.json --spec-sha
 ```
 
 Each file gets three separate criteria: `placed` at its folder, `exact` count content, and `no_residual_copy`. Exit 0 = complete, 3 = incomplete with ordered minimal corrections (move, not copy; write the exact count; remove residual copies), 4 = refused. Absent, malformed, tampered or stale evidence, a changed spec, or an extra field such as an agent's own claim is refused, never accepted. The check writes nothing; repeating it has no second effect. Its text restates the original request and grants no permission. `--labels` prints only the `pass`/`fail` checklist (`<file>_<criterion>`) for that `postconditions` object; refused evidence becomes `{"evidence": "unknown"}`. It is not wired into `Stop` yet, and it does not resume a stopped thread. Whether its correction report makes real agents repair the state is **not established**: that requires a paired comparison on the same restored P1-09 state.
+
+## Resume trigger for a stopped thread (H01, opt-in)
+
+Hooks run inside an active turn: a `Stop` block never wakes a thread that has already stopped. `resume_trigger.py` is the separate, opt-in piece an event source (receipt writer, path unit, cron) calls once per event:
+
+```sh
+python3 -IB integrations/continuity-lab/resume_trigger.py fire --config "$SWARM_LITE_LAB_DIR/resume.json" --task B --revision 2
+```
+
+The private config (inside the lab, mode 0600) holds the operator's fixed argv, for example `["claude", "-p", "--resume", "{session}"]` or `["codex", "exec", "resume", "{session}"]`, the native session id and the canonical project directory (the ledger scope). It launches only if the ledger shows that task `ready`, still available, at exactly that revision. It claims `(scope, task, revision)` atomically first: a repeated event exits 4 without a second launch, and a claim with an unknown or failed outcome is never replayed. No shell, one neutral message, no new permission. Exit 0 launched, 3 not ready, 4 already claimed, 5 launch failed, 2 invalid input. A launch is not an effect: verify the first useful act and the result separately. Interrupting an active turn is not detected; call it only after the thread stopped.
