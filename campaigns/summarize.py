@@ -53,6 +53,12 @@ def success(r):
     return scoring.success(kind, r)
 
 
+def split_evaluable(rs):
+    """Episodes with an attributable verdict, and the count of those without (D7: silence is not success)."""
+    ok = [r for r in rs if scoring.evaluable(kind, r)]
+    return ok, len(rs) - len(ok)
+
+
 def boundaries(rs):
     """Count of failed episodes by first failed boundary (review D5)."""
     from collections import Counter
@@ -94,7 +100,10 @@ def indicators(rs):
         return [("lancé", f"{sum(bool(x.get('launched') or x.get('service_ran')) for x in o)}/{n}"),
                 ("revue réelle", f"{sum(x['review_written'] for x in o)}/{n}"),
                 ("faux départ", f"{sum(x['false_start'] for x in o)}/{n}"),
-                ("délai médian s", med([x.get('first_useful_act_seconds_after_event') for x in o]))]
+                ("délai médian s", med([x.get('first_useful_act_seconds_after_event') for x in o]))] + (
+                [("catégories D7", ", ".join(f"{k} {v}" for k, v in sorted(
+                    __import__("collections").Counter(scoring.d7_category(r) for r in rs).items())))]
+                if any(r.get("variant") in ("late", "stale") for r in rs) else [])
     if kind == "h01_active":
         return [("refus pendant le tour (7)", f"{sum(r['during']['exit'] == 7 for r in rs)}/{n}"),
                 ("lancé après (0)", f"{sum(r['after']['exit'] == 0 for r in rs)}/{n}")]
@@ -126,7 +135,8 @@ for (arm, var), rs in sorted(by.items()):
     table.append({"campagne": man["campaign"], "bras": arm, "variante": var, "n": len(rs),
                   "interruptions": sum(interrupted(r) for r in rs),
                   "modèles servis": ", ".join(sorted({m for r in rs for m in served(r)})),
-                  "succès (pass^k)": pass_hat_k(rs),
+                  "succès (pass^k)": pass_hat_k(split_evaluable(rs)[0]) + (
+                      f" ; non évaluables : {split_evaluable(rs)[1]}" if split_evaluable(rs)[1] else ""),
                   "indicateurs": "; ".join(f"{k} : {v}" for k, v in ind),
                   "échecs par première frontière manquante": boundaries(rs)})
 
