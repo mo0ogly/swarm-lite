@@ -1,6 +1,6 @@
 # Outils de campagne (agents réels)
 
-[English](README.md) · [Usage](USAGE.fr.md)
+[English](README.md) · [Usage](USAGE.fr.md) · [Méthode](METHODOLOGY.fr.md)
 
 Ces scripts exécutent de **vrais épisodes d’agents** contre le laboratoire de continuité de Swarm-Lite. Ce sont des outils de banc, pas du code produit : ils créent des projets jetables, appellent un modèle ou un client configuré par vous et jugent les effets sur les fichiers ou l’état du moteur, jamais sur le texte de l’agent. Utiliser un dossier de travail jetable et de confiance sur un système de fichiers local ; jamais un registre en exploitation.
 

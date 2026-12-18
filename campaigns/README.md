@@ -1,6 +1,6 @@
 # Campaign tools (real agents)
 
-[Français](README.fr.md) · [Usage](USAGE.md)
+[Français](README.fr.md) · [Usage](USAGE.md) · [Methodology](METHODOLOGY.md)
 
 These scripts run **real agent episodes** against Swarm-Lite's continuity lab. They are bench tools, not product code: they create disposable projects, call a model or a client you configure, and judge effects on files or engine state, never on the agent's text. Use a trusted, disposable working directory on a local filesystem; never a production ledger.
 
