@@ -12,7 +12,8 @@ agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
 Raw episodes, work folders and logs are never copied. Local paths, the local
 launcher path and the internal names listed in PUBLISH_MASK_TERMS are masked; source.sha256 keeps the
 SHA-256 of each original (unmasked) file so the raw copy can be checked
-privately. Everything is written to DEST.staging and swapped in only when no
+privately. Hand-maintained pages (``KEEP``, e.g. STATUS.md) are carried over unchanged.
+Everything is written to DEST.staging and swapped in only when no
 masked pattern remains anywhere; otherwise exit 3 and DEST is left unchanged. Runs in progress are skipped.
 """
 import hashlib, json, re, shutil, sys
@@ -30,6 +31,9 @@ for t in TERMS:
 MASKS += [(re.compile(r"/run/media/[^\s`\"|)\]]+"), "<raw volume path>"),
           (re.compile(r"/home/[^\s`\"|)\]]+"), "<local path>")]
 FORBIDDEN = re.compile("|".join([r"/home/", r"/run/media/", r"/tmp/"] + [re.escape(t) for t in TERMS]), re.I)
+
+
+KEEP = ("STATUS.md",)  # written by hand, never generated: preserved across publications
 
 
 class Refused(Exception):
@@ -72,6 +76,9 @@ def main():
         shutil.rmtree(dest, ignore_errors=True)
         print(err, file=sys.stderr)
         sys.exit(3)
+    for name in KEEP:  # hand-maintained pages live beside the syntheses: carry them over
+        if (final / name).is_file() and not (dest / name).exists():
+            shutil.copy2(final / name, dest / name)
     old = final.with_name(final.name + ".previous")
     shutil.rmtree(old, ignore_errors=True)
     if final.exists():

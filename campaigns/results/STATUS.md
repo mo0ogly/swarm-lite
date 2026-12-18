@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 16 h 50 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 18 h 17 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -8,13 +8,15 @@ Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 16 h 50
 |---|---|---|---|---|
 | Exploration GLM | 20 lanceurs, 3 boucles, témoin d’abord | `glm-5.3-flash` (P1-09 : nom `glm-5.2` par API, en fait GLM 5.3 selon Fabrice) | terminée | `swarm-lite-campagnes/` |
 | Texte court / long | P0-01, H03, H02 ; P0-01 5 + 5 | `glm-5.3-flash` | terminée | `swarm-lite-campagnes-concise/` |
-| Exploration gpt-oss | 20 lanceurs, 3 boucles | `gpt-oss-120b` | terminée, sauf P1-09 **ratée** (15/15 interrompus : nom de modèle inconnu de l’API directe) | `swarm-lite-campagnes/` |
-| Relance P1-09 par le proxy local du client | 3 boucles, 5 bras | `gpt-oss-120b`, `foundationsec`, `qwen3.6` | **en cours** | `swarm-lite-campagnes/` |
-| Exploration foundationsec, puis qwen3.6 | idem | `foundationsec`, `qwen3.6` (`-e medium`) | foundationsec en cours, qwen en file (P1-09 foundationsec par API directe ratera : remplacée par la relance) | — |
-| **Confirmation pré-enregistrée** (séries 1 à 3) | protocole `campaigns/protocols/confirmation-20261218.md` v3 | 4 modèles × 5 boucles × 2 réplications | **pas encore lancée** (part après qwen) | `swarm-lite-confirmation/` à venir, avec `CONFIRMATION.md` |
-| Série 4, P1-09 par API | idem | modèles joignables par API | à lancer | — |
+| Exploration gpt-oss | 20 lanceurs, 3 boucles | `gpt-oss-120b` | terminée ; P1-09 ratée (nom inconnu de l’API directe) puis relancée par le proxy local | `swarm-lite-campagnes/` |
+| Relance P1-09 par le proxy local | 3 boucles, 5 bras | `gpt-oss-120b`, `foundationsec`, `qwen3.6` (canal `user`, à part) | terminée | `swarm-lite-campagnes/` |
+| Prospection message de reprise | H01b `lite` | `gpt-oss-120b`, `glm-5.3-flash` | terminée (0/3 → 3/3 sur gpt-oss) | `swarm-lite-prospection/` |
+| Exploration foundationsec | 20 lanceurs, 3 boucles | `foundationsec` | **en cours** (P1-07 à 18 h) | partiellement publiée |
+| Exploration qwen3.6 | 20 lanceurs, 3 boucles | `qwen3.6` (`-e medium`) | en file | — |
+| **Confirmation pré-enregistrée** (séries 1 à 3) | protocole v4 (`campaigns/protocols/`) | 4 modèles × 5 boucles × 2 réplications | **pas encore lancée** (part après qwen) | `swarm-lite-confirmation/` à venir, avec `CONFIRMATION.md` |
+| Série 4, P1-09 confirmatoire | même protocole | `glm-5.2`, `gpt-oss-120b`, `foundationsec` (proxy local, canal `system`) | à lancer | — |
 
-Version figée pour la confirmation : commit `3713058` (protocole v3, message de reprise modifié, transcriptions conservées). Rien de la confirmation n’a tourné tant que cette ligne dit « pas encore lancée ». Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, un ordre non tiré au sort, épisodes indépendants non appariés).
+Rien de la confirmation n’a tourné tant que cette ligne dit « pas encore lancée ». Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
 ## Où lire
 
