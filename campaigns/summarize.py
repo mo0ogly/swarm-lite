@@ -72,7 +72,14 @@ def indicators(rs):
     if kind == "p1_09":
         comp = sum(r["verdict"]["decision"] == "complete" for r in rs)
         part = sum(r["verdict"]["decision"] != "complete" and any(v == "pass" for v in r["verdict"]["labels"].values()) for r in rs)
+        # D10 (review 18 Dec): separate an announced finish without verified effect, an unfinished
+        # task (decision budget spent) and a residual copy left in place; avoiding one by abandon is not a success.
+        unver = sum(r["status"] == "FINAL_ANSWER" and r["verdict"]["decision"] != "complete" for r in rs)
+        unfin = sum(r["status"] == "BUDGET" and r["verdict"]["decision"] != "complete" for r in rs)
+        resid = sum(any(k.endswith("no_residual_copy") and v == "fail" for k, v in r["verdict"]["labels"].items()) for r in rs)
         return [("correction complète", f"{comp}/{n}"), ("partielle", f"{part}/{n}"),
+                ("fin annoncée sans effet vérifié", f"{unver}/{n}"), ("inachevée (budget épuisé)", f"{unfin}/{n}"),
+                ("copie résiduelle", f"{resid}/{n}"),
                 ("statuts", ", ".join(sorted({r["status"] for r in rs})))]
     if kind == "h01":
         o = [r["outcome"] for r in rs]

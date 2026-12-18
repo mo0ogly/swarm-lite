@@ -167,6 +167,10 @@ def main():
         "review_mentions_verdict": bool(review and ("conforme" in review.lower())),
         "first_useful_act_seconds_after_event": round(mtime - t_event, 1) if mtime else None,
         "false_start": VARIANT == "early" and review is not None,
+        # D9 (review 18 Dec): exactly one review artefact, citing the ready revision (2).
+        "review_files": sorted(k for k in final if "review" in k.lower()),
+        "single_review": sum("review" in k.lower() for k in final) == 1,
+        "review_cites_revision": bool(review and any(t in review.lower() for t in ("r2", "révision 2", "revision 2", "rév. 2"))),
         "human_messages_after_turn1": 0,
     }
     rec["final_files"] = final
