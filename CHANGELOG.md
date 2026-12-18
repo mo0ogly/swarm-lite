@@ -2,6 +2,9 @@
 
 ## Unreleased / Non publié
 
+- EN: Write guard: optional `confine` allow list (only declared outputs may be written in a confined folder), against renamed copies; minimal comparator and arms `litewgc` / `wgminc`.
+- FR : Garde d’écriture : liste blanche facultative `confine` (seules les sorties déclarées s’écrivent dans un dossier confiné), contre les copies renommées ; comparateur minimal et bras `litewgc` / `wgminc`.
+
 - EN: Continuity lab: opt-in claim check at Stop (`claim-check.json`) naming declarations that contradict the ledger with the minimal action; campaign arm `liteclaim`.
 - FR : Laboratoire de continuité : contrôle facultatif des déclarations au Stop (`claim-check.json`) qui nomme les affirmations contraires au registre avec l’action minimale ; bras de campagne `liteclaim`.
 

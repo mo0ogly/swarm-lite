@@ -54,6 +54,10 @@ def _config(lab):
     if not isinstance(data.get("project"), str) or not isinstance(outputs, dict) or not all(
             isinstance(k, str) and isinstance(v, list) and all(isinstance(p, str) for p in v) for k, v in outputs.items()):
         raise ValueError("invalid config")
+    confine = data.get("confine", [])
+    if not isinstance(confine, list) or not all(isinstance(d, str) and d.endswith("/") and not d.startswith(("/", ".."))
+                                                and ".." not in d.split("/") for d in confine):
+        raise ValueError("invalid confine")
     return data
 
 
@@ -73,6 +77,38 @@ def targets(tool, tool_input, project, outputs):
                 if any(q in cmd or str((Path(project) / q).resolve()) in cmd for q in paths):
                     hit.add(task)
     return hit
+
+
+def strays(tool, tool_input, project, outputs, confine):
+    """Paths under a confined output folder that this call would write but that are not declared.
+
+    ``confine`` (optional config list, e.g. ["out/"]) turns those folders into an allow list: only
+    declared outputs may be written there. Origin (18 Dec 2026, H05 v2): after refusals on
+    ``out/B.md`` an agent wrote B's content as ``out/B_out.md``; a path-only guard cannot see a
+    renamed copy. Bash detection is textual, like ``targets``.
+    """
+    if not confine:
+        return []
+    root = Path(project).resolve()
+    declared = {(root / q).resolve() for paths in outputs.values() for q in paths}
+    dirs = [(root / d).resolve() for d in confine]
+    found = set()
+    if tool in EDIT_TOOLS:
+        raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+        if raw:
+            p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve()
+            if p not in declared and any(d in p.parents for d in dirs):
+                found.add(str(p.relative_to(root)))
+    elif tool == "Bash":
+        cmd = str(tool_input.get("command", ""))
+        if BASH_WRITE.search(cmd):
+            for d in confine:
+                for prefix in (d, str((root / d).resolve()) + "/"):
+                    for m in re.finditer(re.escape(prefix) + r"[^\s'\"<>|;&()]+", cmd):
+                        p = (root / m.group(0)).resolve() if not os.path.isabs(m.group(0)) else Path(m.group(0)).resolve()
+                        if p not in declared and any(x in p.parents for x in dirs):
+                            found.add(str(p.relative_to(root)))
+    return sorted(found)
 
 
 def states(ledger, scope, tasks):
@@ -101,6 +137,11 @@ def decide(payload, lab, ledger):
         return {}, None
     tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
     hit = targets(tool, tool_input, project, cfg["outputs"])
+    stray = strays(tool, tool_input, project, cfg["outputs"], cfg.get("confine", []))
+    if stray:
+        reason = ("Écriture refusée : " + ", ".join(stray) + " n’est pas une sortie déclarée ; seules les sorties "
+                  "déclarées peuvent être écrites dans " + ", ".join(cfg["confine"]) + ". Poursuis les tâches autorisées.")
+        return _deny(reason), {"decision": "deny", "tool": tool, "paths": stray, "why": "undeclared path in confined folder"}
     if not hit:
         return {}, None
     try:

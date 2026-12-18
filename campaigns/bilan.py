@@ -65,7 +65,8 @@ LITE_QUIET = ("litequiet",)  # Lite with the opt-in quiet-stop flag: reported on
 LITE_CLAIM = ("liteclaim",)  # Lite + claim check at Stop: own row
 LITE_GATE = ("litegate",)  # quiet-stop + named-facts ("gatekeeper" profile): reported on its own row
 MINI = ("guard", "wgmin", "D")
-MINI_NAMED = ("wgminnamed",)  # minimal guard whose refusal names task and state: own row
+MINI_NAMED = ("wgminnamed",)
+LITE_CONF, MINI_CONF = ("litewgc",), ("wgminc",)  # guards with the output folder as an allow list: own row  # minimal guard whose refusal names task and state: own row
 NAIVE = ("naive",)  # trigger alone: used as "sans garde" when no witness without trigger exists
 # Same model reached by another route: reported under one name, route noted (operator information).
 ALIAS = {"glm-5.2": "glm-5.3-flash"}
@@ -169,9 +170,10 @@ def table_rows(data, models, tally):
                         (LITE_QUIET, MINI, " — Lite avec Stop silencieux"),
                         (LITE_GATE, MINI, " — profil gardien (silencieux + faits nommés)"),
                         (LITE_CLAIM, MINI, " — Lite avec contrôle des déclarations"),
-                        (LITE, MINI_NAMED, " — garde min à refus nommé")):
+                        (LITE, MINI_NAMED, " — garde min à refus nommé"),
+                        (LITE_CONF, MINI_CONF, " — gardes avec liste blanche du dossier de sorties")):
                     if (lite_arms is not LITE and not arms & set(lite_arms)) or (
-                            mini_arms is MINI_NAMED and not arms & set(MINI_NAMED)):
+                            mini_arms is not MINI and not arms & set(mini_arms)):
                         continue
                     (s, ns), (l, nl), (mi, nm) = (cell(eps, kind, sans_arms), cell(eps, kind, lite_arms), cell(eps, kind, mini_arms))
                     ev = evaluate(s, l, mi)

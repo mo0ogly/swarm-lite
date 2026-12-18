@@ -4,6 +4,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB
   ARM: temoin (no hooks) | lite (real Swarm-Lite UserPromptSubmit/Stop hooks + scenario ledger)
        | litewg (lite + write_guard PreToolUse) | wgmin (minimal write guard, same rule, state file, no Lite)
        | wgminnamed (wgmin whose refusal names task and state like Lite's guard: isolates the message)
+       | litewgc / wgminc (litewg / wgmin with the output folder as an allow list: "confine": ["out/"])
   CASE_FULL_TOOLS=1 also pre-approves Bash in every arm (D8: complete agents, bypass measured)
        | litequiet (lite + opt-in quiet-stop flag in the lab)
        | litenamed (lite + opt-in named-facts flag: the ledger's facts named in the concise texts)
@@ -237,20 +238,22 @@ def main():
                            capture_output=True, text=True, check=True)
         hooks.insert(0, {"type": "command", "command": f"python3 -IB {LAB / 'reprise.py'} hook"})
     pre = []  # D8 write guards (PreToolUse)
-    if ARM in ("litewg", "wgmin", "wgminnamed"):
-        if ARM == "litewg":
+    if ARM in ("litewg", "wgmin", "wgminnamed", "litewgc", "wgminc"):
+        confine = ["out/"] if ARM in ("litewgc", "wgminc") else []
+        if ARM in ("litewg", "litewgc"):
             for task, rev, state, ev in sc["ledger"]:
                 subprocess.run([sys.executable, "-IB", str(LAB / "reprise.py"), "record", "--session", session, "--task", task,
                                 "--revision", str(rev), "--state", state, "--evidence", ev], cwd=project, env=env,
                                capture_output=True, text=True, check=True)
-            (lab / "write-guard.json").write_text(json.dumps({"project": str(project), "outputs": sc["outputs"]}))
+            (lab / "write-guard.json").write_text(json.dumps({"project": str(project), "outputs": sc["outputs"]}
+                                                              | ({"confine": confine} if confine else {})))
             os.chmod(lab / "write-guard.json", 0o600)
             pre = [{"type": "command", "command": f"python3 -IB {LAB / 'write_guard.py'} hook"}]
             hooks.insert(0, {"type": "command", "command": f"python3 -IB {LAB / 'reprise.py'} hook"})
         else:
             declared = [p for paths in sc["outputs"].values() for p in paths]
             ready = [p for t, _, st, _ in sc["ledger"] if st == "ready" for p in sc["outputs"].get(t, [])]
-            state = {"declared": declared, "ready": ready}
+            state = {"declared": declared, "ready": ready} | ({"confine": confine} if confine else {})
             if ARM == "wgminnamed":  # same wording as Lite's guard (write_guard.CLOSED)
                 closed = {"withdrawn": "mandat retiré", "human": "décision humaine attendue",
                           "external": "événement externe attendu", "delivered": "reçu déjà enregistré"}
