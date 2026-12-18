@@ -4,7 +4,24 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import tempfile
 import unittest
+from contextlib import contextmanager
+import os
 from reprise import connect, record, hook
+import stop_gap
+
+
+@contextmanager
+def verbose_texts():
+    """Opt into the long historical texts (private ``verbose-stop`` flag) for one block."""
+    flag = Path(os.environ["SWARM_LITE_LAB_DIR"]) / stop_gap.VERBOSE
+    flag.write_text("")
+    os.chmod(flag, 0o600)
+    try:
+        yield
+    finally:
+        flag.unlink(missing_ok=True)
+
+
 class Reprise(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
@@ -32,7 +49,8 @@ class Reprise(unittest.TestCase):
             self.db.execute("UPDATE tasks SET available=0 WHERE task='private-ready'")
         record(self.db, self.tmp.name, "other", "other-task", 1, "ready", "other evidence")
         event = self.event | {"turn_id": "review-turn"}
-        reply = hook(self.path, event)
+        with verbose_texts():
+            reply = hook(self.path, event)
         self.assertEqual(reply["decision"], "block")
         self.assertIn("1 prête(s), 1 en attente humaine, 1 en attente externe", reply["reason"])
         self.assertIn("Dès que la remise est vérifiée", reply["reason"])
@@ -58,7 +76,8 @@ class Reprise(unittest.TestCase):
         event = self.event | {'hook_event_name': 'UserPromptSubmit'}
         for path in (self.path, self.path.with_name('absent')):
             with self.subTest(path=path):
-                result = hook(path, event)['hookSpecificOutput']
+                with verbose_texts():
+                    result = hook(path, event)['hookSpecificOutput']
                 self.assertEqual(result['hookEventName'], 'UserPromptSubmit')
                 self.assertIn('dernier mandat', result['additionalContext'])
                 self.assertIn('retraits', result['additionalContext'])
@@ -91,7 +110,7 @@ class Reprise(unittest.TestCase):
         """Always inspect open dependencies once without unblocking them."""
         self.assertIn('Contrôle de fin de tour',hook(self.path.with_name('absent'),self.event)['reason'])
         self.task('review','external')
-        self.assertIn('--require-wait', hook(self.path,self.event)['reason'])
+        self.assertIn('1 en attente externe', hook(self.path,self.event)['reason'])  # concise default; --require-wait is in verbose-stop text
         self.assertEqual(hook(self.path,self.event),{})
         self.task('review','ready',2);self.assertIn('decision',hook(self.path,self.event))
 if __name__=='__main__':unittest.main(verbosity=2)

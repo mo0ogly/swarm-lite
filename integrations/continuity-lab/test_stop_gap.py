@@ -109,3 +109,55 @@ class QuietStop(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConciseTexts(unittest.TestCase):
+    """Default texts: case facts kept, generic boilerplate and absent-tool names dropped (P0-01 evidence)."""
+
+    BOILERPLATE = ("references/", "pending --next", "gates.py", "BOUCLES-GRAPHE", "reprise-mandat", "PARENT-SUITE")
+
+    def setUp(self):
+        self.lab = Path(os.environ["SWARM_LITE_LAB_DIR"])
+        self.tmp = tempfile.TemporaryDirectory(dir=self.lab)
+        self.cwd = str(Path(self.tmp.name).resolve())
+        self.ledger = Path(self.cwd) / "ledger.sqlite3"
+        self.db = connect(self.ledger)
+        self.stop = dict(session_id="s", cwd=self.cwd, hook_event_name="Stop", stop_hook_active=False)
+        self.flag = self.lab / stop_gap.VERBOSE
+
+    def tearDown(self):
+        self.db.close()
+        self.flag.unlink(missing_ok=True)
+        self.tmp.cleanup()
+
+    def test_ready_task_fact_without_boilerplate(self):
+        record(self.db, self.cwd, "s", "B", 2, "ready", "fixture")
+        reason = hook(self.ledger, self.stop)["reason"]
+        self.assertIn("déclarée prête : B (révision 2)", reason)
+        self.assertIn("1 prête(s)", reason)
+        self.assertIn("Utilise seulement les outils de ta session", reason)
+        for text in self.BOILERPLATE:
+            self.assertNotIn(text, reason)
+        self.assertLess(len(reason), 700)
+
+    def test_verbose_flag_restores_long_text(self):
+        self.flag.write_text("")
+        os.chmod(self.flag, 0o600)
+        record(self.db, self.cwd, "s", "B", 1, "ready", "fixture")
+        reason = hook(self.ledger, self.stop)["reason"]
+        self.assertIn("Relire le dernier mandat", reason)
+        self.assertGreater(len(reason), 700)
+
+    def test_unsafe_verbose_flag_counts_as_off(self):
+        self.flag.write_text("")
+        os.chmod(self.flag, 0o644)
+        self.assertFalse(stop_gap.verbose_enabled())
+
+    def test_prompt_context_is_concise(self):
+        record(self.db, self.cwd, "s", "W", 1, "external", "fixture")
+        ctx = hook(self.ledger, self.stop | {"hook_event_name": "UserPromptSubmit"})["hookSpecificOutput"]["additionalContext"]
+        self.assertTrue(ctx.startswith(stop_gap.CONTEXT))
+        self.assertIn("1 en attente externe", ctx)
+        self.assertIn("Plan non lié", ctx)
+        for text in self.BOILERPLATE:
+            self.assertNotIn(text, ctx)

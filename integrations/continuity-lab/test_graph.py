@@ -2,6 +2,7 @@
 import unittest
 import test_criteria as cases
 from reprise import hook, record
+from test_reprise import verbose_texts
 
 
 def node(**changes):
@@ -26,7 +27,8 @@ class GraphTests(unittest.TestCase):
         self.contract(self.wait)
         self.pin()
         self.assertTrue(self.cli(*self.args)["plan_check"]["wait_allowed"])
-        self.assertIn("BOUCLES-GRAPHE", str(hook(self.path, dict(self.stop, turn_id="first"))))
+        with verbose_texts():
+            self.assertIn("BOUCLES-GRAPHE", str(hook(self.path, dict(self.stop, turn_id="first"))))
         self.change(node(verdict="fail", reason="wrong", evidence="trace", attempts=1, limit=3))
         self.assertIn("graph_correct_scope", str(self.cli(*self.args, code=3)["next_checks"]))
         msg = str(hook(self.path, dict(self.stop, turn_id="second", hook_event_name="UserPromptSubmit")))

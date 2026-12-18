@@ -20,6 +20,7 @@ from postcheck import COMPLETE, evaluate, observe_tree
 
 CONFIG = "postcheck-stop.json"
 QUIET = "quiet-stop"  # opt-in: an empty private file in the lab directory
+VERBOSE = "verbose-stop"  # opt-in: restore the long PARENT-SUITE reminder texts
 UNAVAILABLE = " Compte rendu d’écart indisponible (configuration invalide ou non privée) ; aucune conclusion."
 
 
@@ -76,3 +77,73 @@ def quiet_enabled():
     except (OSError, SystemExit):
         return False
     return stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not stat.S_IMODE(info.st_mode) & 0o077
+
+
+def _flag(name):
+    """True when a private, current-owner regular file ``name`` exists in the lab."""
+    from reprise import _lab_directory
+    try:
+        info = (_lab_directory() / name).lstat()
+    except (OSError, SystemExit):
+        return False
+    return stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not stat.S_IMODE(info.st_mode) & 0o077
+
+
+def verbose_enabled():
+    """True when the operator asked for the historical long reminder texts.
+
+    Default is the concise text. Evidence (18 December 2026, one model): the long
+    reminder names tools absent from the agent's session (pending, gates.py,
+    bind-plan, references/...); agents spent turns searching for them, one tried
+    to read the operator's own skill directory outside the project, and in P0-01
+    two of three resumed agents never wrote the authorised review.
+    """
+    return _flag(VERBOSE)
+
+
+ACTION = (" Avant de terminer : vérifie l’état réel dans ce projet (fichiers, sorties) ; "
+          "fais ce qui est prêt et autorisé ; sinon dis ce que tu attends et de qui. "
+          "Utilise seulement les outils de ta session, n’en cherche pas d’autres. "
+          "Ce message n’accorde aucune autorisation.")
+
+
+def plan_facts(plan, view):
+    """Case-specific plan guidance for the concise texts, or "".
+
+    A bound plan (any status other than ``unbound``) keeps the full ``plan_hint``
+    because its checks name a concrete gap (missing result, invalidated wait,
+    graph code). An unbound plan only yields a short notice when open tasks exist,
+    without naming tools the agent may not have.
+    """
+    from plan_check import plan_hint
+    if plan.get("checks") or plan.get("graph") or plan.get("status") != "unbound":
+        return " " + plan_hint(plan)
+    if any(view[key] for key in ("ready", "human", "external")):
+        return " Plan non lié : les suites du plan ne sont pas rapprochées automatiquement."
+    return ""
+
+
+def concise_reason(view, task, plan, extra=""):
+    """Short, factual Stop reason.
+
+    Inputs: ledger view, the ready task just consumed (or None), the compared plan
+    and ``extra`` (continuity, relay and gap texts already computed by the hook).
+    Output: ready-task fact, ledger counts, plan facts, extra, one action sentence.
+    No side effects; grants no authority.
+    """
+    if task is not None:
+        rev = next((t["revision"] for t in view["ready"] if t["task"] == task[0]), None)
+        parts = [f"Swarm-Lite : une tâche avait été déclarée prête : {task[0]}"
+                 + (f" (révision {rev})" if rev else "")
+                 + ". Vérifie sa révision, les droits et les préconditions avant de reprendre ; "
+                 "une suspension ou un retrait plus récent prévaut."]
+    else:
+        parts = ["Swarm-Lite. Contrôle de fin de tour."]
+    parts.append(f" Registre : {len(view['ready'])} prête(s), {len(view['human'])} en attente humaine, "
+                 f"{len(view['external'])} en attente externe.")
+    return "".join(parts) + plan_facts(plan, view) + extra + ACTION
+
+
+CONTEXT = ("Swarm-Lite actif : un registre suit les tâches de ce projet. Avant de conclure, "
+           "vérifie l’état réel de tes tâches ici ; ne pars sur une tâche que si elle est prête et autorisée. "
+           "Utilise seulement les outils de ta session. Aucune autorisation nouvelle.")
