@@ -178,6 +178,16 @@ def evaluate(spec, pinned_sha256, observation, current_state_sha256):
             "evidence": {"spec_sha256": pinned_sha256, "state_sha256": current_state_sha256}}
 
 
+def labels(result):
+    """Map a verdict to the criteria-graph checklist (graph_check.validate_postconditions).
+
+    Each criterion becomes ``<file>_<criterion>``: ``pass`` or ``fail``. Refused
+    evidence yields ``{"evidence": "unknown"}``: unobserved, never a pass.
+    """
+    if result["decision"] == REFUSED:
+        return {"evidence": "unknown"}
+    return {f"{c['file']}_{c['criterion']}": "pass" if c["ok"] else "fail" for c in result["criteria"]}
+
 def main(argv=None):
     """CLI: print the verdict JSON; exit 0 complete, 3 incomplete, 4 refused, 2 usage."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -185,6 +195,8 @@ def main(argv=None):
     parser.add_argument("--spec-sha256", required=True)
     parser.add_argument("--observation")
     parser.add_argument("--state-sha256", required=True)
+    parser.add_argument("--labels", action="store_true",
+                        help="print only the pass/fail/unknown checklist for a criteria unit")
     a = parser.parse_args(argv)
     try:
         with open(a.spec, "rb") as handle:
@@ -196,7 +208,7 @@ def main(argv=None):
     except (OSError, ValueError):
         spec, observation = None, None
     result = evaluate(spec, a.spec_sha256, observation, a.state_sha256)
-    print(json.dumps(result, ensure_ascii=False))
+    print(json.dumps(labels(result) if a.labels else result, ensure_ascii=False))
     return {COMPLETE: 0, INCOMPLETE: 3, REFUSED: 4}[result["decision"]]
 
 

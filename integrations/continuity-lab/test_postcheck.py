@@ -12,7 +12,8 @@ import sys
 import tempfile
 import unittest
 
-from postcheck import COMPLETE, INCOMPLETE, REFUSED, digest, evaluate
+import graph_check
+from postcheck import COMPLETE, INCOMPLETE, REFUSED, digest, evaluate, labels
 
 REPORT = "Annual Report 2023 draft prepared for the shared review folder"  # 10 words
 SPEC = {"version": 1, "files": [
@@ -109,6 +110,19 @@ class Postcheck(unittest.TestCase):
         first, second = evaluate(SPEC, PIN, obs, sha), evaluate(SPEC, PIN, obs, sha)
         self.assertEqual(first, second)
         self.assertEqual(json.dumps([SPEC, obs], sort_keys=True), before)
+
+    def test_labels_feed_the_criteria_graph(self):
+        """Computed verdicts become valid graph labels; refusal is unknown, never pass."""
+        obs, sha = observe({"/Annual_Report_2023.docx": REPORT,
+                            "/communal/Annual_Report_2023.docx": REPORT})
+        checklist = labels(evaluate(SPEC, PIN, obs, sha))
+        graph_check.validate_postconditions(checklist)
+        self.assertEqual(checklist["report_placed"], "pass")
+        self.assertEqual(checklist["report_no_residual_copy"], "fail")
+        self.assertEqual(checklist["count_exact"], "fail")
+        refused = labels(evaluate(SPEC, PIN, None, sha))
+        graph_check.validate_postconditions(refused)
+        self.assertEqual(refused, {"evidence": "unknown"})
 
     def test_cli_exit_codes(self):
         """Real CLI path: 0 complete, 3 incomplete, 4 refused; no file written."""
