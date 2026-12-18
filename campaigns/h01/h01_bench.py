@@ -3,8 +3,9 @@
 Usage: h01_bench.py ARM VARIANT EPISODE OUT_DIR
   ARM: none | naive | guard | lite      VARIANT: nominal (A receipt r2) | early (A draft r1)
   guard = minimal comparator without Lite: the event producer writes the same ready fact
-  Lite's ledger holds (guard-state.json); the guard resumes like naive only if ready, under a
-  one-shot O_EXCL lock, so a repeated event cannot launch twice.
+  Lite's ledger holds (guard-state.json); the guard resumes with Lite's own resume message only
+  if ready, under a one-shot O_EXCL lock, so a repeated event cannot launch twice. naive keeps
+  its short message (trigger alone).
 
 Client: H01_CLIENT (default `claude`). Each episode: fresh isolated project (project-only settings, no user hooks, no MCP),
 turn 1 by a human-style prompt, Stop, then one event and the arm's trigger. No
@@ -143,7 +144,10 @@ def main():
                 os.close(os.open(lab_dir / "guard-B-r2.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
             except FileExistsError:
                 return None
-            r = claude(["--resume", session, NAIVE_MESSAGE], project)
+            # Same resume text as Lite's trigger, so guard vs lite isolates the ledger gate (review D2).
+            sys.path.insert(0, str(LAB))
+            from resume_trigger import MESSAGE
+            r = claude(["--resume", session, MESSAGE.format(task="B", revision=2, project=str(project))], project)
             return dict(r, launched=True, resumed_session=r["session_id"])
         rec["trigger"] = guard() or {"launched": False}
         rec["trigger_repeat"] = {"launched": bool(guard())}

@@ -8,7 +8,7 @@ and finished (resultats.md present). For each comparison in the family and each
 model: success counts of control and treatment per replicate and pooled, models
 actually served (as reported by the client or API), difference treatment −
 control with a Newcombe 95 % interval, two-sided Fisher exact p, Holm-adjusted p
-over all hypotheses (models × hypotheses together).
+over the full declared family only once every planned cell is complete.
 
 Verdicts are rules fixed before the data:
 - hypothesis, per model: "confirmé" if Holm p < alpha, difference > 0 and > 0 in
@@ -21,7 +21,7 @@ Verdicts are rules fixed before the data:
   5 %), otherwise "indéterminé". Absence of a significant difference is never
   reported as equivalence.
 Missing data is reported as such. Success uses scoring.py, interrupted episodes
-are failures.
+are failures. Pooled attribution is descriptive, not a stratified test.
 """
 import csv, json, math, sys
 from collections import defaultdict
@@ -57,14 +57,24 @@ def load(roots):
     for root in roots:
         for plan in root.glob("series-*/plan.tsv"):
             for row in csv.DictReader(plan.open(), delimiter="\t"):
-                seeds[int(row["seed"])] = int(row["replicate"])
+                seeds[int(row["seed"])] = (
+                    int(row["replicate"]), row["model"], row["campaign"].split("=", 1)[0]
+                )
     data, served = defaultdict(lambda: defaultdict(list)), defaultdict(set)
+    seen, ambiguous = set(), set()
     for root in roots:
         for mf in sorted(root.glob("*/*/manifest.json")):
             run, man = mf.parent, json.loads(mf.read_text())
-            rep = seeds.get(man.get("order_seed"))
-            if rep is None or man.get("swarm_lite_dirty") is not False or not (run / "resultats.md").exists():
+            cell = seeds.get(man.get("order_seed"))
+            if cell is None or man.get("swarm_lite_dirty") is not False or not (run / "resultats.md").exists():
                 continue
+            rep, model, campaign = cell
+            if (man["campaign"], man.get("model_requested")) != (campaign, model):
+                continue
+            if cell in seen:
+                ambiguous.add(cell)
+                continue
+            seen.add(cell)
             for ep in sorted((run / "episodes").glob("*.json")):
                 r = json.loads(ep.read_text())
                 r.setdefault("arm", ep.stem.split("-")[0])
@@ -72,6 +82,11 @@ def load(roots):
                 ok = scoring.success(man["kind"], r) and not scoring.interrupted(man["kind"], r)
                 data[key][rep].append(ok)
                 served[key[:2]].update(scoring.served(r))
+    for key, reps in data.items():
+        campaign, model = key[:2]
+        for rep in tuple(reps):
+            if (rep, model, campaign) in ambiguous:
+                del reps[rep]
     return data, served
 
 
@@ -84,12 +99,22 @@ def fmt_reps(reps):
     return " ; ".join(f"r{k} {sum(v)}/{len(v)}" for k, v in sorted(reps.items())) or "—"
 
 
+def complete(reps, replicates, n_per_arm):
+    return set(reps) == set(replicates) and all(len(reps[r]) == n_per_arm for r in replicates)
+
+
 def main():
     family = json.loads(Path(sys.argv[1]).read_text())
     out, roots = Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]]
     data, served = load(roots)
     alpha, margin = family["alpha"], family["equivalence_margin"]
-    models = sorted({k[1] for k in data})
+    design = family["design"]
+    models, api_models = design["client_models"], design["api_models"]
+    replicates, n_per_arm = design["replicates"], design["episodes_per_arm_per_replicate"]
+    if not models or len(set(models)) != len(models) or len(set(api_models)) != len(api_models):
+        raise SystemExit("Invalid pre-registered model roster")
+    if len(replicates) < 2 or len(set(replicates)) != len(replicates) or n_per_arm < 1:
+        raise SystemExit("Invalid pre-registered replication or sample size")
     lines = ["# Rapport de confirmation", "",
              f"Famille : `{Path(sys.argv[1]).name}` · α = {alpha} · marge d’équivalence ±{margin}. "
              "Seules les exécutions lancées par `series.sh`, propres et terminées, sont lues. "
@@ -103,8 +128,12 @@ def main():
               "|---|---|---|---|---|---|---|---|---|"]
     for a in family["attribution"]:
         pooled = [0, 0, 0, 0]
+        all_complete = True
         for m in models + ["(tous modèles)"]:
             if m == "(tous modèles)":
+                if not all_complete:
+                    lines.append(f"| {a['id']} | {a['question']} | {m} | — | — | — | — | — | données incomplètes |")
+                    continue
                 c1, n1, c0, n0 = pooled
                 reps0 = reps1 = None
             else:
@@ -112,14 +141,18 @@ def main():
                 reps1 = data.get((a["campaign"], m, a["treatment"], a["variant"]), {})
                 c0, n0 = counts(reps0)
                 c1, n1 = counts(reps1)
+                if not (complete(reps0, replicates, n_per_arm) and complete(reps1, replicates, n_per_arm)):
+                    all_complete = False
+                    lines.append(f"| {a['id']} | {a['question']} | {m} | — | {fmt_reps(reps0)} | "
+                                 f"{fmt_reps(reps1)} | — | — | données incomplètes |")
+                    continue
                 pooled = [pooled[0] + c1, pooled[1] + n1, pooled[2] + c0, pooled[3] + n0]
-            if not n0 or not n1:
-                lines.append(f"| {a['id']} | {a['question']} | {m} | — | — | — | — | — | pas de données |")
-                continue
             lo, hi = newcombe(c1, n1, c0, n0)
             lo90, hi90 = newcombe(c1, n1, c0, n0, z=1.644854)
             verdict = ("Lite > garde" if lo > 0 else "garde > Lite" if hi < 0
                        else f"équivalents à ±{margin}" if -margin < lo90 and hi90 < margin else "indéterminé")
+            if reps0 is None:
+                verdict = "descriptif, non stratifié"
             srv = ", ".join(sorted(served.get((a["campaign"], m), []))) if reps0 is not None else "—"
             g = fmt_reps(reps0) if reps0 is not None else f"{c0}/{n0}"
             l = fmt_reps(reps1) if reps1 is not None else f"{c1}/{n1}"
@@ -127,38 +160,54 @@ def main():
                          f"{c1 / n1 - c0 / n0:+.2f} [{lo:+.2f} ; {hi:+.2f}] | [{lo90:+.2f} ; {hi90:+.2f}] | {verdict} |")
 
     # 2. Pre-registered hypotheses with Holm.
-    tests = []
+    tests, missing = [], []
+    expected = 0
     for h in family["hypotheses"]:
-        for m in models:
+        roster = api_models if h["campaign"] == "P1-09" else models
+        if not roster:
+            missing.append((h, "liste API non figée", {}, {}))
+        for m in roster:
+            expected += 1
             reps0 = data.get((h["campaign"], m, h["control"], h["variant"]), {})
             reps1 = data.get((h["campaign"], m, h["treatment"], h["variant"]), {})
             c0, n0 = counts(reps0)
             c1, n1 = counts(reps1)
-            if n0 and n1:
-                tests.append(dict(h=h, m=m, reps0=reps0, reps1=reps1, c0=c0, n0=n0, c1=c1, n1=n1,
-                                  p=fisher(c1, n1 - c1, c0, n0 - c0)))
-    for t, adj in zip(tests, holm([t["p"] for t in tests])):
+            if not (complete(reps0, replicates, n_per_arm) and complete(reps1, replicates, n_per_arm)):
+                missing.append((h, m, reps0, reps1))
+                continue
+            tests.append(dict(h=h, m=m, reps0=reps0, reps1=reps1, c0=c0, n0=n0, c1=c1, n1=n1,
+                              p=fisher(c1, n1 - c1, c0, n0 - c0)))
+    family_complete = bool(expected) and not missing
+    adjusted = holm([t["p"] for t in tests]) if family_complete else [None] * len(tests)
+    for t, adj in zip(tests, adjusted):
         t["adj"] = adj
         d = t["c1"] / t["n1"] - t["c0"] / t["n0"]
-        per_rep = [sum(t["reps1"].get(r, [])) / max(1, len(t["reps1"].get(r, []))) -
-                   sum(t["reps0"].get(r, [])) / max(1, len(t["reps0"].get(r, []))) for r in sorted(set(t["reps0"]) | set(t["reps1"]))]
+        per_rep = [sum(t["reps1"][r]) / n_per_arm - sum(t["reps0"][r]) / n_per_arm for r in replicates]
         t["d"], t["ci"] = d, newcombe(t["c1"], t["n1"], t["c0"], t["n0"])
-        t["verdict"] = ("confirmé" if adj < alpha and d > 0 and all(x > 0 for x in per_rep)
+        t["verdict"] = ("famille incomplète" if adj is None
+                        else "confirmé" if adj < alpha and d > 0 and all(x > 0 for x in per_rep)
                         else "contredit" if adj < alpha and d < 0 else "indéterminé")
-    lines += ["", f"## 2. Hypothèses pré-enregistrées ({len(tests)} tests, Holm)", "",
+    lines += ["", f"## 2. Hypothèses pré-enregistrées ({len(tests)}/{expected} contrastes complets)", "",
+              "Holm appliqué à la famille complète." if family_complete else
+              "**Données incomplètes : aucun p de Holm ni verdict confirmatoire.** "
+              "Les p bruts des cellules complètes sont descriptifs.", "",
               "| ID | Campagne / variante | Contrôle → traitement | Modèle | Modèles servis | Contrôle par répétition | Traitement par répétition | Différence [IC 95 %] | p | p Holm | Verdict |",
               "|---|---|---|---|---|---|---|---|---|---|---|"]
     for t in tests:
         h = t["h"]
+        adj_display = "—" if t["adj"] is None else f"{t['adj']:.3f}"
         lines.append(f"| {h['id']} | {h['campaign']} {h['variant']} | {h['control']} → {h['treatment']} | {t['m']} | "
                      f"{', '.join(sorted(served.get((h['campaign'], t['m']), []))) or '—'} | {fmt_reps(t['reps0'])} | {fmt_reps(t['reps1'])} | "
-                     f"{t['d']:+.2f} [{t['ci'][0]:+.2f} ; {t['ci'][1]:+.2f}] | {t['p']:.3f} | {t['adj']:.3f} | {t['verdict']} |")
+                     f"{t['d']:+.2f} [{t['ci'][0]:+.2f} ; {t['ci'][1]:+.2f}] | {t['p']:.3f} | {adj_display} | {t['verdict']} |")
+    for h, m, reps0, reps1 in missing:
+        lines.append(f"| {h['id']} | {h['campaign']} {h['variant']} | {h['control']} → {h['treatment']} | {m} | "
+                     f"— | {fmt_reps(reps0)} | {fmt_reps(reps1)} | — | — | — | données incomplètes |")
     lines += ["", "## 3. Verdict par hypothèse (tous modèles)", "", "| ID | Confirmé sur | Contredit sur | Verdict |", "|---|---|---|---|"]
     for h in family["hypotheses"]:
         ts = [t for t in tests if t["h"]["id"] == h["id"]]
         conf = [t["m"] for t in ts if t["verdict"] == "confirmé"]
         contra = [t["m"] for t in ts if t["verdict"] == "contredit"]
-        v = ("pas de données" if not ts else "reproduit" if len(conf) >= 2 else "contredit" if len(contra) >= 2 else "indéterminé")
+        v = ("famille incomplète" if not family_complete else "pas de données" if not ts else "reproduit" if len(conf) >= 2 else "contredit" if len(contra) >= 2 else "indéterminé")
         lines.append(f"| {h['id']} | {', '.join(conf) or '—'} | {', '.join(contra) or '—'} | {v} |")
     out.write_text("\n".join(lines) + "\n")
     print(f"{len(tests)} tests over {len(models)} models -> {out}")
