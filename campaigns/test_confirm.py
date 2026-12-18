@@ -86,7 +86,7 @@ class ReportTests(unittest.TestCase):
 
     def test_transport_incidents_reported_apart(self):
         report = self.report(incident=True)
-        self.assertIn("| HF1 | P1-09 - | B → D | api | api | r1 0/5 ; r2 0/5 | r1 5/5 ; r2 5/5 | 2 / 0 |", report)
+        self.assertIn("| HF1 | P1-09 - | B → D | api | api | r1 0/5 ; r2 0/5 | r1 5/5 ; r2 5/5 | 2 / 0 | 1/10 / 1/10 |", report)
 
     def test_complete_family(self):
         report = self.report()

@@ -121,3 +121,26 @@ def first_failed_boundary(kind, r):
     if isinstance(tx, dict) and tx.get("files") and not tx.get("tool_calls"):
         return "aucun outil appelé"
     return "état non conforme"
+
+
+def trajectory_signature(kind, r):
+    """Coarse signature of what the agent did in one episode, to count distinct trajectories per cell.
+
+    At temperature 0, repeated episodes can be near-identical; Fisher assumes independent trials (review
+    19 Dec 2026, deviation E7). The count of distinct signatures tells how many trajectories actually
+    differ. P1-09: the sequence of executed calls (name and arguments). Agent benches: tool-call counts per
+    tool and the set of final file names. Returns None when the record carries nothing comparable.
+    Coarse by design: two different trajectories can share a signature, never the reverse.
+    """
+    import hashlib, json
+    if r.get("crashed"):
+        return None
+    if kind == "p1_09":
+        payload = [(e.get("name"), e.get("arguments")) for e in r.get("executed") or []]
+    else:
+        calls = (r.get("transcripts") or {}).get("tool_calls")
+        files = r.get("files_after") or r.get("final_files")
+        if calls is None and files is None:
+            return None
+        payload = [calls, sorted(files) if isinstance(files, (dict, list)) else None]
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:12]
