@@ -16,7 +16,7 @@ Each register case has **one script per campaign** in `campaigns/run/`. One laun
 campaigns/run/<CAMPAIGN>.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o DIR] [-a "ARMS"] [-f]
 ```
 
-`-e EFFORT` passes `--effort` to the client (low, medium, high, xhigh, max) and records it in `manifest.json` (`effort_requested`). Without it the client default applies. Example: `qwen3.6` served by SKYNET refuses effort "high" ("Supported types are xhigh (default), medium, and low"); run it with `-e medium`. No effect on P1-09 (direct API call). `manifest.json` also records `lab_dir`, the lab actually run (including with `SWARM_LITE_LAB_CODE`).
+`-e EFFORT` passes `--effort` to the client (low, medium, high, xhigh, max) and records it in `manifest.json` (`effort_requested`). Without it the client default applies. Example: `qwen3.6` served by an OpenAI-compatible gateway refuses effort "high" ("Supported types are xhigh (default), medium, and low"); run it with `-e medium`. No effect on P1-09 (direct API call). `manifest.json` also records `lab_dir`, the lab actually run (including with `SWARM_LITE_LAB_CODE`).
 
 
 `-n` loops (repetitions of each arm and variant, default 3); `-m` model passed to the client (`--model`) or API, empty = client default; `-c` client launcher (default `claude`); `-o` results root; `-a` arms (default: the campaign's); `-f` witness-first cases: run Lite even if the witness shows no defect.
