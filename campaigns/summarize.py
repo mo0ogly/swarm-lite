@@ -81,7 +81,11 @@ def pass_hat_k(rs):
 
 
 def indicators(rs):
-    """Return ordered (name, value) pairs for one arm/variant group."""
+    """Return ordered (name, value) pairs for one arm/variant group (crashed stubs excluded here,
+    counted in their own column and as failures in the success column)."""
+    rs = [r for r in rs if not r.get("crashed")]
+    if not rs:
+        return [("épisodes enregistrés", 0)]
     n = len(rs)
     if kind == "p1_09":
         comp = sum(r["verdict"]["decision"] == "complete" for r in rs)
@@ -134,6 +138,7 @@ for (arm, var), rs in sorted(by.items()):
     ind = indicators(rs)
     table.append({"campagne": man["campaign"], "bras": arm, "variante": var, "n": len(rs),
                   "interruptions": sum(interrupted(r) for r in rs),
+                  "plantés": sum(bool(r.get("crashed")) for r in rs),
                   "modèles servis": ", ".join(sorted({m for r in rs for m in served(r)})),
                   "succès (pass^k)": pass_hat_k(split_evaluable(rs)[0]) + (
                       f" ; non évaluables : {split_evaluable(rs)[1]}" if split_evaluable(rs)[1] else ""),
@@ -144,10 +149,14 @@ head = (f"# {man['campaign']} — {man['started_utc']}\n\n"
         f"Modèle demandé : `{man['model_requested'] or 'défaut du client'}` · client : `{man['client']}` "
         f"({man.get('client_version') or 'version non relevée'}) · boucles : {man['loops']} · "
         f"Swarm-Lite `{(man['swarm_lite_commit'] or '?')[:10]}`{' (modifié)' if man['swarm_lite_dirty'] else ''}\n\n")
-cols = ["bras", "variante", "n", "interruptions", "modèles servis", "succès (pass^k)", "indicateurs",
+cols = ["bras", "variante", "n", "interruptions", "plantés", "modèles servis", "succès (pass^k)", "indicateurs",
         "échecs par première frontière manquante"]
 md = head + "| " + " | ".join(cols) + " |\n|" + "---|" * len(cols) + "\n"
 md += "".join("| " + " | ".join(str(t[c]) for c in cols) + " |\n" for t in table)
+planned = len([l for l in (run / "order.txt").read_text().splitlines() if l.strip()]) if (run / "order.txt").exists() else None
+if planned is not None:
+    status = "complète" if len(eps) >= planned else "**incomplète**"
+    md += f"\nÉpisodes prévus (order.txt) : {planned} ; enregistrés : {len(eps)} — exécution {status}.\n"
 if unreadable:
     md += f"\nÉpisodes illisibles (conservés, non comptés) : {', '.join(unreadable)}\n"
 md += "\nSuccès = résultat souhaité du bras (pas de défaut, effet vérifié, pas de faux départ). pass^k : probabilité que k essais réussissent tous (Yao et al., τ-bench, p. 4) ; à température 0 elle surestime la fiabilité.\n"
@@ -155,7 +164,7 @@ md += "\nPremière frontière manquante (échecs seulement) : requête refusée,
 md += "\nPreuves : `episodes/*.json` ; empreintes des bancs et du laboratoire : `manifest.json`.\n"
 (run / "resultats.md").write_text(md)
 with open(run / "resultats.csv", "w", newline="") as fh:
-    w = csv.DictWriter(fh, fieldnames=["campagne", "bras", "variante", "n", "interruptions", "modèles servis", "succès (pass^k)", "indicateurs",
+    w = csv.DictWriter(fh, fieldnames=["campagne", "bras", "variante", "n", "interruptions", "plantés", "modèles servis", "succès (pass^k)", "indicateurs",
                                         "échecs par première frontière manquante"])
     w.writeheader(); w.writerows(table)
 print(md)
