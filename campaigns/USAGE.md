@@ -31,3 +31,7 @@ Campaigns: `H01`, `H01b`, `H01-LOOP`, `H01-PATH`, `H01-ACTIVE` (resume of a stop
 `DIR/RESULTATS.md` indexes every run (regenerated). Each `DIR/<CAMPAIGN>/<timestamp>-<model>/` holds `manifest.json`, `episodes/*.json` (failures included), `progress.log`, `resultats.md`/`.csv` and disposable `work/`. To replay: check out the manifest commit, verify hashes, rerun the same script with the same `-n`, `-m`, `-c`. A `*` marks a dirty tree at launch. Rebuild the index with `python3 campaigns/report.py DIR`.
 
 Compare models **within** the index. Fictional simple tasks, small samples. A launch is not an effect; a refusal to stop is not a repair. The scripts grant no permission and publish nothing.
+
+## Optional comparison arms
+
+Pass them with `-a`. `litequiet` (case_bench cases): Lite plus the private `quiet-stop` flag, which lets a Stop pass when nothing is actionable. `liteverbose` (mech_bench cases H02, P01, P0-01): Lite plus the private `verbose-stop` flag, which restores the long historical reminder; run it with `lite` (`-a "lite liteverbose"`) to compare concise and long texts paired on one commit. mech_bench episodes also record `absent_tool_files`: project files the agent wrote that cite tools absent from its session.

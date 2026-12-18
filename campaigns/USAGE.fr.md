@@ -67,3 +67,7 @@ Pour rejouer à l’identique : se placer sur le commit indiqué dans `manifest.
 ## Lire honnêtement
 
 Un modèle différent donne une autre série : comparer les modèles **dans** l’index, pas avec une série antérieure d’un autre modèle. Les tâches sont fictives et simples, les effectifs petits. Un lancement n’est pas un effet ; un refus d’arrêt n’est pas une réparation. Les scripts n’accordent aucun droit et ne publient rien.
+
+## Bras de comparaison facultatifs
+
+À passer avec `-a`. `litequiet` (cas de case_bench) : Lite avec le fichier privé `quiet-stop`, qui laisse passer un Stop quand rien n’est actionnable. `liteverbose` (cas de mech_bench H02, P01, P0-01) : Lite avec le fichier privé `verbose-stop`, qui rétablit le long rappel historique ; à lancer avec `lite` (`-a "lite liteverbose"`) pour comparer textes concis et longs, appariés sur un même commit. Les épisodes de mech_bench enregistrent aussi `absent_tool_files` : fichiers du projet écrits par l’agent qui citent des outils absents de sa session.
