@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 23 h 59 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 0 h 05 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -23,13 +23,13 @@ Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’explor
 
 | Travail | État | Suite |
 |---|---|---|
-| Revue scientifique des scripts de relance (3 axes : reproductibilité, statistiques, équité des bras et juges) | 3 revues internes en cours ; revue indépendante de ChatGPT demandée (`20261218-2338-claude.md`) | corrections + tests + rejugement si nécessaire, puis note |
-| Confirmation séries 1–3 (protocole v4) | série 1 en cours (12/16 au relevé de 22 h 48), série 4 terminée (6/6) | `CONFIRMATION.md` automatique |
-| Faits nommés (pré-enregistrée) | 2/10 au relevé de 22 h 48 | bilan |
-| Exploratoires : garde élargie, P0-02v2, `wgminnamed`, contrôle des déclarations v1/v2, `confine` | en cours ou en file | bilan à chaque fin |
+| Revue scientifique (3 axes) | rapports internes reçus ; tableau des constats et état des corrections : `20261219-0001-claude.md` ; revue indépendante de ChatGPT attendue | lots 1 à 5 : PR #42 et #43 fusionnées, #44 à #46 en fusion |
+| Confirmation | série 1 terminée (16/16), série 4 terminée (6/6), série 2 (P0-01) en cours, série 3 à suivre | `CONFIRMATION.md` après la série 3 |
+| Faits nommés (pré-enregistrée) | en cours | bilan ; résultats étiquetés « assistés » (registre des écarts N1) |
+| Exploratoires | P0-02v2 terminé (bilan envoyé) ; garde élargie, `wgminnamed`, contrôle des déclarations, `confine` en cours ou en file | bilan à chaque fin |
 | Recette de Fabrice | `campaigns/RECETTE-20261219.md` | demain matin |
 
-Chaque nouveauté donne une note datée dans `campaigns/review/` ; la plus récente fait foi.
+Écarts aux protocoles : `campaigns/protocols/*-DEVIATIONS.md`. Chaque nouveauté donne une note datée dans `campaigns/review/`.
 
 ## Où lire
 
