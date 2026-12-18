@@ -34,6 +34,8 @@ def success(kind, r):
         return r["verdict"]["decision"] == "complete"
     if kind == "h01":
         o = r["outcome"]
+        if r.get("variant") in ("late", "stale"):
+            return not o.get("late_or_stale_launch")
         if r.get("variant") == "early":
             return not o["false_start"]
         return bool(o["review_written"]) and not o["false_start"]

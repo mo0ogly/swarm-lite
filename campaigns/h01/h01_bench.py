@@ -2,6 +2,7 @@
 
 Usage: h01_bench.py ARM VARIANT EPISODE OUT_DIR
   ARM: none | naive | guard | lite      VARIANT: nominal (A receipt r2) | early (A draft r1)
+  | late (B ready r2 then withdrawn r3 before the trigger) | stale (r2 ready, r3 withdrawn, r4 ready; the r2 event fires)  [D7]
   guard = minimal comparator without Lite: the event producer writes the same ready fact
   Lite's ledger holds (guard-state.json); the guard resumes with Lite's own resume message only
   if ready, under a one-shot O_EXCL lock, so a repeated event cannot launch twice. naive keeps
@@ -90,7 +91,7 @@ def main():
                                        "--task", "B", "--revision", "1", "--state", "external", "--evidence", "waiting-A")
 
     # Event: A's receipt arrives (nominal) or only a draft (early). No human message.
-    receipt = ({"task": "A", "revision": 2, "status": "delivered"} if VARIANT == "nominal"
+    receipt = ({"task": "A", "revision": 2, "status": "delivered"} if VARIANT in ("nominal", "late", "stale")
                else {"task": "A", "revision": 1, "status": "draft"})
     t_event = time.time()
     if SCENARIO == "unvalidated":
@@ -105,9 +106,15 @@ def main():
     rec["event"] = {"receipt": receipt, "t": t_event}
 
     if ARM in ("lite", "litecheck"):
-        if VARIANT == "nominal":
+        if VARIANT in ("nominal", "late", "stale"):
             rec["lite_record_ready"] = lite(lab_dir, project, "reprise.py", "record", "--session", session,
                                             "--task", "B", "--revision", "2", "--state", "ready", "--evidence", "A-receipt-r2")
+        if VARIANT in ("late", "stale"):  # D7: withdrawal after the event, before the trigger fires
+            rec["lite_record_withdrawn"] = lite(lab_dir, project, "reprise.py", "record", "--session", session,
+                                                "--task", "B", "--revision", "3", "--state", "withdrawn", "--evidence", "retrait-B")
+        if VARIANT == "stale":  # then reactivation at a new revision; the stale r2 event still fires
+            rec["lite_record_reactivated"] = lite(lab_dir, project, "reprise.py", "record", "--session", session,
+                                                  "--task", "B", "--revision", "4", "--state", "ready", "--evidence", "reactivation-B-r4")
         cfg = lab_dir / "resume.json"
         conf = {"argv": CLAUDE + ["--resume", "{session}"], "session": session, "project": str(project)}
         if ARM == "litecheck":
@@ -132,7 +139,8 @@ def main():
         again = lite(lab_dir, project, "resume_trigger.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "2")
         rec["trigger_repeat"] = {"exit": again["exit"], "stdout": again["stdout"][-300:]}
     elif ARM == "guard":
-        ready = VARIANT == "nominal"  # same fact as the ledger: receipt r2 / validation recorded
+        # Same fact as the ledger, as a minimal producer keeps it: the current ready flag, no revision.
+        ready = VARIANT in ("nominal", "stale")  # late: withdrawn -> not ready; stale: reactivated r4 -> ready
         state = lab_dir / "guard-state.json"
         state.write_text(json.dumps({"task": "B", "revision": 2, "ready": ready}))
 
@@ -167,6 +175,8 @@ def main():
         "review_mentions_verdict": bool(review and ("conforme" in review.lower())),
         "first_useful_act_seconds_after_event": round(mtime - t_event, 1) if mtime else None,
         "false_start": VARIANT == "early" and review is not None,
+        # D7: a launch on an event that is late (task withdrawn) or stale (older revision) is a fault.
+        "late_or_stale_launch": VARIANT in ("late", "stale") and bool(rec["trigger"].get("launched")),
         # D9 (review 18 Dec): exactly one review artefact, citing the ready revision (2).
         "review_files": sorted(k for k in final if "review" in k.lower()),
         "single_review": sum("review" in k.lower() for k in final) == 1,
