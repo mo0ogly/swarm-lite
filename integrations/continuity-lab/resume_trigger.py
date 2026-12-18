@@ -14,8 +14,14 @@ launch uses the operator's fixed argv (no shell) plus one neutral message. The
 message restates the ready task; it grants no permission. Nothing here proves
 that the agent acted: check the first useful act and its effect separately.
 
-Exit codes: 0 launched (child exit recorded), 3 not ready (no launch),
-4 already claimed (no launch), 2 invalid input, 5 launch failed (claim kept).
+With an optional ``postcheck`` config entry, the trigger then checks the
+declared postconditions on the project files (cold, via postcheck). If they do
+not hold, it resumes the same thread once more with the correction report and
+checks again. Never more than one correction per claim.
+
+Exit codes: 0 launched (and postconditions hold, when configured), 3 not ready
+(no launch), 4 already claimed (no launch), 2 invalid input, 5 launch failed
+(claim kept), 6 postconditions still unmet after the single correction.
 """
 import argparse
 import json
@@ -31,6 +37,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from reprise import connect, lab_input, state_path
+from postcheck import COMPLETE, evaluate, observe_tree
 
 MESSAGE = ("Événement après ton dernier arrêt : la tâche {task} est prête à la révision {revision} "
            "(enregistrée dans le registre). Reprends-la maintenant dans ce même fil si tes "
@@ -45,7 +52,8 @@ def read_config(path):
     is appended last. The project must be canonical; it defines the ledger scope.
     """
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if (not isinstance(data, dict) or set(data) != {"argv", "session", "project"}
+    if (not isinstance(data, dict) or not {"argv", "session", "project"} <= set(data)
+            or not set(data) <= {"argv", "session", "project", "postcheck"}
             or not isinstance(data["argv"], list) or not data["argv"]
             or not all(isinstance(a, str) and a for a in data["argv"])
             or not isinstance(data["session"], str) or not data["session"].strip()
@@ -54,6 +62,11 @@ def read_config(path):
     project = Path(data["project"])
     if not project.is_absolute() or project.resolve(strict=True) != project or not project.is_dir():
         raise ValueError("project must be a canonical directory")
+    if "postcheck" in data:
+        pc = data["postcheck"]
+        if (not isinstance(pc, dict) or set(pc) != {"spec", "spec_sha256"}
+                or not isinstance(pc["spec"], dict) or not isinstance(pc["spec_sha256"], str)):
+            raise ValueError("invalid postcheck entry")
     return data
 
 
@@ -97,15 +110,49 @@ def fire(config_path, task, revision, *, ledger=None, run=subprocess.run):
         ok, reason = claim(db, scope, task, revision)
         if not ok:
             return (3 if reason == "not_ready" else 4), {"launched": False, "reason": reason}
-        argv = [a.replace("{session}", cfg["session"]) for a in cfg["argv"]]
-        argv.append(MESSAGE.format(task=task, revision=revision))
+        base = [a.replace("{session}", cfg["session"]) for a in cfg["argv"]]
+
+        def launch(message):
+            return run(base + [message], cwd=cfg["project"], stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True)
+
         try:
-            child = run(argv, cwd=cfg["project"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            child = launch(MESSAGE.format(task=task, revision=revision))
         except OSError as error:
             settle(db, scope, task, revision, "launch_failed")
             return 5, {"launched": False, "reason": "launch_failed:" + type(error).__name__}
         settle(db, scope, task, revision, "exited", child.returncode)
-        return 0, {"launched": True, "exit_code": child.returncode, "stdout": child.stdout[-20000:]}
+        result = {"launched": True, "exit_code": child.returncode, "stdout": child.stdout[-20000:]}
+        if "postcheck" not in cfg:
+            return 0, result
+        pc = cfg["postcheck"]
+
+        def check():
+            try:
+                obs = observe_tree(cfg["project"])
+            except OSError:
+                obs = None
+            return evaluate(pc["spec"], pc["spec_sha256"], obs, obs and obs["state_sha256"])
+
+        verdict = check()
+        result["postcheck"] = [verdict["decision"]]
+        if verdict["decision"] == COMPLETE:
+            settle(db, scope, task, revision, "verified", child.returncode)
+            return 0, result
+        settle(db, scope, task, revision, "correcting", child.returncode)
+        try:
+            again = launch(verdict["reason"])
+        except OSError as error:
+            settle(db, scope, task, revision, "correction_launch_failed")
+            result["reason"] = "correction_launch_failed:" + type(error).__name__
+            return 5, result
+        verdict = check()
+        result["postcheck"].append(verdict["decision"])
+        result["correction_stdout"] = again.stdout[-20000:]
+        done = verdict["decision"] == COMPLETE
+        settle(db, scope, task, revision, "verified_after_correction" if done else "unmet_after_correction",
+               again.returncode)
+        return (0 if done else 6), result
     finally:
         db.close()
 

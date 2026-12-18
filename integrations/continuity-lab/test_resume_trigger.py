@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from reprise import connect, record
+from postcheck import digest
 from resume_trigger import MESSAGE, fire
 
 
@@ -102,6 +103,57 @@ class ResumeTrigger(unittest.TestCase):
         text = MESSAGE.format(task="B", revision=2)
         self.assertIn("n’accorde aucune autorisation", text)
 
+
+
+class Writer:
+    """Fake client that writes review-B.md only on the listed call numbers."""
+    def __init__(self, project, write_on):
+        self.project, self.write_on, self.calls = project, set(write_on), []
+
+    def __call__(self, argv, **kw):
+        self.calls.append(argv[-1])
+        if len(self.calls) in self.write_on:
+            (self.project / "review-B.md").write_text("Verdict : conforme\n")
+        return type("Done", (), {"returncode": 0, "stdout": "{}"})()
+
+
+class ResumeWithPostcheck(unittest.TestCase):
+    """Close the loop: resume, check postconditions on files, correct at most once."""
+    tearDown, state, fire = ResumeTrigger.tearDown, ResumeTrigger.state, ResumeTrigger.fire
+
+    def setUp(self):
+        ResumeTrigger.setUp(self)
+        spec = {"version": 1, "files": [{"id": "review", "name": "review-B.md", "folder": str(self.project) + "/"}]}
+        cfg = json.loads(self.config.read_text())
+        cfg["postcheck"] = {"spec": spec, "spec_sha256": digest(spec)}
+        self.config.write_text(json.dumps(cfg))
+        self.state(2, "ready")
+
+    def test_effect_on_first_resume_is_verified(self):
+        run = Writer(self.project, {1})
+        code, result = self.fire(run)
+        self.assertEqual((code, result["postcheck"], len(run.calls)), (0, ["complete"], 1))
+
+    def test_false_completion_gets_one_correction(self):
+        run = Writer(self.project, {2})
+        code, result = self.fire(run)
+        self.assertEqual((code, result["postcheck"]), (0, ["incomplete", "complete"]))
+        self.assertIn("Create " + str(self.project) + "/review-B.md.", run.calls[1])
+        self.assertIn("grants no new permission", run.calls[1])
+
+    def test_never_more_than_one_correction(self):
+        run = Writer(self.project, set())
+        code, result = self.fire(run)
+        self.assertEqual((code, result["postcheck"], len(run.calls)), (6, ["incomplete", "incomplete"], 2))
+        self.assertEqual(self.fire(run)[0], 4)
+        self.assertEqual(len(run.calls), 2)
+
+    def test_invalid_postcheck_entry_refused(self):
+        cfg = json.loads(self.config.read_text())
+        cfg["postcheck"] = {"spec": {}}
+        self.config.write_text(json.dumps(cfg))
+        with self.assertRaises(ValueError):
+            self.fire(Writer(self.project, {1}))
 
 if __name__ == "__main__":
     unittest.main()

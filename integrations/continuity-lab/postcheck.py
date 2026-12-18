@@ -178,6 +178,30 @@ def evaluate(spec, pinned_sha256, observation, current_state_sha256):
             "evidence": {"spec_sha256": pinned_sha256, "state_sha256": current_state_sha256}}
 
 
+def observe_tree(root):
+    """Cold observation of the regular text files under a canonical directory.
+
+    Returns ``{"version": 1, "state_sha256", "files": {absolute path: text}}``.
+    Skips hidden directories (client state such as ``.claude``) and symlinks;
+    undecodable files are recorded as ``"<binary>"``. The digest binds this
+    reading only: re-observe after any later change. Raises OSError if the root
+    is missing or not canonical.
+    """
+    from pathlib import Path
+    base = Path(root)
+    if not base.is_absolute() or base.resolve(strict=True) != base or not base.is_dir():
+        raise OSError("observation root must be a canonical directory")
+    files = {}
+    for path in sorted(base.rglob("*")):
+        rel = path.relative_to(base)
+        if any(part.startswith(".") for part in rel.parts) or path.is_symlink() or not path.is_file():
+            continue
+        try:
+            files[str(path)] = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            files[str(path)] = "<binary>"
+    return {"version": 1, "state_sha256": digest(files), "files": files}
+
 def labels(result):
     """Map a verdict to the criteria-graph checklist (graph_check.validate_postconditions).
 
