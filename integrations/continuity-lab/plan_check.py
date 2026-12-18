@@ -127,6 +127,8 @@ def read_criteria(filename, scope):
     sources = data.get("sources", {})
     if "sources" in data and (type(sources) is not dict or not sources):
         raise PlanError("invalid source list")
+    if not sources and any("postconditions" in row.get("unit", {}) for row in criteria.values()):
+        raise PlanError("postconditions require pinned independent sources")
     for path, fingerprint in sources.items():
         if (not isinstance(path, str) or not path.isprintable() or not Path(path).is_absolute()
                 or str(Path(path)) != path or ".." in Path(path).parts
@@ -231,7 +233,8 @@ def result_checks(db, scope, plan_path, plan, rows):
             raise PlanError("review outcome contract change")
     except (OSError, ValueError, TypeError, RuntimeError):
         return [{"check": "result_source_changed"}], info, ({}, {}, None)
-    checks = source_checks(sources)
+    source_issues = source_checks(sources)
+    checks = list(source_issues)
     info["independent_sources"] = len(sources)
     opened = [task for task, row in criteria.items() if row.get("proof") == desktop.KIND
               and not (row["state"] == "delivered" and delivered(db, scope, task, row["revision"], row["receipt"]))]
@@ -271,8 +274,22 @@ def result_checks(db, scope, plan_path, plan, rows):
         refused = {item.get("task") for item in checks}
         confirmed = {t for t, r in criteria.items() if r["state"] == "delivered"
                      and t not in refused and None not in refused}
-        issues, info["graph"] = graph_check.audit(criteria, confirmed)
+        # Never route a correction from an observation whose source changed.
+        graph_criteria = criteria if not source_issues else {
+            task: ({**row, "unit": {**row["unit"], "verdict": "uncertain"}}
+                   if "postconditions" in row.get("unit", {}) else row)
+            for task, row in criteria.items()
+        }
+        issues, info["graph"] = graph_check.audit(graph_criteria, confirmed)
         checks.extend(issues)
+        # Detailed labels are private to the pending view; plan_hint only emits counts.
+        if not source_issues:
+            postconditions = [
+                {"task": task, "revision": row["revision"], "checks": row["unit"]["postconditions"]}
+                for task, row in criteria.items() if "postconditions" in row.get("unit", {})
+            ]
+            if postconditions:
+                info["postconditions"] = postconditions
     return checks, info, (criteria, sources, assessment)
 
 
