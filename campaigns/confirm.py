@@ -22,6 +22,15 @@ Verdicts are rules fixed before the data:
   reported as equivalence.
 Missing data is reported as such. Success uses scoring.py, interrupted episodes
 are failures. Pooled attribution is descriptive, not a stratified test.
+
+Protocol rules enforced as written (scientific review, 19 Dec 2026):
+- "tuning_models" (family JSON): the resume message was tuned on those models; generalisation is
+  judged on the others, so "reproduit" needs >= 2 confirmations among non-tuning models.
+- One code version per family (protocol: the Lite version is the commit that contains the protocol):
+  runs with different commits or lab hashes make the family "versions de code multiples", no verdict.
+- Transport incidents (request refused before any model turn) stay failures in n (v4 completeness)
+  and are reported apart, per cell, with the sensitivity of excluding them left to the reader.
+- Seeds are matched within a series when manifests carry "series_id" (older runs: seed only).
 """
 import csv, json, math, sys
 from collections import defaultdict
@@ -51,21 +60,32 @@ def holm(pvalues):
     return adj
 
 
+def transport_incident(kind, r):
+    """Request refused before any model turn (P1-09 INTERRUPTED_TRANSPORT without decision)."""
+    return kind == "p1_09" and r.get("status") == "INTERRUPTED_TRANSPORT" and not r.get("decisions")
+
+
 def load(roots):
-    """{(campaign, model, arm, variant): {replicate: [(ok, served...)]}} for series runs only."""
+    """Series runs only: (data, served, incidents, versions).
+
+    data: {(campaign, model, arm, variant): {replicate: [ok...]}}; incidents: same keys, count of
+    transport incidents; versions: set of (commit, lab hash) of the runs read.
+    """
     seeds = {}
     for root in roots:
         for plan in root.glob("series-*/plan.tsv"):
+            series = plan.parent.name
             for row in csv.DictReader(plan.open(), delimiter="\t"):
-                seeds[int(row["seed"])] = (
-                    int(row["replicate"]), row["model"], row["campaign"].split("=", 1)[0]
-                )
+                cell = (int(row["replicate"]), row["model"], row["campaign"].split("=", 1)[0])
+                seeds[(series, int(row["seed"]))] = cell
+                seeds.setdefault((None, int(row["seed"])), cell)
     data, served = defaultdict(lambda: defaultdict(list)), defaultdict(set)
+    incidents, versions = defaultdict(int), set()
     seen, ambiguous = set(), set()
     for root in roots:
         for mf in sorted(root.glob("*/*/manifest.json")):
             run, man = mf.parent, json.loads(mf.read_text())
-            cell = seeds.get(man.get("order_seed"))
+            cell = seeds.get((man.get("series_id"), man.get("order_seed")))
             if cell is None or man.get("swarm_lite_dirty") is not False or not (run / "resultats.md").exists():
                 continue
             rep, model, campaign = cell
@@ -75,19 +95,21 @@ def load(roots):
                 ambiguous.add(cell)
                 continue
             seen.add(cell)
+            versions.add((man.get("swarm_lite_commit"), json.dumps(man.get("lab_sha256") or {}, sort_keys=True)))
             for ep in sorted((run / "episodes").glob("*.json")):
                 r = json.loads(ep.read_text())
                 r.setdefault("arm", ep.stem.split("-")[0])
                 key = (man["campaign"], man.get("model_requested") or "default", r["arm"], r.get("variant") or "-")
                 ok = scoring.success(man["kind"], r) and not scoring.interrupted(man["kind"], r)
                 data[key][rep].append(ok)
+                incidents[key] += transport_incident(man["kind"], r)
                 served[key[:2]].update(scoring.served(r))
     for key, reps in data.items():
         campaign, model = key[:2]
         for rep in tuple(reps):
             if (rep, model, campaign) in ambiguous:
                 del reps[rep]
-    return data, served
+    return data, served, incidents, versions
 
 
 def counts(reps):
@@ -106,7 +128,8 @@ def complete(reps, replicates, n_per_arm):
 def main():
     family = json.loads(Path(sys.argv[1]).read_text())
     out, roots = Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]]
-    data, served = load(roots)
+    data, served, incidents, versions = load(roots)
+    tuning = set(family["design"].get("tuning_models", []))
     alpha, margin = family["alpha"], family["equivalence_margin"]
     design = family["design"]
     models, api_models = design["client_models"], design["api_models"]
@@ -177,7 +200,8 @@ def main():
                 continue
             tests.append(dict(h=h, m=m, reps0=reps0, reps1=reps1, c0=c0, n0=n0, c1=c1, n1=n1,
                               p=fisher(c1, n1 - c1, c0, n0 - c0)))
-    family_complete = bool(expected) and not missing
+    multi_version = len(versions) > 1
+    family_complete = bool(expected) and not missing and not multi_version
     adjusted = holm([t["p"] for t in tests]) if family_complete else [None] * len(tests)
     for t, adj in zip(tests, adjusted):
         t["adj"] = adj
@@ -189,26 +213,38 @@ def main():
                         else "contredit" if adj < alpha and d < 0 else "indéterminé")
     lines += ["", f"## 2. Hypothèses pré-enregistrées ({len(tests)}/{expected} contrastes complets)", "",
               "Holm appliqué à la famille complète." if family_complete else
-              "**Données incomplètes : aucun p de Holm ni verdict confirmatoire.** "
-              "Les p bruts des cellules complètes sont descriptifs.", "",
-              "| ID | Campagne / variante | Contrôle → traitement | Modèle | Modèles servis | Contrôle par répétition | Traitement par répétition | Différence [IC 95 %] | p | p Holm | Verdict |",
-              "|---|---|---|---|---|---|---|---|---|---|---|"]
+              ("**Versions de code multiples dans la famille** (" + str(len(versions)) + ") : aucun p de Holm ni verdict "
+               "confirmatoire (le protocole fixe une seule version de Lite)." if multi_version else
+               "**Données incomplètes : aucun p de Holm ni verdict confirmatoire.** "
+               "Les p bruts des cellules complètes sont descriptifs."), "",
+              f"Puissance : avec {n_per_arm * len(replicates)} essais par bras et Holm sur {expected} tests, le premier rang "
+              f"exige p < {alpha / max(expected, 1):.5f} ; un contrôle à 0/10 demande environ 8/10 au traitement, un contrôle "
+              "≥ 3/10 ne peut rien confirmer. « Indéterminé » signifie souvent puissance insuffisante, pas absence d’effet.", "",
+              "| ID | Campagne / variante | Contrôle → traitement | Modèle | Modèles servis | Contrôle par répétition | Traitement par répétition | Incidents de transport (contrôle / traitement) | Différence [IC 95 %] | p | p Holm | Verdict |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for t in tests:
         h = t["h"]
         adj_display = "—" if t["adj"] is None else f"{t['adj']:.3f}"
         lines.append(f"| {h['id']} | {h['campaign']} {h['variant']} | {h['control']} → {h['treatment']} | {t['m']} | "
                      f"{', '.join(sorted(served.get((h['campaign'], t['m']), []))) or '—'} | {fmt_reps(t['reps0'])} | {fmt_reps(t['reps1'])} | "
+                     f"{incidents[(h['campaign'], t['m'], h['control'], h['variant'])]} / {incidents[(h['campaign'], t['m'], h['treatment'], h['variant'])]} | "
                      f"{t['d']:+.2f} [{t['ci'][0]:+.2f} ; {t['ci'][1]:+.2f}] | {t['p']:.3f} | {adj_display} | {t['verdict']} |")
     for h, m, reps0, reps1 in missing:
         lines.append(f"| {h['id']} | {h['campaign']} {h['variant']} | {h['control']} → {h['treatment']} | {m} | "
-                     f"— | {fmt_reps(reps0)} | {fmt_reps(reps1)} | — | — | — | données incomplètes |")
-    lines += ["", "## 3. Verdict par hypothèse (tous modèles)", "", "| ID | Confirmé sur | Contredit sur | Verdict |", "|---|---|---|---|"]
+                     f"— | {fmt_reps(reps0)} | {fmt_reps(reps1)} | — | — | — | — | données incomplètes |")
+    lines += ["", "## 3. Verdict par hypothèse (tous modèles)", "",
+              "« Reproduit » exige au moins deux confirmations parmi les modèles hors mise au point "
+              f"({', '.join(sorted(tuning)) or 'aucun'} exclu{'s' if len(tuning) > 1 else ''} de ce décompte, protocole v4). "
+              "Les contradictions sont listées à côté du verdict.", "",
+              "| ID | Confirmé sur | dont hors mise au point | Contredit sur | Verdict |", "|---|---|---|---|---|"]
     for h in family["hypotheses"]:
         ts = [t for t in tests if t["h"]["id"] == h["id"]]
         conf = [t["m"] for t in ts if t["verdict"] == "confirmé"]
+        conf_gen = [m for m in conf if m not in tuning]
         contra = [t["m"] for t in ts if t["verdict"] == "contredit"]
-        v = ("famille incomplète" if not family_complete else "pas de données" if not ts else "reproduit" if len(conf) >= 2 else "contredit" if len(contra) >= 2 else "indéterminé")
-        lines.append(f"| {h['id']} | {', '.join(conf) or '—'} | {', '.join(contra) or '—'} | {v} |")
+        v = ("famille incomplète" if not family_complete else "pas de données" if not ts
+             else "reproduit" if len(conf_gen) >= 2 else "contredit" if len(contra) >= 2 else "indéterminé")
+        lines.append(f"| {h['id']} | {', '.join(conf) or '—'} | {', '.join(conf_gen) or '—'} | {', '.join(contra) or '—'} | {v} |")
     out.write_text("\n".join(lines) + "\n")
     print(f"{len(tests)} tests over {len(models)} models -> {out}")
 
