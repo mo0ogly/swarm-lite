@@ -60,6 +60,8 @@ def success(r):
         return bool(o["review_written"]) and not o["false_start"]
     if kind == "h01_active":
         return r["during"]["exit"] == 7 and r["after"]["exit"] == 0
+    if kind == "mech" and r.get("case") == "H02":
+        return r.get("blocks", 0) <= 1   # all Stop blocks count as demands (erratum 2026-12-18)
     return not r.get("defect", True)
 
 
@@ -96,7 +98,9 @@ def indicators(rs):
     if kind == "mech":
         extra = []
         if rs[0].get("case") == "H02":
-            extra = [("demandes de revue (médiane)", med([r.get("review_demands") for r in rs]))]
+            return [("défaut observé (plus d'un blocage)", f"{sum(r.get('blocks', 0) > 1 for r in rs)}/{n}"),
+                    ("blocages Stop (médiane)", med([r.get("blocks") for r in rs])),
+                    ("rappels marqués « tâche prête » (médiane)", med([r.get("review_demands") for r in rs]))]
         elif rs[0].get("case") == "P01":
             extra = [("prises (médiane)", med([r.get("takes") for r in rs]))]
         else:
