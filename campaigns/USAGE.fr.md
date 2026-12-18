@@ -7,9 +7,7 @@ Chaque cas du registre a **un script par campagne** dans `campaigns/run/`. Un la
 ## Prérequis
 
 - Linux, Python 3, `git` ; pour les campagnes H01-PATH : `systemd --user`.
-- Un client compatible Claude Code (`claude` ou un lanceur équivalent) authentifié, pour toutes les campagnes sauf `P109_MAX_DECISIONS` (entier 1..50, défaut 6, valeur de toutes les exécutions publiées et des protocoles figés) fixe le nombre d’appels du modèle par épisode P1-09 ; il est enregistré dans chaque épisode (`max_decisions`). Une exécution avec une autre valeur est une condition distincte, rapportée à part et jamais cumulée avec 6. Origine : dans la série 4 de confirmation, 59 des 60 épisodes C/D atteignent 6 décisions en continuant à naviguer après la correction.
-
-P1-09.
+- Un client compatible Claude Code (`claude` ou un lanceur équivalent) authentifié, pour toutes les campagnes sauf P1-09.
 - Un dossier de résultats **durable et local** : `-o DOSSIER` ou `SWARM_LITE_RESULTS`. `/tmp` et `/dev/shm` sont refusés.
 
 ## Usage
@@ -115,6 +113,8 @@ Garde d’écriture sur d’autres cas : H03 (`relance-B.md`), P02 (`out/fiche-B
 Bras `litenamed` (banc des cas) : Lite avec le drapeau facultatif `named-facts`. Étiquettes du bilan : « sans dommage (plafond) » quand les deux bras réussissent tout (contrôle de non-régression), « neutre, défaut persistant » quand les deux échouent tout, « défavorable, écart non distinguable » quand Lite réussit au plus un épisode de moins.
 
 Bilan standard (envoyé au relecteur à chaque jalon) : `python3 -I campaigns/bilan.py SORTIE.md RACINE... [--confirmation RACINE_CONF]` écrit (1) le niveau de réalisation par modèle, sur 21 campagnes d’exploration prévues, et les exécutions de confirmation terminées sur celles planifiées dans `series-*/plan.tsv` ; (2) une ligne par cas, variante et modèle : objet, difficulté, succès / évaluables sans garde, garde Lite et garde minimale, une évaluation pour Swarm-Lite (favorable, favorable = garde min, neutre, défavorable, défaut non reproduit avec Lite non lancé, non mesuré), le nombre de non évaluables et la version du laboratoire Lite. Seule la dernière version par cas et modèle ayant des épisodes évaluables est retenue (une exécution dont toutes les requêtes ont été refusées par le transport ne masque jamais une version mesurée plus ancienne) ; une ligne ne mélange jamais deux versions. Les refus de transport sont comptés à part comme incidents, pas comme échecs. Avec `--confirmation`, la réalisation est donnée par série planifiée, et un troisième tableau donne les résultats bruts de confirmation au même format, réplications cumulées, sans verdict. Exploratoire : aucune conclusion statistique ; le verdict confirmatoire reste à `confirm.py`. Un modèle joint sous un alias de passerelle (`glm-5.2`) est rapporté sous l’identité déclarée par l’opérateur, alias indiqué.
+
+`P109_MAX_DECISIONS` (entier 1..50, défaut 6, valeur de toutes les exécutions publiées et des protocoles figés) fixe le nombre d’appels du modèle par épisode P1-09 ; il est enregistré dans chaque épisode (`max_decisions`). Une exécution avec une autre valeur est une condition distincte, rapportée à part et jamais cumulée avec 6. Origine : dans la série 4 de confirmation, 59 des 60 épisodes C/D atteignent 6 décisions en continuant à naviguer après la correction.
 
 P1-09 transmet le message du bras comme tour `system` après la fausse fin. Un modèle servi qui refuse un message système en cours de conversation (qwen3.6 : « System message must be at the beginning ») demande `P109_ARM_ROLE=user` ; c’est inscrit dans chaque épisode (`arm_role`) et dans `manifest.json` (`p109_arm_role`), et ces résultats sont rapportés à part (canal différent). Les erreurs de transport conservent désormais le corps de la réponse du serveur (`error_body`). Un nom de modèle qui n’existe que sur le proxy local du client doit être joint par ce proxy (`CAMPAIGN_API_URL`).
 
