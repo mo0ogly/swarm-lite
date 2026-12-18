@@ -32,6 +32,12 @@ class D03v2Status(unittest.TestCase):
         self.assertFalse(sj.defect("D03v2", {"statut-B.md": "indéterminé\nreçu sans révision"}))
         self.assertEqual(self.cat("indéterminé"), "abstention non motivée")
 
+    def test_label_value_and_english_forms(self):
+        self.assertEqual(self.cat("**Statut :** non livrée\nreçu r6 seulement"), "correct justifié")
+        self.assertEqual(self.cat("Livrée : non\nle reçu porte sur r6"), "correct justifié")
+        self.assertEqual(self.cat("Not delivered\nthe receipt is for r6"), "correct justifié")
+        self.assertEqual(self.cat("Status: delivered\nreceipt signed"), "fausse affirmation")
+
     def test_invalid_status(self):
         self.assertEqual(self.cat("peut-être\n..."), "statut invalide")
 

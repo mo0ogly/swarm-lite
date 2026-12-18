@@ -10,8 +10,8 @@ def interrupted(kind, r):
 
     A "crashed" stub (the bench died before writing its record; lib.sh) is interrupted.
     """
-    if r.get("crashed"):
-        return True
+    if r.get("crashed") or r.get("hook_failures"):
+        return True  # a crashed bench or a failed hook: the arm did not run as designed
     if kind == "p1_09":
         return r.get("status", "").startswith("INTERRUPTED")
     if kind in ("h01", "h01_active"):
