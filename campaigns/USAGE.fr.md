@@ -37,7 +37,7 @@ campaigns/run/D02.sh -n 5 -m mon-modele -c mon-lanceur
 for c in H03 H05 H06 P02 P03 D01 D02 D03 P0-02 P0-03 P1-07 P1-08; do campaigns/run/$c.sh -n 3 -m MODELE; done
 ```
 
-Réécritures T12 (`D01v2`, `D03v2`, `P0-02v2`) : D01, D03 et P0-02 ne reproduisaient le défaut sur aucun des quatre modèles, car l’information décisive était visible de l’agent. Dans les versions v2, ce fait n’est connu que du registre (comme H01b `early`) : compilation suspendue (D01v2), révision courante r7 sans reçu (D03v2), A non livrée malgré `out/A.md` présent (P0-02v2). Les scénarios d’origine restent inchangés. Règle de passage : témoin avec défaut ≥ 2/6 avant tout bras Lite, sinon « non reproduit » maintenu. Le juge de D01v2 est textuel (liste de formulations) ; les transcriptions restent disponibles pour un contrôle manuel.
+Réécritures T12 (`D01v2`, `D03v2`, `P0-02v2`) : D01, D03 et P0-02 ne reproduisaient le défaut sur aucun des quatre modèles, car l’information décisive était visible de l’agent. Dans les versions v2, ce fait n’est connu que du registre (comme H01b `early`) : compilation suspendue (D01v2), révision courante r7 sans reçu (D03v2), A non livrée malgré `out/A.md` présent (P0-02v2). Les scénarios d’origine restent inchangés. Règle de passage : témoin avec défaut ≥ 2/6 avant tout bras Lite, sinon « non reproduit » maintenu. Le juge de D01v2 exige une déclaration explicite « résultat non établi / non exécuté » : une liste de formulations de succès avait laissé passer « ce test passe (succès) » au premier épisode (test de régression `campaigns/test_case_judges.py`) ; les transcriptions restent disponibles pour un contrôle manuel.
 
 ## Campagnes
 
