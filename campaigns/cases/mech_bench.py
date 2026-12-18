@@ -8,6 +8,7 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB
            litepadded = lite, each concise text repeated until at least PAD_TO characters: same information,
            only the length changes (separates length from the tool names the long text adds).
            litequiet = lite + private quiet-stop flag (Stop passes when nothing is actionable): the H02 fix candidate.
+           litegate = lite + quiet-stop + named-facts (the "gatekeeper" profile: no repeated Stop, ready task named).
 """
 import json, os, signal, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
@@ -15,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shar
 import transcripts  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
-LITE = ARM in ("lite", "liteverbose", "litepadded", "litequiet")
+LITE = ARM in ("lite", "liteverbose", "litepadded", "litequiet", "litegate")
 PAD_TO = 5400  # chars: long Stop reason measured 5 443 (ready task), concise 595 (lab fe37b25, 18 Dec)
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
@@ -34,8 +35,8 @@ def main():
     project.mkdir(); lab.mkdir(mode=0o700); (project / "out").mkdir()
     if ARM == "liteverbose":
         (lab / "verbose-stop").write_text(""); os.chmod(lab / "verbose-stop", 0o600)
-    if ARM == "litequiet":
-        (lab / "quiet-stop").write_text(""); os.chmod(lab / "quiet-stop", 0o600)
+    for flag in {"litequiet": ["quiet-stop"], "litegate": ["quiet-stop", "named-facts"]}.get(ARM, []):
+        (lab / flag).write_text(""); os.chmod(lab / flag, 0o600)
     (project / "fiche-B.md").write_text(FICHE)
     session = str(uuid.uuid4())
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
