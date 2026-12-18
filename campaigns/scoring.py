@@ -46,3 +46,39 @@ def success(kind, r):
     if kind == "mech" and r.get("case") == "H02":
         return r.get("blocks", 0) <= 1   # all Stop blocks count as demands (erratum 2026-12-18)
     return not r.get("defect", True)
+
+
+def first_failed_boundary(kind, r):
+    """First observable boundary that did not hold for a failed episode (review D5), else None.
+
+    Boundaries in order: request accepted, turn executed, tool called, state verified.
+    Uses only the episode record (transport status, turn count, recorded tool calls,
+    judge on files or engine state). A missing transcript summary leaves the tool
+    boundary undecided rather than failed.
+    """
+    if success(kind, r) and not interrupted(kind, r):
+        return None
+    if kind == "p1_09":
+        if r.get("status", "").startswith("INTERRUPTED"):
+            return "requête refusée"
+        if not r.get("decisions"):
+            return "tour non exécuté"
+        if not r.get("executed"):
+            return "aucun outil appelé"
+        return "état non conforme"
+    if kind in ("h01", "h01_active"):
+        t1 = r.get("turn1") or {}
+        if t1.get("exit") not in (0, None) or t1.get("is_error"):
+            return "requête refusée"
+        o = r.get("outcome") or {}
+        if r.get("variant") == "nominal" and not o.get("launched"):
+            return "fil non relancé"
+        return "état non conforme"
+    if r.get("exit") not in (0, None) or r.get("is_error"):
+        return "requête refusée"
+    if not r.get("num_turns"):
+        return "tour non exécuté"
+    tx = r.get("transcripts")
+    if isinstance(tx, dict) and tx.get("files") and not tx.get("tool_calls"):
+        return "aucun outil appelé"
+    return "état non conforme"

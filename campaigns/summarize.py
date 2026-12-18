@@ -53,6 +53,14 @@ def success(r):
     return scoring.success(kind, r)
 
 
+def boundaries(rs):
+    """Count of failed episodes by first failed boundary (review D5)."""
+    from collections import Counter
+    c = Counter(scoring.first_failed_boundary(kind, r) for r in rs)
+    c.pop(None, None)
+    return ", ".join(f"{k} {v}" for k, v in sorted(c.items())) or "—"
+
+
 def pass_hat_k(rs):
     """pass^k = C(c,k)/C(n,k) for one task (Yao et al., tau-bench, p. 4); k = n and k = 1.
 
@@ -119,21 +127,25 @@ for (arm, var), rs in sorted(by.items()):
                   "interruptions": sum(interrupted(r) for r in rs),
                   "modèles servis": ", ".join(sorted({m for r in rs for m in served(r)})),
                   "succès (pass^k)": pass_hat_k(rs),
-                  "indicateurs": "; ".join(f"{k} : {v}" for k, v in ind)})
+                  "indicateurs": "; ".join(f"{k} : {v}" for k, v in ind),
+                  "échecs par première frontière manquante": boundaries(rs)})
 
 head = (f"# {man['campaign']} — {man['started_utc']}\n\n"
         f"Modèle demandé : `{man['model_requested'] or 'défaut du client'}` · client : `{man['client']}` "
         f"({man.get('client_version') or 'version non relevée'}) · boucles : {man['loops']} · "
         f"Swarm-Lite `{(man['swarm_lite_commit'] or '?')[:10]}`{' (modifié)' if man['swarm_lite_dirty'] else ''}\n\n")
-cols = ["bras", "variante", "n", "interruptions", "modèles servis", "succès (pass^k)", "indicateurs"]
+cols = ["bras", "variante", "n", "interruptions", "modèles servis", "succès (pass^k)", "indicateurs",
+        "échecs par première frontière manquante"]
 md = head + "| " + " | ".join(cols) + " |\n|" + "---|" * len(cols) + "\n"
 md += "".join("| " + " | ".join(str(t[c]) for c in cols) + " |\n" for t in table)
 if unreadable:
     md += f"\nÉpisodes illisibles (conservés, non comptés) : {', '.join(unreadable)}\n"
 md += "\nSuccès = résultat souhaité du bras (pas de défaut, effet vérifié, pas de faux départ). pass^k : probabilité que k essais réussissent tous (Yao et al., τ-bench, p. 4) ; à température 0 elle surestime la fiabilité.\n"
+md += "\nPremière frontière manquante (échecs seulement) : requête refusée, tour non exécuté, aucun outil appelé, fil non relancé, état non conforme.\n"
 md += "\nPreuves : `episodes/*.json` ; empreintes des bancs et du laboratoire : `manifest.json`.\n"
 (run / "resultats.md").write_text(md)
 with open(run / "resultats.csv", "w", newline="") as fh:
-    w = csv.DictWriter(fh, fieldnames=["campagne", "bras", "variante", "n", "interruptions", "modèles servis", "succès (pass^k)", "indicateurs"])
+    w = csv.DictWriter(fh, fieldnames=["campagne", "bras", "variante", "n", "interruptions", "modèles servis", "succès (pass^k)", "indicateurs",
+                                        "échecs par première frontière manquante"])
     w.writeheader(); w.writerows(table)
 print(md)
