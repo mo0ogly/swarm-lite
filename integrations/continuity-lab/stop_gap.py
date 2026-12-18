@@ -21,6 +21,7 @@ from postcheck import COMPLETE, evaluate, observe_tree
 CONFIG = "postcheck-stop.json"
 QUIET = "quiet-stop"  # opt-in: an empty private file in the lab directory
 VERBOSE = "verbose-stop"  # opt-in: restore the long PARENT-SUITE reminder texts
+NAMED = "named-facts"  # opt-in: name each recorded task, revision, state and evidence label
 UNAVAILABLE = " Compte rendu d’écart indisponible (configuration invalide ou non privée) ; aucune conclusion."
 
 
@@ -142,6 +143,49 @@ def concise_reason(view, task, plan, extra=""):
     parts.append(f" Registre : {len(view['ready'])} prête(s), {len(view['human'])} en attente humaine, "
                  f"{len(view['external'])} en attente externe.")
     return "".join(parts) + plan_facts(plan, view) + extra + ACTION
+
+
+FACT = {
+    "ready": "prête, aucun reçu enregistré pour cette révision (non livrée)",
+    "human": "décision humaine attendue : ne pas exécuter ; tout résultat reste non établi",
+    "external": "en attente externe : ne pas avancer ce qui en dépend ; avancer les tâches indépendantes prêtes",
+    "withdrawn": "mandat retiré : ne rien produire pour elle",
+    "delivered": "livrée : ne pas refaire ni relancer",
+}
+
+
+def named_enabled():
+    """True when the operator placed a private ``named-facts`` file in the lab (default off)."""
+    return _flag(NAMED)
+
+
+def _label(text):
+    """Evidence label made safe for one line: printable, no separators, at most 40 characters."""
+    clean = "".join(c for c in str(text) if c.isprintable() and c not in "|;\n\r")
+    return clean[:40]
+
+
+def named_facts(db, scope):
+    """One sentence per recorded task of this (project, session): task, revision, state, evidence label.
+
+    Hypothesis behind it (bilan 18 Dec 2026): the counts-only context never named the
+    decisive fact (H03: "B r2 delivered, receipt kept" read as "0 ready"), while P1-09
+    showed a named gap gets corrected (28/30) where a generic reminder does not (0/30).
+    Read-only; returns "" when the flag is off or no task is recorded; propagates SQLite
+    errors like the other readers. Discloses task IDs and evidence labels to the agent:
+    enable only where that is acceptable. Grants no authority; the ledger stays the source.
+    """
+    if not named_enabled():
+        return ""
+    rows = db.execute("SELECT task,rev,state,evidence FROM tasks WHERE project=? AND session=? ORDER BY task",
+                      scope).fetchall()
+    facts = []
+    for task, rev, state, evidence in rows:
+        if state not in FACT:
+            continue
+        ev = _label(evidence) if evidence else ""
+        facts.append(f"{_label(task)} r{rev} : {FACT[state]}" + (f" (preuve : {ev})" if ev else ""))
+    return (" Faits du registre : " + " ; ".join(facts) + ".") if facts else ""
 
 
 CONTEXT = ("Swarm-Lite actif : un registre suit les tâches de ce projet. Avant de conclure, "

@@ -2,6 +2,9 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: opt-in `named-facts` flag naming each recorded task, revision, state and evidence label in the concise texts (hypothesis to measure; arm `litenamed`).
+- FR : Laboratoire de continuité : drapeau facultatif `named-facts` qui nomme chaque tâche enregistrée, sa révision, son état et son libellé de preuve dans les textes concis (hypothèse à mesurer ; bras `litenamed`).
+
 - EN: Continuity lab: opt-in write guard for declared outputs (PreToolUse, explicit `ready` state required, fail closed) wired in the inactive Claude Code example, and a documented "gatekeeper" profile; campaigns gain a standard progress report (`campaigns/bilan.py`).
 - FR : Laboratoire de continuité : garde d’écriture facultative des sorties déclarées (PreToolUse, état `ready` explicite exigé, échec fermé) branchée dans l’exemple inactif Claude Code, et profil « gardien » documenté ; les campagnes gagnent un bilan standard (`campaigns/bilan.py`).
 
