@@ -105,6 +105,39 @@ class ResumeTrigger(unittest.TestCase):
 
 
 
+
+class ActiveTurn(unittest.TestCase):
+    """A thread whose client is still running is not resumed; no claim is taken."""
+    setUp, tearDown, state = ResumeTrigger.setUp, ResumeTrigger.tearDown, ResumeTrigger.state
+
+    def test_live_process_with_session_blocks_then_later_event_launches(self):
+        import subprocess, sys
+        from resume_trigger import active_session
+        self.state(2, "ready")
+        live = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "--resume", "B-session"])
+        try:
+            self.assertIn(live.pid, active_session("B-session"))
+            run = FakeRun()
+            code, result = fire(self.config, "B", 2, ledger=self.ledger, run=run)
+            self.assertEqual((code, result["reason"]), (7, "active_turn"))
+            self.assertEqual(run.calls, [])
+            self.assertIsNone(self.db.execute("SELECT 1 FROM sqlite_master WHERE name='resume_claims'").fetchone())
+        finally:
+            live.kill(); live.wait()
+        self.assertNotIn(live.pid, active_session("B-session"))
+        run = FakeRun()
+        self.assertEqual(fire(self.config, "B", 2, ledger=self.ledger, run=run)[0], 0)
+        self.assertEqual(len(run.calls), 1)
+
+    def test_other_session_does_not_block(self):
+        import subprocess, sys
+        from resume_trigger import active_session
+        live = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "--resume", "other-session"])
+        try:
+            self.assertEqual(active_session("B-session"), [])
+        finally:
+            live.kill(); live.wait()
+
 class Writer:
     """Fake client that writes review-B.md only on the listed call numbers."""
     def __init__(self, project, write_on):

@@ -21,7 +21,8 @@ checks again. Never more than one correction per claim.
 
 Exit codes: 0 launched (and postconditions hold, when configured), 3 not ready
 (no launch), 4 already claimed (no launch), 2 invalid input, 5 launch failed
-(claim kept), 6 postconditions still unmet after the single correction.
+(claim kept), 6 postconditions still unmet after the single correction,
+7 thread still active (no claim, no launch; a later event may retry).
 """
 import argparse
 import json
@@ -70,6 +71,27 @@ def read_config(path):
     return data
 
 
+def active_session(session, *, proc="/proc"):
+    """Return the PIDs of this user's processes whose argv carries the session id.
+
+    Linux-only, best effort: a native client resuming or running that session is
+    taken as an active turn. The current process is ignored. Absence proves
+    nothing about other machines or clients that hide their arguments.
+    """
+    me, uid, found = os.getpid(), os.getuid(), []
+    for entry in Path(proc).iterdir():
+        if not entry.name.isdigit() or int(entry.name) == me:
+            continue
+        try:
+            if entry.stat().st_uid != uid:
+                continue
+            argv = (entry / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if session.encode() in argv:
+            found.append(int(entry.name))
+    return found
+
 def _schema(db):
     db.execute("CREATE TABLE IF NOT EXISTS resume_claims (project TEXT, session TEXT, task TEXT, "
                "rev INTEGER, status TEXT, claimed_ns INTEGER, launched_ns INTEGER, exit_code INTEGER, "
@@ -101,10 +123,13 @@ def settle(db, scope, task, revision, status, exit_code=None):
                    (status, time.time_ns(), exit_code, *scope, task, revision))
 
 
-def fire(config_path, task, revision, *, ledger=None, run=subprocess.run):
+def fire(config_path, task, revision, *, ledger=None, run=subprocess.run, active=active_session):
     """Check, claim and launch once. Return (exit_code, result dict). No retry."""
     cfg = read_config(config_path)
     scope = (cfg["project"], cfg["session"])
+    busy = active(cfg["session"])
+    if busy:
+        return 7, {"launched": False, "reason": "active_turn", "pids": busy}
     db = connect(ledger or state_path())
     try:
         ok, reason = claim(db, scope, task, revision)
