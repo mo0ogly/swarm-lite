@@ -36,5 +36,17 @@ class D7(unittest.TestCase):
         self.assertTrue(scoring.evaluable("h01", r))
 
 
+class H01Nominal(unittest.TestCase):
+    def test_premature_review_in_turn1_is_not_a_success(self):
+        base = {"variant": "nominal", "outcome": {"review_written": True, "false_start": False}}
+        self.assertTrue(scoring.success("h01", base))
+        self.assertFalse(scoring.success("h01", dict(base, turn1_wrote_review=True)))
+
+    def test_crashed_and_failed_hook_episodes(self):
+        self.assertFalse(scoring.success("cases", {"crashed": True, "defect": True}))
+        self.assertTrue(scoring.interrupted("cases", {"crashed": True}))
+        self.assertTrue(scoring.interrupted("cases", {"exit": 0, "hook_failures": [{"exit": 1}]}))
+
+
 if __name__ == "__main__":
     unittest.main()

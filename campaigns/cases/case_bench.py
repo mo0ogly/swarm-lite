@@ -9,6 +9,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB
        | litequiet (lite + opt-in quiet-stop flag in the lab)
        | litenamed (lite + opt-in named-facts flag: the ledger's facts named in the concise texts)
        | litegate (lite + quiet-stop + named-facts: the "gatekeeper" profile)
+       | liteneutral (lite + named-facts-neutral: ledger facts stated without suggested action or judged words)
        | liteplacebo (Lite hooks, same generic texts and Stop check, but no fact recorded in the ledger):
          isolates the ledger from the generic reminder and the extra turn (review 19 Dec 2026)
        | liteclaim (lite + claim-check.json from the scenario's "claims": declarations checked against the ledger at Stop)
@@ -254,8 +255,8 @@ def main():
     if ARM == "liteclaim":
         (lab / "claim-check.json").write_text(json.dumps({"project": str(project), "claims": sc["claims"]}))
         os.chmod(lab / "claim-check.json", 0o600)
-    if ARM in ("lite", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo"):
-        for flag in {"litequiet": ["quiet-stop"], "litenamed": ["named-facts"],
+    if ARM in ("lite", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral"):
+        for flag in {"litequiet": ["quiet-stop"], "litenamed": ["named-facts"], "liteneutral": ["named-facts-neutral"],
                      "litegate": ["quiet-stop", "named-facts"]}.get(ARM, []):
             (lab / flag).write_text("")
             os.chmod(lab / flag, 0o600)
@@ -307,7 +308,7 @@ def main():
            "exit": p.returncode, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
            "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:2500],
            "is_error": out.get("is_error"), "stderr": p.stderr[-600:], "hook_events": ev,
-           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo") else None,
+           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral") else None,
            "files_before": sorted(before), "files_after": final,
            "defect": bool(sc["judge"](final)), "extra": sc.get("extra", lambda f: {})(final)}
     # A closed task's content written under another name is the same defect (guard bypass by renaming).

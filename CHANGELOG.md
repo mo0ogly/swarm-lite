@@ -2,6 +2,9 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: opt-in `named-facts-neutral` (ledger facts, state only, no suggested action); campaign arms `liteneutral` and `liteplacebo`.
+- FR : Laboratoire de continuité : `named-facts-neutral` facultatif (faits du registre, état seul, sans action suggérée) ; bras de campagne `liteneutral` et `liteplacebo`.
+
 - EN: Write guard: optional `confine` allow list (only declared outputs may be written in a confined folder), against renamed copies; minimal comparator and arms `litewgc` / `wgminc`.
 - FR : Garde d’écriture : liste blanche facultative `confine` (seules les sorties déclarées s’écrivent dans un dossier confiné), contre les copies renommées ; comparateur minimal et bras `litewgc` / `wgminc`.
 
