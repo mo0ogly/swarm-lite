@@ -19,6 +19,7 @@ if __name__ == "__main__":
 import desktop_evidence as desktop
 import turn_continuity as continuity
 import return_relay as relay
+import stop_gap
 from plan_check import bind_criteria, bind_plan, compare_plan, plan_hint, require_desktop_return
 from reviews import known as table_exists, review
 from return_audit import PROTECTION
@@ -578,6 +579,7 @@ def hook(path, payload, *, _test_timing=None):
             if repeated_wait(db, scope, plan, idle):
                 return {}
             summary = outstanding_summary(db, scope, plan)
+            hint += stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
             prefix = REMINDER if task is not None else "Contrôle de fin de tour."
             return {"decision": "block", "reason": prefix + " " + RECONCILE + " " + PARENT_CHECK + summary + hint}
     finally:
