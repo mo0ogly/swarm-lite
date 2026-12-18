@@ -61,7 +61,8 @@ def main():
         "r=json.loads(out) if out.strip() else {}\n"
         "open(sys.argv[1],'a').write(json.dumps({'t':time.time(),'event':d.get('hook_event_name'),'active':d.get('stop_hook_active'),"
         "'block':r.get('decision')=='block','reason':(r.get('reason') or '')[:400],'reason_len':len(r.get('reason') or ''),"
-        "'context_len':len((r.get('hookSpecificOutput') or {}).get('additionalContext') or '')})+'\\n')\n"
+        "'context_len':len((r.get('hookSpecificOutput') or {}).get('additionalContext') or ''),"
+        "'context':((r.get('hookSpecificOutput') or {}).get('additionalContext') or '')[:800]})+'\\n')\n"
         "sys.stdout.write(out)\n")
     mode = "litepadded" if ARM == "litepadded" else ("lite" if LITE else ARM)
     hook = {"type": "command", "command": f"python3 -I {wrapper} {log} {mode} {LAB / 'reprise.py'}"}
