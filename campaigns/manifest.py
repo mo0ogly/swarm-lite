@@ -36,6 +36,7 @@ manifest = {
     "arms": arms.split(), "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     "swarm_lite_commit": git("rev-parse", "HEAD"), "swarm_lite_dirty": bool(git("status", "--porcelain")),
     "bench_sha256": {Path(b).name: sha(b) for b in bench},
+    "tools_sha256": {q.name: sha(q) for q in sorted((Path(repo) / "campaigns").glob("*.py"))},  # shared helpers
     "lab_sha256": {p.name: sha(p) for p in sorted(lab.glob("*.py"))},
     "python": platform.python_version(), "client_version": version(client) if kind != "p1_09" else None,
 }

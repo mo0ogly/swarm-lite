@@ -11,6 +11,8 @@ but never used as proof of an effect.
 """
 import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
+import transcripts  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 BASE = Path(os.environ["H01_BASE"])
@@ -170,6 +172,7 @@ def main():
            "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litequiet") else None,
            "files_before": sorted(before), "files_after": final,
            "defect": bool(sc["judge"](final)), "extra": sc.get("extra", lambda f: {})(final)}
+    rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{CASE}-{ARM}-{EP}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     print(json.dumps({k: rec[k] for k in ("case", "arm", "episode", "exit", "num_turns", "models", "defect", "extra", "seconds")},

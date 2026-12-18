@@ -1,0 +1,70 @@
+"""Move a client's session transcripts from the local disk into the episode, with a tool summary.
+
+Claude Code-compatible clients write each session to
+``$HOME/.claude/projects/<project path with / and . replaced by ->/<session>.jsonl``,
+on the local disk, outside the evidence volume. ``capture(project, dest)`` copies
+every transcript of that project folder into ``dest`` (on the evidence volume),
+checks the copy byte for byte, then removes the local original and its folder
+if it is empty. Returns a summary for the episode record: files with SHA-256,
+tool calls by name and tool results flagged as errors (first lines kept).
+Only the folder derived from this episode's own project path is touched; any
+error leaves the original in place and is reported in the summary.
+"""
+import hashlib, json, os, shutil
+from collections import Counter
+from pathlib import Path
+
+
+def folder(project):
+    """Transcript folder the client uses for this project directory."""
+    enc = "".join("-" if c in "/." else c for c in str(Path(project).resolve()))
+    return Path.home() / ".claude" / "projects" / enc
+
+
+def summarize(path):
+    """Tool calls by name and error results of one transcript file."""
+    calls, errors = Counter(), []
+    for line in path.read_text(errors="replace").splitlines():
+        try:
+            msg = json.loads(line).get("message")
+        except ValueError:
+            continue
+        if not isinstance(msg, dict) or not isinstance(msg.get("content"), list):
+            continue
+        for part in msg["content"]:
+            if part.get("type") == "tool_use":
+                calls[part.get("name", "?")] += 1
+            elif part.get("type") == "tool_result" and part.get("is_error"):
+                errors.append(str(part.get("content"))[:200])
+    return calls, errors
+
+
+def capture(project, dest):
+    """Move this project's transcripts into dest; return the summary (never raises)."""
+    src, out = folder(project), {"files": [], "tool_calls": {}, "tool_errors": [], "problems": []}
+    if not src.is_dir():
+        out["problems"].append("no transcript folder")
+        return out
+    Path(dest).mkdir(parents=True, exist_ok=True)
+    calls = Counter()
+    for f in sorted(src.glob("*.jsonl")):
+        try:
+            data = f.read_bytes()
+            target = Path(dest) / f.name
+            target.write_bytes(data)
+            os.chmod(target, 0o600)
+            if target.read_bytes() != data:
+                raise OSError("copy differs")
+            c, e = summarize(target)
+            calls.update(c)
+            out["tool_errors"] += e
+            out["files"].append({"name": f.name, "sha256": hashlib.sha256(data).hexdigest()})
+            f.unlink()
+        except OSError as err:
+            out["problems"].append(f"{f.name}: {err}")
+    try:
+        src.rmdir()
+    except OSError:
+        pass  # other files remain (or a concurrent writer): keep the folder
+    out["tool_calls"] = dict(calls)
+    return out

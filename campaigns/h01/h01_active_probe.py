@@ -1,6 +1,8 @@
 """Real check (client H01_CLIENT, default claude): fire during an active Claude Code turn (expect 7), then after it ends (expect launch)."""
 import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
+import transcripts  # noqa: E402
 LAB, BASE, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
 MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
@@ -33,5 +35,6 @@ except ValueError:
 after = lite("resume_trigger.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "2")
 rec = {"arm": "lite", "variant": "active", "model_requested": MODEL or None, "effort_requested": EFFORT or None, "models": served, "session": session, "during": {"exit": during[0], "out": during[1][-300:]}, "turn1_exit": turn.returncode,
        "after": {"exit": after[0]}, "files": sorted(p.name for p in proj.iterdir())}  # after exit 0 = launched; the ledger claim is authoritative
+rec["transcripts"] = transcripts.capture(proj, root / "transcripts")  # move client transcripts to the evidence volume
 OUT.mkdir(parents=True, exist_ok=True); (OUT / "active-probe-1.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
 print(json.dumps(rec, ensure_ascii=False))
