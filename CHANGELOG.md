@@ -2,6 +2,9 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: opt-in claim check at Stop (`claim-check.json`) naming declarations that contradict the ledger with the minimal action; campaign arm `liteclaim`.
+- FR : Laboratoire de continuité : contrôle facultatif des déclarations au Stop (`claim-check.json`) qui nomme les affirmations contraires au registre avec l’action minimale ; bras de campagne `liteclaim`.
+
 - EN: Continuity lab: opt-in `named-facts` flag naming each recorded task, revision, state and evidence label in the concise texts (hypothesis to measure; arm `litenamed`).
 - FR : Laboratoire de continuité : drapeau facultatif `named-facts` qui nomme chaque tâche enregistrée, sa révision, son état et son libellé de preuve dans les textes concis (hypothèse à mesurer ; bras `litenamed`).
 

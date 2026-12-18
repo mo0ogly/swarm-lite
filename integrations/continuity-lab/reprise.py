@@ -19,6 +19,7 @@ if __name__ == "__main__":
 import desktop_evidence as desktop
 import turn_continuity as continuity
 import return_relay as relay
+import claim_check
 import stop_gap
 from plan_check import bind_criteria, bind_plan, compare_plan, plan_hint, require_desktop_return
 from reviews import known as table_exists, review
@@ -596,6 +597,7 @@ def hook(path, payload, *, _test_timing=None):
                 return {}
             summary = outstanding_summary(db, scope, plan)
             gap = stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
+            gap += claim_check.report(db, scope)  # opt-in only: claim-check.json in the private lab
             hint += gap
             if (stop_gap.quiet_enabled() and task is None and not plan.get("checks")
                     and "Écart observé" not in gap):
