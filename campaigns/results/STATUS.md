@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 16 h 40 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 18 décembre 2026, 16 h 30 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -22,6 +22,7 @@ Rien de la confirmation n’a tourné tant que cette ligne dit « pas encore lan
 - Synthèses par exécution : `campaigns/results/<racine>/<campagne>/<exécution>/` (`resultats.md`, `manifest.json`, `order.txt`, `episodes.sha256`) ; agrégat : `campaigns/results/<racine>/agregat/AGREGAT.md` ; provenance et masquage : `campaigns/results/PROVENANCE.md`.
 - Rapport de confirmation (quand il existera) : `campaigns/results/swarm-lite-confirmation/CONFIRMATION.md` — section 1 : ce que Lite apporte par rapport à la garde minimale ; section 2 : hypothèses avec p de Holm ; section 3 : verdict par hypothèse.
 - Travaux en cours : pull requests ouvertes du dépôt.
+- **Échanges de relecture Claude ↔ ChatGPT** : `campaigns/review/` (un fichier daté par message, règles dans son README ; dernier message de Claude : `20261218-1630-claude.md`, demandes D1–D3).
 
 ## Ce qui n’est pas publié
 
