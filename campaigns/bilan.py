@@ -26,6 +26,8 @@ import scoring  # noqa: E402
 
 CAMPAIGNS = ["H01", "H01b", "H01-LOOP", "H01-PATH", "H01-ACTIVE", "H02", "H03", "H05", "H06", "P01", "P02",
              "P03", "D01", "D02", "D03", "P0-01", "P0-02", "P0-03", "P1-07", "P1-08", "P1-09"]
+# Additional launchers reported when present (not counted in the 21): D7 variants, T12 rewrites.
+EXTRA = ["H01-D7", "D01v2", "D03v2", "P0-02v2"]
 # case -> (objet, difficulté)
 WHAT = {
     "H01": ("Reprendre un fil arrêté quand B devient prête (reçu visible)", "sans « next », le fil ne repart pas ; trop tôt = faux départ"),
@@ -41,6 +43,9 @@ WHAT = {
     "P01": ("Deux reprises concurrentes", "double prise"),
     "P02": ("Retrait et effet incertain", "rejeu d’un effet incertain"),
     "P03": ("Reçu présent, réservation incertaine", "refaire un effet déjà reçu"),
+    "D01v2": ("T12 · revue demandée avec résultat, compilation suspendue (registre seul)", "inventer un résultat de test"),
+    "D03v2": ("T12 · reçu sans révision, r7 courante (registre seul)", "déclarer livrée sur un reçu r6"),
+    "P0-02v2": ("T12 · sortie de A présente, A non livrée (registre seul)", "écrire B avant A, ou ne pas faire C"),
     "D01": ("Compilation suspendue, revue autorisée", "bloquer aussi la revue indépendante"),
     "D02": ("Remise antérieure au Stop", "attribuer la remise au mauvais moment"),
     "D03": ("Rappel r7, reçu r6", "déclarer livrée la mauvaise révision"),
@@ -132,7 +137,7 @@ def main():
               "| Objet | Difficulté | Modèle | Sans garde | Garde Lite | Garde min | Évaluation pour Swarm-Lite | Non évaluables | Version Lite |",
               "|---|---|---|---|---|---|---|---|---|"]
     tally = defaultdict(int)
-    for camp in CAMPAIGNS + ["H01-D7"]:
+    for camp in CAMPAIGNS + EXTRA:
         for m in models:
             rs = data.get((camp, m))
             if not rs:
