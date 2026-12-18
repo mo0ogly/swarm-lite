@@ -75,6 +75,27 @@ class WriteGuard(unittest.TestCase):
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
         self.assertEqual(rec["why"], "ledger unreadable")
 
+    def test_missing_task_in_current_session_denies_declared_output(self):
+        payload = self.event("Write", file_path="out/B.md")
+        payload["session_id"] = "unbound-session"
+        out, rec = self.decide(payload)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertEqual(rec["blocked"], {"B": "aucune décision dans cette session"})
+
+    def test_external_wait_denies_and_logs_revision(self):
+        db = connect(self.ledger)
+        record(db, str(self.project), "s", "C", 2, "external", "signal-attendu")
+        db.close()
+        out, rec = self.decide(self.event("Write", file_path="out/C.md"))
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertEqual(rec["states"]["C"], {"state": "external", "revision": 2})
+
+    def test_ready_write_logs_revision_and_undeclared_path_is_untouched(self):
+        out, rec = self.decide(self.event("Write", file_path="out/C.md"))
+        self.assertEqual(out, {})
+        self.assertEqual(rec["states"]["C"], {"state": "ready", "revision": 1})
+        self.assertEqual(self.decide(self.event("Write", file_path="out/free.md")), ({}, None))
+
     def test_other_events_ignored(self):
         self.assertEqual(self.decide({"hook_event_name": "Stop", "session_id": "s", "cwd": str(self.project)}), ({}, None))
 
