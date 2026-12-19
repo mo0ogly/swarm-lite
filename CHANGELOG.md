@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: P0-01b pilot published (four arms, one model, 80/80 evaluable): the trigger makes the thread resume (0/10 to 9/10) and the guard with its message avoids false starts (1/10 to 10/10); Lite against the minimal guard is not conclusive (6/10, 5/10). Added to replicate.py verify.
+- FR : Pilote P0-01b publié (quatre bras, un modèle, 80/80 évaluables) : le déclencheur fait repartir le fil (0/10 à 9/10), la garde et son message évitent les faux départs (1/10 à 10/10) ; Lite contre la garde minimale n’est pas concluant (6/10, 5/10). Ajouté à replicate.py verify.
 - EN: P0-01 series on the 4 models published (80/80 evaluable; R1 undetermined: favourable on foundationsec and gpt-oss, not conclusive on glm and qwen); added to replicate.py verify.
 - FR : Série P0-01 sur les 4 modèles publiée (80/80 évaluables ; R1 indéterminé : favorable sur foundationsec et gpt-oss, non concluant sur glm et qwen) ; ajoutée à replicate.py verify.
 - EN: Replication package: `campaigns/replicate.py` (list, verify, smoke, plan, run, compare), study registry, guide (`campaigns/REPLICATION.md`), frozen P1-09 inputs. CI regenerates the published reports on Linux, macOS and Windows.
