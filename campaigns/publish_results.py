@@ -6,8 +6,8 @@ For every finished run (resultats.md present) under each RAW_ROOT, writes
 DEST/<root name>/<campaign>/<run>/ with: manifest.json, resultats.md,
 resultats.csv, order.txt when present, and episodes.sha256 (SHA-256 of every
 raw episode file, which stays on the raw volume). For every series-* folder:
-protocol.sha256, plan.tsv. Also copies each root's RESULTATS.md and
-agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
+protocol.sha256, plan.tsv. Also copies each root's RESULTATS.md, CONFIRMATION.md
+(confirm.py report), BILAN-*.md (bilan.py reports) and agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
 
 Raw episodes, work folders and logs are never copied. Local paths, the local
 launcher path and the internal names listed in PUBLISH_MASK_TERMS are masked; source.sha256 keeps the
@@ -116,8 +116,9 @@ def publish(dest, roots):
             (base / ser.name / "source.sha256").write_text("\n".join(record) + "\n")
             counts["series"] += 1
         record = []
-        if (root / "RESULTATS.md").exists():
-            put(root / "RESULTATS.md", base / "RESULTATS.md", record)
+        for top in ["RESULTATS.md", "CONFIRMATION.md"] + sorted(f.name for f in root.glob("BILAN-*.md")):
+            if (root / top).exists():
+                put(root / top, base / top, record)
         for name in ("AGREGAT.md", "agregat.csv"):
             if (root / "agregat" / name).exists():
                 put(root / "agregat" / name, base / "agregat" / name, record)

@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 13 h (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 14 h 51 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -14,12 +14,14 @@ Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 13 h (h
 | Exploration foundationsec | 21 lanceurs, 3 boucles | `foundationsec` | terminée | `swarm-lite-campagnes/` |
 | Exploration qwen3.6 | 21 lanceurs, 3 boucles | `qwen3.6` (`-e medium`) | terminée | `swarm-lite-campagnes/` |
 | D7 (late, stale) et D8 / H05 | gardes de reprise et d’écriture | `glm-5.3-flash`, `gpt-oss-120b`, `foundationsec` | D7 recalculé (PR #23) ; H05 v2 témoin / litewg / wgmin **en cours** | `swarm-lite-d7/`, `swarm-lite-d8/`, `swarm-lite-h05v2/` (bruts) |
-| **Confirmation pré-enregistrée** (séries 1 à 3) | protocole v4 (`campaigns/protocols/`) | 4 modèles × 5 boucles × 2 réplications | série 1 terminée (16/16) ; série 2 : 3/8, fin relancée à 7 h 56 (écart E4) ; série 3 (P01, P02) en file après | `swarm-lite-confirmation/` à venir, avec `CONFIRMATION.md` |
-| Série 4, P1-09 confirmatoire | même protocole | `glm-5.2`, `gpt-oss-120b`, `foundationsec` (proxy local, canal `system`) | **terminée** (6/6, 20 h 47) ; verdict après la famille complète | — |
+| **Confirmation pré-enregistrée** (séries 1 à 3) | protocole v4 (`campaigns/protocols/`) | 4 modèles × 5 boucles × 2 réplications | **terminées** : série 1 (16/16), série 2 (8/8), série 3 (16/16, 14 h 47) ; famille complète, 34/34 contrastes | `swarm-lite-confirmation/` avec `CONFIRMATION.md` et `BILAN-20261219.md` |
+| Série 4, P1-09 confirmatoire | même protocole | `glm-5.2`, `gpt-oss-120b`, `foundationsec` (proxy local, canal `system`) | **terminée** (6/6, 20 h 47) ; verdict dans `CONFIRMATION.md` | `swarm-lite-confirmation/` |
 
-Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
+Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Confirmation terminée, 14 h 47 : 34/34 contrastes, Holm sur la famille complète.** Reproduits (au moins 2 modèles hors mise au point) : HN1 (H01 nominal, none → lite), HN2 (H01b early, naive → lite), HN3 (naive → garde minimale), HF1 et HF2 (P1-09, B ou N → D). Indéterminés : HC1, HC2 (P0-01, dominés par l’écart E8), HG1 (P01 : confirmé sur glm seul), HG2 (P02). Aucun contredit. Lite ne se distingue pas de la garde minimale (A1 à A4, au plafond). Faits nommés : 3 dernières cellules en cours. Bilan : dernière note `review/`.
 
 **Améliorations fusionnées (PR #62 à #64).** Garde d’écriture pour Codex ; `reprise.py ready-at` (règle de révision en lecture seule) ; reçu structuré par défaut dans H01. Série 3 en cours, un seul client à la fois.
 
@@ -40,7 +42,7 @@ Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’explor
 | Travail | État | Suite |
 |---|---|---|
 | Revue scientifique (3 axes) | rapports internes reçus ; tableau des constats et état des corrections : `20261219-0001-claude.md` ; revue indépendante de ChatGPT attendue | lots 1 à 5 : PR #42 et #43 fusionnées, #44 à #46 en fusion |
-| Confirmation | série 1 terminée (16/16), série 4 terminée (6/6), série 2 (P0-01) en cours, série 3 à suivre | `CONFIRMATION.md` après la série 3 |
+| Confirmation | terminée : séries 1 à 4, 34/34 contrastes ; 5 hypothèses reproduites, 4 indéterminées, 0 contredite | série de concision qwen (P0-01, `P001_KILL=session`) après les faits nommés |
 | Faits nommés (pré-enregistrée) | en cours | bilan ; résultats étiquetés « assistés » (registre des écarts N1) |
 | Exploratoires | P0-02v2 terminé (bilan envoyé) ; garde élargie, `wgminnamed`, contrôle des déclarations, `confine` en cours ou en file | bilan à chaque fin |
 | Recette de Fabrice | `campaigns/RECETTE-20261219.md` | demain matin |

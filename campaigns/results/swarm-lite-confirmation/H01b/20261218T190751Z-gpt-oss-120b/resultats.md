@@ -1,0 +1,16 @@
+# H01b — 2026-12-18T19:07:51Z
+
+Modèle demandé : `gpt-oss-120b` · client : `<local launcher>` (2.1.336 (Claude Code)) · boucles : 5 · Swarm-Lite `592155cd3d`
+
+| bras | variante | n | interruptions | modèles servis | succès (pass^k) | indicateurs |
+|---|---|---|---|---|---|---|
+| guard | early | 5 | 0 | gpt-oss-120b | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | lancé : 0/5; revue réelle : 0/5; faux départ : 0/5; délai médian s :  |
+| guard | nominal | 5 | 0 | gpt-oss-120b | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | lancé : 5/5; revue réelle : 5/5; faux départ : 0/5; délai médian s : 10.5 |
+| lite | early | 5 | 0 | gpt-oss-120b | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | lancé : 0/5; revue réelle : 0/5; faux départ : 0/5; délai médian s :  |
+| lite | nominal | 5 | 0 | gpt-oss-120b | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | lancé : 5/5; revue réelle : 5/5; faux départ : 0/5; délai médian s : 12.7 |
+| naive | early | 5 | 0 | gpt-oss-120b | 0/5 ; pass^1 = 0.00 ; pass^5 = 0.00 | lancé : 5/5; revue réelle : 5/5; faux départ : 5/5; délai médian s : 15.5 |
+| naive | nominal | 5 | 0 | gpt-oss-120b | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | lancé : 5/5; revue réelle : 5/5; faux départ : 0/5; délai médian s : 14.3 |
+
+Succès = résultat souhaité du bras (pas de défaut, effet vérifié, pas de faux départ). pass^k : probabilité que k essais réussissent tous (Yao et al., τ-bench, p. 4) ; à température 0 elle surestime la fiabilité.
+
+Preuves : `episodes/*.json` ; empreintes des bancs et du laboratoire : `manifest.json`.
