@@ -87,7 +87,7 @@ python3 -I campaigns/aggregate.py RAW_ROOT/agregat RAW_ROOT
 PUBLISH_MASK_TERMS="internal-name,..." python3 -I campaigns/publish_results.py campaigns/results RAW_ROOT [RAW_ROOT ...]
 ```
 
-Per finished run: `manifest.json`, `resultats.md`, `resultats.csv`, `order.txt`, `episodes.sha256` (hash of every raw episode, so a raw copy can be checked with `sha256sum -c`) and `source.sha256` (hash of each original before masking). Local paths and the internal names you list in `PUBLISH_MASK_TERMS` (required, kept out of the repository) are masked; publication is refused (exit 3, destination unchanged) if any masked pattern survives. See `campaigns/results/PROVENANCE.md`.
+Per finished run: `manifest.json`, `resultats.md`, `resultats.csv`, `order.txt`, `episodes.sha256` (hash of every raw episode, so a raw copy can be checked with `sha256sum -c`) and `source.sha256` (hash of each original before masking). Local paths and the internal names you list in `PUBLISH_MASK_TERMS` (required, kept out of the repository) are masked; publication is refused (exit 3, destination unchanged) if any masked pattern survives. Per root: `RESULTATS.md` and, when present, `CONFIRMATION.md` (`confirm.py` report) and `BILAN-*.md` (`bilan.py` reports), masked the same way; other notes at the root stay private. See `campaigns/results/PROVENANCE.md`.
 
 ## Agent transcripts
 

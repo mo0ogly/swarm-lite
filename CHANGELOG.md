@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: `publish_results.py` also publishes each root's `CONFIRMATION.md` and `BILAN-*.md`, masked; confirmation series 1–3 complete (34/34 contrasts) and published.
+- FR : `publish_results.py` publie aussi `CONFIRMATION.md` et `BILAN-*.md` de chaque racine, masqués ; séries de confirmation 1 à 3 complètes (34/34 contrastes) et publiées.
 - EN: H01 bench: structured JSON receipt by default (`H01_RECEIPT=text` for the earlier form); scoring requires a valid receipt for structured records only.
 - FR : Banc H01 : reçu JSON structuré par défaut (`H01_RECEIPT=text` pour l’ancienne forme) ; la notation exige un reçu valide pour les seuls enregistrements structurés.
 - EN: Continuity lab: `reprise.py ready-at` checks read-only that a task is ready at exactly an event's revision (exit 0 / 3, 1 if the ledger is unreadable); README documents this revision rule as what carried the measured effect on stale events.
