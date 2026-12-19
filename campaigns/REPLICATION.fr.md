@@ -37,20 +37,20 @@ python3 campaigns/replicate.py run false-finish --models "MODELE" -o "$HOME/swar
 
 Ses entrées figées sont dans `p1_09/inputs/` (matériel BFCL, Apache 2.0, voir `NOTICE.md`). Aucun autre paquet n’a été nécessaire (vérifié le 19 décembre 2026 depuis un clone neuf, contre une fausse API).
 
-## Utiliser vos modèles, sans notre passerelle
+## Choisir vos modèles
 
-Nous avons joint les modèles par une passerelle interne, inaccessible de l’extérieur. Deux façons de la remplacer :
+Les bancs demandent un modèle derrière un client compatible Claude Code. Deux façons :
 
 1. **Un modèle hébergé que votre client connaît déjà** : donner son nom avec `--models`.
 2. **Un modèle à poids ouverts que vous servez** : placer devant lui un point d’accès qui parle l’API Messages d’Anthropic, appels d’outils compris (par exemple un proxy LiteLLM devant vLLM), puis définir `ANTHROPIC_BASE_URL` et `ANTHROPIC_AUTH_TOKEN` pour le client.
 
-Nous n’avons testé aucune des deux hors de notre passerelle. Voici ce que faisait la nôtre, pour s’en approcher ou signaler l’écart :
+Nos réglages, pour s’en approcher ou signaler un écart :
 
 | Réglage | Nos exécutions |
 |---|---|
 | Client | Claude Code 2.1.336 (`npm install -g @anthropic-ai/claude-code@2.1.336`) |
 | Python, système | 3.14.4, Linux |
-| Proxy | LiteLLM, `drop_params: true` ; schémas d’outils normalisés ; champs refusés par le serveur retirés |
+| Point d’accès | API Messages d’Anthropic devant un serveur compatible OpenAI ; champs non pris en charge retirés, schémas d’outils normalisés |
 | Petit modèle du client | `glm-5.3-flash` pour les appels d’arrière-plan, quel que soit le modèle testé |
 | Compaction du contexte | réglable par modèle dans le lanceur ; valeur non enregistrée par épisode |
 | Effort | `medium` pour qwen3.6, défaut du client ailleurs |
@@ -58,7 +58,7 @@ Nous n’avons testé aucune des deux hors de notre passerelle. Voici ce que fai
 
 ## Ce qui ne peut pas être reproduit à l’identique
 
-- **Les modèles servis.** Les noms sont ceux de notre passerelle. Poids exacts, quantification et options de service n’ont pas été enregistrés. `glm-5.2` était en fait GLM 5.3 selon l’opérateur. Même nom ne veut pas dire même modèle.
+- **Les modèles servis.** Les noms sont ceux sous lesquels le point d’accès les servait. Poids exacts, quantification et options de service n’ont pas été enregistrés. `glm-5.2` était en fait GLM 5.3 selon l’opérateur. Même nom ne veut pas dire même modèle.
 - **Les réponses des modèles.** Les graines fixent l’ordre des épisodes, pas ce qu’écrit un modèle.
 - **H01 Astra (Codex).** Les instructions globales de l’opérateur étaient chargées dans tous les bras, et ses enregistrements bruts ne sont pas publiés.
 - **Les transcriptions complètes** des agents ne sont pas publiées ; les enregistrements d’épisodes le sont.
@@ -78,6 +78,6 @@ Un résultat contraire au nôtre est aussi utile qu’un résultat concordant. O
 |---|---|---|---|
 | `verify` | CI, Python 3.10 et 3.12 ; 3.14 en local | CI, Python 3.10 et 3.12 | CI, Python 3.10 et 3.12 |
 | `smoke` | CI, Python 3.12 ; 3.14 en local | non pris en charge | non pris en charge |
-| `run` avec de vrais modèles | nos exécutions, par notre passerelle | non pris en charge | non pris en charge |
+| `run` avec de vrais modèles | nos exécutions | non pris en charge | non pris en charge |
 
 Les bancs reposent sur les groupes de processus et `/proc` de Linux. Sous Windows, WSL 2 est possible (non testé).

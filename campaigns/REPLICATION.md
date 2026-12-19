@@ -37,20 +37,20 @@ python3 campaigns/replicate.py run false-finish --models "MODEL" -o "$HOME/swarm
 
 Its frozen inputs are in `p1_09/inputs/` (BFCL material, Apache 2.0, see `NOTICE.md`). No other package was needed (checked 19 Dec 2026 from a fresh clone, against a fake API).
 
-## Use your own models, without our gateway
+## Choose your models
 
-We reached the models through an internal gateway that you cannot use. Two ways to replace it:
+The benches need a model behind a Claude Code-compatible client. Two ways:
 
 1. **A hosted model your client already supports**: pass its name with `--models`.
 2. **An open-weight model you serve**: put an endpoint that speaks the Anthropic Messages API, with tool calls, in front of it (for example a LiteLLM proxy before vLLM), then set `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` for the client.
 
-We have tested neither way outside our gateway. What ours did, so you can match or report it:
+Our settings, so you can match them or report a difference:
 
 | Setting | Our runs |
 |---|---|
 | Client | Claude Code 2.1.336 (`npm install -g @anthropic-ai/claude-code@2.1.336`) |
 | Python, system | 3.14.4, Linux |
-| Proxy | LiteLLM, `drop_params: true`; tool schemas normalised; request fields refused by the backend removed |
+| Endpoint | Anthropic Messages API in front of an OpenAI-compatible server; unsupported request fields dropped, tool schemas normalised |
 | Client's small model | `glm-5.3-flash` for background calls, whatever the tested model |
 | Context compaction | configurable per model in the launcher; value not recorded per episode |
 | Effort | `medium` for qwen3.6, client default elsewhere |
@@ -58,7 +58,7 @@ We have tested neither way outside our gateway. What ours did, so you can match 
 
 ## What cannot be reproduced exactly
 
-- **The served models.** Names are those of our gateway. Exact weights, quantisation and serving options were not recorded. `glm-5.2` was in fact GLM 5.3 according to the operator. Same name does not mean same model.
+- **The served models.** Names are those under which the endpoint served them. Exact weights, quantisation and serving options were not recorded. `glm-5.2` was in fact GLM 5.3 according to the operator. Same name does not mean same model.
 - **Model output.** Seeds fix the order of episodes, not what a model writes.
 - **H01 Astra (Codex).** The operator's global instructions were loaded in every arm, and its raw records are not published.
 - **Full transcripts** of the agents are not published; episode records are.
@@ -78,6 +78,6 @@ A result that contradicts ours is as useful as one that agrees. Open an issue or
 |---|---|---|---|
 | `verify` | CI, Python 3.10 and 3.12; 3.14 locally | CI, Python 3.10 and 3.12 | CI, Python 3.10 and 3.12 |
 | `smoke` | CI, Python 3.12; 3.14 locally | not supported | not supported |
-| `run` with real models | our runs, through our gateway | not supported | not supported |
+| `run` with real models | our runs | not supported | not supported |
 
 Benches rely on Linux process groups and `/proc`. Windows users can use WSL 2 (not tested).
