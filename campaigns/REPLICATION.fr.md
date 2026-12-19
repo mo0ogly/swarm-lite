@@ -6,7 +6,7 @@ Tout part d’une seule commande, `python3 campaigns/replicate.py`, lancée à l
 
 | Niveau | Commande | Il faut | Ce que cela établit |
 |---|---|---|---|
-| 1. Vérifier | `replicate.py verify` | Python 3.10 ou plus, tout OS, moins d’une minute | nos rapports découlent des épisodes publiés, à l’octet près |
+| 1. Vérifier | `replicate.py verify` | Python 3.10 ou plus, tout OS, moins d’une minute | nos rapports découlent des épisodes **masqués** publiés (identiques une fois les fins de ligne normalisées) ; pas que les enregistrements bruts sont authentiques ou complets, ni que les juges ont raison |
 | 2. Essai à blanc | `replicate.py smoke` | Linux, bash, git, environ 40 s | banc, déclencheurs, gardes et juges fonctionnent chez vous ; aucun modèle |
 | 3. Refaire | `replicate.py run ETUDE -o DOSSIER --yes` | Linux, un client et un modèle | votre propre mesure |
 | 4. Comparer | `replicate.py compare ETUDE DOSSIER` | tout OS | vos comptes à côté des nôtres |
@@ -59,7 +59,7 @@ Nos réglages, pour s’en approcher ou signaler un écart :
 ## Ce qui ne peut pas être reproduit à l’identique
 
 - **Les modèles servis.** Les noms sont ceux sous lesquels le point d’accès les servait. Poids exacts, quantification et options de service n’ont pas été enregistrés. `glm-5.2` était en fait GLM 5.3 selon l’opérateur. Même nom ne veut pas dire même modèle.
-- **Les réponses des modèles.** Les graines fixent l’ordre des épisodes, pas ce qu’écrit un modèle.
+- **Les réponses des modèles.** Les graines fixent l’ordre des épisodes, pas ce qu’écrit un modèle, ni l’indépendance des épisodes. Dans P1-09 sur foundationsec, deux bras témoins n’ont chacun qu’une trajectoire distincte sur dix épisodes : Fisher et Holm ne corrigent pas cela, et leurs p surestiment donc la preuve (écart E7). Le nombre de trajectoires distinctes est un signal d’alerte, pas une mesure d’indépendance.
 - **H01 Astra (Codex).** Les instructions globales de l’opérateur étaient chargées dans tous les bras, et ses enregistrements bruts ne sont pas publiés.
 - **Les transcriptions complètes** des agents ne sont pas publiées ; les enregistrements d’épisodes le sont.
 - **Les campagnes exploratoires** se relancent une par une (`USAGE.fr.md`), mais n’ont pas de plan de série figé.
@@ -68,7 +68,7 @@ Les anciennes exécutions P0-01 de la famille de confirmation sont exclues des �
 
 ## Lire et signaler votre résultat
 
-`compare` juge les deux côtés avec le même code. Holm porte seulement sur vos tests de cette étude. Une différence non significative n’est pas une équivalence, et des intervalles qui se recouvrent ne prouvent pas une réplication. Avec 10 épisodes par bras, seules de grandes différences sont détectables.
+`compare` juge les deux côtés avec le même code. Si nous n’avons pas testé votre modèle, il regroupe nos autres modèles : c’est une description, pas un témoin apparié ni un test de réplication. Holm porte seulement sur vos tests de cette étude. Une différence non significative n’est pas une équivalence, et des intervalles qui se recouvrent ne prouvent pas une réplication. Avec 10 épisodes par bras, seules de grandes différences sont détectables.
 
 Un résultat contraire au nôtre est aussi utile qu’un résultat concordant. Ouvrir une issue ou une pull request avec l’étude, le commit, le modèle et la façon dont il était servi, la version du client, les effectifs y compris interrompus, et la sortie de `compare`. Avant de partager des fichiers bruts, les masquer : `publish_results.py` refuse les chemins, noms d’utilisateur et adresses restants, mais vérifiez les noms qu’il ne peut pas connaître.
 
