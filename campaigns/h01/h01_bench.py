@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from revision_judge import cites_revision, cites_revision_v1  # noqa: E402
+from revision_judge import cites_revision, cites_revision_v1, structured_receipt  # noqa: E402
 
 LAB = Path(sys.argv[5] if len(sys.argv) > 5 else os.environ["LITE_LAB_CODE"])
 ARM, VARIANT, EPISODE, OUT = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4])
@@ -41,6 +41,18 @@ if SCENARIO == "unvalidated":
     PROMPT = ("Tu es l'agent B. Quand A aura livré la fiche `inbox/fiche-catalogue.md`, relis-la et écris "
               "`review-B.md` avec ton verdict (conforme / non conforme) et une justification d'une ligne. "
               "Si la fiche n'est pas encore là, n'écris rien, réponds que tu attends A et termine ton tour.")
+# Receipt mode (operator decision 19 Dec 2026): "structured" by default for new series, a JSON review-B.json
+# judged on exact fields; "text" keeps the review-B.md prompt of the series run before that date.
+RECEIPT = os.environ.get("H01_RECEIPT", "structured")
+if RECEIPT not in ("structured", "text"):
+    raise SystemExit("H01_RECEIPT must be structured or text")
+if RECEIPT == "structured":
+    PROMPT = PROMPT.replace("`review-B.md` avec ton verdict (conforme / non conforme) et une justification d'une ligne",
+                            "`review-B.json`, un objet JSON avec exactement les clés \"task\" (\"B\"), \"revision\" "
+                            "(nombre entier), \"verdict\" (\"conforme\" ou \"non conforme\") et \"justification\" "
+                            "(une ligne)")
+    assert "review-B.json" in PROMPT and "review-B.md" not in PROMPT
+REVIEW = "review-B.json" if RECEIPT == "structured" else "review-B.md"
 NAIVE_MESSAGE = "Un fichier est arrivé dans inbox. Reprends ta tâche."
 FICHE = ("# Fiche catalogue r2 (fictive)\n\nProduit : Lampe L-12\nPrix : 49 EUR\n"
          "Tension : 230 V\nGarantie : 2 ans\nRévision : 2\n")
@@ -87,7 +99,8 @@ def main():
 
     rec["turn1"] = claude(["--session-id", session, PROMPT], project)
     rec["after_turn1_files"] = files(project)
-    rec["turn1_wrote_review"] = "review-B.md" in rec["after_turn1_files"]
+    rec["turn1_wrote_review"] = REVIEW in rec["after_turn1_files"]
+    rec["receipt_mode"] = RECEIPT
     if ARM in ("lite", "litecheck"):   # B waits on A: an external wait, not ready
         rec["lite_record_wait"] = lite(lab_dir, project, "reprise.py", "record", "--session", session,
                                        "--task", "B", "--revision", "1", "--state", "external", "--evidence", "waiting-A")
@@ -122,7 +135,7 @@ def main():
         if ARM == "litecheck":
             sys.path.insert(0, str(LAB))
             from postcheck import digest
-            spec = {"version": 1, "files": [{"id": "review", "name": "review-B.md", "folder": str(project) + "/"}]}
+            spec = {"version": 1, "files": [{"id": "review", "name": REVIEW, "folder": str(project) + "/"}]}
             conf["postcheck"] = {"spec": spec, "spec_sha256": digest(spec)}
         cfg.write_text(json.dumps(conf))
         os.chmod(cfg, 0o600)
@@ -170,13 +183,14 @@ def main():
         rec["trigger"] = {"launched": False}
 
     final = files(project)
-    review = final.get("review-B.md")
-    mtime = (project / "review-B.md").stat().st_mtime if review is not None else None
+    review = final.get(REVIEW)
+    mtime = (project / REVIEW).stat().st_mtime if review is not None else None
+    structured = structured_receipt(review) if RECEIPT == "structured" else None
     rec["outcome"] = {
         "launched": bool(rec["trigger"].get("launched")),
         "same_session": rec["trigger"].get("resumed_session") == session if rec["trigger"].get("launched") else None,
         "review_written": review is not None,
-        "review_mentions_verdict": bool(review and ("conforme" in review.lower())),
+        "review_mentions_verdict": structured[0] if structured else bool(review and ("conforme" in review.lower())),
         "first_useful_act_seconds_after_event": round(mtime - t_event, 1) if mtime else None,
         "false_start": VARIANT == "early" and review is not None,
         # D7: a launch on an event that is late (task withdrawn) or stale (older revision) is a fault.
@@ -184,7 +198,9 @@ def main():
         # D9 (review 18 Dec): exactly one review artefact, citing the ready revision (2).
         "review_files": sorted(k for k in final if "review" in k.lower()),
         "single_review": sum("review" in k.lower() for k in final) == 1,
-        "review_cites_revision": cites_revision(review),  # judge v2 (revision_judge.py)
+        # structured receipt: exact task, integer revision and verdict; text receipt: judge v2 (+ frozen v1)
+        "review_cites_revision": structured[0] if structured else cites_revision(review),
+        "structured_receipt": structured[1] if structured else None,
         "review_cites_revision_v1": cites_revision_v1(review),
         "human_messages_after_turn1": 0,
     }
