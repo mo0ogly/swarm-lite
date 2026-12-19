@@ -21,7 +21,7 @@ Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’explor
 
 ## En cours cette nuit (18 → 19 décembre)
 
-**Arrêt 10 h 35 : manque de mémoire.** Le client a arrêté les deux chaînes. Confirmation série 2 : 7/8, il reste la cellule glm r2, puis la série 3. Faits nommés : 7/10, il reste D01v2 glm, P03 gpt-oss et D03v2 glm. Pas de relance sans l’accord de Fabrice.
+**Arrêt 10 h 35 : manque de mémoire.** Le client a arrêté les deux chaînes. Confirmation série 2 : 7/8, il reste la cellule glm r2, puis la série 3. Faits nommés : 7/10, il reste D01v2 glm, P03 gpt-oss et D03v2 glm. Relance à 10 h 40 avec l’accord de Fabrice : un seul client à la fois, dans cet ordre : cellule glm r2, série 3, puis les 3 cellules de faits nommés.
 
 **H01 Astra, amendement D2 (garde minimale avec révision) terminé, 30/30, à 10 h 03.** guardrev égale Lite au plafond dans les trois variantes. Sur l’événement périmé, la vérification de révision seule passe de 0/10 à 10/10. Bilan : dernière note `review/`.
 
