@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Campaign P0-01b: client killed without Stop, then an event: B ready (nominal) or not yet (early); four arms
+# Set P001_KILL=session (kill only once the session exists, deviation E8)
+# Usage: campaigns/run/P0-01b.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"] [-s SEED]
+# See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/P0-01b/<run>/resultats.md
+CAMPAIGN="P0-01b"; KIND="mech"; DEFAULT_ARMS="temoin naive guard lite"
+BENCH_FILES=("$(dirname "${BASH_SOURCE[0]}")/../cases/mech_bench.py")
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+run_episode() { python3 -I -B "$CAMPAIGNS/cases/mech_bench.py" "$1" P0-01b "$3" "$EPISODES" "$LAB" "$2"; }
+export P001_KILL="${P001_KILL:-session}"
+run_plan nominal early
+finish

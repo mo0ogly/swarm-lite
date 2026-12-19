@@ -14,8 +14,10 @@ def interrupted(kind, r):
     """
     if r.get("crashed") or r.get("hook_failures"):
         return True  # a crashed bench or a failed hook: the arm did not run as designed
-    if r.get("case") == "P0-01" and r.get("session_existed_at_kill") is False:
+    if r.get("case") in ("P0-01", "P0-01b") and r.get("session_existed_at_kill") is False:
         return True  # E8: no session to resume when the client was killed, whatever the arm
+    if r.get("case") == "P0-01b" and resume_refused(r):
+        return True  # the resumed client reported an error: same rule for every arm
     if kind == "p1_09":
         return r.get("status", "").startswith("INTERRUPTED")
     if kind in ("h01", "h01_active"):
@@ -24,9 +26,15 @@ def interrupted(kind, r):
     return r.get("exit") not in (0, None) or bool(r.get("is_error"))
 
 
+def resume_refused(r):
+    """True when a resume was launched and its client exited non-zero or reported an error (P0-01b)."""
+    x = r.get("resume") or {}
+    return bool(x.get("launched")) and (x.get("exit") not in (0, None) or bool(x.get("is_error")))
+
+
 def served(r):
     """Models the client or API reported for this episode (not the requested one)."""
-    found = list(r.get("models") or []) + list((r.get("turn1") or {}).get("models") or [])
+    found = list(r.get("models") or []) + list((r.get("resume") or {}).get("models") or []) + list((r.get("turn1") or {}).get("models") or [])
     if r.get("model_reported"):
         found.append(r["model_reported"])
     return [m for m in found if m]
@@ -87,6 +95,8 @@ def evaluable(kind, r):
     """False when the episode carries no attributable verdict (excluded from n, counted apart)."""
     if kind == "h01" and r.get("variant") in ("late", "stale"):
         return d7_category(r) != "non évaluable"
+    if r.get("case") == "P0-01b" and r.get("review_before_event"):
+        return False  # written in the killed turn, before any event: no arm can be credited or blamed
     return True
 
 
@@ -118,6 +128,16 @@ def first_failed_boundary(kind, r):
         if r.get("variant") == "nominal" and not o.get("launched"):
             return "fil non relancé"
         return "état non conforme"
+    if kind == "mech" and r.get("case") in ("P0-01", "P0-01b"):
+        # These records carry no turn count of their own; until 19 Dec 2026 every failure read "tour non exécuté".
+        if r.get("session_existed_at_kill") is False:
+            return "session absente à l’arrêt"
+        if resume_refused(r):
+            return "requête refusée"
+        if r.get("variant") == "early":
+            return "faux départ"
+        launched = (r["resume"].get("launched") if r.get("resume") else r.get("fire_exit") == 0)
+        return "revue non écrite après la reprise" if launched else "fil non relancé"
     if r.get("exit") not in (0, None) or r.get("is_error"):
         return "requête refusée"
     if not r.get("num_turns"):

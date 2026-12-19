@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Campaigns: P0-01b, four arms after an abrupt kill (nothing, trigger alone, minimal guard, Lite) with B ready or not yet; pre-registered pilot and improvement-loop rule. Transcript tool calls are counted once (they were counted twice) and P0-01 failures name their real boundary (deviation E9).
+- FR : Campagnes : P0-01b, quatre bras après un arrêt brutal (rien, déclencheur seul, garde minimale, Lite), B prête ou pas encore ; pilote pré-enregistré et règle de boucle d’amélioration. Les appels d’outils des transcriptions sont comptés une fois (ils l’étaient deux fois) et les échecs P0-01 nomment leur vraie frontière (écart E9).
 - EN: Continuity lab: `resume_trigger.py tick`, one periodic pass that finds the ready task itself and resumes the same session at most once; it refuses on an overlapping pass, an active or recently active session, or low memory. No scheduler is shipped.
 - FR : Laboratoire de continuité : `resume_trigger.py tick`, passage périodique qui trouve lui-même la tâche prête et reprend la même session au plus une fois ; il refuse si un autre passage tourne, si la session est active ou l’était récemment, ou si la mémoire est basse. Aucun planificateur n’est livré.
 - EN: Continuity lab: `resume_trigger.py` sends its single postcheck correction only if the task is still ready at the same revision and no turn is active (else exit 3 or 7, `correction_refused:…`); the ledger counts launches per claim.

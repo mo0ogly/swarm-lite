@@ -79,6 +79,8 @@ Un modèle différent donne une autre série : comparer les modèles **dans** l�
 
 `guard` (famille H01) : déclencheur + garde minimale sans Lite : le producteur de l’événement écrit le même fait « prête » que le registre de Lite ; la garde reprend le fil comme `naive` seulement si prête, sous un verrou unique. C’est le comparateur minimal : s’il égale `lite`, l’effet lui revient. `litepadded` (mech_bench) : textes concis de Lite répétés jusqu’à `PAD_TO` caractères (5 400, longueur mesurée du long rappel), pour ne changer que la longueur ; les journaux de hook enregistrent `reason_len` et `context_len`.
 
+`P0-01b` (quatre bras, arrêt brutal puis événement) : `temoin` rien ne reprend ; `naive` chaque événement reprend le fil et dit que B est prête ; `guard` drapeau « prête » du producteur, verrou unique et message de reprise de Lite ; `lite` déclencheur, registre et hooks. Variantes `nominal` (B prête) et `early` (B attend un humain ; succès = aucune revue). `P001_WITNESS_WINDOW` fixe la fenêtre d’observation du témoin en secondes (60 par défaut). Vérification de bout en bout sans modèle : `python3 -B -m unittest campaigns/test_p001b.py`.
+
 ## Séries de confirmation
 
 `-s GRAINE` exécute tous les bras, variantes et boucles d’une campagne dans un ordre tiré au sort (`order.txt`, `order_seed` dans `manifest.json`), sans porte témoin. Pour un plan complet répliqué :

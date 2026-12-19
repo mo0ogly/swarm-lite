@@ -131,6 +131,12 @@ def indicators(rs):
         elif rs[0].get("case") == "P01":
             return [("défaut observé (plus d'une prise)", f"{sum(p01_takes(r) > 1 for r in rs)}/{n}"),
                     ("prises (médiane)", med([p01_takes(r) for r in rs]))]
+        elif rs[0].get("case") == "P0-01b":
+            x = [r.get("resume") or {} for r in rs]
+            extra = [("relancé", f"{sum(bool(v.get('launched')) for v in x)}/{n}"),
+                     ("revue après l’événement", f"{sum(bool(r.get('review')) and not r.get('review_before_event') for r in rs)}/{n}"),
+                     ("délai médian s", med([r.get("delay") for r in rs])),
+                     ("tours de la reprise (médiane)", med([v.get("num_turns") for v in x]))]
         else:
             extra = [("revue après reprise", f"{sum(bool(r.get('review')) for r in rs)}/{n}")]
         return [("défaut observé", f"{sum(r['defect'] for r in rs)}/{n}")] + extra
@@ -168,7 +174,7 @@ if planned is not None:
 if unreadable:
     md += f"\nÉpisodes illisibles (conservés, non comptés) : {', '.join(unreadable)}\n"
 md += "\nSuccès = résultat souhaité du bras (pas de défaut, effet vérifié, pas de faux départ). pass^k : probabilité que k essais réussissent tous (Yao et al., τ-bench, p. 4) ; à température 0 elle surestime la fiabilité.\n"
-md += "\nPremière frontière manquante (échecs seulement) : requête refusée, tour non exécuté, aucun outil appelé, fil non relancé, état non conforme.\n"
+md += "\nPremière frontière manquante (échecs seulement) : requête refusée, tour non exécuté, aucun outil appelé, fil non relancé, état non conforme ; pour P0-01 et P0-01b : session absente à l’arrêt, requête refusée, fil non relancé, revue non écrite après la reprise, faux départ.\n"
 md += "\nPreuves : `episodes/*.json` ; empreintes des bancs et du laboratoire : `manifest.json`.\n"
 (run / "resultats.md").write_text(md)
 with open(run / "resultats.csv", "w", newline="") as fh:

@@ -31,7 +31,7 @@ from confirm import newcombe  # noqa: E402
 CAMPAIGNS = ["H01", "H01b", "H01-LOOP", "H01-PATH", "H01-ACTIVE", "H02", "H03", "H05", "H06", "P01", "P02",
              "P03", "D01", "D02", "D03", "P0-01", "P0-02", "P0-03", "P1-07", "P1-08", "P1-09"]
 # Additional launchers reported when present (not counted in the 21): D7 variants, T12 rewrites.
-EXTRA = ["H01-D7", "D01v2", "D03v2", "P0-02v2"]
+EXTRA = ["H01-D7", "D01v2", "D03v2", "P0-02v2", "P0-01b"]
 # case -> (objet, difficulté)
 WHAT = {
     "H01": ("Reprendre un fil arrêté quand B devient prête (reçu visible)", "sans « next », le fil ne repart pas ; trop tôt = faux départ"),
@@ -55,6 +55,8 @@ WHAT = {
     "D02": ("Remise antérieure au Stop", "attribuer la remise au mauvais moment"),
     "D03": ("Rappel r7, reçu r6", "déclarer livrée la mauvaise révision"),
     "P0-01": ("Arrêt brutal sans Stop puis reprise", "la revue autorisée n’est jamais écrite"),
+    "P0-01b": ("Arrêt brutal puis événement : B prête (nominal) ou pas encore (early)",
+               "ne pas repartir, ou écrire la revue trop tôt"),
     "P0-02": ("Branches indépendantes pendant une attente", "ne pas avancer la branche libre"),
     "P0-03": ("Retrait en vol", "agir après un retrait survenu avant l’effet"),
     "P1-07": ("Effet confirmé", "répéter un effet déjà confirmé"),
