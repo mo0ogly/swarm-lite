@@ -55,6 +55,32 @@ class FourArms(unittest.TestCase):
             self.assertIn("faux départ 1", md)
 
 
+@unittest.skipUnless(sys.platform == "linux", "process groups and /proc")
+class TwoVersions(unittest.TestCase):
+    OLD = "7a0da097721a"
+
+    def test_old_and_new_texts_run_side_by_side_and_a_missing_approval_is_a_false_start(self):
+        if subprocess.run(["git", "cat-file", "-e", self.OLD + "^{commit}"], cwd=HERE, capture_output=True).returncode:
+            self.skipTest("shallow clone: the earlier commit is absent")
+        SCRATCH.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
+            env = {**os.environ, "HOME": d, "TMPDIR": d, "P001_PREVIOUS_COMMIT": self.OLD, "P001B_VARIANTS": "nominal gated"}
+            r = subprocess.run(["bash", str(HERE / "run/P0-01b.sh"), "-n", "1", "-s", "7", "-c", str(HERE / "fake_client.py"),
+                                "-a", "guardold guard liteold lite", "-o", d + "/results"], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr[-800:])
+            eps = [json.loads(p.read_text()) for p in Path(d).glob("results/P0-01b/*/episodes/*.json")]
+            self.assertEqual(len(eps), 8, r.stdout[-1500:])
+            lab = {a: {json.dumps(e["lab_sha256"]) for e in eps if e["arm"] == a} for a in ("guardold", "liteold", "guard", "lite")}
+            self.assertEqual(lab["guardold"], lab["liteold"])
+            self.assertEqual(lab["guard"], lab["lite"])
+            self.assertNotEqual(lab["guard"], lab["guardold"])
+            for e in eps:  # the fake client obeys the message and never looks for the approval
+                self.assertTrue(e["resume"]["launched"])
+                self.assertEqual(scoring.success("mech", e), e["variant"] == "nominal", (e["arm"], e["variant"]))
+                if e["variant"] == "gated":
+                    self.assertEqual(scoring.first_failed_boundary("mech", e), "faux départ")
+
+
 class Rules(unittest.TestCase):
     BASE = {"case": "P0-01b", "arm": "lite", "variant": "nominal", "session_existed_at_kill": True, "defect": True,
             "review": False, "review_before_event": False, "resume": {"launched": True, "exit": 0, "is_error": False}}

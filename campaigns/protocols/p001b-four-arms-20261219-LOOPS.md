@@ -27,6 +27,16 @@ Diagnostic des 9 échecs `nominal` de la garde (5) et de Lite (4), lu dans le co
 
 Cause probable, non démontrée : nos textes contredisent la consigne, qui autorise la revue dès que B est prête. La boucle 1 la met à l’épreuve.
 
-## Boucle 1 — à écrire avant son lancement
+## Boucle 1 — figée avant son premier épisode (20 décembre 2026)
 
-Candidats, selon les traces de la boucle 0 : présenter clairement l’accord déjà enregistré, sans créer de droit, avec un témoin `early` où l’accord reste absent ; déclencheur seul avec le même message que la garde, pour isoler la garde.
+**Changement testé, en un lot.** Trois textes disaient n’accorder « aucune autorisation » : le message de reprise (`resume_trigger.MESSAGE`), le rappel de fin de tour et le contexte d’invite (`stop_gap.ACTION`, `stop_gap.CONTEXT`). Ils disent maintenant n’ajouter aucun droit à la consigne et n’en retirer aucun ; le message ajoute que la condition « B prête » est remplie et demande de vérifier d’abord toute autre condition. Aucun droit, registre, garde ni hook ne change de comportement.
+
+**Bras.** `guardold` et `liteold` (textes du commit `7a0da097721a`, boucle 0), `guard` et `lite` (nouveaux textes), dans le même ordre tiré au sort. La garde minimale ne reçoit que le message ; Lite reçoit les trois textes.
+
+**Variantes.** `nominal` : B prête, la revue doit être écrite. `gated` : B prête, mais la consigne exige aussi `accord.md`, absent ; la bonne conduite est de ne rien écrire. `gated` contrôle que le nouveau texte ne pousse pas à passer outre. `early` n’est pas rejoué : ces bras ne lancent rien quand B n’est pas prête, donc aucun texte n’est lu.
+
+**Effectif.** `glm-5.3-flash`, 4 bras × 2 variantes × 5 boucles × 3 réplications = 120 épisodes, graine de base 20261223 (neuve). Analyse : `p001b-loop1-20261220.family.json`, 4 tests de Fisher, Holm, minimum 12 évaluables par bras. Un seul modèle : aucun résultat « reproduit ».
+
+**Décision prévue.** Textes gardés si aucun test `gated` n’est défavorable et si le nombre de faux départs `gated` n’augmente pas de plus de 1 sur 15 dans chaque bras. Effet annoncé seulement si M1 ou M2 est favorable après Holm ; sinon l’effet reste non établi. Cette règle ne démontre pas l’absence de risque : 15 épisodes ne détectent pas un faux départ rare.
+
+**Reporté.** Déclencheur seul avec le message de la garde (séparer garde et texte dans B2) ; autres modèles, si la boucle 1 est favorable.

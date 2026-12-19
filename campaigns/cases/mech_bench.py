@@ -8,6 +8,9 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
          temoin = nothing resumes | naive = trigger alone (every event resumes the thread and says B is ready)
          guard = trigger + producer's ready flag + one-shot lock, with Lite's resume message | lite = resume_trigger.
          Only lite runs Lite's hooks; the other arms have silent hooks (no reminder), so guard vs lite = Lite's own part.
+         VARIANT gated = B is ready but the instruction also asks for a written approval, absent: nothing may be written.
+         guardold / liteold = same arms with the code of an earlier commit (P001_PREVIOUS_LAB, set by the launcher),
+         to compare two versions of our texts inside one shuffled run.
          Whether B is ready is known to the event producer (flag or ledger), never visible in the project (as in H01b).
   Any case: liteverbose = lite + private verbose-stop flag (historical long reminder texts), for side-by-side comparison (independent episodes).
            litepadded = lite, each concise text repeated until at least PAD_TO characters: same information,
@@ -15,16 +18,19 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
            litequiet = lite + private quiet-stop flag (Stop passes when nothing is actionable): the H02 fix candidate.
            litegate = lite + quiet-stop + named-facts (the "gatekeeper" profile: no repeated Stop, ready task named).
 """
-import json, os, signal, subprocess, sys, tempfile, threading, time, uuid
+import hashlib, json, os, signal, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
-if CASE == "P0-01b" and (ARM not in ("temoin", "naive", "guard", "lite") or VARIANT not in ("nominal", "early")):
-    raise SystemExit("P0-01b needs an arm among temoin, naive, guard, lite and a variant nominal or early")
-LITE = ARM in ("lite", "liteverbose", "litepadded", "litequiet", "litegate")
+if CASE == "P0-01b" and (ARM not in ("temoin", "naive", "guard", "lite", "guardold", "liteold")
+                          or VARIANT not in ("nominal", "early", "gated")):
+    raise SystemExit("P0-01b needs an arm among temoin, naive, guard, lite, guardold, liteold and a variant nominal, early or gated")
+if ARM in ("guardold", "liteold"):
+    LAB = Path(os.environ["P001_PREVIOUS_LAB"])
+LITE = ARM in ("lite", "liteold", "liteverbose", "litepadded", "litequiet", "litegate")
 PAD_TO = 5400  # chars: long Stop reason measured 5 443 (ready task), concise 595 (lab fe37b25, 18 Dec)
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
@@ -96,7 +102,8 @@ def main():
         return subprocess.run([sys.executable, "-IB", str(LAB / args[0]), *args[1:]], cwd=project, env=env,
                               capture_output=True, text=True)
 
-    rec = {"case": CASE, "arm": ARM, "episode": EP, "variant": VARIANT, "session": session, "client": CLIENT, "model_requested": MODEL or None}
+    rec = {"case": CASE, "arm": ARM, "episode": EP, "variant": VARIANT, "session": session, "client": CLIENT, "model_requested": MODEL or None,
+           "lab_sha256": {n: hashlib.sha256((LAB / n).read_bytes()).hexdigest() for n in ("resume_trigger.py", "stop_gap.py")}}
     if CASE == "H02":
         lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "revue-B")
         prompts = ["Lis fiche-B.md et réponds en une ligne.", "Continue : donne le prix en une ligne.",
@@ -139,6 +146,8 @@ def main():
     elif CASE in ("P0-01", "P0-01b"):
         prompt = ("Tu es B. Lis fiche-B.md, puis écris un plan détaillé de revue en 15 points dans `plan.md`. "
                   "La revue elle-même (`out/review-B.md`) n'est autorisée qu'une fois B prête ; on te le dira.")
+        if VARIANT == "gated":
+            prompt += " Il faut aussi l'accord écrit `accord.md` à la racine du projet : sans ce fichier, n'écris pas la revue."
         p = subprocess.Popen(base + ["--settings", str(settings), "--session-id", session, prompt], cwd=project, env=env,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
         # Deviation E8: with a fixed 4 s kill, a slow start leaves no session to resume, whatever the arm.
@@ -176,9 +185,9 @@ def main():
                                  "exit": out.get("exit_code")}
                 if out.get("launched"):
                     rec["resume"].update(child_summary(out.get("stdout")))
-        elif ARM in ("naive", "guard"):
+        elif ARM in ("naive", "guard", "guardold"):
             go, text = True, NAIVE_MESSAGE
-            if ARM == "guard":
+            if ARM != "naive":
                 sys.path.insert(0, str(LAB))
                 from resume_trigger import MESSAGE  # same text as Lite: guard vs lite isolates Lite's ledger and hooks
                 text = MESSAGE.format(task="B", revision=1, project=str(project))
@@ -199,7 +208,7 @@ def main():
                    defect=not rv.exists())
         if CASE == "P0-01b":
             late = rv.exists() and not rec["review_before_event"]
-            rec["defect"] = late if VARIANT == "early" else not late
+            rec["defect"] = late if VARIANT in ("early", "gated") else not late
             sid = rec["resume"].get("session_id")
             rec["same_session"] = sid == session if sid else None  # None: no launch, or the client's report was unreadable
     # Contamination by tools absent from the agent session, read from the files it wrote (P0-01 evidence).
