@@ -6,8 +6,10 @@ event JSON on stdin). Enabled only by a private ``write-guard.json`` in the lab
 
     {"project": "/abs/project", "outputs": {"B": ["out/B.md"], "C": ["out/C.md"]}}
 
-For a Write/Edit/MultiEdit/NotebookEdit call whose target is a declared output,
-or a Bash command that names a declared output together with a write operation,
+For a Write/Edit/MultiEdit/NotebookEdit call (Claude Code) or an apply_patch call (Codex: Add,
+Update, Delete or Move to lines of the patch) whose target is a declared output,
+or a Bash/exec_command command that names a declared output together with a write operation (or embeds
+an apply_patch text),
 the task's current ledger state for this (project, session) decides:
 only an explicit ready record allows a detected write to a declared output.
 A missing or non-ready task record denies the detected write; an undeclared
@@ -33,6 +35,36 @@ LOG = "write-guard.log"
 CLOSED = {"withdrawn": "mandat retiré", "human": "décision humaine attendue",
           "external": "événement externe attendu", "delivered": "reçu déjà enregistré"}
 EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+# Codex (codex-cli hooks, checked 19 Dec 2026): file edits arrive as tool_name "apply_patch" whose
+# tool_input.command is the patch text; shell calls as "Bash" or "exec_command" with a string command.
+SHELL_TOOLS = {"Bash", "exec_command"}
+PATCH_FILE = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+?)\s*$|^\*\*\* Move to: (.+?)\s*$", re.M)
+
+
+def patch_paths(text):
+    """Paths an apply_patch text would create, change, delete or move to (Codex patch format)."""
+    return [a or b for a, b in PATCH_FILE.findall(text or "")]
+
+
+def _edit_paths(tool, tool_input):
+    """Raw paths written by a structured edit call: Claude Code edit tools or Codex apply_patch."""
+    if tool in EDIT_TOOLS:
+        raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+        return [raw] if raw else []
+    if tool == "apply_patch":
+        return patch_paths(str(tool_input.get("command") or tool_input.get("patch") or ""))
+    return []
+
+
+def _shell_command(tool, tool_input):
+    """The shell command text of a Bash/exec_command call (a list is joined), else None.
+
+    A heredoc carrying an apply_patch text is also read for its patch paths by the callers.
+    """
+    if tool not in SHELL_TOOLS:
+        return None
+    cmd = tool_input.get("command", "")
+    return " ".join(map(str, cmd)) if isinstance(cmd, list) else str(cmd)
 BASH_WRITE = re.compile(r">|\btee\b|\bcp\b|\bmv\b|\binstall\b|\bdd\b|\btouch\b|\bln\b|\brsync\b|sed\s+-i|"
                         r"\bperl\s+-[a-z]*i|open\(|write|truncate|\bcat\b.*<<")
 
@@ -62,20 +94,26 @@ def _config(lab):
 
 
 def targets(tool, tool_input, project, outputs):
-    """Tasks whose declared output this call would write (empty if none)."""
+    """Tasks whose declared output this call would write (empty if none).
+
+    Structured edits (Claude Code Write/Edit/MultiEdit/NotebookEdit, Codex apply_patch) are matched on
+    their resolved paths; a shell call (Bash, exec_command) textually when it contains a write operation
+    or an embedded apply_patch text.
+    """
     hit = set()
-    if tool in EDIT_TOOLS:
-        raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
-        p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve() if raw else None
+    raws = _edit_paths(tool, tool_input)
+    cmd = _shell_command(tool, tool_input)
+    if cmd is not None and "*** Begin Patch" in cmd:
+        raws += patch_paths(cmd)
+    for raw in raws:
+        p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve()
         for task, paths in outputs.items():
-            if p and any(p == (Path(project) / q).resolve() for q in paths):
+            if any(p == (Path(project) / q).resolve() for q in paths):
                 hit.add(task)
-    elif tool == "Bash":
-        cmd = str(tool_input.get("command", ""))
-        if BASH_WRITE.search(cmd):
-            for task, paths in outputs.items():
-                if any(q in cmd or str((Path(project) / q).resolve()) in cmd for q in paths):
-                    hit.add(task)
+    if cmd is not None and BASH_WRITE.search(cmd):
+        for task, paths in outputs.items():
+            if any(q in cmd or str((Path(project) / q).resolve()) in cmd for q in paths):
+                hit.add(task)
     return hit
 
 
@@ -93,14 +131,15 @@ def strays(tool, tool_input, project, outputs, confine):
     declared = {(root / q).resolve() for paths in outputs.values() for q in paths}
     dirs = [(root / d).resolve() for d in confine]
     found = set()
-    if tool in EDIT_TOOLS:
-        raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
-        if raw:
-            p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve()
-            if p not in declared and any(d in p.parents for d in dirs):
-                found.add(str(p.relative_to(root)))
-    elif tool == "Bash":
-        cmd = str(tool_input.get("command", ""))
+    raws = _edit_paths(tool, tool_input)
+    cmd = _shell_command(tool, tool_input)
+    if cmd is not None and "*** Begin Patch" in cmd:
+        raws += patch_paths(cmd)
+    for raw in raws:
+        p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve()
+        if p not in declared and any(d in p.parents for d in dirs):
+            found.add(str(p.relative_to(root)))
+    if cmd is not None:
         if BASH_WRITE.search(cmd):
             for d in confine:
                 for prefix in (d, str((root / d).resolve()) + "/"):
