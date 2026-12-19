@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 7 h 58 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 13 h (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -20,6 +20,8 @@ Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 7 h 58 
 Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Améliorations fusionnées (PR #62 à #64).** Garde d’écriture pour Codex ; `reprise.py ready-at` (règle de révision en lecture seule) ; reçu structuré par défaut dans H01. Série 3 en cours, un seul client à la fois.
 
 **Série 2 de confirmation terminée (8/8) à 11 h 19.** Écart E8 (PR #59) : dans P0-01, les épisodes dont la session n’existait pas au moment de l’arrêt (0/69 revue) dominent le résultat. Une sensibilité descriptive est publiée. Série 3 en cours. Bilan : dernière note `review/`.
 
