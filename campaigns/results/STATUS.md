@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 1 h 40 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 7 h 58 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -14,12 +14,14 @@ Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 1 h 40 
 | Exploration foundationsec | 21 lanceurs, 3 boucles | `foundationsec` | terminée | `swarm-lite-campagnes/` |
 | Exploration qwen3.6 | 21 lanceurs, 3 boucles | `qwen3.6` (`-e medium`) | terminée | `swarm-lite-campagnes/` |
 | D7 (late, stale) et D8 / H05 | gardes de reprise et d’écriture | `glm-5.3-flash`, `gpt-oss-120b`, `foundationsec` | D7 recalculé (PR #23) ; H05 v2 témoin / litewg / wgmin **en cours** | `swarm-lite-d7/`, `swarm-lite-d8/`, `swarm-lite-h05v2/` (bruts) |
-| **Confirmation pré-enregistrée** (séries 1 à 3) | protocole v4 (`campaigns/protocols/`) | 4 modèles × 5 boucles × 2 réplications | **en cours** : 2/16 exécutions terminées (démarrée à 19 h 53) | `swarm-lite-confirmation/` à venir, avec `CONFIRMATION.md` |
+| **Confirmation pré-enregistrée** (séries 1 à 3) | protocole v4 (`campaigns/protocols/`) | 4 modèles × 5 boucles × 2 réplications | série 1 terminée (16/16) ; série 2 : 3/8, fin relancée à 7 h 56 (écart E4) ; série 3 (P01, P02) en file après | `swarm-lite-confirmation/` à venir, avec `CONFIRMATION.md` |
 | Série 4, P1-09 confirmatoire | même protocole | `glm-5.2`, `gpt-oss-120b`, `foundationsec` (proxy local, canal `system`) | **terminée** (6/6, 20 h 47) ; verdict après la famille complète | — |
 
 Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Relance 7 h 56 (accord de Fabrice, deux clients au plus).** Confirmation : les 5 cellules restantes de la série 2 (P0-01 foundationsec r1, puis r2 ×4) depuis le code figé 592155c avec les graines prévues, puis la série 3 (P01, P02) par `series.sh`. Faits nommés : les 5 cellules restantes (D01v2 gpt-oss, P1-07 gpt-oss, D01v2 glm, P03 gpt-oss, D03v2 glm) depuis c765359, mêmes graines. Les cellules interrompues restent comme preuves ; seules les exécutions complètes sont analysées (E4). Les runs exploratoires (attribution, garde min nommée, liste blanche) ne repartiront qu’après. Détail : `20261219-0758-claude.md`.
 
 **Incident 1 h 30 : manque de mémoire.** File de confirmation, faits nommés, garde élargie, post-traitement et guetteur arrêtés par l’outil client ; aucune relance sans accord de Fabrice. Détail : `20261219-0135-claude.md`.
 
