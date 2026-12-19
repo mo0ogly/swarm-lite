@@ -121,6 +121,17 @@ class ReportTests(unittest.TestCase):
                 self.assertNotIn("| confirmé |", report)
 
 
+class Usage(unittest.TestCase):
+    def test_help_and_missing_arguments_never_trace(self):
+        here = Path(__file__).resolve().parent
+        for script in ("confirm.py", "sensitivity_e8.py"):
+            for argv, code in ((["--help"], 0), ([], 2), (["only-one"], 2)):
+                p = subprocess.run([sys.executable, str(here / script), *argv], capture_output=True, text=True)
+                self.assertEqual(p.returncode, code, (script, argv, p.stderr[-300:]))
+                self.assertNotIn("Traceback", p.stderr)
+                self.assertIn("Usage", p.stdout)
+
+
 class SensitivityE8(unittest.TestCase):
     def test_unstarted_only_flags_p0_01_without_transcript(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent))
