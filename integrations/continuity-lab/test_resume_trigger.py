@@ -183,6 +183,40 @@ class ResumeWithPostcheck(unittest.TestCase):
         self.assertEqual(self.fire(run)[0], 4)
         self.assertEqual(len(run.calls), 2)
 
+    def test_no_correction_after_withdrawal_or_new_revision(self):
+        """Jarvis review 19 Dec 2026: the correction must not outlive the decision that allowed the first launch."""
+        for later in ((3, "withdrawn"), (3, "ready")):  # the ledger records a withdrawal as a new revision
+            with self.subTest(later=later):
+                self.tearDown(); self.setUp()
+
+                calls = []
+
+                def run(argv, **kw):
+                    calls.append(argv)
+                    if len(calls) == 1:
+                        self.state(*later)
+                    return type("Done", (), {"returncode": 0, "stdout": "{}"})()
+                code, result = self.fire(run)
+                self.assertEqual(code, 3)
+                self.assertEqual(result["postcheck"], ["incomplete"])
+                self.assertTrue(result["reason"].startswith("correction_refused:"), result["reason"])
+                self.assertEqual(len(calls), 1)  # one launch only
+
+    def test_no_correction_while_a_turn_is_active(self):
+        run = Writer(self.project, set())
+        seen = []
+
+        def active(session):
+            seen.append(session)
+            return [4242] if len(seen) == 2 else []  # free at the claim, busy before the correction
+        code, result = fire(self.config, "B", 2, ledger=self.ledger, run=run, active=active)
+        self.assertEqual((code, len(run.calls), result["reason"]), (7, 1, "correction_refused:active_turn"))
+
+    def test_ledger_counts_launches(self):
+        self.fire(Writer(self.project, set()))
+        row = self.db.execute("SELECT status, launches FROM resume_claims WHERE task='B' AND rev=2").fetchone()
+        self.assertEqual(row, ("unmet_after_correction", 2))
+
     def test_invalid_postcheck_entry_refused(self):
         cfg = json.loads(self.config.read_text())
         cfg["postcheck"] = {"spec": {}}
