@@ -43,7 +43,7 @@ CUT = [rf"(?<![A-Za-z0-9]){re.escape(t[:n])}\Z" for t in IDENTITY for n in range
 DASH = "[-\u2010-\u2015]"  # agents sometimes typeset paths with non-breaking hyphens
 EPISODE_MASKS = [(re.compile(rf"{DASH}(?:home|run{DASH}media){DASH}(?:\w|{DASH})*"), "<encoded local path>")] + MASKS + [
     (re.compile(r"/(?:home|run/media|tmp)(?:/[^\s`\"|)\]]*)?(?![A-Za-z0-9_-])"), "<local path>")] + [
-    (re.compile(x, re.I), "<local name>") for x in [re.escape(t) for t in IDENTITY] + CUT]
+    (re.compile(x, re.I), "<local name>") for x in CUT + [re.escape(t) for t in IDENTITY]]  # cut names first: a user name may start a host name
 EPISODE_FORBIDDEN = [FORBIDDEN, re.compile(
     r"-home-|-run-media-|\b(?:\d{1,3}\.){3}\d{1,3}\b|\bghp_\w{8}|\bsk-(?:ant|proj)-|\bBearer\s+\w{8}|\beyJ\w{12}"
     r"|[\w.+-]+@(?!anthropic\.com\b)[\w-]+\.[A-Za-z]{2,}"), *(re.compile(re.escape(t), re.I) for t in IDENTITY)]

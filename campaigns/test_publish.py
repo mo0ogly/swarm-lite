@@ -1,6 +1,7 @@
 """publish_results.py carries the root reports (results index, confirmation, bilans), masked."""
 import json
 import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -64,6 +65,14 @@ class Episodes(unittest.TestCase):
         self.assertGreater(len(user), 4)
         out = self.publish({"ls": f"drwx 2 {user} {user[:-1]}", "md": f"dir \u2011home\u2011{user}\u2011a\u2011b end"})
         self.assertEqual(out, {"ls": "drwx 2 <local name> <local name>", "md": "dir <encoded local path> end"})
+
+    def test_a_user_name_that_starts_the_host_name_hides_nothing_less(self):
+        """CI, 19 Dec 2026: user "runner", host "runnervmee2h": the end of a cut host name stayed visible."""
+        code = ("import publish_results as p; "
+                "print(p.mask_json(['a runner', 'b runnervmee2h c', 'd runnervmee2', 'e runne']))")
+        stub = "import getpass, socket; getpass.getuser = lambda: 'runner'; socket.gethostname = lambda: 'runnervmee2h'; "
+        out = subprocess.run([sys.executable, "-c", stub + code], cwd=Path(__file__).resolve().parent, capture_output=True, text=True, check=True).stdout
+        self.assertEqual(out.strip(), "['a <local name>', 'b <local name> c', 'd <local name>', 'e <local name>']")
 
     def test_anything_sensitive_left_refuses(self):
         for bad in ("host 10.1.2.3", "mail a.b@example.org", "Bearer abcdefgh12", "ghp_abcdefgh12"):
