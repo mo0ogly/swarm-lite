@@ -4,6 +4,14 @@
 
 Le lecteur de Swarm-Lite lit une trace locale au format JSON Lines pour répondre à une question précise : **qu’est-ce qui a été consigné pour cette tâche et cette révision, et où la trace s’arrête-t-elle ?** Il distingue acceptation, décision, action observée et effet déclaré confirmé. Il n’exécute aucune action, ne planifie rien, n’accorde aucun droit, ne contacte aucun réseau et ne reprend pas un fil arrêté.
 
+## De Swarm à Swarm-Lite
+
+**Swarm** est le projet de coordination d’agents à l’origine du kit. Son [retour d’expérience publié](https://www.linkedin.com/pulse/jai-confi%25C3%25A9-la-coordination-%25C3%25A0-une-ia-pourquoi-est-ce-encore-pizzi-ftgde/) décrit un problème concret : une tâche peut être prête et autorisée sans avoir démarré, et un reçu de remise ne prouve pas que le résultat attendu a pris effet.
+
+**Swarm-Lite** permet d’utiliser hors ligne deux briques : un lecteur de traces et un contrôleur SQLite local qui vérifie les dépendances, l’autorisation pour une révision précise et l’unicité de la prise en charge. La démo se lance manuellement sur des données fictives. Elle ne fait pas tourner le harnais d’origine de Swarm, ne lance pas d’agents, ne reprend pas un fil arrêté et ne vérifie pas indépendamment les effets externes.
+
+[Architecture : Swarm et Swarm-Lite](docs/orchestration.fr.md) · [12 cas documentés](docs/retex-lab.fr.md) · [9 familles de scénarios à qualifier](docs/retex-gaps.fr.md)
+
 ## Lancer la campagne RETEX
 
 Python 3.10+ et sa bibliothèque standard suffisent. Depuis la racine du dépôt :
