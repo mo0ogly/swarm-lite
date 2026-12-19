@@ -83,7 +83,7 @@ OnCalendar=*:0/15
 WantedBy=timers.target
 ```
 
-Limits: a quiet transcript suggests a stopped turn but does not prove it (a long tool call may write nothing), so choose `quiet_seconds` above the longest expected call. A task whose readiness was already shown to the agent by the prompt or Stop hook is no longer `available` and is not resumed. Every resume runs a model turn with the client's own quota. Linux only. A timer that fires proves nothing: check the same session id and the first useful act.
+Limits: an interactive `claude` process does not carry its session id in its arguments (observed 19 Dec 2026), so for such a session only the transcript signal protects against a second writer. A quiet transcript suggests a stopped turn but does not prove it (a long tool call may write nothing), so choose `quiet_seconds` above the longest expected call. A task whose readiness was already shown to the agent by the prompt or Stop hook is no longer `available` and is not resumed. Every resume runs a model turn with the client's own quota. Linux only. A timer that fires proves nothing: check the same session id and the first useful act.
 
 ## Gap report in the Stop reason (opt-in)
 

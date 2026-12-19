@@ -84,7 +84,7 @@ OnCalendar=*:0/15
 WantedBy=timers.target
 ```
 
-Limites : une transcription calme suggère un tour arrêté sans le prouver (un long appel d’outil peut ne rien écrire) ; choisir `quiet_seconds` au-dessus du plus long appel attendu. Une tâche déjà signalée à l’agent par le hook de prompt ou de Stop n’est plus `available` et n’est pas reprise. Chaque reprise exécute un tour de modèle sur le quota du client. Linux seulement. Un timer qui se déclenche ne prouve rien : vérifier le même identifiant de session et la première action utile.
+Limites : un processus `claude` interactif ne porte pas l’identifiant de session dans ses arguments (constaté le 19 déc. 2026) ; pour une telle session, seul le signal de transcription protège d’un second écrivain. Une transcription calme suggère un tour arrêté sans le prouver (un long appel d’outil peut ne rien écrire) ; choisir `quiet_seconds` au-dessus du plus long appel attendu. Une tâche déjà signalée à l’agent par le hook de prompt ou de Stop n’est plus `available` et n’est pas reprise. Chaque reprise exécute un tour de modèle sur le quota du client. Linux seulement. Un timer qui se déclenche ne prouve rien : vérifier le même identifiant de session et la première action utile.
 
 ## Compte rendu d’écart dans le message Stop (facultatif)
 
