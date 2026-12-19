@@ -21,6 +21,8 @@ Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’explor
 
 ## En cours cette nuit (18 → 19 décembre)
 
+**H01 Astra (Codex), 8 h 39 :** pilote d’instrumentation fait (A, B, C nominal, un épisode chacun). A : pas de reprise en 60 s. B et C reprennent le même fil et écrivent un reçu unique à la révision 2. Le second déclenchement est refusé dans les deux. Aucun verdict. Questions de pré-enregistrement : dernière note `review/` ; PR #53.
+
 **Relance 7 h 56 (accord de Fabrice, deux clients au plus).** Confirmation : les 5 cellules restantes de la série 2 (P0-01 foundationsec r1, puis r2 ×4) depuis le code figé 592155c avec les graines prévues, puis la série 3 (P01, P02) par `series.sh`. Faits nommés : les 5 cellules restantes (D01v2 gpt-oss, P1-07 gpt-oss, D01v2 glm, P03 gpt-oss, D03v2 glm) depuis c765359, mêmes graines. Les cellules interrompues restent comme preuves ; seules les exécutions complètes sont analysées (E4). Les runs exploratoires (attribution, garde min nommée, liste blanche) ne repartiront qu’après. Détail : `20261219-0758-claude.md`.
 
 **Incident 1 h 30 : manque de mémoire.** File de confirmation, faits nommés, garde élargie, post-traitement et guetteur arrêtés par l’outil client ; aucune relance sans accord de Fabrice. Détail : `20261219-0135-claude.md`.
