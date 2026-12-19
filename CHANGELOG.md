@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: `write_guard.py` also guards Codex calls (`apply_patch` patch paths, `exec_command`), wired in the Codex hooks example; tested on synthetic Codex events, not yet in a live Codex session.
+- FR : Laboratoire de continuité : `write_guard.py` garde aussi les appels Codex (chemins des correctifs `apply_patch`, `exec_command`), branché dans l’exemple de hooks Codex ; testé sur des événements Codex fictifs, pas encore en session Codex réelle.
 - EN: P0-01 bench: `P001_KILL=session` waits for the client session before the kill and records whether it existed and the resume output; such episodes without a session are interrupted. `bilan.py` labels old-bench P0-01 rows as not interpretable (E8). Pre-registered qwen concision protocol and its analysis (`p001_concision.py`).
 - FR : Banc P0-01 : `P001_KILL=session` attend la session du client avant l’arrêt et enregistre son existence et la sortie de la reprise ; un épisode sans session est interrompu. `bilan.py` étiquette « non interprétable (E8) » les lignes P0-01 de l’ancien banc. Protocole pré-enregistré de concision sur qwen et son analyse (`p001_concision.py`).
 - EN: Campaigns: post hoc sensitivity E8 (`sensitivity_e8.py`) for P0-01 episodes whose session did not exist when the client was killed; `confirm.load(exclude=...)` hook, unused by the pre-registered report.

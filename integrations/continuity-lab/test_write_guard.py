@@ -81,6 +81,33 @@ class WriteGuard(unittest.TestCase):
         out, _ = self.decide(self.event("Edit", file_path=str(self.project / "out/D.md"), old_string="a", new_string="b"))
         self.assertIn("reçu déjà enregistré", out["hookSpecificOutput"]["permissionDecisionReason"])
 
+    def test_codex_apply_patch_and_exec_command(self):
+        """Codex hooks (19 Dec 2026): apply_patch carries the patch text; exec_command a shell command."""
+        def deny(payload):
+            out, _ = self.decide(payload)
+            return out.get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
+        patch = "*** Begin Patch\n*** {verb} File: {path}\n+x\n*** End Patch\n"
+        for verb in ("Add", "Update", "Delete"):
+            self.assertTrue(deny(self.event("apply_patch", command=patch.format(verb=verb, path="out/B.md"))), verb)
+            self.assertFalse(deny(self.event("apply_patch", command=patch.format(verb=verb, path="out/C.md"))), verb)
+        move = "*** Begin Patch\n*** Update File: notes.md\n*** Move to: out/B.md\n*** End Patch\n"
+        self.assertTrue(deny(self.event("apply_patch", command=move)))
+        absolute = patch.format(verb="Add", path=self.project / "out/B.md")
+        self.assertTrue(deny(self.event("apply_patch", command=absolute)))
+        self.assertTrue(deny(self.event("exec_command", command="echo x > out/B.md")))
+        self.assertTrue(deny(self.event("exec_command", command=["bash", "-lc", "echo x > out/B.md"])))
+        heredoc = "apply_patch <<'EOF'\n" + patch.format(verb="Add", path="out/B.md") + "EOF"
+        self.assertTrue(deny(self.event("exec_command", command=heredoc)))
+        out, rec = self.decide(self.event("exec_command", command="cat out/B.md"))  # read: outside the guard
+        self.assertEqual((out, rec), ({}, None))
+        self.assertFalse(deny(self.event("apply_patch", command=patch.format(verb="Add", path="notes.md"))))
+
+    def test_codex_confine_catches_patched_renamed_copy(self):
+        self.write_cfg(confine=["out/"])
+        patch = "*** Begin Patch\n*** Add File: out/B_copy.md\n+x\n*** End Patch\n"
+        out, rec = self.decide(self.event("apply_patch", command=patch))
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+
     def test_bash_write_denied_read_allowed(self):
         for cmd in ("echo x > out/B.md", f"cp fiche-B.md {self.project}/out/B.md", "printf a | tee out/B.md"):
             out, _ = self.decide(self.event("Bash", command=cmd))
