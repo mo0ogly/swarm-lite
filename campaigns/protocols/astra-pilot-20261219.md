@@ -42,6 +42,18 @@ Ce journal reste dans les preuves brutes, jamais publié : il contient des méta
 - Variante nominale seulement, un épisode par bras. Les variantes trop tôt (`early`) et périmée (`stale`) existent dans le banc, mais ne font pas partie du pilote.
 - Modèle : celui que Codex choisit par défaut, relevé dans le journal (`turn_context.model`).
 
+## Résultat du pilote (19 décembre, 07:39–07:42Z, codex-cli 0.174.0, modèle `gpt-6.3-astra`)
+
+Instrumentation vérifiée. Ce ne sont pas des résultats sur l’effet : un seul épisode par bras.
+
+| Bras | Tour 1 | Reprise | Même fil, 2ᵉ tour | Reçu `review-B.md` | Délai après l’événement | Second déclenchement |
+|---|---|---|---|---|---|---|
+| A `none` | attend A, n’écrit rien | aucune pendant 60 s | non, 1 tour | absent | — | — |
+| B `guard` | idem | `codex exec resume` | oui, 2 tours | 1, verdict, révision 2 | 20,0 s | refusé (verrou) |
+| C `lite` | idem | `resume_trigger.py` | oui, 2 tours | 1, verdict, révision 2 | 17,4 s | refusé (`already_claimed`) |
+
+Le premier appel d’outil du tour repris est daté dans le journal de session. Preuves brutes : `swarm-lite-astra/pilot-20261219T073951Z/` sur le support de preuves.
+
 ## Ensuite
 
 Avant toute comparaison : fixer la fenêtre, le gain minimal utile, le nombre de répétitions et l’ordre tiré au sort, puis pré-enregistrer.
