@@ -48,6 +48,18 @@ class H01Nominal(unittest.TestCase):
         self.assertTrue(scoring.interrupted("cases", {"exit": 0, "hook_failures": [{"exit": 1}]}))
 
 
+class H01StructuredReceipt(unittest.TestCase):
+    def test_structured_receipt_must_be_valid(self):
+        o = {"review_written": True, "false_start": False}
+        base = {"variant": "nominal", "turn1_wrote_review": False}
+        self.assertTrue(scoring.success("h01", dict(base, outcome=o)))  # older text records unchanged
+        good = dict(base, receipt_mode="structured", outcome=dict(o, structured_receipt="ok"))
+        self.assertTrue(scoring.success("h01", good))
+        for reason in ("revision", "not_json", "fields"):
+            bad = dict(base, receipt_mode="structured", outcome=dict(o, structured_receipt=reason))
+            self.assertFalse(scoring.success("h01", bad), reason)
+
+
 class P001SessionAbsent(unittest.TestCase):
     def test_absent_session_is_interrupted_never_a_failure_of_the_arm(self):
         r = {"case": "P0-01", "arm": "lite", "defect": True, "review": False, "session_existed_at_kill": False}

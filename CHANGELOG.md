@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: H01 bench: structured JSON receipt by default (`H01_RECEIPT=text` for the earlier form); scoring requires a valid receipt for structured records only.
+- FR : Banc H01 : reçu JSON structuré par défaut (`H01_RECEIPT=text` pour l’ancienne forme) ; la notation exige un reçu valide pour les seuls enregistrements structurés.
 - EN: Continuity lab: `reprise.py ready-at` checks read-only that a task is ready at exactly an event's revision (exit 0 / 3, 1 if the ledger is unreadable); README documents this revision rule as what carried the measured effect on stale events.
 - FR : Laboratoire de continuité : `reprise.py ready-at` vérifie en lecture seule qu’une tâche est prête exactement à la révision d’un événement (code 0 / 3, 1 si registre illisible) ; le README présente cette règle de révision comme ce qui a porté l’effet mesuré sur les événements périmés.
 - EN: Continuity lab: `write_guard.py` also guards Codex calls (`apply_patch` patch paths, `exec_command`), wired in the Codex hooks example; tested on synthetic Codex events, not yet in a live Codex session.
