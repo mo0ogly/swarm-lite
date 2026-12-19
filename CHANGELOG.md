@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: `resume_trigger.py` sends its single postcheck correction only if the task is still ready at the same revision and no turn is active (else exit 3 or 7, `correction_refused:…`); the ledger counts launches per claim.
+- FR : Laboratoire de continuité : `resume_trigger.py` n’envoie sa correction postcheck unique que si la tâche est encore prête à la même révision et qu’aucun tour n’est actif (sinon code 3 ou 7, `correction_refused:…`) ; le registre compte les lancements par réservation.
 - EN: Pre-registered P0-01 protocol on the 4 models with the fixed bench (`p001-4models-20261219`); `p001_concision.py` handles several models (family title, "reproduit" rule).
 - FR : Protocole pré-enregistré P0-01 sur les 4 modèles avec le banc corrigé (`p001-4models-20261219`) ; `p001_concision.py` traite plusieurs modèles (titre de famille, règle « reproduit »).
 - EN: Pre-registered qwen concision series published (30/30 evaluable with `P001_KILL=session`; Q1 and Q2 not conclusive).
