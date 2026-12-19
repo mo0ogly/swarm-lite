@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: `resume_trigger.py tick`, one periodic pass that finds the ready task itself and resumes the same session at most once; it refuses on an overlapping pass, an active or recently active session, or low memory. No scheduler is shipped.
+- FR : Laboratoire de continuité : `resume_trigger.py tick`, passage périodique qui trouve lui-même la tâche prête et reprend la même session au plus une fois ; il refuse si un autre passage tourne, si la session est active ou l’était récemment, ou si la mémoire est basse. Aucun planificateur n’est livré.
 - EN: Continuity lab: `resume_trigger.py` sends its single postcheck correction only if the task is still ready at the same revision and no turn is active (else exit 3 or 7, `correction_refused:…`); the ledger counts launches per claim.
 - FR : Laboratoire de continuité : `resume_trigger.py` n’envoie sa correction postcheck unique que si la tâche est encore prête à la même révision et qu’aucun tour n’est actif (sinon code 3 ou 7, `correction_refused:…`) ; le registre compte les lancements par réservation.
 - EN: Pre-registered P0-01 protocol on the 4 models with the fixed bench (`p001-4models-20261219`); `p001_concision.py` handles several models (family title, "reproduit" rule).

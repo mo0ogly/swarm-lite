@@ -57,6 +57,35 @@ python3 -IB integrations/continuity-lab/resume_trigger.py fire --config "$SWARM_
 
 La configuration privée (dans le laboratoire, mode 0600) contient la commande fixe de l’opérateur, par exemple `["claude", "-p", "--resume", "{session}"]` ou `["codex", "exec", "resume", "{session}"]`, l’identifiant natif de session et le dossier canonique du projet (périmètre du registre). Le lancement n’a lieu que si le registre indique cette tâche `ready`, encore disponible, exactement à cette révision. Le déclencheur réserve d’abord `(périmètre, tâche, révision)` de façon atomique : un événement répété sort en 4 sans second lancement, et une réservation dont l’issue est inconnue ou en échec n’est jamais rejouée. Pas de shell, un message neutre (tâche prête et révision, demande de relire les fichiers réels avant de conclure, dossier absolu du projet), aucun droit nouveau. Sur gpt-oss-120b (H01b, 18 décembre 2026, 3 essais par version), la première version relançait le fil mais l’agent continuait d’attendre (0/3) : il lisait le fichier à un chemin inventé ; avec ces deux ajouts 3/3, sans faux départ sur l’un ou l’autre modèle. Codes : 0 lancé, 3 pas prête, 4 déjà réservée, 5 échec de lancement, 2 entrée invalide. Un lancement n’est pas un effet : vérifier séparément le premier acte utile et le résultat. Avant de réserver, il refuse avec le code 7 (`active_turn`, sans réservation) si un processus de cet utilisateur porte l’identifiant de session dans ses arguments (Linux `/proc`, au mieux) : un événement survenu pendant un tour actif n’est pas consommé mais attend l’événement suivant ; un client qui masque ses arguments ou tourne ailleurs n’est pas détecté. L’entrée facultative `"postcheck": {"spec": …, "spec_sha256": …}` ferme la boucle : après la reprise, le déclencheur observe à froid les fichiers du projet (`postcheck.observe_tree`, dossiers cachés ignorés) et évalue les postconditions épinglées. Si elles ne tiennent pas, il reprend le même fil **une seule fois** avec le compte rendu d’écart, puis contrôle à nouveau ; code 6 si l’écart persiste. Jamais plus d’une correction par réservation. Avant la correction, il revérifie que la tâche est encore `ready` exactement à cette révision (`reprise.ready_at`) et qu’aucun tour de la session n’est actif ; sinon il ne corrige pas et sort en 3 ou 7 avec `reason` = `correction_refused:…` (réservation conservée, jamais rejouée). Le registre compte les lancements faits sous chaque réservation (`launches`, 1 ou 2). Origine : revue de Jarvis du 19 décembre 2026 (« un seul enregistrement ne prouve pas un seul démarrage »).
 
+### Passage périodique (`tick`, facultatif)
+
+`resume_trigger.py tick --config "$SWARM_LITE_LAB_DIR/resume.json"` effectue un passage pour un appelant périodique qui ne sait pas quelle tâche est devenue prête. Il cherche les tâches prêtes, disponibles et jamais réservées de la session configurée, et confie la première par nom à `fire` : même session, même réservation unique, au plus un lancement par passage. La configuration demande une entrée de plus, sans valeur par défaut :
+
+```json
+"tick": {"transcript": "/chemin/absolu/de/la/session.jsonl", "quiet_seconds": 600, "min_available_mb": 2048}
+```
+
+Il ne lance rien si un autre passage tient le verrou ou si la mémoire disponible est sous `min_available_mb` (code 8), si un processus porte l’identifiant de session ou si la transcription a changé depuis moins de `quiet_seconds` (code 7), ou si aucune tâche n’est prête, y compris quand une tâche attend une décision humaine (code 3). Une transcription ou une entrée absente est une erreur (code 2). Un lancement échoué n’est jamais retenté.
+
+Ce dépôt ne livre et n’installe aucun planificateur. Un opérateur qui en veut un peut l’écrire, par exemple toutes les 15 minutes avec systemd (`systemctl --user enable --now swarm-lite-tick.timer` ; `loginctl enable-linger` pour tourner hors session ouverte) :
+
+```ini
+# ~/.config/systemd/user/swarm-lite-tick.service
+[Service]
+Type=oneshot
+Environment=SWARM_LITE_LAB_DIR=/abs/lab
+ExecStart=/usr/bin/python3 -IB /abs/swarm-lite/integrations/continuity-lab/resume_trigger.py tick --config /abs/lab/resume.json
+SuccessExitStatus=3 7 8
+
+# ~/.config/systemd/user/swarm-lite-tick.timer
+[Timer]
+OnCalendar=*:0/15
+[Install]
+WantedBy=timers.target
+```
+
+Limites : une transcription calme suggère un tour arrêté sans le prouver (un long appel d’outil peut ne rien écrire) ; choisir `quiet_seconds` au-dessus du plus long appel attendu. Une tâche déjà signalée à l’agent par le hook de prompt ou de Stop n’est plus `available` et n’est pas reprise. Chaque reprise exécute un tour de modèle sur le quota du client. Linux seulement. Un timer qui se déclenche ne prouve rien : vérifier le même identifiant de session et la première action utile.
+
 ## Compte rendu d’écart dans le message Stop (facultatif)
 
 Les essais P1-09 (un modèle, 18 décembre 2026) ont montré que le rappel générique du Stop de Lite détecte une fausse fin sans la faire corriger (0/3, 0/5), alors qu’un compte rendu qui nomme l’écart et l’action minimale la fait corriger (3/3, 5/5), avec ou sans Lite. `stop_gap.py` ajoute ce compte rendu au message Stop de Lite **seulement** si l’opérateur dépose `postcheck-stop.json` (mode 0600) dans le dossier privé du laboratoire : `{"project": "/abs/projet", "spec": {...}, "spec_sha256": "..."}`. À chaque Stop de ce projet, les fichiers sont observés à froid par `postcheck` et le message reçoit soit les critères en échec et les actions minimales, soit « postconditions vérifiées ». Sans le fichier, le message est inchangé ; un fichier inutilisable ou non privé donne un avis neutre, jamais une erreur. Le compte rendu révèle des chemins de fichiers : ne l’activer que si c’est acceptable. Il n’accorde aucun droit et ne remplace pas un contrôle indépendant. Son effet dans un client natif reste à mesurer.

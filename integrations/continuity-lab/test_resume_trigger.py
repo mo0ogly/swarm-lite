@@ -3,11 +3,12 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import time
 import unittest
 
 from reprise import connect, record
 from postcheck import digest
-from resume_trigger import MESSAGE, fire
+from resume_trigger import MESSAGE, available_mb, fire, tick
 
 
 class FakeRun:
@@ -223,6 +224,94 @@ class ResumeWithPostcheck(unittest.TestCase):
         self.config.write_text(json.dumps(cfg))
         with self.assertRaises(ValueError):
             self.fire(Writer(self.project, {1}))
+
+
+class Tick(unittest.TestCase):
+    """Periodic pass: finds the ready task itself, launches at most once, refuses when unsure."""
+    tearDown, state = ResumeTrigger.tearDown, ResumeTrigger.state
+
+    def setUp(self):
+        ResumeTrigger.setUp(self)
+        self.transcript = self.config.with_name("transcript.jsonl")
+        self.transcript.write_text("{}")
+        self.age(600)
+        cfg = json.loads(self.config.read_text())
+        cfg["tick"] = {"transcript": str(self.transcript), "quiet_seconds": 300, "min_available_mb": 1024}
+        self.config.write_text(json.dumps(cfg))
+        self.run_ = FakeRun()
+
+    def age(self, seconds):
+        then = time.time() - seconds
+        os.utime(self.transcript, (then, then))
+
+    def tick(self, **kw):
+        kw = {"ledger": self.ledger, "run": self.run_, "active": lambda s: [], "memory": lambda: 4096, **kw}
+        return tick(self.config, **kw)
+
+    def test_ready_task_resumes_same_session_once(self):
+        self.state(2, "ready")
+        code, result = self.tick()
+        self.assertEqual((code, result["task"], result["revision"], result["launched"]), (0, "B", 2, True))
+        self.assertEqual(self.run_.calls[0][0][:3], ["agent", "--resume", "B-session"])
+        code, result = self.tick()  # next pass, same state
+        self.assertEqual((code, result["reason"], len(self.run_.calls)), (3, "nothing_ready", 1))
+
+    def test_failed_launch_is_not_retried_by_later_passes(self):
+        self.state(2, "ready")
+        self.run_ = FakeRun(error=FileNotFoundError("agent"))
+        self.assertEqual(self.tick()[0], 5)
+        self.assertEqual(self.tick()[0], 3)
+        self.assertEqual(len(self.run_.calls), 1)
+
+    def test_claimed_task_does_not_hide_the_next_one(self):
+        self.state(2, "ready")
+        self.tick()
+        record(self.db, str(self.project), "B-session", "C", 1, "ready", "receipt-C")
+        self.assertEqual(self.tick()[1]["task"], "C")
+
+    def test_no_launch_while_waiting_active_recent_or_low_memory(self):
+        self.assertEqual(self.tick()[1]["reason"], "nothing_ready")
+        self.state(1, "human")
+        self.assertEqual(self.tick()[0], 3)
+        self.state(2, "ready")
+        self.assertEqual(self.tick(active=lambda s: [42])[:1], (7,))
+        code, result = self.tick(memory=lambda: 1023)
+        self.assertEqual((code, result["reason"]), (8, "low_memory"))
+        self.age(10)
+        code, result = self.tick()
+        self.assertEqual((code, result["reason"]), (7, "recent_activity"))
+        self.assertEqual(self.run_.calls, [])
+        self.age(600)
+        self.assertEqual(self.tick()[0], 0)  # refusals above claimed nothing
+
+    def test_overlapping_pass_is_refused(self):
+        self.state(2, "ready")
+        inner = []
+
+        def run(argv, **kw):
+            inner.append(self.tick())
+            return type("Done", (), {"returncode": 0, "stdout": "{}"})()
+        self.assertEqual(self.tick(run=run)[0], 0)
+        self.assertEqual(inner, [(8, {"launched": False, "reason": "pass_running"})])
+        self.assertEqual(self.run_.calls, [])
+
+    def test_unobservable_session_or_missing_limits_refused(self):
+        self.state(2, "ready")
+        self.transcript.unlink()
+        with self.assertRaises(OSError):
+            self.tick()
+        good = json.loads(self.config.read_text())
+        for bad in (None, {}, {**good["tick"], "quiet_seconds": 0}, {**good["tick"], "min_available_mb": True}):
+            with self.subTest(bad=bad):
+                cfg = {k: v for k, v in good.items() if k != "tick"}
+                self.config.write_text(json.dumps(cfg if bad is None else {**cfg, "tick": bad}))
+                with self.assertRaises(ValueError):
+                    self.tick()
+        self.assertEqual(self.run_.calls, [])
+
+    def test_memory_reading(self):
+        self.assertGreater(available_mb(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

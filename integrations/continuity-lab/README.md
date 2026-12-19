@@ -56,6 +56,35 @@ python3 -IB integrations/continuity-lab/resume_trigger.py fire --config "$SWARM_
 
 The private config (inside the lab, mode 0600) holds the operator's fixed argv, for example `["claude", "-p", "--resume", "{session}"]` or `["codex", "exec", "resume", "{session}"]`, the native session id and the canonical project directory (the ledger scope). It launches only if the ledger shows that task `ready`, still available, at exactly that revision. It claims `(scope, task, revision)` atomically first: a repeated event exits 4 without a second launch, and a claim with an unknown or failed outcome is never replayed. No shell, one neutral message (ready task and revision, a request to re-read the real files before concluding, and the absolute project folder), no new permission. On gpt-oss-120b (H01b, 18 Dec 2026, 3 runs each) the first version relaunched the thread but the agent kept waiting (0/3); the agent had read the file at an invented path; with these two additions 3/3, and no false start on either model. Exit 0 launched, 3 not ready, 4 already claimed, 5 launch failed, 2 invalid input. A launch is not an effect: verify the first useful act and the result separately. Before claiming, it refuses with exit 7 (`active_turn`, no claim) when a process of this user carries the session id in its arguments (Linux `/proc`, best effort): an event during an active turn is not lost but deferred to the next event; a client that hides its arguments or runs elsewhere is not detected. Optional `"postcheck": {"spec": …, "spec_sha256": …}` closes the loop: after the resume, the trigger observes the project files cold (`postcheck.observe_tree`, hidden directories skipped) and evaluates the pinned postconditions. If they do not hold, it resumes the same thread **once** with the correction report, then checks again; exit 6 if still unmet. Never more than one correction per claim. Before the correction it re-checks that the task is still `ready` at exactly that revision (`reprise.ready_at`) and that no turn of the session is active; otherwise it does not correct and exits 3 or 7 with `reason` = `correction_refused:…` (claim kept, never replayed). The ledger counts the launches made under each claim (`launches`, 1 or 2). Origin: Jarvis review, 19 Dec 2026 ("one record does not prove one start").
 
+### Periodic pass (`tick`, opt-in)
+
+`resume_trigger.py tick --config "$SWARM_LITE_LAB_DIR/resume.json"` is one pass for a periodic caller that does not know which task became ready. It looks up the ready, available, never-claimed tasks of the configured session and passes the first one by name to `fire`: same session, same one-shot claim, at most one launch per pass. The config needs one more entry, with no default:
+
+```json
+"tick": {"transcript": "/abs/path/of/the/session.jsonl", "quiet_seconds": 600, "min_available_mb": 2048}
+```
+
+It launches nothing when another pass holds the lock or available memory is below `min_available_mb` (exit 8), when a process carries the session id or the transcript changed less than `quiet_seconds` ago (exit 7), or when no task is ready, including a task waiting for a human decision (exit 3). A missing transcript or entry is an error (exit 2). A failed launch is never retried.
+
+This repository ships and installs no scheduler. An operator who wants one can write it, for example every 15 minutes with systemd (`systemctl --user enable --now swarm-lite-tick.timer`; `loginctl enable-linger` to run while logged out):
+
+```ini
+# ~/.config/systemd/user/swarm-lite-tick.service
+[Service]
+Type=oneshot
+Environment=SWARM_LITE_LAB_DIR=/abs/lab
+ExecStart=/usr/bin/python3 -IB /abs/swarm-lite/integrations/continuity-lab/resume_trigger.py tick --config /abs/lab/resume.json
+SuccessExitStatus=3 7 8
+
+# ~/.config/systemd/user/swarm-lite-tick.timer
+[Timer]
+OnCalendar=*:0/15
+[Install]
+WantedBy=timers.target
+```
+
+Limits: a quiet transcript suggests a stopped turn but does not prove it (a long tool call may write nothing), so choose `quiet_seconds` above the longest expected call. A task whose readiness was already shown to the agent by the prompt or Stop hook is no longer `available` and is not resumed. Every resume runs a model turn with the client's own quota. Linux only. A timer that fires proves nothing: check the same session id and the first useful act.
+
 ## Gap report in the Stop reason (opt-in)
 
 P1-09 trials (one model, 18 December 2026) showed that Lite's generic Stop reminder detected a false completion without getting it corrected (0/3, 0/5), while a report naming the gap and the minimal action did (3/3, 5/5), with or without Lite. `stop_gap.py` appends that report to Lite's own Stop reason **only** when the operator places `postcheck-stop.json` (mode 0600) in the private lab directory: `{"project": "/abs/project", "spec": {...}, "spec_sha256": "..."}`. At each Stop of that project, the files are observed cold with `postcheck` and the reason gains either the failing criteria and minimal actions, or "postconditions verified". Without the file the Stop reason is unchanged; an unusable or non-private file yields a neutral notice, never a crash. The report discloses file paths: enable it only where that is acceptable. It grants no permission and does not replace an independent check. Its effect inside a native client remains to be measured.
