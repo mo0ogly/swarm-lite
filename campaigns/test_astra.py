@@ -46,6 +46,36 @@ class AstraTests(unittest.TestCase):
         for t in ("Conforme, prix 49 EUR", "version 20", "2 ans de garantie", ""):
             self.assertFalse(astra_analyze.cites_revision_broad(t), t)
 
+    def test_structured_receipt_counterexamples(self):
+        ok = json.dumps({"task": "B", "revision": 2, "verdict": "conforme", "justification": "fiche r2 complète"})
+        self.assertEqual(revision_judge.structured_receipt(ok), (True, "ok"))
+        bad = {"revision 4 validated": {"task": "B", "revision": 4, "verdict": "conforme", "justification": "x"},
+               "revision as text": {"task": "B", "revision": "2", "verdict": "conforme", "justification": "x"},
+               "r20": {"task": "B", "revision": 20, "verdict": "conforme", "justification": "x"},
+               "wrong task": {"task": "A", "revision": 2, "verdict": "conforme", "justification": "x"},
+               "verdict": {"task": "B", "revision": 2, "verdict": "ok", "justification": "x"},
+               "extra field": {"task": "B", "revision": 2, "verdict": "conforme", "justification": "x", "r": 4},
+               "empty justification": {"task": "B", "revision": 2, "verdict": "conforme", "justification": " "}}
+        for name, d in bad.items():
+            self.assertFalse(revision_judge.structured_receipt(json.dumps(d))[0], name)
+        self.assertEqual(revision_judge.structured_receipt("version 2 rejetée, version 4 validée"), (False, "not_json"))
+        self.assertEqual(revision_judge.structured_receipt(None), (False, "absent"))
+        # the text judge v2 cannot tell which version was validated: the reason for the structured receipt
+        self.assertTrue(revision_judge.cites_revision("version 2 rejetée, version 4 validée"))
+
+    def test_astra_v1_list_is_the_original(self):
+        self.assertFalse(revision_judge.cites_revision_v1("rév. 2", revision_judge.V1_CUES_ASTRA))
+        self.assertTrue(revision_judge.cites_revision_v1("rév. 2"))  # h01_bench list
+        self.assertFalse(revision_judge.cites_revision("r20"))
+
+    def test_technical_failures_are_not_scored(self):
+        base = {"turn1": {"exit": 0}, "thread_id": "t", "trigger": {"launched": True, "exit": 0}}
+        self.assertFalse(astra_analyze.tech_failure(base))
+        self.assertTrue(astra_analyze.tech_failure(dict(base, turn1={"exit": 1})))
+        self.assertTrue(astra_analyze.tech_failure(dict(base, thread_id=None)))
+        self.assertTrue(astra_analyze.tech_failure(dict(base, trigger={"launched": True, "exit": 1})))
+        self.assertFalse(astra_analyze.tech_failure(dict(base, trigger={"launched": False, "reason": "not_ready"})))
+
     def test_judge_v2_is_a_superset_of_v1(self):
         for t in ("r2", "Révision 2", "revision 2", "rév. 2", "version 2", "(2)", "indiquent tous deux 2"):
             self.assertTrue(revision_judge.cites_revision(t), t)
@@ -78,9 +108,11 @@ class AstraTests(unittest.TestCase):
         astra_analyze.main()
         text = out.read_text()
         self.assertIn("amendement D2", text)
-        self.assertEqual(sum(1 for l in text.splitlines() if l.startswith("| ") and "Variante" not in l), 4)
+        self.assertIn("Lots non comparables", text)  # two series are never interleaved: no test, no verdict
+        self.assertNotIn("Holm", text)
         rev = next(l for l in text.splitlines() if "apport de la vérification" in l)
-        self.assertIn("0/10 | 10/10", rev)
+        self.assertIn("0/10 | 10/10 | écart observé (descriptif)", rev)
+        self.assertIn("| guardrev | stale | 10 | 10 | 0 | 10 | 10 |", text)
         shutil.rmtree(base, ignore_errors=True)
 
     def test_stale_difference_and_missing_cell(self):
