@@ -1,0 +1,19 @@
+flowchart TD
+  A["Un registre local : tâche A, révision 1<br/>Accord explicite de l’opérateur"]
+  C["8 commandes CLI claim concurrentes<br/>Même tâche, même révision, même fichier"]
+  T["controller.py : BEGIN IMMEDIATE<br/>Vérifie la disponibilité avant d’écrire"]
+  R{"Au moment du verrou SQLite,<br/>la tâche est encore prête ?"}
+  G["Oui : 1 prise inscrite<br/>État claimed persistant"]
+  N["Non : 7 refus task is not ready<br/>Pas de deuxième prise"]
+  D["AnchorOps : rechercher un travail réel<br/>dans la bonne révision côté destinataire"]
+  W["Swarm complet : identifier qui a agi<br/>Garantie inter-registres non démontrée"]
+  A --> C --> T --> R
+  R -->|"Première écriture"| G
+  R -->|"Tentatives ultérieures"| N
+  G -.-> D -.-> W
+  class A,C,T,R,G,N local
+  class D,W beyond
+  classDef local fill:#0D3459,color:#FFDD65,stroke:#FFDD65
+  classDef lab fill:#075566,color:#FFE688,stroke:#8BE4EB
+  classDef sim fill:#081D36,color:#FFDD65,stroke:#FFDD65,stroke-dasharray:6 4
+  classDef beyond fill:#101929,color:#FFE688,stroke:#9BC0DD,stroke-dasharray:5 4

@@ -2,6 +2,8 @@
 
 [Français](retex-lab.fr.md) · [Test and CI appendix](test-map.en.md) · [Research and sources](evidence.en.md) · [Qualification backlog: blockage and identity](retex-gaps.en.md)
 
+**[21 cases: retry, wait, or verify?](campaigns/README.md)**
+
 Start here. The nine hook/pilot cases and three diagnoses are historical; their rewritten examples use fictitious data. The current portable tests check specific analogues, not a production deployment or automatic wake-up.
 
 ## Choose a path

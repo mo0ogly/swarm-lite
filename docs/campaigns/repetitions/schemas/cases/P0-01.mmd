@@ -1,0 +1,22 @@
+flowchart TD
+  A["Coupure fictive, ancien tableau<br/>Étiquette prête ou en attente"]
+  F["Faits déclarés : résultat, prise, effet inconnu<br/>disponibilité et mandat actuels"]
+  M{"campaign_retex_gaps.py<br/>Quelle est la dernière situation attestée ?"}
+  O["Prise ou reçu déjà présent<br/>Observer, ne pas refaire"]
+  W["Tentative incertaine ou mandat absent<br/>Attendre et motiver"]
+  E["Prête maintenant + mandat valide<br/>Candidate à une prise, sans départ"]
+  D["AnchorOps : vérifier la bonne révision<br/>et l’historique avant de proposer la suite"]
+  N["Swarm complet : coupure réelle et reprise<br/>à éprouver sur un client de test"]
+  A --> F --> M
+  M -->|"Prise ou résultat"| O
+  M -->|"Incertitude ou manque d’accord"| W
+  M -->|"Admissible"| E
+  O -.-> D
+  W -.-> D
+  E -.-> N
+  class A,F,M,O,W,E sim
+  class D,N beyond
+  classDef local fill:#0D3459,color:#FFDD65,stroke:#FFDD65
+  classDef lab fill:#075566,color:#FFE688,stroke:#8BE4EB
+  classDef sim fill:#081D36,color:#FFDD65,stroke:#FFDD65,stroke-dasharray:6 4
+  classDef beyond fill:#101929,color:#FFE688,stroke:#9BC0DD,stroke-dasharray:5 4

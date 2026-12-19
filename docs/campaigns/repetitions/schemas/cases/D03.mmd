@@ -1,0 +1,11 @@
+flowchart TD
+    A["Scénario : rappel r7 consommé<br/>seul reçu disponible pour r6"] --> B["Banc, test CLI : JSONL r1 seulement<br/>demande de synthèse pour r2"]
+    A --> C["Banc, test contrôleur : prise prepare r1<br/>fichiers résultat prepare r2, puis review r1"]
+    B --> D["ledger.py via summarize : unknown/no_events<br/>aucune promotion de la révision demandée"]
+    C --> E["controller.py accept : dossiers refusés,<br/>état inchangé ; résultat prepare r1 accepté"]
+    D -.-> F["Reprise-mandat → AnchorOps : constater<br/>que le reçu r6 ne vaut pas une remise r7"]
+    E -.-> F
+    F -.-> G["Swarm, diagnostic documenté : rechercher<br/>le premier geste r7 puis le reçu r7"]
+    classDef default fill:#0D3459,color:#FFDD65,stroke:#0A2340,stroke-width:1.5px;
+    classDef outside fill:#F5F7FA,color:#081D36,stroke:#081D36,stroke-width:1.5px,stroke-dasharray:5 4;
+    class F,G outside;

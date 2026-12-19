@@ -1,0 +1,10 @@
+flowchart TD
+    A["Banc : prise active de prepare r1<br/>review dépend de prepare"] --> B["Banc : unknown avec jeton actif<br/>motif : reçu absent dans le scénario"]
+    B --> C["controller.py et SQLite : prepare inconnu<br/>review en attente de son prérequis"]
+    C --> D["Banc : complete tardif, puis claim<br/>sur prepare et sur review"]
+    D --> E["Trois refus, code 2<br/>état du registre inchangé"]
+    E -.-> F["Reprise-mandat et AnchorOps : distinguer<br/>autorisation et effet ; ne rien renvoyer"]
+    F -.-> G["Swarm : rechercher une preuve chez le service<br/>pour cette tentative précise"]
+    classDef default fill:#0D3459,color:#FFDD65,stroke:#0A2340,stroke-width:1.5px;
+    classDef outside fill:#F5F7FA,color:#081D36,stroke:#081D36,stroke-width:1.5px,stroke-dasharray:5 4;
+    class F,G outside;

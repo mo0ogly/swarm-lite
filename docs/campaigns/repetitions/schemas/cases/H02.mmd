@@ -1,0 +1,21 @@
+flowchart TD
+  A["Banc Linux : UserPromptSubmit synthétique<br/>Deux profils, avec et sans turn_id"]
+  S["reprise.py programme un contrôle<br/>SQLite : portée projet + session"]
+  T["8 appels Stop concurrents par profil<br/>Même scénario de fin de tour"]
+  R{"Contrôle déjà consommé<br/>dans la transaction ?"}
+  B["Non : une seule sortie block<br/>Demande de revue, pas ordre d’agir"]
+  F["Oui : 7 sorties vides<br/>Aucun nouveau rappel pour ce lot"]
+  D["AnchorOps : relier le même tour<br/>à une prise puis à un premier geste, si présents"]
+  W["Swarm complet : chercher une prise réelle<br/>et une preuve de départ, pas huit notifications"]
+  A --> S --> T --> R
+  R -->|"Première demande"| B
+  R -->|"Répétitions"| F
+  B -.-> D
+  F -.-> D
+  D -.-> W
+  class A,S,T,R,B,F lab
+  class D,W beyond
+  classDef local fill:#0D3459,color:#FFDD65,stroke:#FFDD65
+  classDef lab fill:#075566,color:#FFE688,stroke:#8BE4EB
+  classDef sim fill:#081D36,color:#FFDD65,stroke:#FFDD65,stroke-dasharray:6 4
+  classDef beyond fill:#101929,color:#FFE688,stroke:#9BC0DD,stroke-dasharray:5 4
