@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Pre-registered P0-01 protocol on the 4 models with the fixed bench (`p001-4models-20261219`); `p001_concision.py` handles several models (family title, "reproduit" rule).
+- FR : Protocole pré-enregistré P0-01 sur les 4 modèles avec le banc corrigé (`p001-4models-20261219`) ; `p001_concision.py` traite plusieurs modèles (titre de famille, règle « reproduit »).
 - EN: Pre-registered qwen concision series published (30/30 evaluable with `P001_KILL=session`; Q1 and Q2 not conclusive).
 - FR : Série pré-enregistrée de concision sur qwen publiée (30/30 évaluables avec `P001_KILL=session` ; Q1 et Q2 non concluants).
 - EN: `named_facts.py`: pre-registered named-facts analysis (gate, Holm over NF1+NF2, verdict rule); series complete (10/10), NF1 and NF2 undetermined.
