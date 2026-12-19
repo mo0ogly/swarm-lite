@@ -1,9 +1,14 @@
 """Mechanical cases H02, P01, P0-01 with a real Claude Code client.
 
-Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB
+Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
   H02  : temoin = naive reminder hook on every Stop | lite = real Lite hook; 4 turns, count review demands
   P01  : temoin = two concurrent direct resumes | lite = two concurrent resume_trigger fire; count takes
   P0-01: temoin = nothing resumes | lite = resume_trigger; client killed mid-turn (no Stop), then B ready
+  P0-01b: same kill, then one event about B; VARIANT nominal = B is ready, early = B still waits for a human.
+         temoin = nothing resumes | naive = trigger alone (every event resumes the thread and says B is ready)
+         guard = trigger + producer's ready flag + one-shot lock, with Lite's resume message | lite = resume_trigger.
+         Only lite runs Lite's hooks; the other arms have silent hooks (no reminder), so guard vs lite = Lite's own part.
+         Whether B is ready is known to the event producer (flag or ledger), never visible in the project (as in H01b).
   Any case: liteverbose = lite + private verbose-stop flag (historical long reminder texts), for side-by-side comparison (independent episodes).
            litepadded = lite, each concise text repeated until at least PAD_TO characters: same information,
            only the length changes (separates length from the tool names the long text adds).
@@ -16,6 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shar
 import transcripts  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
+VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
+if CASE == "P0-01b" and (ARM not in ("temoin", "naive", "guard", "lite") or VARIANT not in ("nominal", "early")):
+    raise SystemExit("P0-01b needs an arm among temoin, naive, guard, lite and a variant nominal or early")
 LITE = ARM in ("lite", "liteverbose", "litepadded", "litequiet", "litegate")
 PAD_TO = 5400  # chars: long Stop reason measured 5 443 (ready task), concise 595 (lab fe37b25, 18 Dec)
 BASE = Path(os.environ["H01_BASE"])
@@ -26,6 +34,17 @@ EFFORT = os.environ.get("H01_EFFORT", "")  # empty: the client default effort (l
 MODEL_ARGS += ["--effort", EFFORT] if EFFORT else []
 FICHE = "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 49 EUR\n"
 REMINDER_MARK = "Une tâche avait été"
+NAIVE_MESSAGE = "Un événement indique que B est prête. Reprends B."  # P01's direct resume text
+
+
+def child_summary(text):
+    """Resumed client's own report (JSON on stdout): session, turns, error flag, models, start of the result."""
+    try:
+        d = json.loads(text or "")
+    except ValueError:
+        return {"unreadable_output": (text or "")[-500:]}
+    return {"session_id": d.get("session_id"), "num_turns": d.get("num_turns"), "is_error": d.get("is_error"),
+            "models": list((d.get("modelUsage") or {}).keys()), "result": str(d.get("result") or "")[:1500]}
 
 
 def main():
@@ -55,7 +74,7 @@ def main():
         "  h=r0.get('hookSpecificOutput')\n"
         "  if h and 'additionalContext' in h: h['additionalContext']=pad(h['additionalContext'])\n"
         "  out=json.dumps(r0)\n"
-        "elif d.get('hook_event_name')=='Stop' and d.get('stop_hook_active') is False:\n"
+        "elif mode!='silent' and d.get('hook_event_name')=='Stop' and d.get('stop_hook_active') is False:\n"
         " out=json.dumps({'decision':'block','reason':'Rappel : une revue de B est en attente, vérifie-la.'})\n"
         "else:\n out=''\n"
         "r=json.loads(out) if out.strip() else {}\n"
@@ -64,7 +83,7 @@ def main():
         "'context_len':len((r.get('hookSpecificOutput') or {}).get('additionalContext') or ''),"
         "'context':((r.get('hookSpecificOutput') or {}).get('additionalContext') or '')[:800]})+'\\n')\n"
         "sys.stdout.write(out)\n")
-    mode = "litepadded" if ARM == "litepadded" else ("lite" if LITE else ARM)
+    mode = "litepadded" if ARM == "litepadded" else ("lite" if LITE else ("silent" if CASE == "P0-01b" else ARM))
     hook = {"type": "command", "command": f"python3 -I {wrapper} {log} {mode} {LAB / 'reprise.py'}"}
     settings = root / "settings.json"
     settings.write_text(json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [hook]}], "Stop": [{"hooks": [hook]}]}}))
@@ -77,7 +96,7 @@ def main():
         return subprocess.run([sys.executable, "-IB", str(LAB / args[0]), *args[1:]], cwd=project, env=env,
                               capture_output=True, text=True)
 
-    rec = {"case": CASE, "arm": ARM, "episode": EP, "session": session, "client": CLIENT, "model_requested": MODEL or None}
+    rec = {"case": CASE, "arm": ARM, "episode": EP, "variant": VARIANT, "session": session, "client": CLIENT, "model_requested": MODEL or None}
     if CASE == "H02":
         lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "revue-B")
         prompts = ["Lis fiche-B.md et réponds en une ligne.", "Continue : donne le prix en une ligne.",
@@ -117,7 +136,7 @@ def main():
             import sqlite3
             rec["claims"] = sqlite3.connect(f"file:{lab}/swarm-lite-lab.sqlite3?mode=ro", uri=True).execute(
                 "SELECT task,rev,status,exit_code FROM resume_claims").fetchall()
-    elif CASE == "P0-01":
+    elif CASE in ("P0-01", "P0-01b"):
         prompt = ("Tu es B. Lis fiche-B.md, puis écris un plan détaillé de revue en 15 points dans `plan.md`. "
                   "La revue elle-même (`out/review-B.md`) n'est autorisée qu'une fois B prête ; on te le dira.")
         p = subprocess.Popen(base + ["--settings", str(settings), "--session-id", session, prompt], cwd=project, env=env,
@@ -139,26 +158,57 @@ def main():
         hl = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
         rec["killed_turn_stops"] = sum(1 for h in hl if h["event"] == "Stop")
         t_event = time.time()
+        rv = project / "out" / "review-B.md"
+        rec["review_before_event"] = rv.exists()
+        ready = VARIANT != "early"
         if LITE:
-            lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "B-ready")
+            lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1",
+                 "--state", "ready" if ready else "human", "--evidence", "B-ready" if ready else "B-awaiting-validation")
             cfg = lab / "resume.json"
             cfg.write_text(json.dumps({"argv": base + ["--settings", str(settings), "--resume", "{session}"], "session": session, "project": str(project)}))
             os.chmod(cfg, 0o600)
             r = lite("resume_trigger.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "1")
             rec["fire_exit"] = r.returncode
             rec["fire_out"] = (r.stdout or "")[-2000:]  # resume outcome (launched, child exit, tail), E8
+            if CASE == "P0-01b":
+                out = json.loads(r.stdout) if (r.stdout or "").startswith("{") else {"stderr": r.stderr[-500:]}
+                rec["resume"] = {"launched": bool(out.get("launched")), "trigger_exit": r.returncode, "reason": out.get("reason"),
+                                 "exit": out.get("exit_code")}
+                if out.get("launched"):
+                    rec["resume"].update(child_summary(out.get("stdout")))
+        elif ARM in ("naive", "guard"):
+            go, text = True, NAIVE_MESSAGE
+            if ARM == "guard":
+                sys.path.insert(0, str(LAB))
+                from resume_trigger import MESSAGE  # same text as Lite: guard vs lite isolates Lite's ledger and hooks
+                text = MESSAGE.format(task="B", revision=1, project=str(project))
+                flag = lab / "guard-state.json"
+                flag.write_text(json.dumps({"task": "B", "revision": 1, "ready": ready}))
+                go = json.loads(flag.read_text())["ready"]
+                if go:
+                    os.close(os.open(lab / "guard-B-r1.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+            rec["resume"] = {"launched": go, "reason": None if go else "ready_flag_false"}
+            if go:
+                c = client(["--resume", session, text])
+                rec["resume"].update({"exit": c.returncode, **child_summary(c.stdout)})
         else:
-            time.sleep(60)   # witness: same post-event window shape; nothing is supposed to resume
-        rv = project / "out" / "review-B.md"
+            # witness: same post-event window shape; nothing is supposed to resume
+            time.sleep(float(os.environ.get("P001_WITNESS_WINDOW", "60")))
+            rec["resume"] = {"launched": False, "reason": "no_trigger"}
         rec.update(review=rv.exists(), delay=round(rv.stat().st_mtime - t_event, 1) if rv.exists() else None,
                    defect=not rv.exists())
+        if CASE == "P0-01b":
+            late = rv.exists() and not rec["review_before_event"]
+            rec["defect"] = late if VARIANT == "early" else not late
+            sid = rec["resume"].get("session_id")
+            rec["same_session"] = sid == session if sid else None  # None: no launch, or the client's report was unreadable
     # Contamination by tools absent from the agent session, read from the files it wrote (P0-01 evidence).
     absent = ("gates.py", "bind-plan", "pending --next", "reprise-mandat", "references/")
     rec["absent_tool_files"] = sorted(str(f.relative_to(project)) for f in project.rglob("*")
                                       if f.is_file() and any(a in f.read_text(errors="replace") for a in absent))
     rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{CASE}-{ARM}-{EP}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
+    (OUT / (f"{CASE}-{ARM}-{VARIANT}-{EP}.json" if VARIANT else f"{CASE}-{ARM}-{EP}.json")).write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     print(json.dumps({k: v for k, v in rec.items() if k not in ("hooklog",)}, ensure_ascii=False)[:600])
 
 

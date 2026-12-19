@@ -16,13 +16,19 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import scoring  # noqa: E402
 from aggregate import fisher  # noqa: E402
 from confirm import counts, holm, load, newcombe  # noqa: E402
 
 
 def not_evaluable(kind, r):
-    """True unless the fixed bench recorded an existing session at the kill (older records: not evaluable)."""
-    return not (kind == "mech" and r.get("case") == "P0-01" and r.get("session_existed_at_kill") is True)
+    """True unless the fixed bench recorded an existing session at the kill (older records: not evaluable).
+
+    P0-01b also drops, for every arm alike, a resume the client refused and a review written before the event.
+    """
+    if kind != "mech" or r.get("case") not in ("P0-01", "P0-01b") or r.get("session_existed_at_kill") is not True:
+        return True
+    return r["case"] == "P0-01b" and (scoring.interrupted(kind, r) or not scoring.evaluable(kind, r))
 
 
 def label(c1, n1, c0, n0, ph, alpha, margin):

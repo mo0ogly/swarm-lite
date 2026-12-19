@@ -26,8 +26,13 @@ def folder(project):
 
 
 def summarize(path):
-    """Tool calls by name and error results of one transcript file."""
-    calls, errors = Counter(), []
+    """Tool calls by name and error results of one transcript file, each call counted once.
+
+    The client may repeat a call in another line type of the same file (observed with 2.1.336:
+    "assistant" and "api-request-blob"); the tool-use id identifies it. Records captured before this
+    rule (19 Dec 2026) hold counts up to twice too high. No judge reads these counts.
+    """
+    calls, errors, seen = Counter(), [], set()
     for line in path.read_text(errors="replace").splitlines():
         try:
             msg = json.loads(line).get("message")
@@ -36,6 +41,10 @@ def summarize(path):
         if not isinstance(msg, dict) or not isinstance(msg.get("content"), list):
             continue
         for part in msg["content"]:
+            key = (part.get("type"), part.get("id") or part.get("tool_use_id"))
+            if key[1] and key in seen:
+                continue
+            seen.add(key)
             if part.get("type") == "tool_use":
                 calls[part.get("name", "?")] += 1
             elif part.get("type") == "tool_result" and part.get("is_error"):
