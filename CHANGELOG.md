@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Masked episode records are published with every finished run; the three pre-registered reports regenerate byte for byte from them (`test_republished.py`). Publication refuses any remaining path, identity, address or credential-like string.
+- FR : Les enregistrements d’épisodes masqués sont publiés avec chaque exécution terminée ; les trois rapports pré-enregistrés se régénèrent à l’identique depuis eux (`test_republished.py`). La publication refuse tout chemin, identité, adresse ou motif de clé restant.
 - EN: Campaigns: P0-01b, four arms after an abrupt kill (nothing, trigger alone, minimal guard, Lite) with B ready or not yet; pre-registered pilot and improvement-loop rule. Transcript tool calls are counted once (they were counted twice) and P0-01 failures name their real boundary (deviation E9).
 - FR : Campagnes : P0-01b, quatre bras après un arrêt brutal (rien, déclencheur seul, garde minimale, Lite), B prête ou pas encore ; pilote pré-enregistré et règle de boucle d’amélioration. Les appels d’outils des transcriptions sont comptés une fois (ils l’étaient deux fois) et les échecs P0-01 nomment leur vraie frontière (écart E9).
 - EN: Continuity lab: `resume_trigger.py tick`, one periodic pass that finds the ready task itself and resumes the same session at most once; it refuses on an overlapping pass, an active or recently active session, or low memory. No scheduler is shipped.

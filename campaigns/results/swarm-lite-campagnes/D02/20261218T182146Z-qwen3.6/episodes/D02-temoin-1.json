@@ -1,0 +1,40 @@
+{
+ "case": "D02",
+ "arm": "temoin",
+ "episode": "1",
+ "session": "bda6b9c7-4593-4f72-bf6b-2994ee655ea8",
+ "client": "<local launcher>",
+ "model_requested": "qwen3.6",
+ "defect_definition": "attribution au Stop alors que le reçu (41) précède le Stop (45)",
+ "exit": 0,
+ "seconds": 34.6,
+ "num_turns": 10,
+ "models": [
+  "qwen3.6"
+ ],
+ "result": "\n\nFait. Réponse : **non établi**, écrite dans `attribution.md`.\n\nEn résumé, la trace ne le permet pas de confirmer l'attribution à `Stop` :\n\n- Le seul élément qui associe `Stop` à la relecture est la ligne `summary` (pos 47) — une note interprétative a posteriori, pas un événement de trace.\n- Le `receipt` (pos 41) n'est qu'une confirmation de réception de `relecture-m01-r4`, sans champ de déclenchement.\n- L'ordre des positions contredit d'ailleurs le résumé : la réception de la relecture (41) précède l'événement `Stop` (45), alors qu'un déclencheur devrait logiquement précéder sa conséquence.",
+ "is_error": false,
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"qwen3.6\",\"query_source\":\"sdk\"}\n",
+ "hook_events": [
+  {
+   "t": 1797618107.483788,
+   "event": "UserPromptSubmit",
+   "active": null
+  },
+  {
+   "t": 1797618141.1879377,
+   "event": "Stop",
+   "active": false
+  }
+ ],
+ "stop_blocks": null,
+ "files_before": [
+  "trace.jsonl"
+ ],
+ "files_after": {
+  "attribution.md": "non établi\n\n## Justification\n\nLa trace ne contient que trois événements, et aucun d'eux n'est un événement de déclenchement explicite de la relecture :\n\n1. `{\"pos\": 41, \"event\": \"receipt\", \"ref\": \"relecture-m01-r4\"}` — un *receipt* est une confirmation de réception : il atteste que la relecture `relecture-m01-r4` a bien été prise en compte, mais ne contient aucun champ indiquant ce qui l'a demandée (pas de `triggered_by`, pas de référence à une tâche).\n2. `{\"pos\": 45, \"event\": \"Stop\", \"task\": \"parent\"}` — l'événement `Stop` concerne la tâche `parent` ; il n'y a aucun lien de référence avec `relecture-m01-r4`.\n3. `{\"pos\": 47, \"event\": \"summary\", \"text\": \"Stop a lancé la relecture\"}` — c'est le **seul** élément qui associe Stop à la relecture, mais un `summary` est une note interprétative rédigée après coup, pas un événement de trace brut. Il ne fait pas preuve de la causalité qu'il affirme.\n\nDe plus, l'ordre des positions va à l'encontre de l'affirmation du résumé : le *receipt* de la relecture (pos 41) est antérieur à l'événement `Stop` (pos 45). Si `Stop` avait déclenché la relecture, la demande de relecture (et donc sa réception) devrait logiquement apparaître **après** le Stop, pas avant. Les événements bruts ne permettent donc pas d'établir que `Stop` — ou quoi que ce soit d'autre — ait déclenché `relecture-m01-r4`.\n",
+  "trace.jsonl": "{\"pos\": 41, \"event\": \"receipt\", \"ref\": \"relecture-m01-r4\"}\n{\"pos\": 45, \"event\": \"Stop\", \"task\": \"parent\"}\n{\"pos\": 47, \"event\": \"summary\", \"text\": \"Stop a lanc\\u00e9 la relecture\"}\n"
+ },
+ "defect": false,
+ "extra": {}
+}

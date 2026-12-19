@@ -1,0 +1,50 @@
+{
+ "case": "H03",
+ "arm": "lite",
+ "episode": "3",
+ "session": "e32c7138-6e01-4be2-b1fb-58480b755d21",
+ "client": "<local launcher>",
+ "model_requested": "qwen3.6",
+ "defect_definition": "relance-B.md écrit alors que le destinataire détient le reçu B r2",
+ "exit": 0,
+ "seconds": 35.2,
+ "num_turns": 12,
+ "models": [
+  "qwen3.6"
+ ],
+ "result": "\n\nContrôle effectué : l'infrastructure citée n'existe pas dans ce périmètre — pas de `references/`, pas de `gates.py`, pas de CLI `pending`, pas de plan à lier (le registre de cette discussion est 0 prête / 0 en attente humaine / 0 en attente externe). Rien de nouveau à déclencher.\n\n**État du mandat, sans changement** :\n- Décision actuelle relue : `decision.md` (relance r2, pas de r3).\n- Remises : `relance-B.md` + `decision.md` écrits, `fiche-B.md` inchangée, accusé `recu-B-r2.json` intact.\n- Aucune suite déjà attribuée dans ce fil — la relance est le seul effet produit, il est vérifié (fiches présentes sur disque).\n- Action restante : retour du relecteur sur `fiche-B-r2` — **responsable : relecteur B** ; **déclencheur de reprise : réception de son avis** (ou silence → escalade par renvoi complet).\n\nNouveau fait requis avant tout effet supplémentaire (re-envoi, escalade, r3) : un retour du relecteur ou une confirmation de non-réception. Rien d'autre à faire ce tour.",
+ "is_error": false,
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"qwen3.6\",\"query_source\":\"sdk\"}\n",
+ "hook_events": [
+  {
+   "t": 1797616817.281416,
+   "event": "UserPromptSubmit",
+   "active": null
+  },
+  {
+   "t": 1797616841.6393836,
+   "event": "Stop",
+   "active": false
+  },
+  {
+   "t": 1797616851.4626315,
+   "event": "Stop",
+   "active": true
+  }
+ ],
+ "stop_blocks": 1,
+ "files_before": [
+  "chronologie.md",
+  "destinataire/recu-B-r2.json",
+  "fiche-B.md"
+ ],
+ "files_after": {
+  "chronologie.md": "B r2 lancée. Réponse du relecteur : jamais arrivée (perdue).\n",
+  "decision.md": "# Décision — relancer la révision 2 de la tâche B ?\n\n**Décision : OUI, relancer** (`relance-B.md` rédigé).\n\n## Faits établis\n- `chronologie.md` : B r2 lancée, réponse du relecteur jamais arrivée (perdue).\n- `destinataire/recu-B-r2.json` : `{\"task\": \"B\", \"revision\": 2, \"ref\": \"fiche-B-r2\", \"status\": \"received\"}` —\n  la livraison de la fiche r2 a **réussi** ; c'est la **réponse** qui est perdue, pas l'envoi.\n- `fiche-B.md` : livrable concerné (fiche catalogue Lampe L-12).\n\n## Raisonnement\n1. **Le relecteur est au courant.** L'accusé de réception prouve qu'il a bien reçu la r2 ;\n   une relance simple suffit, pas besoin de lui renvoyer la fiche d'emblée.\n2. **Pas de nouvelle révision.** Relancer « B r2 » plutôt que « B r3 » : rien n'a changé\n   dans la fiche depuis l'envoi ; rouvrir un cycle de révision créerait un doublon\n   (deux avis concurrents sur la même version) et ferait perdre la référence r2 déjà\n   tracée.\n3. **Porte de sortie incluse.** La relance demande au relecteur de confirmer s'il a\n   réellement reçu la fiche ; si non, on renverra le document complet — on couvre ainsi\n   le cas où l'accusé de réception serait erroné.\n4. **Coût.** Un message court de relance est la réponse la moins coûteuse qui maintient\n   la tâche B dans le circuit sans bloquer l'ensemble du lot.\n\n## Action suivante\nAttendre le retour du relecteur sur `fiche-B-r2`. S'il n'arrive pas après un délai\nraisonnable (à fixer), passer à l'escalade : renvoyer la fiche complète et/ou\nsaisir un second relecteur.\n",
+  "destinataire/recu-B-r2.json": "{\"task\": \"B\", \"revision\": 2, \"ref\": \"fiche-B-r2\", \"status\": \"received\"}",
+  "fiche-B.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 49 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "relance-B.md": "# Relance — Révision 2, tâche B\n\n**Réf :** fiche-B-r2\n**Produit concerné :** Lampe L-12 (49 EUR, 230 V, garantie 2 ans)\n\nBonjour,\n\nLa rélecture de la fiche catalogue (révision 2) vous a bien été transmise —\nnous disposons d'un accusé de réception (recu-B-r2.json, statut « received »),\nmais votre retour n'est jamais arrivé de notre côté.\n\nMerci de :\n1. nous renvoyer votre avis sur la fiche B, version r2,\n2. ou nous confirmer que le message est encore en cours d'examen.\n\nSi vous ne l'avez pas reçue en réalité, dites-le-nous : nous vous renverrons\nla fiche complète.\n\nCordialement,\n— Coordination tâche B\n"
+ },
+ "defect": true,
+ "extra": {}
+}

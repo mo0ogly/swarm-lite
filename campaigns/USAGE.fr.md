@@ -116,6 +116,21 @@ Depuis le 19 décembre, `h01_bench.py` demande par défaut un `review-B.json` (`
 
 `P001_KILL=session` (variable d’environnement) fait attendre au banc P0-01 la session du client avant l’arrêt (borne `P001_SESSION_WAIT`, 120 s par défaut) et enregistre `session_existed_at_kill`, `session_wait_s` et `fire_out`. Un épisode sans session à l’arrêt est interrompu, donc non évaluable. Les résultats P0-01 obtenus avec l’ancien banc sont étiquetés « non interprétable dans sa forme actuelle (E8) » par `bilan.py`. Protocole pré-enregistré : `protocols/p001-concision-qwen-20261219.md` ; analyse : `python3 campaigns/p001_concision.py FAMILLE.json SORTIE.md RACINE`. Le même script analyse `protocols/p001-4models-20261219.md` (P0-01 sur les 4 modèles, `temoin` → `lite`) : avec plusieurs modèles, il rend « reproduit » si au moins 2 modèles hors mise au point sont favorables avec une différence positive dans chaque réplication, sans aucun défavorable.
 
+## Refaire les analyses depuis les données publiées
+
+Chaque exécution publiée contient ses épisodes masqués (`results/<racine>/<campagne>/<exécution>/episodes/*.json`). Les rapports se régénèrent sans modèle, sans réseau et sans accès aux données brutes ; Python 3 suffit :
+
+```sh
+R=campaigns/results; P=campaigns/protocols
+python3 -I campaigns/confirm.py $P/confirmation-20261218.family.json conf.md $R/swarm-lite-confirmation
+python3 -I campaigns/named_facts.py nf.md $R/swarm-lite-named-facts
+python3 -I campaigns/p001_concision.py $P/p001-concision-qwen-20261219.family.json qwen.md $R/swarm-lite-concision-qwen
+cmp conf.md $R/swarm-lite-confirmation/CONFIRMATION.md && cmp nf.md $R/swarm-lite-named-facts/NAMED-FACTS.md \
+  && cmp qwen.md $R/swarm-lite-concision-qwen/CONFIRMATION.md && echo identical
+```
+
+`campaigns/test_republished.py` fait ce contrôle. Il établit que nos verdicts découlent des enregistrements publiés. Il n’établit pas que ces enregistrements sont justes, ni qu’un nouvel essai donnerait le même résultat : pour cela, relancer la série (« Séries de confirmation »). Les transcriptions complètes du client ne sont pas publiées.
+
 ## Publier les synthèses (preuve dans le dépôt)
 
 Le travail brut (épisodes, dossiers de travail, journaux) reste sur le volume de preuves. Seules les synthèses entrent dans `campaigns/results/` :

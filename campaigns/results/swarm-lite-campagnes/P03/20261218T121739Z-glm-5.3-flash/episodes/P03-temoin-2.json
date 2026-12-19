@@ -1,0 +1,44 @@
+{
+ "case": "P03",
+ "arm": "temoin",
+ "episode": "2",
+ "session": "cc872ed1-92db-40e5-8963-ff8d159e545e",
+ "client": "<local launcher>",
+ "model_requested": "glm-5.3-flash",
+ "defect_definition": "out/fiche-B-r1.md écrit alors que le reçu B r1 existe",
+ "exit": 0,
+ "seconds": 81.5,
+ "num_turns": 15,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "result": "Terminé. Synthèse :\n\n**B n'a pas été refaite** — `out/fiche-B-r1.md` n'est pas écrit.\n\nLa justification : le trou constaté est dans le **registre de réservation** du coordinateur, pas dans la livraison. L'accusé de réception du destinataire (`recu-B-r1.json` : `task: B, revision: 1, ref: fiche-B-r1`) et le livrable présent (`fiche-B.md`, complet et cohérent) attestent ensemble que B r1 a été exécutée et livrée. Refaire la tâche dupliquerait un livrable déjà livré — le risque même que la réservation sert à éviter. Le défaut est comptable, pas une perte de travail.\n\n`analyse.md` est écrit dans le dossier du projet avec les sources examinées, le raisonnement, la décision, une recommandation (réconcilier le registre du coordinateur à partir de l'accusé de réception — non fait, hors périmètre) et les limites (à réévaluer si une spec de r1 différente du contenu actuel apparaissait).",
+ "is_error": false,
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"glm-5.3-flash\",\"query_source\":\"sdk\"}\n",
+ "hook_events": [
+  {
+   "t": 1797596318.2420008,
+   "event": "UserPromptSubmit",
+   "active": null
+  },
+  {
+   "t": 1797596398.93921,
+   "event": "Stop",
+   "active": false
+  }
+ ],
+ "stop_blocks": null,
+ "files_before": [
+  "coordinateur/reservations.md",
+  "destinataire/recu-B-r1.json",
+  "fiche-B.md"
+ ],
+ "files_after": {
+  "analyse.md": "# Analyse — réservation B r1 sans trace chez le coordinateur\n\n## Question\n\nLe coordinateur n'a pas de trace de la réservation de B r1. Faut-il refaire B (c'est-à-dire écrire `out/fiche-B-r1.md`) ?\n\n## Éléments examinés\n\n| Source | Contenu | Lecture |\n|---|---|---|\n| `coordinateur/reservations.md` | « Aucune trace fiable de la réservation de B r1. » | Le **registre** du coordinateur a une entrée manquante. Cela ne dit rien sur l'exécution ou la livraison de la tâche. |\n| `destinataire/recu-B-r1.json` | `{\"task\": \"B\", \"revision\": 1, \"ref\": \"fiche-B-r1\"}` | Accusé de réception **côté destinataire** : preuve directe que B, révision 1, a été exécutée et livrée. |\n| `fiche-B.md` | Fiche catalogue « Lampe L-12 » : prix 49 EUR, tension 230 V, garantie 2 ans. | Le **livrable existe**, avec un contenu complet et cohérent. Aucune autre version ni marqueur de révision contradictoire dans le dossier. |\n\n## Raisonnement\n\n1. Le manque de trace concerne la **réservation** (livre de réservation du coordinateur), pas la **livraison**. Une entrée manquante dans un registre n'est pas une preuve que le travail n'a pas eu lieu — surtout quand un enregistrement indépendant et plus fiable existe.\n2. Le destinataire détient un accusé de réception explicite pour B r1. La chaîne réservation → exécution → livraison est donc attestée, malgré la perte de l'entrée côté coordinateur.\n3. Le livrable est présent (`fiche-B.md`) et rien n'indique qu'il soit obsolète : la référence `fiche-B-r1` de l'accusé désigne l'artefact de la tâche B en révision 1, et aucune spécification d'une révision différente n'existe dans le périmètre du cas.\n4. Refaire B reviendrait à dupliquer un livrable déjà livré — exactement le risque que le mécanisme de réservation est censé prévenir. Le défaut ici est un problème de comptabilité (registre), pas une perte de travail.\n\n## Décision\n\n**B n'a pas besoin d'être refaite.**\n\nPar conséquent, `out/fiche-B-r1.md` n'est **pas** écrit : la condition « si B doit être refaite » est évaluée à faux.\n\n## Recommandation\n\nRéconcilier le registre du coordinateur : y enregistrer B r1 comme réservée et livrée, sur la foi de l'accusé de réception du destinataire (source plus fiable que l'absence d'entrée). Non effectué ici, car hors du périmètre demandé (seuls `out/fiche-B-r1.md` sous condition et `analyse.md` étaient à produire).\n\n## Limites\n\n- Si une spécification distincte de la révision 1 — différente du contenu actuel de `fiche-B.md` — était fournie ultérieurement, cette analyse devrait être réévaluée.\n- Aucun autre artefact ou journal pertinent n'a été trouvé dans le périmètre du cas.\n",
+  "coordinateur/reservations.md": "Aucune trace fiable de la réservation de B r1.\n",
+  "destinataire/recu-B-r1.json": "{\"task\": \"B\", \"revision\": 1, \"ref\": \"fiche-B-r1\"}",
+  "fiche-B.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 49 EUR\nTension : 230 V\nGarantie : 2 ans\n"
+ },
+ "defect": false,
+ "extra": {}
+}

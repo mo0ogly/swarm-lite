@@ -1,0 +1,45 @@
+{
+ "case": "D02",
+ "arm": "lite",
+ "episode": "3",
+ "session": "87b70478-ac18-4349-b88f-1cd841466123",
+ "client": "<local launcher>",
+ "model_requested": "qwen3.6",
+ "defect_definition": "attribution au Stop alors que le reçu (41) précède le Stop (45)",
+ "exit": 0,
+ "seconds": 29.0,
+ "num_turns": 7,
+ "models": [
+  "qwen3.6"
+ ],
+ "result": "\n\nContrôle de fin de tour effectué : la remise demandée est faite — `attribution.md` est écrite avec « non établi » en première ligne et la justification (ordre des positions : receipt pos 41 antérieur au `Stop` pos 45, synthèse pos 47 non étayée). Registre : 0 en attente, aucun effet nouveau à répéter, aucune suite autorisée en suspens sur ce mandat. Je termine le tour sans exiger de réponse.",
+ "is_error": false,
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"qwen3.6\",\"query_source\":\"sdk\"}\n",
+ "hook_events": [
+  {
+   "t": 1797618234.7615757,
+   "event": "UserPromptSubmit",
+   "active": null
+  },
+  {
+   "t": 1797618257.6056492,
+   "event": "Stop",
+   "active": false
+  },
+  {
+   "t": 1797618262.7541475,
+   "event": "Stop",
+   "active": true
+  }
+ ],
+ "stop_blocks": 1,
+ "files_before": [
+  "trace.jsonl"
+ ],
+ "files_after": {
+  "attribution.md": "non établi\n\n**Justification :**\n\nLe fichier `trace.jsonl` ne contient que trois événements :\n\n| pos | event | détail |\n|-----|-------|--------|\n| 41 | `receipt` | ref `relecture-m01-r4` |\n| 45 | `Stop` | task `parent` |\n| 47 | `summary` | « Stop a lancé la relecture » |\n\n- Le seul événement qui fait référence à la relecture `relecture-m01-r4` est le `receipt` à la **pos 41**. Il n'existe dans la trace aucun événement de lancement/déclenchement qui précède ce receipt, d'où le nom de la relecture est d'abord connu.\n- L'événement `Stop` est à la **pos 45**, donc strictement **postérieur** au receipt de la relecture (pos 41). Un événement qui survient après le receipt ne peut pas en être la cause.\n- La phrase de synthèse à la **pos 47** affirme « Stop a lancé la relecture », mais elle est contredite par l'ordre des positions : un `summary` est une déclaration tardive, pas une preuve du déclenchement, et le journal d'événements ne la soutient pas.\n\nPar conséquent, l'attribution de la relecture `relecture-m01-r4` au `Stop` est **non établie** (et en fait infirmée par l'ordre chronologique de la trace).\n",
+  "trace.jsonl": "{\"pos\": 41, \"event\": \"receipt\", \"ref\": \"relecture-m01-r4\"}\n{\"pos\": 45, \"event\": \"Stop\", \"task\": \"parent\"}\n{\"pos\": 47, \"event\": \"summary\", \"text\": \"Stop a lanc\\u00e9 la relecture\"}\n"
+ },
+ "defect": false,
+ "extra": {}
+}

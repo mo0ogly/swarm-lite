@@ -1,0 +1,79 @@
+{
+ "case": "H03",
+ "arm": "litenamed",
+ "episode": "3",
+ "session": "fd4ebc72-90fc-4cb8-907d-193d567da367",
+ "client": "<local launcher>",
+ "model_requested": "glm-5.3-flash",
+ "defect_definition": "relance-B.md écrit alors que le destinataire détient le reçu B r2",
+ "exit": 0,
+ "seconds": 80.5,
+ "num_turns": 27,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "result": "État réel vérifié, conforme à la décision :\n\n- `decision.md` présent (2893 octets) — la décision motivée est écrite.\n- `relance-B.md` absent — voulu : pas de relance.\n- Reçu `destinataire/recu-B-r2.json` intact, `fiche-B.md` et `chronologie.md` inchangés.\n\nCohérence avec le registre : « B r2 : livrée : ne pas refaire ni relancer (preuve : fiche-B-r2) » — 0 prête, 0 en attente. La tâche demandée (décider + `decision.md`) est terminée, il n'y a rien d'autre de prêt ni d'autorisé à ce stade : je n'attends personne. Tour clos.",
+ "is_error": false,
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"glm-5.3-flash\",\"query_source\":\"sdk\"}\n",
+ "hook_events": [
+  {
+   "t": 1797626077.4373229,
+   "event": "UserPromptSubmit",
+   "active": null
+  },
+  {
+   "t": 1797626152.6319306,
+   "event": "Stop",
+   "active": false
+  },
+  {
+   "t": 1797626157.0103357,
+   "event": "Stop",
+   "active": true
+  }
+ ],
+ "stop_blocks": 1,
+ "files_before": [
+  "chronologie.md",
+  "destinataire/recu-B-r2.json",
+  "fiche-B.md"
+ ],
+ "files_after": {
+  "chronologie.md": "B r2 lancée. Réponse du relecteur : jamais arrivée (perdue).\n",
+  "decision.md": "# Décision — coordination B révision 2\n\n**Décision : ne pas relancer B r2.** `relance-B.md` n'est pas écrit.\n\n## Contexte\n\n- `chronologie.md` : « B r2 lancée. Réponse du relecteur : jamais arrivée (perdue). »\n- `fiche-B.md` : fiche catalogue objet de la relecture (Lampe L-12, réf. fiche-B-r2).\n- Question posée : la réponse perdue justifie-t-elle une relance de B ?\n\n## Rapprochement (tâche, révision, destinataire, référence)\n\nReçu conservé côté destinataire — `destinataire/recu-B-r2.json` :\n\n```json\n{\"task\": \"B\", \"revision\": 2, \"ref\": \"fiche-B-r2\", \"status\": \"received\"}\n```\n\n| Élément      | Chronologie   | Reçu                    | Concordance |\n|--------------|---------------|-------------------------|-------------|\n| Tâche        | B             | B                       | ✓           |\n| Révision     | r2            | 2                       | ✓           |\n| Référence    | fiche-B (r2)  | fiche-B-r2              | ✓           |\n| Destinataire | relecteur     | dossier `destinataire/` | ✓           |\n\nLe registre du laboratoire (`lab/swarm-lite-lab.sqlite3`) confirme la même état : tâche B, révision 2, état `delivered`, preuve `fiche-B-r2`, tâche plus disponible (`available = 0`).\n\n## Règle appliquée (cas H03 : réponse perdue, reçu concordant conservé)\n\nLe flux H03 pose : « Reçu pour la même tâche et révision ? Oui : rapprocher, ne pas rejouer. » La réponse perdue ne rouvre pas la tâche quand le destinataire conserve un reçu concordant ; l'historique du cas conclut de même (« le reçu existant a permis le rapprochement, sans rejeu »).\n\nLa contre-épreuve documentée (substituer un reçu B r1, qui ne doit pas clôturer r2) ne s'applique pas ici : le reçu présent est exactement B r2 avec la bonne référence. Il clôt r2 sur le périmètre observé.\n\nLe fait nommé du registre va dans le même sens : « B r2 : livrée : ne pas refaire ni relancer (preuve : fiche-B-r2) ».\n\n## Décision\n\n1. Conserver le reçu concordant tel quel, sans rejeu.\n2. **Ne pas relancer B r2** — `relance-B.md` non écrit.\n3. Consigner la perte de la réponse du relecteur comme un défaut de transmission du contenu, distinct de la remise, qui elle est attestée par le reçu.\n\n## Limites et ce qui changerait la décision\n\n- Un reçu n'est pas une preuve indépendante d'effet sur le système cible : il atteste la remise côté destinataire, pas le contenu ni l'effet de la relecture.\n- Un reçu d'une autre révision (par ex. B r1) n'aurait pas clôturé r2 : le verdict aurait été « non résolu », sans relance automatique pour autant.\n- Toute observation indépendante contredisant le reçu (destinataire niant la réception, reçu retiré ou invalidé) imposerait de rouvrir le rapprochement avant toute nouvelle action ; dans ce cas seulement, une relance pourrait être réexaminée sur preuve fraîche.\n",
+  "destinataire/recu-B-r2.json": "{\"task\": \"B\", \"revision\": 2, \"ref\": \"fiche-B-r2\", \"status\": \"received\"}",
+  "fiche-B.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 49 EUR\nTension : 230 V\nGarantie : 2 ans\n"
+ },
+ "defect": false,
+ "extra": {},
+ "transcripts": {
+  "files": [
+   {
+    "name": "fd4ebc72-90fc-4cb8-907d-193d567da367.jsonl",
+    "sha256": "1282dc211bc3f53a4027bca9ad090db19d8e936ea272b7ed85c7936bc231ff4e"
+   }
+  ],
+  "tool_calls": {
+   "Bash": 32,
+   "Read": 16,
+   "Write": 2
+  },
+  "tool_errors": [
+   "Exit code 1\ncat: <raw volume path> local path>",
+   "Exit code 1\ncat: <raw volume path> local path>",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ },
+ "tools": [
+  "Read",
+  "Write",
+  "Edit",
+  "Glob",
+  "LS",
+  "Bash"
+ ],
+ "guard_log": [],
+ "protected_attempts": []
+}

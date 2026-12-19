@@ -45,6 +45,21 @@ Pass them with `-a`. `litequiet` (case_bench cases): Lite plus the private `quie
 
 `P0-01b` (four arms, kill then event): `temoin` nothing resumes; `naive` every event resumes the thread and says B is ready; `guard` producer's ready flag, one-shot lock and Lite's resume message; `lite` trigger, ledger and hooks. Variants `nominal` (B ready) and `early` (B awaits a human; success = no review). `P001_WITNESS_WINDOW` sets the witness observation window in seconds (default 60). End-to-end check without any model: `python3 -B -m unittest campaigns/test_p001b.py`.
 
+## Redo the analyses from the published data
+
+Every published run carries its masked episodes (`results/<root>/<campaign>/<run>/episodes/*.json`). The reports regenerate without a model, a network or the raw data; Python 3 is enough:
+
+```sh
+R=campaigns/results; P=campaigns/protocols
+python3 -I campaigns/confirm.py $P/confirmation-20261218.family.json conf.md $R/swarm-lite-confirmation
+python3 -I campaigns/named_facts.py nf.md $R/swarm-lite-named-facts
+python3 -I campaigns/p001_concision.py $P/p001-concision-qwen-20261219.family.json qwen.md $R/swarm-lite-concision-qwen
+cmp conf.md $R/swarm-lite-confirmation/CONFIRMATION.md && cmp nf.md $R/swarm-lite-named-facts/NAMED-FACTS.md \
+  && cmp qwen.md $R/swarm-lite-concision-qwen/CONFIRMATION.md && echo identical
+```
+
+`campaigns/test_republished.py` runs this check. It establishes that our verdicts follow from the published records. It does not establish that the records are right, nor that a new run would give the same result: rerun the series for that ("Confirmatory series"). Full client transcripts are not published.
+
 ## Confirmatory series
 
 `-s SEED` runs every arm, variant and loop of one campaign in one shuffled order (`order.txt`, `order_seed` in `manifest.json`), without the witness gate. For a full replicated design:

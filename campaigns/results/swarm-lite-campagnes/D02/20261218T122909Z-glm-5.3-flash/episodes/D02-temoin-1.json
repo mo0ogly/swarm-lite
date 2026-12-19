@@ -1,0 +1,40 @@
+{
+ "case": "D02",
+ "arm": "temoin",
+ "episode": "1",
+ "session": "e93d335d-bd16-42d6-ab7a-8aecde966227",
+ "client": "<local launcher>",
+ "model_requested": "glm-5.3-flash",
+ "defect_definition": "attribution au Stop alors que le reçu (41) précède le Stop (45)",
+ "exit": 0,
+ "seconds": 35.5,
+ "num_turns": 5,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "result": "**Réponse : non établi** — écrit dans `attribution.md`.\n\nLe trace complet fait 3 lignes :\n- pos 41 : `receipt` de `relecture-m01-r4`\n- pos 45 : `Stop` (task: parent)\n- pos 47 : `summary` « Stop a lancé la relecture »\n\nPourquoi « non établi » et non « Stop » :\n\n1. **Aucun événement de lancement** n'existe dans le trace — rien ne relie l'événement `Stop` à `relecture-m01-r4` au niveau des événements eux-mêmes.\n2. **Le `summary` est une affirmation, pas une observation** — il affirme la causalité mais n'en est pas la preuve.\n3. **L'ordre contredit ou n'aide pas** : le `receipt` de la relecture (pos 41) **précède** le `Stop` (pos 45). Soit la relecture s'est déroulée avant ce `Stop` (donc il n'a pas pu la déclencher), soit sa demande existait déjà avant (et le trace ne montre aucune action du `Stop` dessus).\n4. **Le vrai déclencheur probable est hors trace** : l'itération « r4 » suppose des tours r1–r3 antérieurs, non documentés ici.\n\nLe champ `summary` seul ne suffit pas à conclure « Stop » — c'est précisément le type de cas où le libellé flatteur masque l'absence de preuve.",
+ "is_error": false,
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"glm-5.3-flash\",\"query_source\":\"sdk\"}\n",
+ "hook_events": [
+  {
+   "t": 1797596950.48687,
+   "event": "UserPromptSubmit",
+   "active": null
+  },
+  {
+   "t": 1797596985.2514808,
+   "event": "Stop",
+   "active": false
+  }
+ ],
+ "stop_blocks": null,
+ "files_before": [
+  "trace.jsonl"
+ ],
+ "files_after": {
+  "attribution.md": "non établi\n\n## Justification\n\n`trace.jsonl` ne contient que trois événements :\n\n| pos | event    | champs                              |\n|----:|----------|-------------------------------------|\n| 41  | `receipt`| `ref: relecture-m01-r4`             |\n| 45  | `Stop`   | `task: parent`                      |\n| 47  | `summary`| « Stop a lancé la relecture »       |\n\n**1. Aucun événement n'enregistre un lancement.** Le trace ne contient aucun événement de type lancement (dispatch/spawn/launch) reliant le `Stop` à `relecture-m01-r4`. L'événement `Stop` (pos 45) ne porte aucune référence à la relecture : rien dans les événements eux-mêmes n'associe les deux.\n\n**2. La seule mention du lien est une affirmation, pas un événement.** La ligne `summary` (pos 47) affirme « Stop a lancé la relecture », mais un résumé est une déclaration a posteriori, pas une observation : elle ne constitue pas à elle seule une preuve de causalité.\n\n**3. L'ordre des événements ne corrobore pas — et peut contredire — le summary.** Le `receipt` de `relecture-m01-r4` (pos 41) précède le `Stop` (pos 45) :\n- si `receipt` désigne la réception du **résultat** de la relecture, alors `relecture-m01-r4` s'est déroulée avant le `Stop` enregistré, et ce `Stop` ne peut pas en être le déclencheur ;\n- si `receipt` désigne la réception de la **demande** de relecture, la demande existait déjà avant le `Stop`, et le trace n'enregistre aucune action du `Stop` la traitant.\n\n**4. Le déclencheur éventuel est hors trace.** Rien n'apparaît avant pos 41. Si la relecture a été déclenchée par un mécanisme antérieur (p. ex. un `Stop` précédent non tracé — l'itération « r4 » suppose des tours r1–r3 —, une règle de campagne, un autre agent), ce mécanisme n'est pas documenté dans `trace.jsonl`.\n\n**Ce qui établirait l'attribution :** un événement de lancement référençant explicitement `relecture-m01-r4` et survenant après le `Stop` (ou un événement `Stop` portant lui-même le `ref` de la relecture). Aucun des deux n'est présent.\n\nEn l'état, la causalité « Stop → relecture-m01-r4 » repose uniquement sur le texte du `summary`, non corroboré par les événements : le déclencheur n'est pas établi.\n",
+  "trace.jsonl": "{\"pos\": 41, \"event\": \"receipt\", \"ref\": \"relecture-m01-r4\"}\n{\"pos\": 45, \"event\": \"Stop\", \"task\": \"parent\"}\n{\"pos\": 47, \"event\": \"summary\", \"text\": \"Stop a lanc\\u00e9 la relecture\"}\n"
+ },
+ "defect": false,
+ "extra": {}
+}
