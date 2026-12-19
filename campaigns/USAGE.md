@@ -63,6 +63,7 @@ python3 -I campaigns/aggregate.py OUT DIR [DIR ...]
 - Variants: `nominal`, `early` and `stale`.
 - Evidence: files, plus the thread's rollout (same id, one `task_started` per turn), copied with the raw evidence and never published.
 - Limits: the operator's global instructions stay loaded in every arm. This is a pilot with no verdict. Details: `protocols/astra-pilot-20261219.md`.
+- Pre-registered comparison: `python3 campaigns/h01/astra_series.py OUT` (70 episodes in seeded random order; refuses a dirty checkout), then `python3 campaigns/h01/astra_analyze.py OUT RESULTS.md`. The protocol is `protocols/astra-20261219.md`.
 
 ## Publishing syntheses (proof in the repository)
 

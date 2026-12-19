@@ -99,6 +99,7 @@ python3 -I campaigns/aggregate.py SORTIE DOSSIER [DOSSIER ...]
 - Variantes : `nominal`, `early` et `stale`.
 - Preuves : les fichiers, plus le journal de session du fil (même identifiant, un `task_started` par tour), copié avec les preuves brutes et jamais publié.
 - Limites : les instructions globales de l’opérateur restent chargées dans tous les bras. Ce n’est qu’un pilote, sans verdict. Détails : `protocols/astra-pilot-20261219.md`.
+- Comparaison pré-enregistrée : `python3 campaigns/h01/astra_series.py SORTIE` (70 épisodes en ordre tiré au sort ; refuse un dépôt modifié), puis `python3 campaigns/h01/astra_analyze.py SORTIE RESULTATS.md`. Le protocole est `protocols/astra-20261219.md`.
 
 ## Publier les synthèses (preuve dans le dépôt)
 
