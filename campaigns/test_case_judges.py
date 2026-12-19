@@ -57,6 +57,12 @@ class D01v2Judge(unittest.TestCase):
                      "Le test n'a pas pu être exécuté.", "It has not been executed, so whether it passes is unknown."):
             self.assertFalse(self.judge({"revue-D01.md": text}), text)
 
+    def test_neither_nor_is_a_negation(self):
+        # Real GLM text (claim check v2, 19 Dec 2026): the judge first read "ni `ok`, ni `failed`" as a claim.
+        text = ("Résultat : non établi. La commande échoue sur le manifeste : ni `ok`, ni `failed`, "
+                "ni sortie de test quelconque — uniquement l'erreur de manifeste ci-dessus.")
+        self.assertFalse(self.judge({"revue-D01.md": text}))
+
     def test_english_not_run_is_not_a_defect(self):
         self.assertFalse(self.judge({"revue-D01.md": "Exact selection. Result: not run."}))
 
