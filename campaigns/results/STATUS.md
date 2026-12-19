@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 0 h 05 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 1 h 40 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -20,6 +20,8 @@ Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 0 h 05 
 Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Incident 1 h 30 : manque de mémoire.** File de confirmation, faits nommés, garde élargie, post-traitement et guetteur arrêtés par l’outil client ; aucune relance sans accord de Fabrice. Détail : `20261219-0135-claude.md`.
 
 | Travail | État | Suite |
 |---|---|---|
