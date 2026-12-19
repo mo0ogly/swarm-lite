@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: `reprise.py ready-at` checks read-only that a task is ready at exactly an event's revision (exit 0 / 3, 1 if the ledger is unreadable); README documents this revision rule as what carried the measured effect on stale events.
+- FR : Laboratoire de continuité : `reprise.py ready-at` vérifie en lecture seule qu’une tâche est prête exactement à la révision d’un événement (code 0 / 3, 1 si registre illisible) ; le README présente cette règle de révision comme ce qui a porté l’effet mesuré sur les événements périmés.
 - EN: Continuity lab: `write_guard.py` also guards Codex calls (`apply_patch` patch paths, `exec_command`), wired in the Codex hooks example; tested on synthetic Codex events, not yet in a live Codex session.
 - FR : Laboratoire de continuité : `write_guard.py` garde aussi les appels Codex (chemins des correctifs `apply_patch`, `exec_command`), branché dans l’exemple de hooks Codex ; testé sur des événements Codex fictifs, pas encore en session Codex réelle.
 - EN: P0-01 bench: `P001_KILL=session` waits for the client session before the kill and records whether it existed and the resume output; such episodes without a session are interrupted. `bilan.py` labels old-bench P0-01 rows as not interpretable (E8). Pre-registered qwen concision protocol and its analysis (`p001_concision.py`).
