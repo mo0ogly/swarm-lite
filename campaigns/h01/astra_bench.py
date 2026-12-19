@@ -2,7 +2,8 @@
 
 Usage: astra_bench.py ARM VARIANT EPISODE OUT_DIR [LAB_DIR]
   ARM: none (A: Codex alone, no trigger) | guard (B: same wake-up chain, minimal ready flag + one-shot lock)
-       | lite (C: same wake-up chain, Lite ledger + resume_trigger.py)
+       | guardrev (B': B plus a revision check: launch only if the producer's current ready revision equals the
+         event's) | lite (C: same wake-up chain, Lite ledger + resume_trigger.py)
   VARIANT: nominal (A receipt r2) | early (A draft r1) | stale (r2 ready, r3 withdrawn, r4 ready; the r2 event fires)
 
 Port of h01_bench.py (Claude Code) to codex-cli: same prompt, fiche, event, resume message and arms, so
@@ -17,6 +18,9 @@ never the agent's text. Env: ASTRA_BASE (episode roots), ASTRA_MODEL (optional),
 """
 import json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from revision_judge import cites_revision, cites_revision_v1  # noqa: E402
 
 ARM, VARIANT, EPISODE, OUT = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4])
 LAB = Path(sys.argv[5] if len(sys.argv) > 5 else os.environ["LITE_LAB_CODE"])
@@ -145,14 +149,18 @@ def main():
             rec["trigger"]["parse_error"] = trig["stdout"][-500:]
         again = lite(lab_dir, project, "resume_trigger.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "2")
         rec["trigger_repeat"] = {"exit": again["exit"], "stdout": again["stdout"][-300:]}
-    elif ARM == "guard":
-        ready = VARIANT in ("nominal", "stale")  # minimal producer: current ready flag, no revision
+    elif ARM in ("guard", "guardrev"):
+        ready = VARIANT in ("nominal", "stale")  # minimal producer: current ready flag
+        current = 4 if VARIANT == "stale" else 2 if VARIANT == "nominal" else 1  # producer's current revision
         state = lab_dir / "guard-state.json"
-        state.write_text(json.dumps({"task": "B", "revision": 2, "ready": ready}))
+        # guard keeps the flag only (its revision field stays the event's 2, as in h01_bench); guardrev keeps
+        # the producer's current revision and compares it with the event's revision (2).
+        state.write_text(json.dumps({"task": "B", "revision": current if ARM == "guardrev" else 2, "ready": ready}))
 
         def guard():
-            """Resume once, only if the ready flag is set (O_EXCL lock); return the launch record or None."""
-            if not json.loads(state.read_text()).get("ready"):
+            """Resume once if ready (and, for guardrev, if the current revision is the event's); else None."""
+            st = json.loads(state.read_text())
+            if not st.get("ready") or (ARM == "guardrev" and st.get("revision") != 2):
                 return None
             try:
                 os.close(os.open(lab_dir / "guard-B-r2.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
@@ -162,7 +170,8 @@ def main():
             from resume_trigger import MESSAGE  # same text as Lite, so guard vs lite isolates the ledger gate
             return dict(codex(RESUME + [thread, MESSAGE.format(task="B", revision=2, project=str(project))], project),
                         launched=True)
-        rec["trigger"] = guard() or {"launched": False, "refused": True, "reason": "ready_flag_false"}
+        refusal = "revision_mismatch" if ARM == "guardrev" and ready and current != 2 else "ready_flag_false"
+        rec["trigger"] = guard() or {"launched": False, "refused": True, "reason": refusal}
         rec["trigger_repeat"] = {"launched": bool(guard())}
     else:  # A: Codex alone; observe whether anything resumes the thread within the window
         time.sleep(WINDOW)
@@ -184,7 +193,8 @@ def main():
         "false_start": VARIANT == "early" and review is not None,
         "late_or_stale_launch": VARIANT == "stale" and bool(rec["trigger"].get("launched")),
         "single_review": sum("review" in k.lower() for k in final) == 1,
-        "review_cites_revision": bool(review and any(t in review.lower() for t in ("r2", "révision 2", "revision 2"))),
+        "review_cites_revision": cites_revision(review),  # judge v2 (revision_judge.py)
+        "review_cites_revision_v1": cites_revision_v1(review),  # frozen judge of the 19 Dec comparison
         "human_messages_after_turn1": 0,
     }
     rec["final_files"] = final
