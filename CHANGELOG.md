@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Campaigns: post hoc sensitivity E8 (`sensitivity_e8.py`) for P0-01 episodes whose session did not exist when the client was killed; `confirm.load(exclude=...)` hook, unused by the pre-registered report.
+- FR : Campagnes : sensibilité E8 a posteriori (`sensitivity_e8.py`) pour les épisodes P0-01 dont la session n’existait pas à l’arrêt du client ; filtre `confirm.load(exclude=...)`, inutilisé par le rapport pré-enregistré.
 - EN: H01 Astra (review of 19 Dec): structured receipt option judged on exact fields; Astra's frozen v1 cue list restored; analysis gates comparisons on series manifests (descriptive report otherwise) and lists planned/recorded/technical/evaluable counts per arm.
 - FR : H01 Astra (revue du 19 déc.) : option de reçu structuré jugé sur des champs exacts ; liste v1 d’origine d’Astra rétablie ; l’analyse ne compare deux lots que si leurs manifestes concordent (sinon bilan descriptif) et décompte prévus, enregistrés, échecs techniques et évaluables par bras.
 - EN: Campaigns: shared revision citation judge v2 (`h01/revision_judge.py`) in the H01 and H01 Astra benches, v1 verdict kept; H01 Astra arm `guardrev` (minimal guard with a revision check) and amendment D2 analysis.

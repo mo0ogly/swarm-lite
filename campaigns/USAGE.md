@@ -66,6 +66,10 @@ python3 -I campaigns/aggregate.py OUT DIR [DIR ...]
 - Pre-registered comparison: `python3 campaigns/h01/astra_series.py OUT` (70 episodes in seeded random order; refuses a dirty checkout), then `python3 campaigns/h01/astra_analyze.py OUT RESULTS.md`. The protocol is `protocols/astra-20261219.md`.
 - Amendment D2 (minimal guard with revision): `astra_series.py OUT --arms guardrev --seed 20261220`, then `astra_analyze.py --d2 OUT COMPARISON RESULTS.md`. The revision citation judge lives in `h01/revision_judge.py` (v2); the v1 verdict is kept alongside. `ASTRA_RECEIPT=structured` asks for a JSON receipt (`review-B.json`: task, integer revision, verdict, justification), preferred for any new series. Two distinct series are never compared by a test: `--d2` then gives a descriptive report with planned, recorded, technical failure and evaluable counts.
 
+## Sensitivity E8 (P0-01)
+
+`python3 campaigns/sensitivity_e8.py FAMILY.json OUT.md ROOT` recounts the family's P0-01 hypotheses without the episodes whose session did not exist yet when the client was killed (no transcript). Descriptive, no verdict; `confirm.py`'s report stays primary.
+
 ## Publishing syntheses (proof in the repository)
 
 Raw work (episodes, work folders, logs) stays on the evidence volume. Only syntheses go into `campaigns/results/`:

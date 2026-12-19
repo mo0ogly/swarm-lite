@@ -37,3 +37,11 @@ Premier relevé sur la série 4 (P1-09, température 0), 10 épisodes par bras e
 | D | 8/10 |
 
 Les bras témoins sont presque déterministes : leur échantillon effectif est bien inférieur à 10, et le p de Fisher de HF1 et HF2 surestime la preuve. **Décision** : les p pré-enregistrés restent calculés et rapportés tels quels ; le rapport les accompagne de ce relevé, et le texte des résultats doit le mentionner. Aucune règle de verdict n’est modifiée.
+
+## E8 — P0-01 : session absente au moment de l’arrêt (19 décembre, après la série 2)
+
+- **Constat.** P0-01 tue le client 4 s après le lancement, puis reprend la session. Dans la série 2, 69 épisodes Lite, `litepadded` et `liteverbose` n’ont aucune transcription. Aucun de ces 69 épisodes n’a produit de revue. Avec une transcription, la revue est écrite dans 12/21 (Lite), 11/23 (`litepadded`) et 12/19 (`liteverbose`) des épisodes.
+- **Cause probable.** Le client n’avait pas encore enregistré la session au moment de l’arrêt : il n’y avait donc rien à reprendre, quel que soit le bras. La proportion varie fortement d’une exécution à l’autre (0 à 17 sur 20), ce qui suggère un démarrage plus lent sous forte pression mémoire. Ce n’est pas vérifié : le banc n’enregistre ni l’heure de création de la session, ni la sortie de la reprise.
+- **Traitement.** Le rapport pré-enregistré (`confirm.py`) reste principal et inchangé. `campaigns/sensitivity_e8.py` recompte HC1 et HC2 sans ces épisodes, de façon purement descriptive (Fisher non corrigé, aucun verdict) ; `confirm.load()` accepte pour cela un filtre `exclude`, que le rapport principal n’utilise pas.
+- **Effet observé (série 2).** Lite contre le témoin devient nettement favorable sur gpt-oss (5/6 contre 0/8) et foundationsec (5/5 contre 0/8), reste nul sur qwen (0/7) et vaut 2/3 sur glm. Lite contre le texte long est défavorable sur qwen (0/7 contre 4/6, p = 0,021 non corrigé). Les effectifs évaluables sont faibles (jusqu’à 13 exclusions sur 20 par comparaison).
+- **Suite proposée** (décision de Fabrice) : enregistrer, dans une future version du banc, l’existence de la session avant l’arrêt (attendre son fichier de transcription plutôt qu’un délai fixe) et la sortie de la reprise. Les séries pré-enregistrées ne sont pas modifiées.
