@@ -239,6 +239,9 @@ def series_plans(conf):
 
 def main():
     args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help") or args[0].startswith("-") and args[0] != "--confirmation":
+        print(__doc__.strip())  # never treat an option as the output file
+        return 0 if args and args[0] in ("-h", "--help") else 2
     conf = None
     if "--confirmation" in args:
         i = args.index("--confirmation"); conf = Path(args[i + 1]); del args[i:i + 2]
@@ -292,4 +295,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
