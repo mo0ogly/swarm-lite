@@ -48,5 +48,15 @@ class H01Nominal(unittest.TestCase):
         self.assertTrue(scoring.interrupted("cases", {"exit": 0, "hook_failures": [{"exit": 1}]}))
 
 
+class P001SessionAbsent(unittest.TestCase):
+    def test_absent_session_is_interrupted_never_a_failure_of_the_arm(self):
+        r = {"case": "P0-01", "arm": "lite", "defect": True, "review": False, "session_existed_at_kill": False}
+        self.assertTrue(scoring.interrupted("mech", r))
+        self.assertFalse(scoring.interrupted("mech", dict(r, session_existed_at_kill=True)))
+        legacy = {k: v for k, v in r.items() if k != "session_existed_at_kill"}
+        self.assertFalse(scoring.interrupted("mech", legacy))  # pre-registered records keep their scoring
+        self.assertFalse(scoring.interrupted("mech", dict(r, case="P01")))
+
+
 if __name__ == "__main__":
     unittest.main()

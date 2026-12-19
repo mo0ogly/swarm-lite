@@ -8,10 +8,14 @@ bench), never the agent's own claim. ``kind`` is the manifest's campaign kind.
 def interrupted(kind, r):
     """True when the episode ended on a client/API error before a judgeable outcome.
 
-    A "crashed" stub (the bench died before writing its record; lib.sh) is interrupted.
+    A "crashed" stub (the bench died before writing its record; lib.sh) is interrupted, and so is a P0-01
+    episode whose session did not exist when the client was killed (deviation E8; recorded from the fixed
+    bench on; older records lack the field and keep their pre-registered scoring).
     """
     if r.get("crashed") or r.get("hook_failures"):
         return True  # a crashed bench or a failed hook: the arm did not run as designed
+    if r.get("case") == "P0-01" and r.get("session_existed_at_kill") is False:
+        return True  # E8: no session to resume when the client was killed, whatever the arm
     if kind == "p1_09":
         return r.get("status", "").startswith("INTERRUPTED")
     if kind in ("h01", "h01_active"):

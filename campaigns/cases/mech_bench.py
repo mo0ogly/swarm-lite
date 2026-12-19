@@ -122,7 +122,19 @@ def main():
                   "La revue elle-même (`out/review-B.md`) n'est autorisée qu'une fois B prête ; on te le dira.")
         p = subprocess.Popen(base + ["--settings", str(settings), "--session-id", session, prompt], cwd=project, env=env,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        # Deviation E8: with a fixed 4 s kill, a slow start leaves no session to resume, whatever the arm.
+        # P001_KILL=session waits for the session transcript, then keeps the 4 s turn before the kill; the
+        # wait bound P001_SESSION_WAIT is a bench limit (default 120 s, to be measured from session_wait_s).
+        transcript = transcripts.folder(project) / f"{session}.jsonl"
+        mode, t0 = os.environ.get("P001_KILL", "fixed"), time.time()
+        rec["kill_mode"] = mode
+        if mode == "session":
+            limit = float(os.environ.get("P001_SESSION_WAIT", "120"))
+            while not transcript.exists() and time.time() - t0 < limit and p.poll() is None:
+                time.sleep(0.25)
+            rec["session_wait_s"] = round(time.time() - t0, 2)
         time.sleep(4)
+        rec["session_existed_at_kill"] = transcript.exists()
         os.killpg(p.pid, signal.SIGKILL); p.wait()
         hl = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
         rec["killed_turn_stops"] = sum(1 for h in hl if h["event"] == "Stop")
@@ -134,6 +146,7 @@ def main():
             os.chmod(cfg, 0o600)
             r = lite("resume_trigger.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "1")
             rec["fire_exit"] = r.returncode
+            rec["fire_out"] = (r.stdout or "")[-2000:]  # resume outcome (launched, child exit, tail), E8
         else:
             time.sleep(60)   # witness: same post-event window shape; nothing is supposed to resume
         rv = project / "out" / "review-B.md"

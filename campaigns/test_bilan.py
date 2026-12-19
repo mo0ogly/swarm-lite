@@ -16,6 +16,22 @@ class Usage(unittest.TestCase):
         self.assertFalse((here / "--help").exists() or (here.parent / "--help").exists())
 
 
+class E8(unittest.TestCase):
+    def test_old_p0_01_rows_are_flagged_new_bench_rows_are_not(self):
+        import json, shutil
+        scratch = Path(__file__).resolve().parent / ".test-scratch" / "bilan-e8"
+        shutil.rmtree(scratch, ignore_errors=True)
+        for name, extra in (("old", {}), ("new", {"kill_mode": "session", "session_existed_at_kill": True})):
+            run = scratch / name / "P0-01" / "20261219T000000Z-m"
+            (run / "episodes").mkdir(parents=True)
+            for arm in ("temoin", "lite"):
+                (run / "episodes" / f"P0-01-{arm}-1.json").write_text(json.dumps(
+                    dict({"case": "P0-01", "arm": arm, "defect": arm == "temoin", "review": arm == "lite"}, **extra)))
+            rows = bilan.condition_rows("P0-01", "m", [(None, "lab", "mech", run, 1)], __import__("collections").Counter())
+            self.assertEqual(any(bilan.E8_LABEL in r for r in rows), name == "old", (name, rows))
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
 class Labels(unittest.TestCase):
     def test_symmetric_one_episode_gaps(self):
         up, _, p_up = bilan.evaluate((2, 3), (3, 3), None)
