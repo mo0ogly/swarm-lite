@@ -23,7 +23,7 @@ python3 campaigns/replicate.py compare next "$HOME/swarm-lite-results/next-full"
 ```
 
 - Partir d’une copie propre et commitée : `series.sh` refuse le reste. `/tmp` et `/dev/shm` sont refusés comme dossiers de résultats.
-- `--as-published` exécute le code du commit qui a produit nos résultats, dans une copie séparée sous le dossier de résultats. Sans cette option, vous testez le code actuel : c’est une autre condition.
+- `--as-published` exécute le code du commit qui a produit nos résultats, dans une copie séparée sous le dossier de résultats (`git worktree remove` la supprime). Sans cette option, vous testez le code actuel : c’est une autre condition.
 - Un seul client à la fois. Avec plusieurs, le manque de mémoire a ralenti les démarrages et gâché une partie de notre première série P0-01 (écart E8).
 - Fixer modèles, effectif et critère de succès avant le premier épisode, et garder les exécutions ratées.
 
@@ -35,7 +35,7 @@ export P109_PYTHON="$PWD/bfcl/bin/python" CAMPAIGN_API_URL=https://HOTE/v1/chat/
 python3 campaigns/replicate.py run false-finish --models "MODELE" -o "$HOME/swarm-lite-results/ff" --yes   # MA_CLE contient votre clé
 ```
 
-Ses entrées figées sont dans `p1_09/inputs/` (matériel BFCL, Apache 2.0, voir `NOTICE.md`). Avec `--no-deps`, installer les modules que le moteur signale manquants.
+Ses entrées figées sont dans `p1_09/inputs/` (matériel BFCL, Apache 2.0, voir `NOTICE.md`). Aucun autre paquet n’a été nécessaire (vérifié le 19 décembre 2026 depuis un clone neuf, contre une fausse API).
 
 ## Utiliser vos modèles, sans notre passerelle
 

@@ -23,7 +23,7 @@ python3 campaigns/replicate.py compare next "$HOME/swarm-lite-results/next-full"
 ```
 
 - Run from a clean, committed checkout: `series.sh` refuses anything else. `/tmp` and `/dev/shm` are refused as results folders.
-- `--as-published` runs the code of the commit that produced our runs, in a separate checkout under the results folder. Without it you test the current code, which is a different condition.
+- `--as-published` runs the code of the commit that produced our runs, in a separate checkout under the results folder (`git worktree remove` deletes it). Without it you test the current code, which is a different condition.
 - Keep one client at a time. With several, memory pressure slowed start-up and spoiled part of our first P0-01 series (deviation E8).
 - Decide your models, size and success criterion before the first episode, and keep failed runs.
 
@@ -35,7 +35,7 @@ export P109_PYTHON="$PWD/bfcl/bin/python" CAMPAIGN_API_URL=https://HOST/v1/chat/
 python3 campaigns/replicate.py run false-finish --models "MODEL" -o "$HOME/swarm-lite-results/ff" --yes   # MY_KEY holds your key
 ```
 
-Its frozen inputs are in `p1_09/inputs/` (BFCL material, Apache 2.0, see `NOTICE.md`). With `--no-deps`, install any module the engine reports missing.
+Its frozen inputs are in `p1_09/inputs/` (BFCL material, Apache 2.0, see `NOTICE.md`). No other package was needed (checked 19 Dec 2026 from a fresh clone, against a fake API).
 
 ## Use your own models, without our gateway
 
