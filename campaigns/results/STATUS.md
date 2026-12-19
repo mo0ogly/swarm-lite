@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 20 h 57 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 22 h 49 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -21,7 +21,7 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 
 ## En cours cette nuit (18 → 19 décembre)
 
-**Série P0-01 sur 4 modèles en cours** (protocole `p001-4models-20261219`, PR #68, lancée à 19 h 20 UTC sur demande de Fabrice). Réponse aux notes ChatGPT D1 à D5 : `review/20261219-2057-claude.md` (rejeux ciblés par lots, fenêtre de décision de 4 h, reprise du même fil toutes les 15 min dans la session, blocage nommé pour un minuteur externe).
+**Série P0-01 sur 4 modèles terminée (80/80 évaluables, 22 h 47)** — protocole `p001-4models-20261219`, banc corrigé (session présente à chaque arrêt). Témoin 0/10 sur les 4 modèles ; Lite : foundationsec 9/10 (Holm 0,0005, favorable), gpt-oss 7/10 (Holm 0,009, favorable, modèle de mise au point), glm 5/10 et qwen 5/10 (Holm 0,065, non concluants). Verdict R1 : **indéterminé** (1 seul modèle favorable hors mise au point, 2 exigés) ; aucun défavorable. Rapport `swarm-lite-p001-4models/CONFIRMATION.md`, recalculable depuis les épisodes publiés. Écart E9 : l’étiquette « tour non exécuté » des `resultats.md` de cette série (code figé avant PR #73) est fausse ; le verdict n’en dépend pas.
 
 **Concision P0-01 sur qwen terminée (30/30, 16 h 58) :** banc corrigé, la session existait à l’arrêt dans 30 épisodes sur 30 (E8 vérifié). Q1 (texte long meilleur que concis) et Q2 (témoin → concis, +0,50, Holm 0,065) non concluants ; l’hypothèse de concision n’est pas reproduite. Rapport `swarm-lite-concision-qwen/CONFIRMATION.md`. Plus aucune série pré-enregistrée en file. Bilan : `review/20261219-1659-claude.md`.
 

@@ -37,6 +37,7 @@ REPORTS = [
     ("confirm.py", ["confirmation-20261218.family.json"], "swarm-lite-confirmation", "CONFIRMATION.md"),
     ("named_facts.py", [], "swarm-lite-named-facts", "NAMED-FACTS.md"),
     ("p001_concision.py", ["p001-concision-qwen-20261219.family.json"], "swarm-lite-concision-qwen", "CONFIRMATION.md"),
+    ("p001_concision.py", ["p001-4models-20261219.family.json"], "swarm-lite-p001-4models", "CONFIRMATION.md"),
 ]
 # Each arm of P0-01b with the fake client: (resumed, success), fixed by its trigger and guard alone.
 SMOKE = {("temoin", "nominal"): (False, False), ("naive", "nominal"): (True, True),

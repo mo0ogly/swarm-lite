@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: P0-01 series on the 4 models published (80/80 evaluable; R1 undetermined: favourable on foundationsec and gpt-oss, not conclusive on glm and qwen); added to replicate.py verify.
+- FR : Série P0-01 sur les 4 modèles publiée (80/80 évaluables ; R1 indéterminé : favorable sur foundationsec et gpt-oss, non concluant sur glm et qwen) ; ajoutée à replicate.py verify.
 - EN: Replication package: `campaigns/replicate.py` (list, verify, smoke, plan, run, compare), study registry, guide (`campaigns/REPLICATION.md`), frozen P1-09 inputs. CI regenerates the published reports on Linux, macOS and Windows.
 - FR : Paquet de réplication : `campaigns/replicate.py` (list, verify, smoke, plan, run, compare), registre d’études, guide (`campaigns/REPLICATION.fr.md`), entrées figées de P1-09. La CI régénère les rapports publiés sous Linux, macOS et Windows.
 - EN: Masked episode records are published with every finished run; the three pre-registered reports regenerate byte for byte from them (`test_republished.py`). Publication refuses any remaining path, identity, address or credential-like string.

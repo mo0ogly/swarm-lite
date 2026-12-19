@@ -54,8 +54,10 @@ R=campaigns/results; P=campaigns/protocols
 python3 -I campaigns/confirm.py $P/confirmation-20261218.family.json conf.md $R/swarm-lite-confirmation
 python3 -I campaigns/named_facts.py nf.md $R/swarm-lite-named-facts
 python3 -I campaigns/p001_concision.py $P/p001-concision-qwen-20261219.family.json qwen.md $R/swarm-lite-concision-qwen
+python3 -I campaigns/p001_concision.py $P/p001-4models-20261219.family.json p4.md $R/swarm-lite-p001-4models
 cmp conf.md $R/swarm-lite-confirmation/CONFIRMATION.md && cmp nf.md $R/swarm-lite-named-facts/NAMED-FACTS.md \
-  && cmp qwen.md $R/swarm-lite-concision-qwen/CONFIRMATION.md && echo identical
+  && cmp qwen.md $R/swarm-lite-concision-qwen/CONFIRMATION.md && cmp p4.md $R/swarm-lite-p001-4models/CONFIRMATION.md \
+  && echo identical
 ```
 
 `campaigns/test_republished.py` runs this check. It establishes that our verdicts follow from the published records. It does not establish that the records are right, nor that a new run would give the same result: rerun the series for that ("Confirmatory series"). Full client transcripts are not published.
