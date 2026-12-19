@@ -65,11 +65,12 @@ def transport_incident(kind, r):
     return kind == "p1_09" and r.get("status") == "INTERRUPTED_TRANSPORT" and not r.get("decisions")
 
 
-def load(roots):
-    """Series runs only: (data, served, incidents, versions).
+def load(roots, exclude=None):
+    """Series runs only: (data, served, incidents, versions, signatures).
 
     data: {(campaign, model, arm, variant): {replicate: [ok...]}}; incidents: same keys, count of
-    transport incidents; versions: set of (commit, lab hash) of the runs read.
+    transport incidents; versions: set of (commit, lab hash) of the runs read. exclude(kind, record) -> bool
+    drops an episode before scoring (sensitivity analyses only; the pre-registered report passes None).
     """
     seeds = {}
     for root in roots:
@@ -100,6 +101,8 @@ def load(roots):
             for ep in sorted((run / "episodes").glob("*.json")):
                 r = json.loads(ep.read_text())
                 r.setdefault("arm", ep.stem.split("-")[0])
+                if exclude and exclude(man["kind"], r):
+                    continue
                 key = (man["campaign"], man.get("model_requested") or "default", r["arm"], r.get("variant") or "-")
                 ok = scoring.success(man["kind"], r) and not scoring.interrupted(man["kind"], r)
                 data[key][rep].append(ok)

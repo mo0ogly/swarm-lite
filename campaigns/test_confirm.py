@@ -121,5 +121,16 @@ class ReportTests(unittest.TestCase):
                 self.assertNotIn("| confirmé |", report)
 
 
+class SensitivityE8(unittest.TestCase):
+    def test_unstarted_only_flags_p0_01_without_transcript(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import sensitivity_e8 as e8
+        self.assertTrue(e8.unstarted("mech", {"case": "P0-01", "transcripts": {"files": []}}))
+        self.assertFalse(e8.unstarted("mech", {"case": "P0-01", "transcripts": {"files": [{"name": "s.jsonl"}]}}))
+        self.assertFalse(e8.unstarted("mech", {"case": "P01", "transcripts": {"files": []}}))
+        self.assertFalse(e8.unstarted("p1_09", {"case": "P0-01", "transcripts": {"files": []}}))
+        self.assertFalse(e8.unstarted("mech", {"case": "P0-01"}))  # older record without capture: kept
+
+
 if __name__ == "__main__":
     unittest.main()
