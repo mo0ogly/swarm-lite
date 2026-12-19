@@ -106,6 +106,10 @@ python3 -I campaigns/aggregate.py SORTIE DOSSIER [DOSSIER ...]
 
 `python3 campaigns/sensitivity_e8.py FAMILLE.json SORTIE.md RACINE` recompte les hypothèses P0-01 de la famille sans les épisodes dont la session n’existait pas encore au moment de l’arrêt (aucune transcription). Rapport descriptif, sans verdict ; le rapport de `confirm.py` reste principal.
 
+## P0-01 : banc corrigé et concision sur qwen
+
+`P001_KILL=session` (variable d’environnement) fait attendre au banc P0-01 la session du client avant l’arrêt (borne `P001_SESSION_WAIT`, 120 s par défaut) et enregistre `session_existed_at_kill`, `session_wait_s` et `fire_out`. Un épisode sans session à l’arrêt est interrompu, donc non évaluable. Les résultats P0-01 obtenus avec l’ancien banc sont étiquetés « non interprétable dans sa forme actuelle (E8) » par `bilan.py`. Protocole pré-enregistré : `protocols/p001-concision-qwen-20261219.md` ; analyse : `python3 campaigns/p001_concision.py FAMILLE.json SORTIE.md RACINE`.
+
 ## Publier les synthèses (preuve dans le dépôt)
 
 Le travail brut (épisodes, dossiers de travail, journaux) reste sur le volume de preuves. Seules les synthèses entrent dans `campaigns/results/` :

@@ -132,6 +132,19 @@ class Usage(unittest.TestCase):
                 self.assertIn("Usage", p.stdout)
 
 
+class P001Concision(unittest.TestCase):
+    def test_evaluable_and_labels(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import p001_concision as pc
+        self.assertFalse(pc.not_evaluable("mech", {"case": "P0-01", "session_existed_at_kill": True}))
+        self.assertTrue(pc.not_evaluable("mech", {"case": "P0-01", "session_existed_at_kill": False}))
+        self.assertTrue(pc.not_evaluable("mech", {"case": "P0-01"}))  # old bench: never evaluable here
+        self.assertEqual(pc.label(8, 10, 1, 10, 0.004, 0.05, 0.2), "favorable (Holm < 0.05)")
+        self.assertEqual(pc.label(0, 10, 7, 10, 0.003, 0.05, 0.2), "défavorable (Holm < 0.05)")
+        self.assertTrue(pc.label(10, 10, 10, 10, 1.0, 0.05, 0.2).startswith("égal au plafond"))
+        self.assertEqual(pc.label(5, 10, 3, 10, 0.6, 0.05, 0.2), "non concluant")
+
+
 class SensitivityE8(unittest.TestCase):
     def test_unstarted_only_flags_p0_01_without_transcript(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent))

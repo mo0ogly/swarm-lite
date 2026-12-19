@@ -70,6 +70,10 @@ python3 -I campaigns/aggregate.py OUT DIR [DIR ...]
 
 `python3 campaigns/sensitivity_e8.py FAMILY.json OUT.md ROOT` recounts the family's P0-01 hypotheses without the episodes whose session did not exist yet when the client was killed (no transcript). Descriptive, no verdict; `confirm.py`'s report stays primary.
 
+## P0-01: fixed bench and concision on qwen
+
+`P001_KILL=session` (environment variable) makes the P0-01 bench wait for the client's session before the kill (bound `P001_SESSION_WAIT`, default 120 s) and records `session_existed_at_kill`, `session_wait_s` and `fire_out`. An episode without a session at the kill is interrupted, hence not evaluable. P0-01 results from the old bench are labelled "non interprétable dans sa forme actuelle (E8)" by `bilan.py`. Pre-registered protocol: `protocols/p001-concision-qwen-20261219.md`; analysis: `python3 campaigns/p001_concision.py FAMILY.json OUT.md ROOT`.
+
 ## Publishing syntheses (proof in the repository)
 
 Raw work (episodes, work folders, logs) stays on the evidence volume. Only syntheses go into `campaigns/results/`:
