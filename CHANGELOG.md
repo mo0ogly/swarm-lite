@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Campaigns: `bilan.py -h/--help` prints its usage; an option is never taken as the output file (it used to write a file named `--help`). H01 Astra Codex bench, seeded comparison runner and analysis (`campaigns/h01/astra_*.py`).
+- FR : Campagnes : `bilan.py -h/--help` affiche son usage ; une option n'est plus prise pour le fichier de sortie (un fichier nommé `--help` était créé). Banc H01 Astra pour Codex, lanceur tiré au sort et analyse (`campaigns/h01/astra_*.py`).
 - EN: Continuity lab: opt-in `named-facts-neutral` (ledger facts, state only, no suggested action); campaign arms `liteneutral` and `liteplacebo`.
 - FR : Laboratoire de continuité : `named-facts-neutral` facultatif (faits du registre, état seul, sans action suggérée) ; bras de campagne `liteneutral` et `liteplacebo`.
 

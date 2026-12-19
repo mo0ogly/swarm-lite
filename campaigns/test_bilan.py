@@ -7,6 +7,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bilan  # noqa: E402
 
 
+class Usage(unittest.TestCase):
+    def test_options_are_never_an_output_file(self):
+        here = Path(__file__).resolve().parent
+        for argv, code in ((["--help"], 0), (["-h"], 0), ([], 2), (["-x", "OUT"], 2)):
+            sys.argv = ["bilan.py", *argv]
+            self.assertEqual(bilan.main(), code)
+        self.assertFalse((here / "--help").exists() or (here.parent / "--help").exists())
+
+
 class Labels(unittest.TestCase):
     def test_symmetric_one_episode_gaps(self):
         up, _, p_up = bilan.evaluate((2, 3), (3, 3), None)
