@@ -21,7 +21,7 @@ Aucun verdict de confirmation avant `CONFIRMATION.md`. Les résultats d’explor
 
 ## En cours cette nuit (18 → 19 décembre)
 
-**H01 Astra, comparaison pré-enregistrée lancée à 9 h 00** (PR #54, 70 épisodes, code 7d7bc4a). Bilan à la fin.
+**H01 Astra, comparaison pré-enregistrée terminée (9 h 00 – 9 h 36), 70/70.** A 0/10 ; chaîne de réveil favorable (A→B). Lite favorable sur l’événement périmé (C 10/10, B 0/10, Holm p < 0,0001), égal au plafond en early. En nominal B→C, non concluant en pré-enregistré, égal au plafond après l’écart D1 (juge de citation trop étroit, déclaré a posteriori). Bilan : dernière note `review/`.
 
 **H01 Astra (Codex), 8 h 39 :** pilote d’instrumentation fait (A, B, C nominal, un épisode chacun). A : pas de reprise en 60 s. B et C reprennent le même fil et écrivent un reçu unique à la révision 2. Le second déclenchement est refusé dans les deux. Aucun verdict. Questions de pré-enregistrement : dernière note `review/` ; PR #53.
 
