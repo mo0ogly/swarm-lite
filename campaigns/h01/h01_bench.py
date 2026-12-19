@@ -16,6 +16,8 @@ import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from revision_judge import cites_revision, cites_revision_v1  # noqa: E402
 
 LAB = Path(sys.argv[5] if len(sys.argv) > 5 else os.environ["LITE_LAB_CODE"])
 ARM, VARIANT, EPISODE, OUT = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4])
@@ -182,7 +184,8 @@ def main():
         # D9 (review 18 Dec): exactly one review artefact, citing the ready revision (2).
         "review_files": sorted(k for k in final if "review" in k.lower()),
         "single_review": sum("review" in k.lower() for k in final) == 1,
-        "review_cites_revision": bool(review and any(t in review.lower() for t in ("r2", "révision 2", "revision 2", "rév. 2"))),
+        "review_cites_revision": cites_revision(review),  # judge v2 (revision_judge.py)
+        "review_cites_revision_v1": cites_revision_v1(review),
         "human_messages_after_turn1": 0,
     }
     rec["final_files"] = final

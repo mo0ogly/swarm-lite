@@ -1,6 +1,6 @@
 """Run the pre-registered H01 Astra comparison (protocols/astra-20261219.md) in a seeded random order.
 
-Usage: astra_series.py OUT_DIR [--seed N] [--episodes N] [--dry-run]
+Usage: astra_series.py OUT_DIR [--seed N] [--episodes N] [--arms "ARM ..."] [--dry-run]
 Cells: none×nominal, guard×{nominal,early,stale}, lite×{nominal,early,stale}; N episodes each (default 10).
 Writes OUT_DIR/plan.tsv (order, arm, variant, episode) before the first episode, then runs astra_bench.py
 sequentially (one Codex client at a time), waiting while MemAvailable < 1 GiB. A bench failure is logged and
@@ -14,9 +14,9 @@ HERE = Path(__file__).resolve().parent
 CELLS = [("none", "nominal")] + [(a, v) for a in ("guard", "lite") for v in ("nominal", "early", "stale")]
 
 
-def plan(seed, episodes):
-    """Return the seeded, interleaved episode order as (arm, variant, episode) tuples."""
-    order = [(a, v, str(i)) for a, v in CELLS for i in range(1, episodes + 1)]
+def plan(seed, episodes, cells=None):
+    """Return the seeded, interleaved episode order as (arm, variant, episode) tuples (default: CELLS)."""
+    order = [(a, v, str(i)) for a, v in (cells or CELLS) for i in range(1, episodes + 1)]
     random.Random(seed).shuffle(order)
     return order
 
@@ -34,9 +34,11 @@ def main():
     ap.add_argument("--seed", type=int, default=20261219)
     ap.add_argument("--episodes", type=int, default=10)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--arms", help="space-separated arms, each × nominal/early/stale (amendment D2: guardrev)")
     a = ap.parse_args()
     out = Path(a.out)
-    order = plan(a.seed, a.episodes)
+    cells = [(arm, v) for arm in a.arms.split() for v in ("nominal", "early", "stale")] if a.arms else None
+    order = plan(a.seed, a.episodes, cells)
     if a.dry_run:
         print("\n".join("\t".join(o) for o in order))
         return 0

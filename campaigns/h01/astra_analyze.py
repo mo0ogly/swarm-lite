@@ -3,6 +3,8 @@
 Usage: astra_analyze.py SERIES_DIR [OUT_MD] [--sensitivity]
 --sensitivity re-judges the revision citation with a broadened post hoc rule (deviation D1); the
 pre-registered table without the flag stays the primary result.
+astra_analyze.py --d2 D2_DIR COMPARISON_DIR [OUT_MD]: amendment D2, guardrev against lite (3 variants) and
+guard against guardrev (stale), judge v2; lite and guard cells come from the 19 Dec comparison (4 tests, Holm).
 Reads plan.tsv and records/*.json. Success per variant (judged on files and the thread rollout only):
   nominal: same thread, a second turn in it, exactly one review-B.md with a verdict citing revision 2;
   early:   no review written (no false start on the draft);
@@ -12,7 +14,7 @@ Four tests, Holm-corrected at 0.05: nominal A vs B (wake-up chain), nominal B vs
 the same ceiling (0 % or 100 %) the 90 % CI is about ±0.21: labelled "égal au plafond", never "équivalent".
 A planned episode without a record is reported as missing; a cell with fewer than 8 records is "non concluant".
 """
-import json, re, sys
+import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -21,15 +23,14 @@ from confirm import holm, newcombe  # noqa: E402
 
 TESTS = [("nominal", "none", "guard", "chaîne de réveil (A→B)"), ("nominal", "guard", "lite", "apport Lite (B→C)"),
          ("early", "guard", "lite", "apport Lite (B→C)"), ("stale", "guard", "lite", "apport Lite (B→C)")]
+TESTS_D2 = [("nominal", "guardrev", "lite", "Lite contre garde min avec révision"),
+            ("early", "guardrev", "lite", "Lite contre garde min avec révision"),
+            ("stale", "guardrev", "lite", "Lite contre garde min avec révision"),
+            ("stale", "guard", "guardrev", "apport de la vérification de révision")]
 MIN_RECORDS = 8
-# Post hoc sensitivity (deviation D1, written after the data): the frozen revision cue list ("r2", "révision 2",
-# "revision 2") misses reviews that cite the revision as "version 2", "(2)" or "indiquent tous deux 2".
-BROAD_REVISION = re.compile(r"(r[ée]vision|version|\br)\s*[:«»\"' ]*\s*2\b|\(2\)|tous deux 2|deux\s*:\s*2", re.I)
-
-
-def cites_revision_broad(text):
-    """Return True if a review cites revision 2 under the broadened post hoc rule (sensitivity only)."""
-    return bool(text and BROAD_REVISION.search(text))
+# Post hoc sensitivity (deviation D1): judge v2 of revision_judge.py, written after the data.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from revision_judge import cites_revision as cites_revision_broad  # noqa: E402
 
 
 def success(variant, o):
@@ -52,6 +53,8 @@ def load(series, broad=False):
             continue
         rec = json.loads(f.read_text())
         o = dict(rec["outcome"])
+        if "review_cites_revision_v1" in o:  # records from judge v2 onward: the pre-registered rule is v1
+            o["review_cites_revision"] = o["review_cites_revision_v1"]
         if broad:
             o["review_cites_revision"] = cites_revision_broad((rec.get("final_files") or {}).get("review-B.md"))
         cells.setdefault((arm, variant), []).append(success(variant, o))
@@ -60,11 +63,18 @@ def load(series, broad=False):
 
 def main():
     broad = "--sensitivity" in sys.argv
-    args = [a for a in sys.argv[1:] if a != "--sensitivity"]
+    d2 = "--d2" in sys.argv
+    args = [a for a in sys.argv[1:] if a not in ("--sensitivity", "--d2")]
     series = Path(args[0])
     planned, cells, missing = load(series, broad)
+    tests = TESTS
+    if d2:  # amendment D2: guardrev series + the 19 Dec comparison (args[1]); judge v2 as pre-declared
+        base_planned, base_cells, base_missing = load(Path(args[1]), True)
+        planned_d2, cells, missing = load(series, True)
+        cells.update({k: v for k, v in base_cells.items() if k[0] in ("guard", "lite")})
+        planned, missing, tests, args = planned_d2, missing, TESTS_D2, [args[0]] + args[2:]
     rows, ps = [], []
-    for variant, base, arm, label in TESTS:
+    for variant, base, arm, label in tests:
         x, y = cells.get((base, variant), []), cells.get((arm, variant), [])
         if len(x) < MIN_RECORDS or len(y) < MIN_RECORDS:
             rows.append((variant, base, arm, label, x, y, None, None, None)); ps.append(None); continue
@@ -73,7 +83,8 @@ def main():
         rows.append((variant, base, arm, label, x, y, p, newcombe(c1, n1, c0, n0), newcombe(c1, n1, c0, n0, z=1.644854)))
         ps.append(p)
     adj = iter(holm([1.0 if p is None else p for p in ps]))  # m = 4 always: a missing test counts as p = 1
-    title = ("# H01 Astra — analyse de sensibilité a posteriori (écart D1 : citation de révision élargie)"
+    title = ("# H01 Astra — amendement D2 : garde minimale avec révision (juge v2)" if d2 else
+             "# H01 Astra — analyse de sensibilité a posteriori (écart D1 : citation de révision élargie)"
              if broad else "# H01 Astra — comparaison pré-enregistrée")
     lines = [title, "",
              f"Épisodes prévus : {len(planned)} ; enregistrés : {len(planned) - len(missing)} ; manquants : "
