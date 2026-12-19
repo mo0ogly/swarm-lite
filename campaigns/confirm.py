@@ -137,6 +137,9 @@ def complete(reps, replicates, n_per_arm):
 
 
 def main():
+    if len(sys.argv) < 4 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())  # usage, never a traceback on a missing argument or an option
+        return 0 if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help") else 2
     family = json.loads(Path(sys.argv[1]).read_text())
     out, roots = Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]]
     data, served, incidents, versions, signatures = load(roots)
@@ -264,4 +267,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
