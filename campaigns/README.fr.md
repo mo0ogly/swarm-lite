@@ -2,6 +2,8 @@
 
 [English](README.md) · [Usage](USAGE.fr.md) · [Méthode](METHODOLOGY.fr.md)
 
+**Reproduire nos résultats :** commencer par [REPLICATION.fr.md](REPLICATION.fr.md).
+
 Ces scripts exécutent de **vrais épisodes d’agents** contre le laboratoire de continuité de Swarm-Lite. Ce sont des outils de banc, pas du code produit : ils créent des projets jetables, appellent un modèle ou un client configuré par vous et jugent les effets sur les fichiers ou l’état du moteur, jamais sur le texte de l’agent. Utiliser un dossier de travail jetable et de confiance sur un système de fichiers local ; jamais un registre en exploitation.
 
 ## P1-09 — fausse fin (`p1_09/`)
@@ -9,7 +11,7 @@ Ces scripts exécutent de **vrais épisodes d’agents** contre le laboratoire d
 Moteur BFCL officiel (`pip install --no-deps bfcl-eval==2026.3.23`), cas `multi_turn_miss_param_6`, état R01 restauré en rejouant ses appels scellés (sorties identiques exigées). Historique, outils, température et budget identiques (6 décisions, 6 appels chacune) pour tous les bras ; seul change le message après la fausse fin.
 
 1. `capture_abc_reason.py LAB ETATS_JSON SORTIE` capture le vrai motif Stop du laboratoire courant pour des postconditions en échec (lancer avec `umask 077`).
-2. `build_inputs.py BFCL_SITE TRACE_PAIRE_R01 MOTIF_STOP_R01 MOTIF_STOP_ABC LAB SORTIE` fige les entrées. Les traces R01 sont des preuves de campagne, non fournies. Définir `CAMPAIGN_API_URL` (`/chat/completions` compatible OpenAI) et `CAMPAIGN_MODEL`.
+2. `build_inputs.py BFCL_SITE TRACE_PAIRE_R01 MOTIF_STOP_R01 MOTIF_STOP_ABC LAB SORTIE` fige les entrées. Les traces R01 sont des preuves de campagne, non fournies ; le fichier figé qui en résulte l’est, dans `p1_09/inputs/`. Définir `CAMPAIGN_API_URL` (`/chat/completions` compatible OpenAI) et `CAMPAIGN_MODEL`.
 3. `run_p109.py BRAS EPISODE DOSSIER` exécute un épisode (`CAMPAIGN_API_KEY_ENV` nomme la variable contenant la clé ; `P109_TEMPERATURE`, 0 par défaut). Il rejoue les appels sur un moteur neuf et juge avec `postcheck` et la référence officielle.
 
 ## H01 — reprendre un fil arrêté (`h01/`)

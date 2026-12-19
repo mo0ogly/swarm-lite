@@ -32,6 +32,13 @@ jobs:
       - run: python -B examples/compare_interventions.py --json
       - name: RETEX campaigns with and without the harness
         run: python -B examples/retex_campaign.py --json
+      - name: Regenerate the published reports from the published episodes
+        run: python -B campaigns/replicate.py verify
+      - name: Campaign tools and bench with a fake client
+        if: runner.os == 'Linux' && matrix.python-version == '3.12'
+        run: |
+          python -B campaigns/replicate.py smoke
+          python -B -m unittest discover -s campaigns -p 'test_*.py'
       - name: Run the Windows PowerShell launcher
         if: runner.os == 'Windows'
         shell: pwsh

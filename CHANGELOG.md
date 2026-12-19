@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Replication package: `campaigns/replicate.py` (list, verify, smoke, plan, run, compare), study registry, guide without our gateway (`campaigns/REPLICATION.md`), frozen P1-09 inputs. CI regenerates the published reports on Linux, macOS and Windows.
+- FR : Paquet de réplication : `campaigns/replicate.py` (list, verify, smoke, plan, run, compare), registre d’études, guide sans notre passerelle (`campaigns/REPLICATION.fr.md`), entrées figées de P1-09. La CI régénère les rapports publiés sous Linux, macOS et Windows.
 - EN: Masked episode records are published with every finished run; the three pre-registered reports regenerate byte for byte from them (`test_republished.py`). Publication refuses any remaining path, identity, address or credential-like string.
 - FR : Les enregistrements d’épisodes masqués sont publiés avec chaque exécution terminée ; les trois rapports pré-enregistrés se régénèrent à l’identique depuis eux (`test_republished.py`). La publication refuse tout chemin, identité, adresse ou motif de clé restant.
 - EN: Campaigns: P0-01b, four arms after an abrupt kill (nothing, trigger alone, minimal guard, Lite) with B ready or not yet; pre-registered pilot and improvement-loop rule. Transcript tool calls are counted once (they were counted twice) and P0-01 failures name their real boundary (deviation E9).

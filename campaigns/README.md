@@ -2,6 +2,8 @@
 
 [Français](README.fr.md) · [Usage](USAGE.md) · [Methodology](METHODOLOGY.md)
 
+**Replicating our results:** start with [REPLICATION.md](REPLICATION.md).
+
 These scripts run **real agent episodes** against Swarm-Lite's continuity lab. They are bench tools, not product code: they create disposable projects, call a model or a client you configure, and judge effects on files or engine state, never on the agent's text. Use a trusted, disposable working directory on a local filesystem; never a production ledger.
 
 ## P1-09 — false completion (`p1_09/`)
@@ -9,7 +11,7 @@ These scripts run **real agent episodes** against Swarm-Lite's continuity lab. T
 Official BFCL engine (`pip install --no-deps bfcl-eval==2026.3.23`), case `multi_turn_miss_param_6`, state R01 restored by replaying its sealed calls (outputs must match). Same history, tools, temperature and budget (6 decisions, 6 calls each) for every arm; only the message after the false completion differs.
 
 1. `capture_abc_reason.py LAB STATES_JSON OUT` captures the real Stop reason of the current lab for a failing postcondition set (run with `umask 077`).
-2. `build_inputs.py BFCL_SITE R01_PAIR_TRACE R01_STOP_REASON ABC_STOP_REASON LAB OUT` freezes the inputs. The R01 traces are campaign evidence and are not shipped. Set `CAMPAIGN_API_URL` (OpenAI-compatible `/chat/completions`) and `CAMPAIGN_MODEL`.
+2. `build_inputs.py BFCL_SITE R01_PAIR_TRACE R01_STOP_REASON ABC_STOP_REASON LAB OUT` freezes the inputs. The R01 traces are campaign evidence and are not shipped; the resulting frozen file is, in `p1_09/inputs/`. Set `CAMPAIGN_API_URL` (OpenAI-compatible `/chat/completions`) and `CAMPAIGN_MODEL`.
 3. `run_p109.py ARM EPISODE OUT_DIR` runs one episode (`CAMPAIGN_API_KEY_ENV` names the variable holding the key; `P109_TEMPERATURE`, default 0). It replays the executed calls on a fresh engine and judges with `postcheck` and the official reference.
 
 ## H01 — resuming a stopped thread (`h01/`)

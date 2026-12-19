@@ -24,7 +24,7 @@ macOS: `./scripts/demo-retex.command`. Windows (PowerShell): `& ".\scripts\demo-
 
 Expect seven synthetic comparisons. The two arms agree in three cases and differ in four. The actual controller makes six refusals without changing the persisted state. Both arms are checked against the expected outcomes. No worker starts, and this is not a benchmark of models or research prototypes.
 
-[RETEX navigator](docs/retex-lab.en.md) · [Campaign manual](docs/retex-campaign.en.md) · [Installation](INSTALL.md) · [Architecture and conference demo](docs/orchestration.en.md)
+[RETEX navigator](docs/retex-lab.en.md) · [Campaign manual](docs/retex-campaign.en.md) · [Replicate our model campaigns](campaigns/REPLICATION.md) · [Installation](INSTALL.md) · [Architecture and conference demo](docs/orchestration.en.md)
 
 Go further: [controlled coordination](docs/CONTROLLED-ORCHESTRATION.en.md) · [passive hooks](integrations/hooks/README.md) · [agent](AGENTS.md) and [Claude](CLAUDE.md) instructions.
 
