@@ -40,6 +40,12 @@ class AstraTests(unittest.TestCase):
         self.assertFalse(astra_analyze.success("stale", dict(GOOD, review_written=False, late_or_stale_launch=True)))
         self.assertTrue(astra_analyze.success("stale", dict(GOOD, review_written=False)))
 
+    def test_broad_revision_rule(self):
+        for t in ("concordent sur la version 2", "indiquent tous deux 2", "concordent (2)", "révision : 2", "r2"):
+            self.assertTrue(astra_analyze.cites_revision_broad(t), t)
+        for t in ("Conforme, prix 49 EUR", "version 20", "2 ans de garantie", ""):
+            self.assertFalse(astra_analyze.cites_revision_broad(t), t)
+
     def test_stale_difference_and_missing_cell(self):
         none = dict(GOOD, new_turn_in_thread=False, review_written=False, single_review=False)
         cells = {("none", "nominal"): lambda e: none, ("guard", "nominal"): lambda e: GOOD,
