@@ -221,6 +221,25 @@ def mark_late_ready(db, key, revision):
     )
 
 
+def ready_at(db, project, session, task, rev):
+    """Read-only check that a task is ready at exactly the event's revision: return (ok, reason).
+
+    The rule that carried Lite's measured effect on stale events (H01 Astra D2, 19 Dec 2026): an event
+    may act only if the ledger shows the task "ready", available, at the same revision. Reasons:
+    "ready", "unknown" (no record), "stale_revision" (current revision differs; the current state is
+    named), "not_ready:<state>". It claims nothing: resume_trigger.claim() keeps the one-shot claim.
+    """
+    row = db.execute("SELECT rev, state, available FROM tasks WHERE project=? AND session=? AND task=?",
+                     (project, session, task)).fetchone()
+    if row is None:
+        return False, "unknown"
+    if row[0] != rev:
+        return False, f"stale_revision:current={row[0]}:{row[1]}"
+    if row[1] != "ready" or row[2] != 1:
+        return False, f"not_ready:{row[1]}"
+    return True, "ready"
+
+
 def record(db, project, session, task, rev, state, evidence):
     """Persist an explicit decision and mark a new ready revision after a check.
 
@@ -1033,6 +1052,10 @@ def main():
     returned.add_argument("--relay-sha256", help="pin the verified inbox packet")
     returned.add_argument("--follow-task", help="new ID of an explicitly authorized next action")
     returned.add_argument("--follow-evidence", help="distinct non-secret reference to its mandate")
+    ready = sub.add_parser("ready-at", help="read-only: is the task ready at exactly this revision? exit 0 if so, 3 if not")
+    for field in ("session", "task"):
+        ready.add_argument("--" + field, required=True)
+    ready.add_argument("--revision", required=True, type=int)
     p=sub.add_parser('record')
     for key in ('session','task','evidence'):p.add_argument('--'+key,required=True)
     p.add_argument('--revision',required=True,type=int);p.add_argument('--state',required=True,choices=STATES)
@@ -1089,6 +1112,17 @@ def main():
         except (OSError, sqlite3.Error, ValueError, RuntimeError) as error:
             parser.exit(1, f"bind-plan: {type(error).__name__}. Check scope, path, owner, block and prior binding.\n")
         print(json.dumps({"bound": True}))
+    elif a.mode == "ready-at":
+        try:
+            db = sqlite3.connect(state_path().absolute().as_uri() + "?mode=ro", uri=True)
+            try:
+                ok, reason = ready_at(db, str(Path.cwd().resolve()), a.session, a.task, a.revision)
+            finally:
+                db.close()
+        except (OSError, sqlite3.Error) as error:
+            parser.exit(1, f"ready-at: {type(error).__name__}. Ledger unreadable: treat the event as not ready.\n")
+        print(json.dumps({"ready": ok, "reason": reason}), flush=True)
+        sys.exit(0 if ok else 3)
     elif a.mode=='record':
         db=connect(state_path())
         try:
