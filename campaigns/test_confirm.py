@@ -143,6 +143,17 @@ class P001Concision(unittest.TestCase):
         self.assertEqual(pc.label(0, 10, 7, 10, 0.003, 0.05, 0.2), "défavorable (Holm < 0.05)")
         self.assertTrue(pc.label(10, 10, 10, 10, 1.0, 0.05, 0.2).startswith("égal au plafond"))
         self.assertEqual(pc.label(5, 10, 3, 10, 0.6, 0.05, 0.2), "non concluant")
+        fav, nc = "favorable (Holm < 0.05)", "non concluant"
+        self.assertEqual(pc.verdict([("a", fav, True), ("b", fav, True)], set(), 2), "reproduit")
+        self.assertEqual(pc.verdict([("a", fav, True), ("t", fav, True)], {"t"}, 2), "indéterminé")  # tuning model
+        self.assertEqual(pc.verdict([("a", fav, True), ("b", fav, False)], set(), 2), "indéterminé")  # one replicate not positive
+        self.assertEqual(pc.verdict([("a", fav, True), ("b", fav, True), ("c", "défavorable (Holm < 0.05)", False)], set(), 2), "contredit")
+        self.assertEqual(pc.verdict([("a", nc, True)], set(), 2), "indéterminé")
+        kept = {("P0-01", "m", "temoin", "-"): {1: [False] * 5, 2: [False] * 5},
+                ("P0-01", "m", "lite", "-"): {1: [True] * 3 + [False] * 2, 2: [False] * 5}}
+        self.assertFalse(pc.rep_positive(kept, ("P0-01", "m", "temoin", "-"), ("P0-01", "m", "lite", "-"), [1, 2]))
+        kept[("P0-01", "m", "lite", "-")][2] = [True] + [False] * 4
+        self.assertTrue(pc.rep_positive(kept, ("P0-01", "m", "temoin", "-"), ("P0-01", "m", "lite", "-"), [1, 2]))
 
 
 class SensitivityE8(unittest.TestCase):

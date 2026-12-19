@@ -1,4 +1,4 @@
-"""Analysis of the pre-registered P0-01 concision protocol on qwen (protocols/p001-concision-qwen-20261219.md).
+"""Analysis of pre-registered P0-01 protocols on the fixed bench (concision on qwen, 4 models of 19 Dec 2026).
 
 Usage: p001_concision.py FAMILY_JSON OUT_MD RESULTS_ROOT [RESULTS_ROOT ...]
 
@@ -8,6 +8,9 @@ scored. Per hypothesis: evaluable counts per arm, difference with Newcombe 95 % 
 the family (m fixed by the family; a test with fewer than min_evaluable_per_arm evaluable episodes in an arm is
 "non concluant" and counts as p = 1). Labels: favorable / défavorable (Holm < alpha), égal au plafond (same
 0 % or 100 %), équivalent (90 % CI within ±margin), else non concluant. One model: never "reproduit".
+Several models: per hypothesis, "reproduit" when at least ``reproduce_min_models`` models outside
+``tuning_models`` are favorable with a positive difference in every replicate, and none is défavorable;
+"contredit" if any model is défavorable; else "indéterminé". The family's optional ``title`` names the report.
 """
 import json, sys
 from pathlib import Path
@@ -35,6 +38,24 @@ def label(c1, n1, c0, n0, ph, alpha, margin):
     return "non concluant"
 
 
+def rep_positive(kept, k0, k1, replicates):
+    """True when treatment beats control in every replicate (evaluable episodes only)."""
+    for r in replicates:
+        c0, n0 = counts({r: kept.get(k0, {}).get(r, [])})
+        c1, n1 = counts({r: kept.get(k1, {}).get(r, [])})
+        if not (n0 and n1 and c1 / n1 > c0 / n0):
+            return False
+    return True
+
+
+def verdict(per_model, tuning, need):
+    """Family verdict for one hypothesis from [(model, label, replicates_positive)]."""
+    if any(lab.startswith("défavorable") for _m, lab, _r in per_model):
+        return "contredit"
+    good = [m for m, lab, rp in per_model if lab.startswith("favorable") and rp and m not in tuning]
+    return "reproduit" if len(good) >= need else "indéterminé"
+
+
 def main():
     if len(sys.argv) < 4 or sys.argv[1] in ("-h", "--help"):
         print(__doc__.strip())
@@ -52,15 +73,19 @@ def main():
             planned = len(d["replicates"]) * d["episodes_per_arm_per_replicate"]
             recorded = (counts(full.get(k0, {}))[1], counts(full.get(k1, {}))[1])
             ok = n0 >= mins and n1 >= mins
-            rows.append((h, m, c0, n0, c1, n1, planned, recorded, ok))
+            rows.append((h, m, c0, n0, c1, n1, planned, recorded, ok, rep_positive(kept, k0, k1, d["replicates"])))
             ps.append(fisher(c1, n1 - c1, c0, n0 - c0) if ok else 1.0)
     adj = holm(ps)
-    lines = [f"# P0-01 concision sur qwen — rapport pré-enregistré (`{Path(sys.argv[1]).name}`)", "",
+    title = fam.get("title", "P0-01 concision sur qwen")
+    lines = [f"# {title} — rapport pré-enregistré (`{Path(sys.argv[1]).name}`)", "",
              f"α = {alpha} ; Holm sur {len(ps)} tests ; minimum {mins} épisodes évaluables par bras. "
              "Évaluable = session présente à l’arrêt (banc corrigé, `P001_KILL=session`).", "",
              "| ID | Question | Modèle | Contrôle (évaluables) | Traitement (évaluables) | Enregistrés (contrôle / traitement) sur prévus | Différence [IC 95 %] | p Fisher | p Holm | Verdict |",
              "|---|---|---|---|---|---|---|---|---|---|"]
-    for (h, m, c0, n0, c1, n1, planned, recorded, ok), p, ph in zip(rows, ps, adj):
+    per_h = {}
+    for (h, m, c0, n0, c1, n1, planned, recorded, ok, rp), p, ph in zip(rows, ps, adj):
+        lab = label(c1, n1, c0, n0, ph, alpha, margin) if ok else "non concluant"
+        per_h.setdefault(h["id"], []).append((m, lab, rp))
         if not ok:
             lines.append(f"| {h['id']} | {h['question']} | {m} | {c0}/{n0} | {c1}/{n1} | {recorded[0]} / {recorded[1]} sur {planned} "
                          f"| — | — | — | non concluant (< {mins} évaluables) |")
@@ -68,7 +93,14 @@ def main():
         lo, hi = newcombe(c1, n1, c0, n0)
         lines.append(f"| {h['id']} | {h['question']} | {m} | {c0}/{n0} | {c1}/{n1} | {recorded[0]} / {recorded[1]} sur {planned} "
                      f"| {c1 / n1 - c0 / n0:+.2f} [{lo:+.2f} ; {hi:+.2f}] | {p:.4f} | {ph:.4f} | {label(c1, n1, c0, n0, ph, alpha, margin)} |")
-    lines += ["", "Un seul modèle : aucun résultat « reproduit ». Exploration et confirmation du 18 décembre inchangées."]
+    if len(d["client_models"]) == 1:
+        lines += ["", "Un seul modèle : aucun résultat « reproduit ». Exploration et confirmation du 18 décembre inchangées."]
+    else:
+        tuning, need = set(d.get("tuning_models", [])), d.get("reproduce_min_models", 2)
+        lines += ["", f"« Reproduit » : favorable, différence positive dans chaque réplication, sur au moins {need} modèles "
+                  f"hors mise au point ({', '.join(sorted(tuning)) or 'aucun'}), aucun défavorable.", "",
+                  "| ID | Verdict |", "|---|---|"]
+        lines += [f"| {hid} | {verdict(pm, tuning, need)} |" for hid, pm in per_h.items()]
     text = "\n".join(lines) + "\n"
     out.write_text(text)
     print(text)
