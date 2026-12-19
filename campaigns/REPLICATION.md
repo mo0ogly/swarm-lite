@@ -6,7 +6,7 @@ Everything starts from one command, `python3 campaigns/replicate.py`, run at the
 
 | Level | Command | Needs | What it establishes |
 |---|---|---|---|
-| 1. Verify | `replicate.py verify` | Python 3.10+, any OS, under a minute | our published reports follow from the published episodes, byte for byte |
+| 1. Verify | `replicate.py verify` | Python 3.10+, any OS, under a minute | our published reports follow from the published **masked** episodes (identical once line endings are normalised); not that the raw records are authentic or complete, nor that the judges are right |
 | 2. Smoke | `replicate.py smoke` | Linux, bash, git, about 40 s | bench, triggers, guards and judges work on your machine; no model involved |
 | 3. Rerun | `replicate.py run STUDY -o DIR --yes` | Linux, a client and a model | your own measurement |
 | 4. Compare | `replicate.py compare STUDY DIR` | any OS | your counts next to ours |
@@ -59,7 +59,7 @@ Our settings, so you can match them or report a difference:
 ## What cannot be reproduced exactly
 
 - **The served models.** Names are those under which the endpoint served them. Exact weights, quantisation and serving options were not recorded. `glm-5.2` was in fact GLM 5.3 according to the operator. Same name does not mean same model.
-- **Model output.** Seeds fix the order of episodes, not what a model writes.
+- **Model output.** Seeds fix the order of episodes, not what a model writes, nor that episodes are independent. In P1-09 on foundationsec, two control arms each show one distinct trajectory in ten episodes: Fisher and Holm do not correct this, so their p values overstate the evidence (deviation E7). The number of distinct trajectories is a warning sign, not a measure of independence.
 - **H01 Astra (Codex).** The operator's global instructions were loaded in every arm, and its raw records are not published.
 - **Full transcripts** of the agents are not published; episode records are.
 - **Exploratory campaigns** can be rerun one by one (`USAGE.md`) but have no frozen series plan.
@@ -68,7 +68,7 @@ The old P0-01 runs of the confirmation family are left out of the studies: they 
 
 ## Read and report your result
 
-`compare` judges both sides with the same code. Holm covers your tests of that study only. A non-significant difference is not an equivalence, and overlapping intervals do not prove a replication. At 10 episodes per arm, only large differences can be detected.
+`compare` judges both sides with the same code. If we did not test your model, it pools our other models: that is a description, not a matched control or a replication test. Holm covers your tests of that study only. A non-significant difference is not an equivalence, and overlapping intervals do not prove a replication. At 10 episodes per arm, only large differences can be detected.
 
 A result that contradicts ours is as useful as one that agrees. Open an issue or a pull request with the study, commit, model and how it was served, client version, episode counts including interrupted ones, and the output of `compare`. Before sharing raw files, mask them: `publish_results.py` refuses paths, user names and addresses left in the records, but check names it cannot know.
 
