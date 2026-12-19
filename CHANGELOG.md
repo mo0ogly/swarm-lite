@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Pre-registered qwen concision series published (30/30 evaluable with `P001_KILL=session`; Q1 and Q2 not conclusive).
+- FR : Série pré-enregistrée de concision sur qwen publiée (30/30 évaluables avec `P001_KILL=session` ; Q1 et Q2 non concluants).
 - EN: `named_facts.py`: pre-registered named-facts analysis (gate, Holm over NF1+NF2, verdict rule); series complete (10/10), NF1 and NF2 undetermined.
 - FR : `named_facts.py` : analyse pré-enregistrée des faits nommés (condition préalable, Holm sur NF1+NF2, règle de verdict) ; série complète (10/10), NF1 et NF2 indéterminés.
 - EN: `publish_results.py` also publishes each root's `CONFIRMATION.md` and `BILAN-*.md`, masked; confirmation series 1–3 complete (34/34 contrasts) and published.

@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 16 h 20 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 16 h 59 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -21,7 +21,9 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 
 ## En cours cette nuit (18 → 19 décembre)
 
-**Faits nommés terminés (10/10) :** NF1 (`lite` → `litenamed`) et NF2 indéterminés (règle figée ; seul P03 glm significatif en NF2). Rapport `swarm-lite-named-facts/NAMED-FACTS.md` (`named_facts.py`). Suite : série de concision qwen. Bilan : `review/20261219-1620-claude.md`.
+**Concision P0-01 sur qwen terminée (30/30, 16 h 58) :** banc corrigé, la session existait à l’arrêt dans 30 épisodes sur 30 (E8 vérifié). Q1 (texte long meilleur que concis) et Q2 (témoin → concis, +0,50, Holm 0,065) non concluants ; l’hypothèse de concision n’est pas reproduite. Rapport `swarm-lite-concision-qwen/CONFIRMATION.md`. Plus aucune série pré-enregistrée en file. Bilan : `review/20261219-1659-claude.md`.
+
+**Faits nommés terminés (10/10) :** NF1 (`lite` → `litenamed`) et NF2 indéterminés (règle figée ; seul P03 glm significatif en NF2). Rapport `swarm-lite-named-facts/NAMED-FACTS.md` (`named_facts.py`). Concision qwen terminée depuis. Bilan : `review/20261219-1620-claude.md`.
 
 **Confirmation terminée, 14 h 47 : 34/34 contrastes, Holm sur la famille complète.** Reproduits (au moins 2 modèles hors mise au point) : HN1 (H01 nominal, none → lite), HN2 (H01b early, naive → lite), HN3 (naive → garde minimale), HF1 et HF2 (P1-09, B ou N → D). Indéterminés : HC1, HC2 (P0-01, dominés par l’écart E8), HG1 (P01 : confirmé sur glm seul), HG2 (P02). Aucun contredit. Lite ne se distingue pas de la garde minimale (A1 à A4, au plafond). Faits nommés : terminés depuis. Bilan : dernière note `review/`.
 
@@ -44,7 +46,7 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 | Travail | État | Suite |
 |---|---|---|
 | Revue scientifique (3 axes) | rapports internes reçus ; tableau des constats et état des corrections : `20261219-0001-claude.md` ; revue indépendante de ChatGPT attendue | lots 1 à 5 : PR #42 et #43 fusionnées, #44 à #46 en fusion |
-| Confirmation | terminée : séries 1 à 4, 34/34 contrastes ; 5 hypothèses reproduites, 4 indéterminées, 0 contredite | série de concision qwen (P0-01, `P001_KILL=session`) après les faits nommés |
+| Confirmation | terminée : séries 1 à 4, 34/34 contrastes ; 5 hypothèses reproduites, 4 indéterminées, 0 contredite | concision qwen terminée (non concluante) |
 | Faits nommés (pré-enregistrée) | terminée (10/10) ; NF1 et NF2 indéterminés | bras neutre et placebo (N1) à mesurer ; résultats « assistés » |
 | Exploratoires | P0-02v2 terminé (bilan envoyé) ; garde élargie, `wgminnamed`, contrôle des déclarations, `confine` en cours ou en file | bilan à chaque fin |
 | Recette de Fabrice | `campaigns/RECETTE-20261219.md` | demain matin |
