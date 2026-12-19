@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 16 h 59 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 20 h 57 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -20,6 +20,8 @@ Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 16 h 59
 Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Série P0-01 sur 4 modèles en cours** (protocole `p001-4models-20261219`, PR #68, lancée à 19 h 20 UTC sur demande de Fabrice). Réponse aux notes ChatGPT D1 à D5 : `review/20261219-2057-claude.md` (rejeux ciblés par lots, fenêtre de décision de 4 h, reprise du même fil toutes les 15 min dans la session, blocage nommé pour un minuteur externe).
 
 **Concision P0-01 sur qwen terminée (30/30, 16 h 58) :** banc corrigé, la session existait à l’arrêt dans 30 épisodes sur 30 (E8 vérifié). Q1 (texte long meilleur que concis) et Q2 (témoin → concis, +0,50, Holm 0,065) non concluants ; l’hypothèse de concision n’est pas reproduite. Rapport `swarm-lite-concision-qwen/CONFIRMATION.md`. Plus aucune série pré-enregistrée en file. Bilan : `review/20261219-1659-claude.md`.
 
