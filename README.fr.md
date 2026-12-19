@@ -24,7 +24,7 @@ macOS : `./scripts/demo-retex.command`. Windows (PowerShell) : `& ".\scripts\dem
 
 La campagne compare sept cas fictifs. Les deux variantes concordent trois fois et divergent quatre fois. Le contrôleur réel oppose six refus sans modifier l’état enregistré. Les deux variantes sont vérifiées par rapport aux résultats attendus. Aucun agent n’est lancé ; ce n’est pas un benchmark de modèles ou de prototypes de recherche.
 
-[Navigateur RETEX](docs/retex-lab.fr.md) · [Manuel de la campagne](docs/retex-campaign.fr.md) · [Installation](INSTALL.fr.md) · [Architecture et démo de conférence](docs/orchestration.fr.md)
+[Navigateur RETEX](docs/retex-lab.fr.md) · [Manuel de la campagne](docs/retex-campaign.fr.md) · [Reproduire nos campagnes avec modèles](campaigns/REPLICATION.fr.md) · [Installation](INSTALL.fr.md) · [Architecture et démo de conférence](docs/orchestration.fr.md)
 
 Approfondir : [coordination](docs/CONTROLLED-ORCHESTRATION.fr.md) · [hooks passifs](integrations/hooks/README.md) · [consignes agents](AGENTS.md) et [Claude](CLAUDE.md).
 

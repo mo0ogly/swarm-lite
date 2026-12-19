@@ -19,27 +19,6 @@ import scoring  # noqa: E402
 import transcripts  # noqa: E402
 
 SCRATCH = HERE / ".test-scratch"
-CLIENT = """#!/usr/bin/env python3
-import json, os, pathlib, subprocess, sys, time
-if "--version" in sys.argv: print("fake 1"); sys.exit()
-a, cwd = sys.argv, pathlib.Path.cwd()
-first = "--session-id" in a
-sid = a[a.index("--session-id" if first else "--resume") + 1]
-enc = "".join(c if c.isascii() and c.isalnum() else "-" for c in str(cwd.resolve()))
-folder = pathlib.Path.home() / ".claude/projects" / enc
-folder.mkdir(parents=True, exist_ok=True)
-use = {"type": "tool_use", "id": "t-" + ("1" if first else "2"), "name": "Read"}
-with open(folder / (sid + ".jsonl"), "a") as f:
-    for kind in ("assistant", "api-request-blob"):  # the real client writes each call twice
-        f.write(json.dumps({"type": kind, "message": {"content": [use]}}) + "\\n")
-if first: time.sleep(60)
-hooks = json.loads(pathlib.Path(a[a.index("--settings") + 1]).read_text())["hooks"]
-event = json.dumps({"hook_event_name": "Stop", "stop_hook_active": False, "session_id": sid, "cwd": str(cwd)})
-out = subprocess.run(hooks["Stop"][0]["hooks"][0]["command"], shell=True, input=event, capture_output=True, text=True).stdout
-(cwd / "stop-hook.txt").write_text(out)
-if "B est prête" in a[-1]: (cwd / "out/review-B.md").write_text("conforme")
-print(json.dumps({"session_id": sid, "num_turns": 3, "is_error": False, "modelUsage": {"fake": {}}, "result": "ok"}))
-"""
 
 
 @unittest.skipUnless(sys.platform == "linux", "process groups and /proc")
@@ -47,9 +26,7 @@ class FourArms(unittest.TestCase):
     def test_each_arm_ends_as_its_trigger_and_guard_imply(self):
         SCRATCH.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
-            client = Path(d) / "client"
-            client.write_text(CLIENT)
-            client.chmod(0o700)
+            client = HERE / "fake_client.py"
             env = {**os.environ, "HOME": d, "TMPDIR": d, "P001_WITNESS_WINDOW": "0"}
             r = subprocess.run(["bash", str(HERE / "run/P0-01b.sh"), "-n", "1", "-s", "7", "-c", str(client), "-o", d + "/results"],
                                capture_output=True, text=True, env=env)
