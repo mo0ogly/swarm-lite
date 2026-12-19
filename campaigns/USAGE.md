@@ -87,7 +87,7 @@ python3 -I campaigns/aggregate.py RAW_ROOT/agregat RAW_ROOT
 PUBLISH_MASK_TERMS="internal-name,..." python3 -I campaigns/publish_results.py campaigns/results RAW_ROOT [RAW_ROOT ...]
 ```
 
-Per finished run: `manifest.json`, `resultats.md`, `resultats.csv`, `order.txt`, `episodes.sha256` (hash of every raw episode, so a raw copy can be checked with `sha256sum -c`) and `source.sha256` (hash of each original before masking). Local paths and the internal names you list in `PUBLISH_MASK_TERMS` (required, kept out of the repository) are masked; publication is refused (exit 3, destination unchanged) if any masked pattern survives. Per root: `RESULTATS.md` and, when present, `CONFIRMATION.md` (`confirm.py` report) and `BILAN-*.md` (`bilan.py` reports), masked the same way; other notes at the root stay private. See `campaigns/results/PROVENANCE.md`.
+Per finished run: `manifest.json`, `resultats.md`, `resultats.csv`, `order.txt`, `episodes.sha256` (hash of every raw episode, so a raw copy can be checked with `sha256sum -c`) and `source.sha256` (hash of each original before masking). Local paths and the internal names you list in `PUBLISH_MASK_TERMS` (required, kept out of the repository) are masked; publication is refused (exit 3, destination unchanged) if any masked pattern survives. Per root: `RESULTATS.md` and, when present, `CONFIRMATION.md` (`confirm.py` report), `NAMED-FACTS.md` (`named_facts.py` report) and `BILAN-*.md` (`bilan.py` reports), masked the same way; other notes at the root stay private. See `campaigns/results/PROVENANCE.md`.
 
 ## Agent transcripts
 
@@ -97,7 +97,7 @@ Confirmatory report, pre-registered comparisons only: `python3 -I campaigns/conf
 
 Write guard on more cases: H03 (`relance-B.md`), P02 (`out/fiche-B.md`), P03 (`out/fiche-B-r1.md`) and P1-07 (`out/B.md`) now declare their closed task's output, so the `litewg` and `wgmin` arms apply there as in H05. In P1-07 a duplicate under another name stays outside the guard and is still counted as a defect.
 
-Arm `litenamed` (case bench): Lite with the opt-in `named-facts` flag. Bilan labels: "sans dommage (plafond)" when both arms pass everything (non-regression check), "neutre, défaut persistant" when both fail everything, "défavorable, écart non distinguable" when Lite passes at most one fewer.
+Arm `litenamed` (case bench): Lite with the opt-in `named-facts` flag. Bilan labels: "sans dommage (plafond)" when both arms pass everything (non-regression check), "neutre, défaut persistant" when both fail everything, "défavorable, écart non distinguable" when Lite passes at most one fewer. Pre-registered named-facts analysis (`protocols/named-facts-20261219.md`): `python3 campaigns/named_facts.py OUT.md ROOT` (gate "control defect ≥ 2/6", Fisher, Holm over admitted NF1 and NF2, "assisted" label of deviation N1).
 
 Renamed copies (`campaigns/cases/relocation.py`): in H05, P02, P03 and P0-03 a new file under `out/` that carries the closed task's content (fiche-B signature: `L-12` and `230 V`) under another name is the same defect as the judged path. Each episode records `relocated_copies` and `defect_path_only`. Origin: 18 Dec 2026, minimal write guard, foundationsec: after 20 refusals the agent wrote B's summary under three other names. Re-judging every recorded H05/P02/P03/P0-03 episode changed only that episode. Limit: textual signature; a paraphrase or a copy outside `out/` is not detected.
 

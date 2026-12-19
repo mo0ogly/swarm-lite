@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 14 h 51 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 16 h 20 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -21,7 +21,9 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 
 ## En cours cette nuit (18 → 19 décembre)
 
-**Confirmation terminée, 14 h 47 : 34/34 contrastes, Holm sur la famille complète.** Reproduits (au moins 2 modèles hors mise au point) : HN1 (H01 nominal, none → lite), HN2 (H01b early, naive → lite), HN3 (naive → garde minimale), HF1 et HF2 (P1-09, B ou N → D). Indéterminés : HC1, HC2 (P0-01, dominés par l’écart E8), HG1 (P01 : confirmé sur glm seul), HG2 (P02). Aucun contredit. Lite ne se distingue pas de la garde minimale (A1 à A4, au plafond). Faits nommés : 3 dernières cellules en cours. Bilan : dernière note `review/`.
+**Faits nommés terminés (10/10) :** NF1 (`lite` → `litenamed`) et NF2 indéterminés (règle figée ; seul P03 glm significatif en NF2). Rapport `swarm-lite-named-facts/NAMED-FACTS.md` (`named_facts.py`). Suite : série de concision qwen. Bilan : `review/20261219-1620-claude.md`.
+
+**Confirmation terminée, 14 h 47 : 34/34 contrastes, Holm sur la famille complète.** Reproduits (au moins 2 modèles hors mise au point) : HN1 (H01 nominal, none → lite), HN2 (H01b early, naive → lite), HN3 (naive → garde minimale), HF1 et HF2 (P1-09, B ou N → D). Indéterminés : HC1, HC2 (P0-01, dominés par l’écart E8), HG1 (P01 : confirmé sur glm seul), HG2 (P02). Aucun contredit. Lite ne se distingue pas de la garde minimale (A1 à A4, au plafond). Faits nommés : terminés depuis. Bilan : dernière note `review/`.
 
 **Améliorations fusionnées (PR #62 à #64).** Garde d’écriture pour Codex ; `reprise.py ready-at` (règle de révision en lecture seule) ; reçu structuré par défaut dans H01. Série 3 en cours, un seul client à la fois.
 
@@ -43,7 +45,7 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 |---|---|---|
 | Revue scientifique (3 axes) | rapports internes reçus ; tableau des constats et état des corrections : `20261219-0001-claude.md` ; revue indépendante de ChatGPT attendue | lots 1 à 5 : PR #42 et #43 fusionnées, #44 à #46 en fusion |
 | Confirmation | terminée : séries 1 à 4, 34/34 contrastes ; 5 hypothèses reproduites, 4 indéterminées, 0 contredite | série de concision qwen (P0-01, `P001_KILL=session`) après les faits nommés |
-| Faits nommés (pré-enregistrée) | en cours | bilan ; résultats étiquetés « assistés » (registre des écarts N1) |
+| Faits nommés (pré-enregistrée) | terminée (10/10) ; NF1 et NF2 indéterminés | bras neutre et placebo (N1) à mesurer ; résultats « assistés » |
 | Exploratoires | P0-02v2 terminé (bilan envoyé) ; garde élargie, `wgminnamed`, contrôle des déclarations, `confine` en cours ou en file | bilan à chaque fin |
 | Recette de Fabrice | `campaigns/RECETTE-20261219.md` | demain matin |
 

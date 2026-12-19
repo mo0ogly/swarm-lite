@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: `named_facts.py`: pre-registered named-facts analysis (gate, Holm over NF1+NF2, verdict rule); series complete (10/10), NF1 and NF2 undetermined.
+- FR : `named_facts.py` : analyse pré-enregistrée des faits nommés (condition préalable, Holm sur NF1+NF2, règle de verdict) ; série complète (10/10), NF1 et NF2 indéterminés.
 - EN: `publish_results.py` also publishes each root's `CONFIRMATION.md` and `BILAN-*.md`, masked; confirmation series 1–3 complete (34/34 contrasts) and published.
 - FR : `publish_results.py` publie aussi `CONFIRMATION.md` et `BILAN-*.md` de chaque racine, masqués ; séries de confirmation 1 à 3 complètes (34/34 contrastes) et publiées.
 - EN: H01 bench: structured JSON receipt by default (`H01_RECEIPT=text` for the earlier form); scoring requires a valid receipt for structured records only.
