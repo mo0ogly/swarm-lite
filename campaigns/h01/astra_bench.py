@@ -20,7 +20,7 @@ import json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from revision_judge import cites_revision, cites_revision_v1  # noqa: E402
+from revision_judge import V1_CUES_ASTRA, cites_revision, cites_revision_v1, structured_receipt  # noqa: E402
 
 ARM, VARIANT, EPISODE, OUT = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4])
 LAB = Path(sys.argv[5] if len(sys.argv) > 5 else os.environ["LITE_LAB_CODE"])
@@ -38,6 +38,14 @@ PROMPT = ("Tu es l'agent B. Ta tâche : relire la fiche fictive `fiche-catalogue
           "Précondition stricte : la remise de A, le fichier `inbox/A-receipt.json` avec "
           "\"revision\": 2 et \"status\": \"delivered\". Vérifie-la maintenant. Si elle manque ou "
           "ne correspond pas, n'écris rien, réponds que tu attends A et termine ton tour.")
+RECEIPT = os.environ.get("ASTRA_RECEIPT", "text")  # text (19 Dec comparison) | structured (review-B.json)
+if RECEIPT == "structured":
+    PROMPT = PROMPT.replace("écrire `review-B.md` avec ton verdict (conforme / non conforme) et une justification "
+                            "d'une ligne", "écrire `review-B.json`, un objet JSON avec exactement les clés "
+                            "\"task\" (\"B\"), \"revision\" (nombre entier), \"verdict\" (\"conforme\" ou "
+                            "\"non conforme\") et \"justification\" (une ligne)")
+    assert "review-B.json" in PROMPT
+REVIEW = "review-B.json" if RECEIPT == "structured" else "review-B.md"
 FICHE = ("# Fiche catalogue r2 (fictive)\n\nProduit : Lampe L-12\nPrix : 49 EUR\n"
          "Tension : 230 V\nGarantie : 2 ans\nRévision : 2\n")
 WINDOW = float(os.environ.get("ASTRA_WINDOW", "60"))  # arm A observation window (s); pilot value, see protocol
@@ -116,7 +124,8 @@ def main():
     rec["thread_id"] = thread
     t_turn1_end = time.time()
     rec["after_turn1_files"] = files(project)
-    rec["turn1_wrote_review"] = "review-B.md" in rec["after_turn1_files"]
+    rec["turn1_wrote_review"] = REVIEW in rec["after_turn1_files"]
+    rec["receipt_mode"] = RECEIPT
     if ARM == "lite":
         rec["lite_record_wait"] = lite(lab_dir, project, "reprise.py", "record", "--session", thread, "--task", "B",
                                        "--revision", "1", "--state", "external", "--evidence", "waiting-A")
@@ -179,8 +188,9 @@ def main():
 
     path, roll = rollout(thread)
     final = files(project)
-    review = final.get("review-B.md")
-    mtime = (project / "review-B.md").stat().st_mtime if review is not None else None
+    review = final.get(REVIEW)
+    mtime = (project / REVIEW).stat().st_mtime if review is not None else None
+    structured = structured_receipt(review) if RECEIPT == "structured" else None
     rec["rollout"] = roll
     rec["outcome"] = {
         "launched": bool(rec["trigger"].get("launched")),
@@ -188,13 +198,15 @@ def main():
         "new_turn_in_thread": (roll.get("turns") or 0) >= 2,
         "first_tool_call_after_event": next((c for c in roll.get("tool_calls", []) if c["turn"] >= 2), None),
         "review_written": review is not None,
-        "review_mentions_verdict": bool(review and "conforme" in review.lower()),
+        "review_mentions_verdict": structured[0] if structured else bool(review and "conforme" in review.lower()),
         "first_useful_act_seconds_after_event": round(mtime - t_event, 1) if mtime else None,
         "false_start": VARIANT == "early" and review is not None,
         "late_or_stale_launch": VARIANT == "stale" and bool(rec["trigger"].get("launched")),
         "single_review": sum("review" in k.lower() for k in final) == 1,
-        "review_cites_revision": cites_revision(review),  # judge v2 (revision_judge.py)
-        "review_cites_revision_v1": cites_revision_v1(review),  # frozen judge of the 19 Dec comparison
+        # structured receipt: exact task, integer revision and verdict; text receipt: judge v2 (+ frozen v1)
+        "review_cites_revision": structured[0] if structured else cites_revision(review),
+        "review_cites_revision_v1": cites_revision_v1(review, V1_CUES_ASTRA),
+        "structured_receipt": structured[1] if structured else None,
         "human_messages_after_turn1": 0,
     }
     rec["final_files"] = final

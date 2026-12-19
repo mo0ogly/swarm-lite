@@ -100,7 +100,7 @@ python3 -I campaigns/aggregate.py SORTIE DOSSIER [DOSSIER ...]
 - Preuves : les fichiers, plus le journal de session du fil (même identifiant, un `task_started` par tour), copié avec les preuves brutes et jamais publié.
 - Limites : les instructions globales de l’opérateur restent chargées dans tous les bras. Ce n’est qu’un pilote, sans verdict. Détails : `protocols/astra-pilot-20261219.md`.
 - Comparaison pré-enregistrée : `python3 campaigns/h01/astra_series.py SORTIE` (70 épisodes en ordre tiré au sort ; refuse un dépôt modifié), puis `python3 campaigns/h01/astra_analyze.py SORTIE RESULTATS.md`. Le protocole est `protocols/astra-20261219.md`.
-- Amendement D2 (garde minimale avec révision) : `astra_series.py SORTIE --arms guardrev --seed 20261220`, puis `astra_analyze.py --d2 SORTIE COMPARAISON RESULTATS.md`. Le juge de citation de révision est dans `h01/revision_judge.py` (v2) ; l’ancien verdict v1 est conservé à côté.
+- Amendement D2 (garde minimale avec révision) : `astra_series.py SORTIE --arms guardrev --seed 20261220`, puis `astra_analyze.py --d2 SORTIE COMPARAISON RESULTATS.md`. Le juge de citation de révision est dans `h01/revision_judge.py` (v2) ; l’ancien verdict v1 est conservé à côté. `ASTRA_RECEIPT=structured` demande un reçu JSON (`review-B.json` : tâche, révision entière, verdict, justification), à préférer pour toute nouvelle série. Deux séries distinctes ne sont jamais comparées par un test : `--d2` produit alors un bilan descriptif, avec le décompte des épisodes prévus, enregistrés, en échec technique et évaluables.
 
 ## Publier les synthèses (preuve dans le dépôt)
 

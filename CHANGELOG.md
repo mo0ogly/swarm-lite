@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: H01 Astra (review of 19 Dec): structured receipt option judged on exact fields; Astra's frozen v1 cue list restored; analysis gates comparisons on series manifests (descriptive report otherwise) and lists planned/recorded/technical/evaluable counts per arm.
+- FR : H01 Astra (revue du 19 déc.) : option de reçu structuré jugé sur des champs exacts ; liste v1 d’origine d’Astra rétablie ; l’analyse ne compare deux lots que si leurs manifestes concordent (sinon bilan descriptif) et décompte prévus, enregistrés, échecs techniques et évaluables par bras.
 - EN: Campaigns: shared revision citation judge v2 (`h01/revision_judge.py`) in the H01 and H01 Astra benches, v1 verdict kept; H01 Astra arm `guardrev` (minimal guard with a revision check) and amendment D2 analysis.
 - FR : Campagnes : juge v2 de citation de révision partagé (`h01/revision_judge.py`) dans les bancs H01 et H01 Astra, verdict v1 conservé ; bras H01 Astra `guardrev` (garde minimale avec vérification de révision) et analyse de l’amendement D2.
 - EN: Campaigns: `bilan.py -h/--help` prints its usage; an option is never taken as the output file (it used to write a file named `--help`). H01 Astra Codex bench, seeded comparison runner and analysis (`campaigns/h01/astra_*.py`).

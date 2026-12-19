@@ -64,7 +64,7 @@ python3 -I campaigns/aggregate.py OUT DIR [DIR ...]
 - Evidence: files, plus the thread's rollout (same id, one `task_started` per turn), copied with the raw evidence and never published.
 - Limits: the operator's global instructions stay loaded in every arm. This is a pilot with no verdict. Details: `protocols/astra-pilot-20261219.md`.
 - Pre-registered comparison: `python3 campaigns/h01/astra_series.py OUT` (70 episodes in seeded random order; refuses a dirty checkout), then `python3 campaigns/h01/astra_analyze.py OUT RESULTS.md`. The protocol is `protocols/astra-20261219.md`.
-- Amendment D2 (minimal guard with revision): `astra_series.py OUT --arms guardrev --seed 20261220`, then `astra_analyze.py --d2 OUT COMPARISON RESULTS.md`. The revision citation judge lives in `h01/revision_judge.py` (v2); the v1 verdict is kept alongside.
+- Amendment D2 (minimal guard with revision): `astra_series.py OUT --arms guardrev --seed 20261220`, then `astra_analyze.py --d2 OUT COMPARISON RESULTS.md`. The revision citation judge lives in `h01/revision_judge.py` (v2); the v1 verdict is kept alongside. `ASTRA_RECEIPT=structured` asks for a JSON receipt (`review-B.json`: task, integer revision, verdict, justification), preferred for any new series. Two distinct series are never compared by a test: `--d2` then gives a descriptive report with planned, recorded, technical failure and evaluable counts.
 
 ## Publishing syntheses (proof in the repository)
 
