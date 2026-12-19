@@ -55,6 +55,15 @@ python3 -I campaigns/aggregate.py OUT DIR [DIR ...]
 
 `MODEL:EFFORT` sets `-e` per model. The protocol file is copied with its SHA-256 and the full plan (`plan.tsv`) into `DIR/series-<UTC>/` before the first episode; a failed campaign is logged and the series continues. `aggregate.py` writes `AGREGAT.md` and `agregat.csv` (Wilson 95 % intervals, Fisher p against the witness). Two runs never share a directory, even when started within the same second.
 
+## H01 Astra pilot (Codex)
+
+`ASTRA_BASE=DIR LITE_LAB_CODE=integrations/continuity-lab python3 campaigns/h01/astra_bench.py ARM VARIANT N OUT` ports H01 to `codex-cli`.
+
+- Arms: `none` (Codex alone, `ASTRA_WINDOW` observation), `guard` (`codex exec resume` of the same thread, ready flag and one-shot lock) and `lite` (Lite ledger and `resume_trigger.py`).
+- Variants: `nominal`, `early` and `stale`.
+- Evidence: files, plus the thread's rollout (same id, one `task_started` per turn), copied with the raw evidence and never published.
+- Limits: the operator's global instructions stay loaded in every arm. This is a pilot with no verdict. Details: `protocols/astra-pilot-20261219.md`.
+
 ## Publishing syntheses (proof in the repository)
 
 Raw work (episodes, work folders, logs) stays on the evidence volume. Only syntheses go into `campaigns/results/`:
