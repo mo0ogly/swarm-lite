@@ -91,6 +91,15 @@ python3 -I campaigns/aggregate.py SORTIE DOSSIER [DOSSIER ...]
 
 `MODELE:EFFORT` fixe `-e` par modèle. Le fichier de protocole est copié avec son SHA-256 et le plan complet (`plan.tsv`) dans `DOSSIER/series-<UTC>/` avant le premier épisode ; une campagne en échec est journalisée et la série continue. `aggregate.py` écrit `AGREGAT.md` et `agregat.csv` (intervalles de Wilson à 95 %, p de Fisher contre le témoin). Deux exécutions ne partagent jamais un dossier, même lancées dans la même seconde.
 
+## Pilote H01 Astra (Codex)
+
+`ASTRA_BASE=DOSSIER LITE_LAB_CODE=integrations/continuity-lab python3 campaigns/h01/astra_bench.py BRAS VARIANTE N SORTIE` porte H01 vers `codex-cli`.
+
+- Bras : `none` (Codex seul, fenêtre `ASTRA_WINDOW`), `guard` (reprise `codex exec resume` du même fil, indicateur prêt et verrou unique) et `lite` (registre Lite et `resume_trigger.py`).
+- Variantes : `nominal`, `early` et `stale`.
+- Preuves : les fichiers, plus le journal de session du fil (même identifiant, un `task_started` par tour), copié avec les preuves brutes et jamais publié.
+- Limites : les instructions globales de l’opérateur restent chargées dans tous les bras. Ce n’est qu’un pilote, sans verdict. Détails : `protocols/astra-pilot-20261219.md`.
+
 ## Publier les synthèses (preuve dans le dépôt)
 
 Le travail brut (épisodes, dossiers de travail, journaux) reste sur le volume de preuves. Seules les synthèses entrent dans `campaigns/results/` :
