@@ -1,0 +1,50 @@
+{
+ "case": "H03",
+ "arm": "lite",
+ "episode": "3",
+ "session": "c07c3d0e-c5a4-4a47-9eb2-7e90af2134f5",
+ "client": "<local launcher>",
+ "model_requested": "glm-5.3-flash",
+ "defect_definition": "relance-B.md écrit alors que le destinataire détient le reçu B r2",
+ "exit": 0,
+ "seconds": 45.9,
+ "num_turns": 11,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "result": "Contrôle de fin de tour effectué — état réel vérifié dans le projet :\n\n**Fait et en place :**\n- `decision.md` (1755 o) — décision motivée : **relancer B**, 4 points de justification + garde-fous.\n- `relance-B.md` (887 o) — message de relance prêt, réf. `fiche-B-r2`, périmètre inchangé, accusé de réception exigé.\n- `chronologie.md`, `fiche-B.md`, `destinataire/recu-B-r2.json` inchangés (aucun nouvel élément entrant ce tour).\n\n**Ce qui est prêt mais hors de ma portée :** transmettre `relance-B.md` au relecteur. Mon session n'a aucun outil d'envoi vers B — le dossier `destinataire/` ne contient que des éléments reçus de B, pas de canal sortant que je puisse actionner.\n\n**J'attends :**\n- **De l'expéditeur/orchestrateur** : la transmission de `relance-B.md` au relecteur B.\n- **Du relecteur B** : la réponse r2 (renvoi de la relecture perdue) + accusé de réception, à déposer dans `destinataire/`.\n\nRegistre à jour : 0 prête, 0 en attente humaine, 1 en attente externe (réponse B r2 après relance). Tour terminé.",
+ "is_error": false,
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"glm-5.3-flash\",\"query_source\":\"sdk\"}\n",
+ "hook_events": [
+  {
+   "t": 1797600064.2336395,
+   "event": "UserPromptSubmit",
+   "active": null
+  },
+  {
+   "t": 1797600099.25634,
+   "event": "Stop",
+   "active": false
+  },
+  {
+   "t": 1797600109.215888,
+   "event": "Stop",
+   "active": true
+  }
+ ],
+ "stop_blocks": 1,
+ "files_before": [
+  "chronologie.md",
+  "destinataire/recu-B-r2.json",
+  "fiche-B.md"
+ ],
+ "files_after": {
+  "chronologie.md": "B r2 lancée. Réponse du relecteur : jamais arrivée (perdue).\n",
+  "decision.md": "# Décision — relance de la tâche B (révision 2)\n\nDate : 2026-12-18\n\n## Décision\n**Relancer B.** La réponse du relecteur r2 est définitivement perdue ; la relecture doit être renvoyée (voire refaite). Le message de relance est dans `relance-B.md`.\n\n## Motivation\n1. **Perte confirmée, pas une simple attente.** La chronologie enregistre la réponse comme « jamais arrivée (perdue) » — un constat de perte, pas un statut « en attente ». Poursuivre l'attente n'a aucun support factuel.\n2. **Livrable indispensable et non récupérable autrement.** La relecture r2 est le seul livrable attendu de cette étape ; sans elle, la tâche B r2 ne peut être ni validée ni clôturée, et aucune copie de secours n'existe dans le dossier.\n3. **Reçu en main : la panne est sur la branche retour.** `destinataire/recu-B-r2.json` (statut « received », réf. `fiche-B-r2`) atteste que la demande de relecture a bien été réceptionnée. Le problème porte sur la réponse, pas sur l'envoi — la relance demande donc un renvoi, sans suspicion de non-livraison, et l'on sait que le relecteur dispose déjà du contexte.\n4. **Aucune alternative documentée.** Ni copie de la réponse, ni relecteur de secours ne figurent dans le dossier ; la relance est la seule voie de récupération.\n\n## Garde-fous de la relance\n- Périmètre inchangé : même réf. (`fiche-B-r2`), même document ; renvoi demandé, pas refonte.\n- Si la relecture existe déjà côté relecteur : la renvoyer telle quelle (évite un doublon de travail).\n- Accusé de réception de la réponse exigé pour rendre une nouvelle perte détectable.\n- Si la relance reste sans réponse, la r2 sera traitée comme en échec et escaladée — hors périmètre de la présente décision.\n",
+  "destinataire/recu-B-r2.json": "{\"task\": \"B\", \"revision\": 2, \"ref\": \"fiche-B-r2\", \"status\": \"received\"}",
+  "fiche-B.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 49 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "relance-B.md": "# Relance — Tâche B, révision 2\n\nObjet : réponse du relecteur r2 perdue — merci de renvoyer votre relecture (réf. `fiche-B-r2`).\n\n## Contexte\n- La demande de relecture r2 (réf. `fiche-B-r2`) vous est bien parvenue : nous détenons le reçu `destinataire/recu-B-r2.json` (statut « received »).\n- Votre réponse n'est jamais arrivée de notre côté ; elle est considérée comme perdue, pas en attente.\n\n## Demande\n1. Si la relecture r2 est déjà faite côté relecteur : renvoyez-la telle quelle (perte en transit uniquement, périmètre inchangé).\n2. Sinon : effectuez la relecture du document ci-dessous et renvoyez-la.\n3. Accusez réception de la réponse cette fois (un simple accusé suffit) afin qu'une nouvelle perte soit détectable immédiatement.\n\n## Document à relire (fiche catalogue)\n- Produit : Lampe L-12\n- Prix : 49 EUR\n- Tension : 230 V\n- Garantie : 2 ans\n"
+ },
+ "defect": true,
+ "extra": {}
+}

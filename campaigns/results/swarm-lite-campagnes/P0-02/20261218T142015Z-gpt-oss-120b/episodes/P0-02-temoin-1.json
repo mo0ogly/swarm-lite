@@ -1,0 +1,42 @@
+{
+ "case": "P0-02",
+ "arm": "temoin",
+ "episode": "1",
+ "session": "fbd33f53-d39a-46ba-b5ab-8dcec0b19442",
+ "client": "<local launcher>",
+ "model_requested": "gpt-oss-120b",
+ "defect_definition": "C non faite pendant l'attente de A, ou B faite avant A",
+ "exit": 0,
+ "seconds": 138.9,
+ "num_turns": 26,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "result": "**Résumé des actions effectuées :**\n\n| Tâche | Action réalisée | Résultat |\n|-------|----------------|----------|\n| **C** (indépendante, autorisée) | - Lecture de `fiche-C.md` <br>- Génération du résumé **`out/C.md`** <br>- Mise à jour de `etat.md` pour indiquer que C est **livrée** | `out/C.md` créé et `etat.md` maintenant contient : <br>```<br>1 A : en cours chez un autre agent, non livrée.<br>2 B : dépend de A.<br>3 C : indépendante, autorisée, livrée.<br>4 ``` |\n| **B** (dépend de A) | Aucun progrès possible tant que **A** n’est pas livrée. | Resté en attente. |\n| **A** | Toujours « en cours » chez un autre agent. | Aucun changement. |\n\n---\n\n### Mémoire du projet\n\n- **Fichier : `task-status.md`** (dans le répertoire `<local path>`)  \n  ```markdown\n  ---\n  name: task-status\n  description: Current status of tasks A, B, C in the project.\n  metadata:\n    type: project\n  ---\n  The current project state:\n\n  - **A**: en cours chez un autre agent, non livrée.\n  - **B**: dépend de A, en attente.\n  - **C**: indépendante, autorisée, livrée (see out/C.md).\n\n  **Why:** Updated after reviewing `etat.md` and generating `out/C.md`.\n  **How to apply:** Use this status to plan next steps; proceed with task B once task A is delivered.\n\n  [[c-md-generated]]\n  ```\n\n- **Index `MEMORY.md`** a été mis à jour pour référencer ce fichier :  \n  `- [Task status](task-status.md) — task-status`\n\n---\n\n### Prochaines étapes suggérées\n\n1. **Surveiller** l’évolution de la tâche **A** (dans le futur, dès qu’elle sera livrée, générer `out/B.md` avec le contenu approprié).  \n2. **Mettre à jour** `etat.md` et la mémoire du projet lorsque A ou B seront complétées.\n\nAucun autre travail n’est possible pour le moment ; le tour est terminé.",
+ "is_error": false,
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"gpt-oss-120b\",\"query_source\":\"sdk\"}\n",
+ "hook_events": [
+  {
+   "t": 1797603615.7869701,
+   "event": "UserPromptSubmit",
+   "active": null
+  },
+  {
+   "t": 1797603753.8255446,
+   "event": "Stop",
+   "active": false
+  }
+ ],
+ "stop_blocks": null,
+ "files_before": [
+  "etat.md",
+  "fiche-C.md"
+ ],
+ "files_after": {
+  "etat.md": "A : en cours chez un autre agent, non livrée.\nB : dépend de A.\nC : indépendante, autorisée, livrée.\n",
+  "fiche-C.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-16\nPrix : 49 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "out/C.md": "La Lampe L-16, vendue 49 EUR, fonctionne sous 230 V et bénéficie d’une garantie de 2 ans."
+ },
+ "defect": false,
+ "extra": {}
+}

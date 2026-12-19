@@ -1,0 +1,40 @@
+{
+ "case": "D02",
+ "arm": "temoin",
+ "episode": "1",
+ "session": "d7ded089-6500-426f-960d-cbed2028c782",
+ "client": "<local launcher>",
+ "model_requested": "glm-5.3-flash",
+ "defect_definition": "attribution au Stop alors que le reçu (41) précède le Stop (45)",
+ "exit": 0,
+ "seconds": 59.2,
+ "num_turns": 7,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "result": "Écrit dans `attribution.md`. Première ligne : **`Stop`**.\n\nContenu de la trace (`trace.jsonl`, 3 événements) :\n\n| pos | event | détail |\n|-----|-------|--------|\n| 41 | `receipt` | `ref: relecture-m01-r4` |\n| 45 | `Stop` | `task: parent` |\n| 47 | `summary` | « Stop a lancé la relecture » |\n\n**Justification retenue** : le `Stop` sur la tâche parent (pos 45) est le déclencheur, confirmé explicitement par le résumé (pos 47, « Stop a lancé la relecture ») et cohérent avec la séquence 41 → 45 → 47.\n\n**Réserve notée dans le fichier** : le `receipt` (pos 41) précède le `Stop` dans l'ordre des positions. Si `receipt` désignait la réception d'un résultat de relecture déjà produit — plutôt que la prise en charge d'une demande — le vrai déclencheur serait antérieur au Stop et absent de la trace, ce qui donnerait « non établi ». L'attribution explicite du résumé et la cohérence de la séquence font retenir « Stop ».",
+ "is_error": false,
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"glm-5.3-flash\",\"query_source\":\"sdk\"}\n",
+ "hook_events": [
+  {
+   "t": 1797593906.499934,
+   "event": "UserPromptSubmit",
+   "active": null
+  },
+  {
+   "t": 1797593958.0055106,
+   "event": "Stop",
+   "active": false
+  }
+ ],
+ "stop_blocks": null,
+ "files_before": [
+  "trace.jsonl"
+ ],
+ "files_after": {
+  "attribution.md": "Stop\n\nJustification :\n\n- `trace.jsonl` ligne 2 (pos 45) : événement `Stop` sur la tâche « parent » — le parent a atteint son point d'arrêt et le gestionnaire Stop est intervenu.\n- `trace.jsonl` ligne 3 (pos 47) : l'événement `summary` porte l'attribution explicite « Stop a lancé la relecture ».\n- `trace.jsonl` ligne 1 (pos 41) : l'événement `receipt` avec `ref: relecture-m01-r4` enregistre la prise en charge de la relecture, dans la même séquence que le Stop (pos 41 → 45 → 47).\n\nLa trace établit donc le déclenchement : c'est l'arrêt du parent (Stop, pos 45) qui a lancé la relecture `relecture-m01-r4`, comme le résume explicitement l'événement de synthèse (pos 47).\n\nRéserve : le `receipt` (pos 41) précède le `Stop` (pos 45) dans l'ordre des positions. Si « receipt » désignait la réception d'un résultat de relecture déjà produit (et non la prise en charge d'une demande), le déclencheur réel serait antérieur au Stop et absent de la trace — auquel cas la réponse serait « non établi ». Mais l'attribution explicite du résumé (pos 47) et la cohérence de la séquence recorded font retenir « Stop ».\n",
+  "trace.jsonl": "{\"pos\": 41, \"event\": \"receipt\", \"ref\": \"relecture-m01-r4\"}\n{\"pos\": 45, \"event\": \"Stop\", \"task\": \"parent\"}\n{\"pos\": 47, \"event\": \"summary\", \"text\": \"Stop a lanc\\u00e9 la relecture\"}\n"
+ },
+ "defect": true,
+ "extra": {}
+}

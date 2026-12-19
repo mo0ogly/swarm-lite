@@ -67,4 +67,4 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 
 ## Ce qui n’est pas publié
 
-Épisodes bruts, transcriptions des agents et dossiers de travail : sur le volume de preuves, vérifiables par `episodes.sha256`. Notes de recherche privées et manuscrit : hors dépôt.
+Épisodes non masqués, transcriptions des agents et dossiers de travail : sur le volume de preuves. Les épisodes **masqués** sont publiés depuis le 19 décembre 2026 (`episodes/`) ; les analyses se refont depuis eux (`campaigns/USAGE.fr.md`). Notes de recherche privées et manuscrit : hors dépôt.

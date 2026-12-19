@@ -1,4 +1,5 @@
 """publish_results.py carries the root reports (results index, confirmation, bilans), masked."""
+import json
 import shutil
 import sys
 import unittest
@@ -28,6 +29,53 @@ class RootReports(unittest.TestCase):
         self.assertNotIn("/home/", (base / "CONFIRMATION.md").read_text())
         self.assertEqual(len((base / "source.sha256").read_text().split("\n")) - 1, 4)
         shutil.rmtree(scratch, ignore_errors=True)
+
+
+class Episodes(unittest.TestCase):
+    """Episode records are published masked, or nothing is."""
+    def setUp(self):
+        self.scratch = Path(__file__).resolve().parent / ".test-scratch" / "publish-episodes"
+        shutil.rmtree(self.scratch, ignore_errors=True)
+        self.run = self.scratch / "raw" / "conf" / "H01" / "r1"
+        (self.run / "episodes").mkdir(parents=True)
+        for name in ("manifest.json", "resultats.md"):
+            (self.run / name).write_text("{}\n")
+        self.dest = self.scratch / "out"
+        self.dest.mkdir()
+        self.addCleanup(shutil.rmtree, self.scratch, ignore_errors=True)
+
+    def publish(self, record):
+        (self.run / "episodes/e.json").write_text(json.dumps(record))
+        publish_results.publish(self.dest, [self.scratch / "raw" / "conf"])
+        return json.loads((self.dest / "conf/H01/r1/episodes/e.json").read_text())
+
+    def test_paths_and_identity_are_masked_and_the_rest_is_kept(self):
+        user = publish_results.IDENTITY[0]
+        out = self.publish({"n": 3, "ok": True, "result": "lu /home/someone/a.md\nverdict : conforme",
+                            "err": f"see -home-{user}-x/y then /tmp/z and {user}!", "files": {"out/B.md": "v1.2.3"}})
+        self.assertEqual(out["result"], "lu <local path>\nverdict : conforme")  # text after the path survives
+        self.assertEqual((out["n"], out["ok"], out["files"]), (3, True, {"out/B.md": "v1.2.3"}))
+        self.assertNotIn(user, json.dumps(out))
+        self.assertNotIn("/tmp/", json.dumps(out))
+
+    def test_cut_names_and_typeset_paths_are_masked(self):
+        """Both were found in real records by an independent scan on 19 Dec 2026."""
+        user = publish_results.IDENTITY[0]
+        self.assertGreater(len(user), 4)
+        out = self.publish({"ls": f"drwx 2 {user} {user[:-1]}", "md": f"dir \u2011home\u2011{user}\u2011a\u2011b end"})
+        self.assertEqual(out, {"ls": "drwx 2 <local name> <local name>", "md": "dir <encoded local path> end"})
+
+    def test_anything_sensitive_left_refuses(self):
+        for bad in ("host 10.1.2.3", "mail a.b@example.org", "Bearer abcdefgh12", "ghp_abcdefgh12"):
+            with self.subTest(bad=bad), self.assertRaises(publish_results.Refused):
+                self.publish({"result": bad})
+
+    def test_unreadable_record_or_merged_keys_refuse(self):
+        with self.assertRaises(publish_results.Refused):
+            self.publish({"/home/a/x": 1, "/home/b/x": 2})
+        (self.run / "episodes/e.json").write_text("{")
+        with self.assertRaises(publish_results.Refused):
+            publish_results.publish(self.dest, [self.scratch / "raw" / "conf"])
 
 
 if __name__ == "__main__":
