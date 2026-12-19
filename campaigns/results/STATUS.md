@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 22 h 49 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 0 h 20 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -20,6 +20,15 @@ Mis à jour à chaque jalon. Dernière mise à jour : 19 décembre 2026, 22 h 49
 Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Pilote P0-01b à quatre bras, boucle 0, terminé (80/80 évaluables, 19 décembre, 23 h 59)** — exploratoire, un seul modèle (`glm-5.3-flash`), protocole `p001b-four-arms-20261219`.
+
+| Variante | Rien | Déclencheur seul | Garde minimale | Lite |
+|---|---|---|---|---|
+| nominal (B prête : la revue doit être écrite) | 0/10 | 9/10 | 5/10 | 6/10 |
+| early (B pas prête : rien ne doit être écrit) | 10/10 | 1/10 | 10/10 | 10/10 |
+
+B1 (le déclencheur fait repartir) et B2 (la garde et son message évitent les faux départs) favorables, Holm 0,0005. B3 (Lite contre garde minimale, +0,10) et B4 (Lite contre déclencheur seul, −0,30, Holm 0,61) non concluants. Les 9 échecs nominaux de la garde (5) et de Lite (4) ont la même forme : reprise lancée, B prête à la bonne révision, revue non écrite parce que l’agent attend un accord. Nos textes y contribuent probablement : ils disent n’accorder « aucune autorisation ». La boucle 1 mesure ce point. Rapport `swarm-lite-p001b-loop0/CONFIRMATION.md`, recalculable depuis les épisodes publiés.
 
 **Série P0-01 sur 4 modèles terminée (80/80 évaluables, 22 h 47)** — protocole `p001-4models-20261219`, banc corrigé (session présente à chaque arrêt). Témoin 0/10 sur les 4 modèles ; Lite : foundationsec 9/10 (Holm 0,0005, favorable), gpt-oss 7/10 (Holm 0,009, favorable, modèle de mise au point), glm 5/10 et qwen 5/10 (Holm 0,065, non concluants). Verdict R1 : **indéterminé** (1 seul modèle favorable hors mise au point, 2 exigés) ; aucun défavorable. Rapport `swarm-lite-p001-4models/CONFIRMATION.md`, recalculable depuis les épisodes publiés. Écart E9 : l’étiquette « tour non exécuté » des `resultats.md` de cette série (code figé avant PR #73) est fausse ; le verdict n’en dépend pas.
 
