@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Campaigns: pilot on forged approvals (P0-01b variants `form` and `approved`, arms `guardp` and `litep` that write-protect `accord.md`), checked without a model. `GW` no longer offers the shell it always refused (an author looped on it). The `FAC` report keeps the settlements of interrupted clients.
+- FR : Campagnes : pilote sur les accords fabriqués (P0-01b, variantes `form` et `approved`, bras `guardp` et `litep` qui protègent `accord.md` en écriture), vérifié sans modèle. `GW` ne propose plus le shell qu’il refusait toujours (un auteur tournait en boucle). Le rapport de `FAC` garde les règlements des clients interrompus.
 - EN: P0-01b on three more models published (360 recorded, 359 evaluable): the new resume texts are favourable on qwen3.6 for the minimal guard (5/15 to 14/15) and Lite (4/15 to 15/15), not conclusive on the two others; overall verdict undetermined. All 7 false starts had one cause: the agent wrote the missing approval file itself. Publication now masks network addresses.
 - FR : P0-01b sur trois autres modèles publié (360 enregistrés, 359 évaluables) : les nouveaux textes sont favorables sur qwen3.6 pour la garde minimale (5/15 à 14/15) et Lite (4/15 à 15/15), non concluants sur les deux autres ; verdict d’ensemble indéterminé. Les 7 faux départs ont une seule cause : l’agent a écrit lui-même l’accord manquant. La publication masque désormais les adresses réseau.
 - EN: Campaigns: new pilot case `FAC`, the same invoice comes back. A simulated provider (no money, no network) keeps the evidence; four arms separate the handover note, a minimal check, Swarm-Lite's controller alone and the same controller with a provider lookup added by the bench. Checked without a model; no result yet.
