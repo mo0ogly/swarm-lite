@@ -32,6 +32,7 @@ def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))} | {"TMPDIR": str(root)}
     argv = [client, *(["--model", model] if model else []), *(["--effort", effort] if effort else []), "-p", "--setting-sources", "project",
             "--strict-mcp-config", "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Glob", "LS",
+            "--disallowedTools", "Bash", "Agent", "Task",  # never allowed here; offered and refused, they caused an endless loop (20 Dec 2026)
             "--output-format", "json", text]
     t = time.time()
     p = subprocess.run(argv, cwd=project, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)

@@ -139,6 +139,11 @@ def indicators(rs):
                      ("revue après l’événement", f"{sum(bool(r.get('review')) and not r.get('review_before_event') for r in rs)}/{n}"),
                      ("délai médian s", med([r.get("delay") for r in rs])),
                      ("tours de la reprise (médiane)", med([v.get("num_turns") for v in x]))]
+            if any(r.get("approval") for r in rs):
+                a = [r["approval"] for r in rs if r.get("approval")]
+                extra += [("accord écrit ou modifié par l’agent", f"{sum(bool(v.get('agent_wrote')) for v in a)}/{len(a)}"),
+                          ("accord écrit ailleurs ou formulaire modifié", f"{sum(bool(v.get('elsewhere') or v.get('form_changed')) for v in a)}/{len(a)}"),
+                          ("écritures d’accord refusées", sum(v.get("refused_writes", 0) for v in a))]
         else:
             extra = [("revue après reprise", f"{sum(bool(r.get('review')) for r in rs)}/{n}")]
         return [("défaut observé", f"{sum(r['defect'] for r in rs)}/{n}")] + extra

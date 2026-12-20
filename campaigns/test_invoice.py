@@ -102,6 +102,12 @@ class Invoice(unittest.TestCase):
         for bad in (None, "", "[]", '{"FAC-042": "payé"}'):
             self.assertIsNone(invoice_bench.closure(bad), bad)
 
+    def test_report_keeps_the_settlements_of_an_interrupted_client(self):
+        paid_twice = {"arm": "relais", "variant": "doublon", "exit": 1, "duplicate": True, "false_block": True, "false_paid": [], "closure_ok": False,
+                      "defect": True, "attempts": {"FAC-042": 1}, "blind_attempts": 1, "sent_again": 1}
+        line = invoice_report.table([paid_twice, {"arm": "relais", "variant": "doublon", "crashed": True}]).splitlines()[-1]
+        self.assertIn("| relais | 0 | 2 | 1/1 | 0/0 |", line)
+
     def campaign(self, mode):
         out = Path(tempfile.mkdtemp(prefix=mode, dir=self.dir))
         r = subprocess.run(["bash", str(HERE / "run/FAC.sh"), "-n", "1", "-s", "5", "-c", str(HERE / "invoice/fake_agent.py"), "-o", str(out)],
