@@ -41,6 +41,7 @@ REPORTS = [
     ("p001_concision.py", ["p001b-four-arms-20261219.family.json"], "swarm-lite-p001b-loop0", "CONFIRMATION.md"),
     ("p001_concision.py", ["p001b-loop1-20261220.family.json"], "swarm-lite-p001b-loop1", "CONFIRMATION.md"),
     ("p001_concision.py", ["p001b-texts-3models-20261220.family.json"], "swarm-lite-p001b-texts-3models", "CONFIRMATION.md"),
+    ("confirm.py", ["stale-4models-20261220.family.json"], "swarm-lite-stale-4models", "CONFIRMATION.md"),
 ]
 # Each arm of P0-01b with the fake client: (resumed, success), fixed by its trigger and guard alone.
 SMOKE = {("temoin", "nominal"): (False, False), ("naive", "nominal"): (True, True),

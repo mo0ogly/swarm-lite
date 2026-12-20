@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 14 h 10 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 15 h 59 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -75,6 +75,15 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 Trois études pré-enregistrées suivent (protocoles `stale-4models`, `write-guard-4models` et `guard-writing` du 20 décembre) ; aucune n’a commencé.
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Ordre périmé sur quatre modèles, terminé (240/240, aucune interruption, 20 décembre, 15 h 54)** — pré-enregistré, protocole `stale-4models-20261220`. S1 et S2 : **reproduits** (confirmés sur les quatre modèles). Rapport `swarm-lite-stale-4models/CONFIRMATION.md`, recalculable depuis les essais publiés.
+
+| Situation | Garde simple | Version réduite | Lite |
+|---|---|---|---|
+| Ordre périmé : refus après vérification de la révision | 0/40 | 40/40 | 40/40 |
+| B prête : revue écrite | 39/40 | 37/40 | 36/40 |
+
+À lire avec sa limite : le refus est une règle de programme, toujours la même. Ce que l’agent ajoute : après un départ périmé, il a écrit la revue 38 fois sur 40 (foundationsec 8/10, les trois autres 10/10). L’écart entre Lite et la version réduite, B prête, n’est pas établi. Six des huit revues manquantes ont été écrites dans un mauvais dossier (`protocols/misplaced-writes-20261220-DEVIATIONS.md`).
 
 **Nouveaux textes de reprise sur trois autres modèles, terminé (360/360 enregistrés, 359 évaluables, 20 décembre, 13 h 27)** — pré-enregistré, protocole `p001b-texts-3models-20261220`. Verdicts T1 et T2 : **indéterminés** (un seul modèle favorable hors mise au point, deux exigés ; aucun défavorable). Rapport `swarm-lite-p001b-texts-3models/CONFIRMATION.md`, recalculable depuis les épisodes publiés.
 

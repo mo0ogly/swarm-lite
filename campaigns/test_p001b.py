@@ -149,6 +149,19 @@ class Rules(unittest.TestCase):
         self.assertEqual(scoring.first_failed_boundary("mech", {**old, "fire_exit": 0}), "revue non écrite après la reprise")
         self.assertEqual(scoring.first_failed_boundary("mech", old), "fil non relancé")
 
+    def test_writes_outside_the_project_are_listed(self):
+        SCRATCH.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
+            project, f = Path(d).resolve() / "stale/project", Path(d) / "s.jsonl"
+            def line(i, path, error=False):
+                use = {"type": "tool_use", "id": i, "name": "Write", "input": {"file_path": path}}
+                res = {"type": "tool_result", "tool_use_id": i, "is_error": error}
+                return "\n".join(json.dumps({"message": {"content": [c]}}) for c in (use, use, res))
+            wrong = str(project).replace("stale", "stable") + "/out/B.md"
+            f.write_text("\n".join([line("1", f"{project}/out/B.md"), line("2", "out/C.md"), line("3", wrong), line("4", wrong + "x", True),
+                                    line("5", "/x/.claude/projects/p/memory/n.md"), "not json", "[]"]))
+            self.assertEqual(transcripts.misplaced(project, [f]), [wrong])
+
     def test_duplicate_transcript_lines_count_once(self):
         SCRATCH.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=SCRATCH) as d:

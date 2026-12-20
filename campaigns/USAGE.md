@@ -47,6 +47,10 @@ Pass them with `-a`. `litequiet` (case_bench cases): Lite plus the private `quie
 
 `core` (P0-01b, H01, H01-D7): the reduced guard `resume_core.py`, which knows the revision, without ledger or hooks. `H01-D7` accepts `D7_VARIANTS="nominal stale"`.
 
+## Writes outside the project
+
+A model can mistype the project path; its file lands elsewhere and the judge does not see it. Each episode records such writes (`transcripts.misplaced_writes`). For older raw runs: `python3 campaigns/misplaced_writes.py RAW_ROOT`. Read this list before quoting a failure or an abstention.
+
 ## Guards written by models (`GW`)
 
 `campaigns/run/GW.sh` asks a model to write a resume guard, then counts the situations it forgot. Arms `bref` (the task only) and `liste` (the task and the list of pitfalls). The program runs in bubblewrap, without network or home directory; without `bwrap` nothing starts. Report: `python3 campaigns/guards/guard_report.py REPORT.md RESULTS_DIR`. To judge one guard by hand: `python3 campaigns/guards/guard_judge.py guard.py`. Protocol: `protocols/guard-writing-20261220.md`.
