@@ -9,6 +9,7 @@
 #   episode, with the full plan (plan.tsv). P1-09 also needs its API variables (see USAGE).
 #   Refuses a dirty tree or an uncommitted protocol; writes series.json (series id, commit, protocol
 #   blob); exports SERIES_ID into each run manifest; stops if the tree changes during the series.
+# Exit 0: every campaign run ended; 3: stopped, the tree changed; 4: at least one campaign run failed.
 # After the series: python3 -I campaigns/aggregate.py OUT_DIR RESULTS_DIR
 set -euo pipefail
 umask 077
@@ -72,4 +73,6 @@ tail -n +2 "$SER/plan.tsv" | while IFS=$'\t' read -r rep model effort camp seed;
     echo "FAILED r$rep $model $camp (kept, series continues)" | tee -a "$SER/series.log"
   fi
 done
-echo "ALL DONE $(date -u +%H:%MZ)" | tee -a "$SER/series.log"
+failed="$(grep -c '^FAILED ' "$SER/series.log" || true)"
+echo "ALL DONE $(date -u +%H:%MZ), $failed campaign run(s) failed" | tee -a "$SER/series.log"
+[[ "$failed" == 0 ]] || exit 4  # every cell was tried, but the series is not complete

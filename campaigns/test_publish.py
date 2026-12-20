@@ -1,5 +1,6 @@
 """publish_results.py carries the root reports (results index, confirmation, bilans), masked."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,29 @@ class RootReports(unittest.TestCase):
         self.assertNotIn("/home/", (base / "CONFIRMATION.md").read_text())
         self.assertEqual(len((base / "source.sha256").read_text().split("\n")) - 1, 4)
         shutil.rmtree(scratch, ignore_errors=True)
+
+
+class WholeDestination(unittest.TestCase):
+    def test_a_published_folder_is_never_dropped_silently(self):
+        """20 Dec 2026 audit: publishing one root replaced the whole destination and removed the others."""
+        scratch = Path(__file__).resolve().parent / ".test-scratch" / "publish-whole"
+        shutil.rmtree(scratch, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, scratch, ignore_errors=True)
+        for d in ("raw/a", "raw/b", "out/a", "out/b"):
+            (scratch / d).mkdir(parents=True)
+            (scratch / d / "RESULTATS.md").write_text("x\n")
+
+        def publish(*args):
+            env = {**os.environ, "PUBLISH_MASK_TERMS": ""}
+            return subprocess.run([sys.executable, "-B", publish_results.__file__, str(scratch / "out"), *args], env=env,
+                                  capture_output=True, text=True)
+        r = publish(str(scratch / "raw/a"))
+        self.assertEqual(r.returncode, 4)
+        self.assertIn("b", r.stderr)
+        self.assertTrue((scratch / "out/b/RESULTATS.md").exists())
+        self.assertEqual(publish(str(scratch / "raw/a"), str(scratch / "raw/b")).returncode, 0)
+        self.assertEqual(publish(str(scratch / "raw/a"), "--replace").returncode, 0)
+        self.assertFalse((scratch / "out/b").exists())
 
 
 class Episodes(unittest.TestCase):

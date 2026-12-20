@@ -7,7 +7,7 @@ Tout part d’une seule commande, `python3 campaigns/replicate.py`, lancée à l
 | Niveau | Commande | Il faut | Ce que cela établit |
 |---|---|---|---|
 | 1. Vérifier | `replicate.py verify` | Python 3.10 ou plus, tout OS, moins d’une minute | nos rapports découlent des épisodes **masqués** publiés (identiques une fois les fins de ligne normalisées) ; pas que les enregistrements bruts sont authentiques ou complets, ni que les juges ont raison |
-| 2. Essai à blanc | `replicate.py smoke` | Linux, bash, git, environ 40 s | banc, déclencheurs, gardes et juges fonctionnent chez vous ; aucun modèle |
+| 2. Essai à blanc | `replicate.py smoke` | Linux, bash, git, environ 40 s | le banc P0-01b, ses déclencheurs, ses gardes et son juge fonctionnent chez vous ; aucun modèle, et les autres bancs ne sont pas testés |
 | 3. Refaire | `replicate.py run ETUDE -o DOSSIER --yes` | Linux, un client et un modèle | votre propre mesure |
 | 4. Comparer | `replicate.py compare ETUDE DOSSIER` | tout OS | vos comptes à côté des nôtres |
 

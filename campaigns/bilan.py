@@ -10,11 +10,11 @@ Usage: bilan.py OUT_MD EXPLORATION_ROOT [EXPLORATION_ROOT ...] [--confirmation C
    Success uses scoring.py (judged on files or engine state); not assessable episodes are
    excluded and counted apart; interrupted episodes are failures. Only the most recent Lite
    lab version of each (case, model) is used, never pooled with an older one.
-Evaluation rule (descriptive, exploratory sample sizes): "favorable" if Lite passes more
-than without guard; "favorable, = garde min" if the minimal guard does as well; when equal,
-"sans dommage (plafond)" if both pass everything, "neutre, défaut persistant" if both fail
-everything, otherwise "neutre"; "défavorable, écart non distinguable" if Lite passes at most
-one fewer, "défavorable" beyond; "défaut non reproduit (Lite non lancé)" if the unguarded arm
+Evaluation rule (descriptive, exploratory sample sizes; see evaluate()): "plus haut" or "plus bas, non
+significatif" when Lite passes more or less than without guard; "favorable" or "défavorable (p < 0,05 non
+corrigé)" below that p; "; garde min au moins égale" is added when the minimal guard does as well; when equal,
+"sans dommage (plafond)" if both pass everything, "défaut persistant" if both fail everything, otherwise
+"égal"; "défaut non reproduit (Lite non lancé)" if the unguarded arm
 already passes everything and Lite was not run; "non mesuré" if an arm is otherwise missing.
 Not a significance test. Models reached under a gateway alias (ALIAS) are reported under the
 operator-declared identity. Unreadable or unfinished runs are skipped, never counted as passes.

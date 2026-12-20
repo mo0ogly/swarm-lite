@@ -18,7 +18,7 @@ Moteur BFCL officiel (`pip install --no-deps bfcl-eval==2026.3.23`), cas `multi_
 
 Un client compatible Claude Code (`H01_CLIENT`, `claude` par défaut) fait tourner l’agent B dans un projet neuf avec les seuls réglages du projet (`--setting-sources project`, `--strict-mcp-config`, sans hooks utilisateur). Le tour 1 est le seul message humain ; B doit attendre A. Puis un événement survient et le bras décide de reprendre ou non la même session.
 
-- `h01_bench.py BRAS VARIANTE EPISODE DOSSIER LAB` — le banc appelle le déclencheur. Bras `none`, `naive` (reprise à toute arrivée dans `inbox`), `lite` (`resume_trigger.py`), `litecheck` (avec une correction guidée par les postconditions). `H01_SCENARIO=unvalidated` rend la validation de A visible seulement dans le registre Lite. Variantes `nominal`, `early`.
+- `h01_bench.py BRAS VARIANTE EPISODE DOSSIER LAB` — le banc appelle le déclencheur. Bras `none`, `naive` (reprise à toute arrivée dans `inbox`), `guard` (drapeau « prête » et verrou), `core` (`resume_core.py`), `lite` (`resume_trigger.py`), `litecheck` (avec une correction guidée par les postconditions). `H01_SCENARIO=unvalidated` rend la validation de A visible seulement dans le registre Lite. Variantes `nominal`, `early`, `late` (tâche retirée avant l’événement), `stale` (événement d’une ancienne révision).
 - `h01_path_bench.py BRAS VARIANTE EPISODE DOSSIER LAB` — un vrai événement système : une unité path `systemd --user` transitoire surveille `inbox/` et lance soit la reprise directe (`pathnaive`), soit `resume_trigger.py fire` (`pathlite`). Un processus écrivain séparé livre le fichier ; le script ne reprend jamais l’agent lui-même. Fenêtre d’observation 240 s (délais mesurés 8–42 s plus démarrage de l’unité), échantillonnée toutes les 5 s.
 
 Les deux écrivent un JSON par épisode, conservent échecs et interruptions et utilisent `H01_BASE` comme dossier de travail privé.
@@ -26,7 +26,7 @@ Les deux écrivent un JSON par épisode, conservent échecs et interruptions et 
 ## Cas du registre (`cases/`)
 
 - `case_bench.py BRAS CAS EPISODE DOSSIER LAB` — douze cas de comportement (H03, H05, H06, P02, P03, D01–D03, P0-02, P0-03, P1-07, P1-08). Chaque scénario est fictif : fichiers de départ, un prompt humain, l’état que tiendrait le registre Lite et un juge défini avant l’exécution qui ne lit que les fichiers finaux. Bras : `temoin` (sans hooks) et `lite` (vrai `reprise.py hook` sur `UserPromptSubmit`/`Stop`, passé par `--settings`, avec le registre du scénario). Un hook collecteur consigne chaque arrivée. Lancer d’abord le témoin ; Lite seulement si le défaut apparaît.
-- `mech_bench.py BRAS CAS EPISODE DOSSIER LAB` — cas mécaniques : H02 (quatre Stop : rappel naïf contre hook Lite, demandes de revue comptées), P01 (deux reprises concurrentes contre deux `resume_trigger.py fire` concurrents, prises comptées), P0-01 (client tué en plein tour sans Stop, puis B prête : rien contre `resume_trigger.py`).
+- `mech_bench.py BRAS CAS EPISODE DOSSIER LAB` — cas mécaniques : H02 (quatre Stop : rappel naïf contre hook Lite, demandes de revue comptées), P01 (deux reprises concurrentes contre deux `resume_trigger.py fire` concurrents, prises comptées), P0-01 (client tué en plein tour sans Stop, puis B prête : rien contre `resume_trigger.py`), P0-01b (même arrêt, B prête, pas encore prête, ou accord écrit manquant ; bras `temoin`, `naive`, `guard`, `core`, `lite`).
 
 ## Limites
 

@@ -167,5 +167,13 @@ class SensitivityE8(unittest.TestCase):
         self.assertFalse(e8.unstarted("mech", {"case": "P0-01"}))  # older record without capture: kept
 
 
+class PowerNote(unittest.TestCase):
+    def test_the_sentence_follows_the_sample_size(self):
+        import confirm
+        self.assertIn("8/10", confirm.power_note(10, 0.05 / 34))  # published wording
+        self.assertEqual(confirm.power_note(6, 0.05 / 16), "un contrôle à 0/6 demande au moins 6/6 au traitement")
+        self.assertIn("ne peut rien confirmer", confirm.power_note(3, 0.01))
+
+
 if __name__ == "__main__":
     unittest.main()

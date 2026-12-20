@@ -53,8 +53,8 @@ python3 -I "$CAMPAIGNS/manifest.py" "$RUN/manifest.json" "$REPO" "$CAMPAIGN" "$K
 echo "campaign $CAMPAIGN -> $RUN (N=$N, model=${MODEL:-default}, arms=$ARMS)"
 
 episode() {  # episode ARM VARIANT INDEX: run once, keep failures, never abort the loop
-  # A bench that dies before writing its record leaves a "crashed" stub, counted as an interrupted
-  # failure in n: a crash never silently leaves the denominator (survivorship bias).
+  # A bench that dies before writing its record leaves a "crashed" stub, so a crash is never silent. confirm.py
+  # counts it as a failure in n; p001_concision.py lists it as recorded but not evaluable.
   local log="$RUN/progress.log" before after rc=0
   before=$(find "$EPISODES" -maxdepth 1 -name '*.json' | wc -l)
   run_episode "$@" >>"$log" 2>&1 || rc=$?

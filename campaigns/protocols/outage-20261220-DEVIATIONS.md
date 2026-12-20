@@ -11,6 +11,7 @@
 
 ## X2. Études `guard-writing`, `stale-4models` et `write-guard-4models`
 
-- Leur analyse compte une interruption comme un échec. Une coupure y fausserait donc les comptes.
+- L’analyse de `stale-4models` et de `write-guard-4models` (`confirm.py`) compte une interruption comme un échec. Une coupure y fausserait donc les comptes.
+- **Correction de cette note, 20 décembre vers 10 h 45, avant la première demande de `guard-writing`.** Cette note disait la même chose de `guard-writing`. C’est faux : son analyse (`guards/guard_report.py`) exclut une demande interrompue et la compte à part. La règle retenue est celle de l’analyse : une coupure ne dit rien de la garde demandée. Une réponse complète sans fichier reste, elle, un échec.
 - Ajout décidé avant leur premier épisode : le client est appelé par un script qui attend que le point d’accès réponde, puis lance le même client avec les mêmes arguments. Il est identique pour tous les bras et journalise les attentes.
 - Limite : une coupure pendant un appel n’est pas couverte. Elle restera comptée comme un échec, et signalée.

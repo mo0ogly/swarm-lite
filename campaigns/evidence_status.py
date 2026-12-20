@@ -21,7 +21,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LAB = HERE.parent / "integrations" / "continuity-lab"
 TRIGGER = {"resume_trigger.py", "reprise.py", "postcheck.py"}
-HOOKS = {"reprise.py", "stop_gap.py", "turn_continuity.py", "claim_check.py", "return_relay.py", "plan_check.py"}
+HOOKS = {"reprise.py", "stop_gap.py", "turn_continuity.py", "claim_check.py", "return_relay.py", "plan_check.py", "postcheck.py",
+         "reviews.py", "return_audit.py", "desktop_evidence.py", "desktop_witness.py", "graph_check.py", "wait_watch.py"}  # reprise.py and its imports
 # Lab files that can act in an arm of a campaign. guard and wgmin borrow one text or detector from the lab.
 USED = {"guard": {"resume_trigger.py"}, "core": {"resume_core.py"}, "wgmin": {"write_guard.py"}, "wgminnamed": {"write_guard.py"},
         "wgminc": {"write_guard.py"}, "litewg": HOOKS | {"write_guard.py"}, "litewgc": HOOKS | {"write_guard.py"}}
