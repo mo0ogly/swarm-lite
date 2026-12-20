@@ -101,9 +101,16 @@ class ResumeTrigger(unittest.TestCase):
         claims = self.db.execute("SELECT name FROM sqlite_master WHERE name='resume_claims'").fetchone()
         self.assertIsNone(claims)
 
-    def test_message_grants_nothing(self):
+    def test_texts_neither_grant_nor_withdraw_what_the_instruction_allows(self):
+        """19 Dec 2026: "n’accorde aucune autorisation" made resumed agents wait for an approval they already had."""
+        from stop_gap import ACTION, CONTEXT
         text = MESSAGE.format(task="B", revision=2, project="/p")
-        self.assertIn("n’accorde aucune autorisation", text)
+        for t in (text, ACTION, CONTEXT):
+            with self.subTest(text=t[:40]):
+                self.assertNotIn("aucune autorisation", t.lower())
+                self.assertIn("n’ajoute aucun droit", t)
+                self.assertIn("n’en retire aucun", t)
+        self.assertIn("si elle pose une autre condition, vérifie-la d’abord", text)
         self.assertIn("relis maintenant", text)
 
 

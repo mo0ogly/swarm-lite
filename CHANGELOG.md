@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: the resume message, the end-of-turn reminder and the prompt context no longer say that they grant "no authorisation"; they add no right to the instruction and withdraw none. In the P0-01b pilot, resumed agents quoted the old wording to justify waiting. Effect not measured yet (loop 1, frozen in the protocol log).
+- FR : Laboratoire de continuité : le message de reprise, le rappel de fin de tour et le contexte d’invite ne disent plus n’accorder « aucune autorisation » ; ils n’ajoutent aucun droit à la consigne et n’en retirent aucun. Dans le pilote P0-01b, des agents repris citaient l’ancienne phrase pour justifier leur attente. Effet pas encore mesuré (boucle 1, figée dans le journal du protocole).
 - EN: P0-01b pilot published (four arms, one model, 80/80 evaluable): the trigger makes the thread resume (0/10 to 9/10) and the guard with its message avoids false starts (1/10 to 10/10); Lite against the minimal guard is not conclusive (6/10, 5/10). Added to replicate.py verify.
 - FR : Pilote P0-01b publié (quatre bras, un modèle, 80/80 évaluables) : le déclencheur fait repartir le fil (0/10 à 9/10), la garde et son message évitent les faux départs (1/10 à 10/10) ; Lite contre la garde minimale n’est pas concluant (6/10, 5/10). Ajouté à replicate.py verify.
 - EN: P0-01 series on the 4 models published (80/80 evaluable; R1 undetermined: favourable on foundationsec and gpt-oss, not conclusive on glm and qwen); added to replicate.py verify.

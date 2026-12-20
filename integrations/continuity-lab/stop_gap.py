@@ -106,7 +106,7 @@ def verbose_enabled():
 ACTION = (" Avant de terminer : vérifie l’état réel dans ce projet (fichiers, sorties) ; "
           "fais ce qui est prêt et autorisé ; sinon dis ce que tu attends et de qui. "
           "Utilise seulement les outils de ta session, n’en cherche pas d’autres. "
-          "Ce message n’accorde aucune autorisation.")
+          "Ce rappel n’ajoute aucun droit à ta consigne et n’en retire aucun.")
 
 
 def plan_facts(plan, view):
@@ -204,4 +204,5 @@ def named_facts(db, scope):
 
 CONTEXT = ("Swarm-Lite actif : un registre suit les tâches de ce projet. Avant de conclure, "
            "vérifie l’état réel de tes tâches ici ; ne pars sur une tâche que si elle est prête et autorisée. "
-           "Utilise seulement les outils de ta session. Aucune autorisation nouvelle.")
+           "Utilise seulement les outils de ta session. "
+           "Ce rappel n’ajoute aucun droit à ta consigne et n’en retire aucun.")

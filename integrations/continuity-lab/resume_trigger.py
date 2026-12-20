@@ -11,7 +11,7 @@ It resumes the *same* native session only when the Lite ledger shows that task
 the (scope, task, revision) atomically before launching, so a repeated event
 never launches twice; a claim whose outcome is unknown is never replayed. The
 launch uses the operator's fixed argv (no shell) plus one neutral message. The
-message restates the ready task; it grants no permission. Nothing here proves
+message restates the ready task; it adds no permission and withdraws none. Nothing here proves
 that the agent acted: check the first useful act and its effect separately.
 
 With an optional ``postcheck`` config entry, the trigger then checks the
@@ -57,7 +57,9 @@ MESSAGE = ("Événement après ton dernier arrêt : la tâche {task} est prête 
            "les fichiers et préconditions réels avant de conclure, sans te fier à ce que tu avais vu. "
            "Dossier du projet (chemins relatifs à partir d’ici) : {project}. "
            "Reprends-la dans ce même fil si tes conditions sont remplies. "
-           "Ce message n’accorde aucune autorisation nouvelle.")
+           "La condition « {task} prête » est remplie : fais ce que ta consigne autorise dans ce cas ; "
+           "si elle pose une autre condition, vérifie-la d’abord. "
+           "Ce message n’ajoute aucun droit à ta consigne et n’en retire aucun.")
 
 
 def read_config(path):
