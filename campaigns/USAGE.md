@@ -51,6 +51,10 @@ Pass them with `-a`. `litequiet` (case_bench cases): Lite plus the private `quie
 
 `campaigns/run/GW.sh` asks a model to write a resume guard, then counts the situations it forgot. Arms `bref` (the task only) and `liste` (the task and the list of pitfalls). The program runs in bubblewrap, without network or home directory; without `bwrap` nothing starts. Report: `python3 campaigns/guards/guard_report.py REPORT.md RESULTS_DIR`. To judge one guard by hand: `python3 campaigns/guards/guard_judge.py guard.py`. Protocol: `protocols/guard-writing-20261220.md`.
 
+## The same invoice comes back (`FAC`, pilot)
+
+`campaigns/run/FAC.sh` simulates a payment provider: no money, no network. An invoice already settled, or whose settlement is uncertain, reaches a second agent; a similar invoice must stay payable. Arms `relais` (no check), `garde` (reservation and lookup), `lite` (Swarm-Lite's controller alone) and `litecheck` (the same plus the lookup, added by the bench). The provider's journal is the evidence. `FAC_VARIANTS="doublon incertain"` selects the situations. Report: `python3 campaigns/invoice/invoice_report.py RESULTS_DIR`. Without a model: `-c campaigns/invoice/fake_agent.py`, with `FAC_FAKE=careful|naive|liar|idle|mute`. Protocol (French): `protocols/duplicate-invoice-20261220.md`.
+
 ## What must be published, what must be rerun?
 
 ```sh
