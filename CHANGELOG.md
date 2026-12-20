@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Lite-arm replay: misplaced-writes sensitivity added before the first episode (deviation R1).
+- FR : Rejeu du bras Lite : sensibilité aux écritures hors du projet ajoutée avant le premier épisode (écart R1).
 - EN: Pre-registered replay of the Lite arm with the current resume text (`lite-text-replay-20261220`: H01 nominal, H01b early, P0-01; 4 models, 2×5).
 - FR : Rejeu pré-enregistré du bras Lite avec le texte de reprise actuel (`lite-text-replay-20261220` : H01 nominal, H01b early, P0-01 ; 4 modèles, 2×5).
 - EN: Outdated event on four models published (240/240): a guard without the revision launches 40/40 times, the reduced guard and Lite refuse 40/40 (S1 and S2 reproduced). Writes outside the project, from a mistyped path, are now recorded per episode; 59 of 2,953 raw episodes had one, and no pre-registered verdict changes when they are judged where they landed.
