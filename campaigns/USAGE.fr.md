@@ -87,6 +87,10 @@ Un modèle différent donne une autre série : comparer les modèles **dans** l�
 
 `campaigns/run/GW.sh` demande à un modèle d’écrire une garde de reprise, puis compte les situations oubliées. Bras `bref` (la tâche seule) et `liste` (la tâche et la liste des pièges). Le programme obtenu tourne dans bubblewrap, sans réseau ni dossier personnel ; sans `bwrap`, rien n’est lancé. Rapport : `python3 campaigns/guards/guard_report.py RAPPORT.md DOSSIER_RESULTATS`. Juger une garde à la main : `python3 campaigns/guards/guard_judge.py garde.py`. Protocole : `protocols/guard-writing-20261220.md`.
 
+## La même facture revient (`FAC`, pilote)
+
+`campaigns/run/FAC.sh` simule un prestataire de paiement : ni argent, ni réseau. Une facture déjà réglée, ou dont le règlement est incertain, revient à un second agent ; une facture semblable doit rester payable. Bras `relais` (aucune vérification), `garde` (réservation et consultation), `lite` (contrôleur de Swarm-Lite seul) et `litecheck` (le même et la consultation, ajoutée par le banc). Le journal du prestataire fait foi. `FAC_VARIANTS="doublon incertain"` choisit les situations. Rapport : `python3 campaigns/invoice/invoice_report.py DOSSIER_RESULTATS`. Essai sans modèle : `-c campaigns/invoice/fake_agent.py`, avec `FAC_FAKE=careful|naive|liar|idle|mute`. Protocole : `protocols/duplicate-invoice-20261220.md`.
+
 ## Que faut-il publier, que faut-il refaire ?
 
 ```sh
