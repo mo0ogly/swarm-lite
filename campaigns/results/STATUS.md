@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 15 h 59 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 20 h 09 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -75,6 +75,8 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 Trois études pré-enregistrées suivent (protocoles `stale-4models`, `write-guard-4models` et `guard-writing` du 20 décembre) ; aucune n’a commencé.
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**20 décembre, rejeu du bras Lite avec le texte de reprise actuel** (demande de Fabrice) : protocole `lite-text-replay-20261220` figé (H01 nominal, H01b early, P0-01 ; témoin + Lite ; 4 modèles). Lancement après la campagne en cours de l’autre session, un seul client à la fois.
 
 **Ordre périmé sur quatre modèles, terminé (240/240, aucune interruption, 20 décembre, 15 h 54)** — pré-enregistré, protocole `stale-4models-20261220`. S1 et S2 : **reproduits** (confirmés sur les quatre modèles). Rapport `swarm-lite-stale-4models/CONFIRMATION.md`, recalculable depuis les essais publiés.
 

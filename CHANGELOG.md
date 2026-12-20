@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Pre-registered replay of the Lite arm with the current resume text (`lite-text-replay-20261220`: H01 nominal, H01b early, P0-01; 4 models, 2×5).
+- FR : Rejeu pré-enregistré du bras Lite avec le texte de reprise actuel (`lite-text-replay-20261220` : H01 nominal, H01b early, P0-01 ; 4 modèles, 2×5).
 - EN: Outdated event on four models published (240/240): a guard without the revision launches 40/40 times, the reduced guard and Lite refuse 40/40 (S1 and S2 reproduced). Writes outside the project, from a mistyped path, are now recorded per episode; 59 of 2,953 raw episodes had one, and no pre-registered verdict changes when they are judged where they landed.
 - FR : Événement périmé sur quatre modèles publié (240/240) : une garde sans la révision lance 40 fois sur 40, la version réduite et Lite refusent 40 fois sur 40 (S1 et S2 reproduits). Les écritures hors du projet, dues à un chemin mal recopié, sont désormais enregistrées à chaque essai ; 59 essais bruts sur 2 953 en avaient une, et aucun verdict pré-enregistré ne change si on les juge là où elles sont arrivées.
 - EN: Campaigns: prepared case, an agent pays then goes silent (`FAC`, variants `muet` and `absent`). An expiring reservation alone pays twice; with a provider lookup it does not, except if the first order is still on its way (kept as a test). Concurrency tests now prove that the orders overlap. Not run with a model.
