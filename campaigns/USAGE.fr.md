@@ -83,6 +83,10 @@ Un modèle différent donne une autre série : comparer les modèles **dans** l�
 
 `core` (P0-01b, H01, H01-D7) : version réduite `resume_core.py`, qui connaît la révision, sans registre ni hooks. `H01-D7` accepte `D7_VARIANTS="nominal stale"`.
 
+## Écritures hors du projet
+
+Un modèle peut recopier de travers le chemin du projet ; son fichier arrive ailleurs et le juge ne le voit pas. Chaque essai enregistre ces écritures (`transcripts.misplaced_writes`). Pour des essais bruts plus anciens : `python3 campaigns/misplaced_writes.py DOSSIER_BRUT`. Avant de citer un échec ou une abstention, regarder cette liste.
+
 ## Gardes écrites par des modèles (`GW`)
 
 `campaigns/run/GW.sh` demande à un modèle d’écrire une garde de reprise, puis compte les situations oubliées. Bras `bref` (la tâche seule) et `liste` (la tâche et la liste des pièges). Le programme obtenu tourne dans bubblewrap, sans réseau ni dossier personnel ; sans `bwrap`, rien n’est lancé. Rapport : `python3 campaigns/guards/guard_report.py RAPPORT.md DOSSIER_RESULTATS`. Juger une garde à la main : `python3 campaigns/guards/guard_judge.py garde.py`. Protocole : `protocols/guard-writing-20261220.md`.

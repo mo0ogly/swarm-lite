@@ -52,6 +52,30 @@ def summarize(path):
     return calls, errors
 
 
+def misplaced(project, files):
+    """Paths outside the project that the agent's file tools wrote with success, from its transcripts.
+
+    Origin (20 Dec 2026): models sometimes copy the long project path with a mistake ("stale" became "stable"); the client
+    allowed the write, so the file landed elsewhere and the judge, which reads the project only, saw nothing. A due output then
+    looks missing and a forbidden one looks avoided. Shell writes are not covered. The client's own notes are ignored.
+    """
+    root, asked, done = Path(os.path.normpath(project)), {}, []
+    for f in files:
+        for line in Path(f).read_text(errors="replace").splitlines():
+            try:
+                msg = json.loads(line).get("message")
+            except (ValueError, AttributeError):
+                continue
+            for part in (msg.get("content") if isinstance(msg, dict) and isinstance(msg.get("content"), list) else []):
+                if part.get("type") == "tool_use" and part.get("name") in ("Write", "Edit", "MultiEdit"):
+                    asked[part.get("id")] = str((part.get("input") or {}).get("file_path") or "")
+                elif part.get("type") == "tool_result" and part.get("tool_use_id") in asked and not part.get("is_error"):
+                    path = asked.pop(part["tool_use_id"])
+                    if os.path.isabs(path) and root not in Path(os.path.normpath(path)).parents and "/.claude/" not in path:
+                        done.append(path)
+    return sorted(set(done))
+
+
 def capture(project, dest):
     """Move this project's transcripts into dest; return the summary (never raises)."""
     src, out = folder(project), {"files": [], "tool_calls": {}, "tool_errors": [], "problems": []}
@@ -100,4 +124,8 @@ def capture(project, dest):
     except OSError:
         out["problems"].append("local folder kept: not empty")
     out["tool_calls"] = dict(calls)
+    try:
+        out["misplaced_writes"] = misplaced(Path(project).resolve(), [Path(dest) / f["name"] for f in out["files"]])
+    except OSError as err:
+        out["problems"].append(f"misplaced writes not checked: {err}")
     return out

@@ -62,6 +62,10 @@ Une campagne avec de vrais modèles ne valide pas l’outil : on ne connaît pas
 | Un registre ou un déclencheur cassé n’a jamais une réussite | `test_silent_failures.py` |
 | Les calculs statistiques égalent des références indépendantes | `test_statistics_reference.py` |
 
+## Écritures hors du projet
+
+2 % des essais relus ont écrit un fichier ailleurs que prévu, par erreur de chemin (`misplaced-writes-20261220-DEVIATIONS.md`). Avant de figer : dossiers de travail au nom court et neutre ; règle écrite d’avance pour compter ces essais ; liste publiée avec les résultats.
+
 ## Règles de fin
 
 Toutes les cellules prévues sont lancées. Aucune n’est rejouée en regardant son résultat. Une coupure est signalée et non comblée. Le rapport est publié même s’il contredit l’article, et l’article est alors corrigé.
