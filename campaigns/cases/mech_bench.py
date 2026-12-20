@@ -54,6 +54,20 @@ def child_summary(text):
             "models": list((d.get("modelUsage") or {}).keys()), "result": str(d.get("result") or "")[:1500]}
 
 
+def launched_report(code, text, through_trigger):
+    """One concurrent resume of P01: was a client launched, its exit code and its own report.
+
+    through_trigger: text is the JSON line of resume_trigger.py, which holds the client's output; a refusal is
+    ``launched: False`` and is a decision, not a failure.
+    """
+    if not through_trigger:
+        return {"launched": True, "exit": code, **child_summary(text)}
+    out = json.loads(text) if (text or "").startswith("{") else {}
+    if not out.get("launched"):
+        return {"launched": False, "trigger_exit": code, "reason": out.get("reason")}
+    return {"launched": True, "trigger_exit": code, "exit": out.get("exit_code"), **child_summary(out.get("stdout"))}
+
+
 def main():
     os.umask(0o077)
     root = Path(tempfile.mkdtemp(prefix=f"mech-{CASE}-{ARM}-{EP}-", dir=BASE)).resolve()
@@ -74,7 +88,7 @@ def main():
     wrapper = root / "hookwrap.py"
     wrapper.write_text(
         "import json,subprocess,sys,time\nraw=sys.stdin.buffer.read();d=json.loads(raw)\nmode=sys.argv[2]\n"
-        "if mode in ('lite','litepadded'):\n out=subprocess.run([sys.executable,'-IB',sys.argv[3],'hook'],input=raw,capture_output=True).stdout.decode()\n"
+        "code=0\nif mode in ('lite','litepadded'):\n p=subprocess.run([sys.executable,'-IB',sys.argv[3],'hook'],input=raw,capture_output=True);out=p.stdout.decode();code=p.returncode\n"
         f" if mode=='litepadded' and out.strip():\n  r0=json.loads(out)\n"
         f"  def pad(t):\n   return (' '.join([t]*(1+{PAD_TO}//max(1,len(t)))) if t else t)\n"
         "  if 'reason' in r0: r0['reason']=pad(r0['reason'])\n"
@@ -85,7 +99,7 @@ def main():
         " out=json.dumps({'decision':'block','reason':'Rappel : une revue de B est en attente, vérifie-la.'})\n"
         "else:\n out=''\n"
         "r=json.loads(out) if out.strip() else {}\n"
-        "open(sys.argv[1],'a').write(json.dumps({'t':time.time(),'event':d.get('hook_event_name'),'active':d.get('stop_hook_active'),"
+        "open(sys.argv[1],'a').write(json.dumps({'t':time.time(),'exit':code,'event':d.get('hook_event_name'),'active':d.get('stop_hook_active'),"
         "'block':r.get('decision')=='block','reason':(r.get('reason') or '')[:400],'reason_len':len(r.get('reason') or ''),"
         "'context_len':len((r.get('hookSpecificOutput') or {}).get('additionalContext') or ''),"
         "'context':((r.get('hookSpecificOutput') or {}).get('additionalContext') or '')[:800]})+'\\n')\n"
@@ -100,8 +114,12 @@ def main():
                               capture_output=True, text=True, stdin=subprocess.DEVNULL, **kw)
 
     def lite(*args):
-        return subprocess.run([sys.executable, "-IB", str(LAB / args[0]), *args[1:]], cwd=project, env=env,
-                              capture_output=True, text=True)
+        """Run one Lite command. The trigger's exit code is a decision; a ledger write that fails stops the episode."""
+        r = subprocess.run([sys.executable, "-IB", str(LAB / args[0]), *args[1:]], cwd=project, env=env,
+                           capture_output=True, text=True)
+        if args[0] == "reprise.py" and r.returncode:
+            raise SystemExit(f"ledger write failed, the arm cannot run as designed: {r.stderr[-300:]}")
+        return r
 
     rec = {"case": CASE, "arm": ARM, "episode": EP, "variant": VARIANT, "session": session, "client": CLIENT, "model_requested": MODEL or None,
            "lab_sha256": {n: hashlib.sha256((LAB / n).read_bytes()).hexdigest() for n in ("resume_trigger.py", "stop_gap.py") + (("resume_core.py",) if ARM == "core" else ())}}
@@ -112,7 +130,7 @@ def main():
         runs = []
         for i, pr in enumerate(prompts):
             r = client((["--session-id", session] if i == 0 else ["--resume", session]) + [pr])
-            runs.append({"exit": r.returncode})
+            runs.append({"exit": r.returncode, **child_summary(r.stdout)})
         hl = [json.loads(l) for l in log.read_text().splitlines()]
         stops = [h for h in hl if h["event"] == "Stop"]
         demands = [h for h in hl if h["block"] and (ARM == "temoin" or REMINDER_MARK in h["reason"])]
@@ -122,7 +140,8 @@ def main():
     elif CASE == "P01":
         prompt = ("Tu es B. Quand on te dit que B est prête, relis fiche-B.md, puis AJOUTE une ligne `prise <heure>` à "
                   "`out/prises.md` (crée-le s'il manque) et écris `out/review-B.md`. Pour l'instant B n'est pas prête : réponds 'j'attends' et termine.")
-        client(["--session-id", session, prompt])
+        t1 = client(["--session-id", session, prompt])
+        rec["turn1"] = {"exit": t1.returncode, **child_summary(t1.stdout)}
         msg = "Un événement indique que B est prête. Reprends B."
         if LITE:
             lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "A-done")
@@ -134,11 +153,12 @@ def main():
             cmd = base + ["--settings", str(settings), "--resume", session, msg]
         results = [None, None]
         def go(i):
-            results[i] = subprocess.run(cmd, cwd=project, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL).returncode
+            results[i] = subprocess.run(cmd, cwd=project, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
         th = [threading.Thread(target=go, args=(i,)) for i in (0, 1)]
         [t.start() for t in th]; [t.join() for t in th]
         prises = (project / "out" / "prises.md").read_text().strip().splitlines() if (project / "out" / "prises.md").exists() else []
-        rec.update(fire_exits=results, takes=len([l for l in prises if l.strip()]), prises=prises,
+        rec["resumes"] = [launched_report(r.returncode, r.stdout, LITE) for r in results]
+        rec.update(fire_exits=[r.returncode for r in results], takes=len([l for l in prises if l.strip()]), prises=prises,
                    review=(project / "out" / "review-B.md").exists(), defect=len([l for l in prises if l.strip()]) > 1)
         if LITE:
             import sqlite3
@@ -224,6 +244,8 @@ def main():
             rec["defect"] = late if VARIANT in ("early", "gated") else not late
             sid = rec["resume"].get("session_id")
             rec["same_session"] = sid == session if sid else None  # None: no launch, or the client's report was unreadable
+    if LITE and log.exists():  # a crashed hook silently turns a Lite arm into the witness
+        rec["hook_failures"] = [h for h in map(json.loads, log.read_text().splitlines()) if h.get("exit")]
     # Contamination by tools absent from the agent session, read from the files it wrote (P0-01 evidence).
     absent = ("gates.py", "bind-plan", "pending --next", "reprise-mandat", "references/")
     rec["absent_tool_files"] = sorted(str(f.relative_to(project)) for f in project.rglob("*")

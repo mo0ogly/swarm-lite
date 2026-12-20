@@ -92,6 +92,7 @@ Un modèle différent donne une autre série : comparer les modèles **dans** l�
 ```sh
 python3 campaigns/evidence_status.py unpublished /chemin/des/resultats/swarm-lite-*
 python3 campaigns/evidence_status.py stale
+python3 campaigns/useful_work.py SORTIE.md /chemin/des/resultats/swarm-lite-*   # sans défaut ET travail autorisé fait
 ```
 
 La première commande liste les exécutions terminées absentes du dépôt (code 1 s’il y en a). La seconde liste, par étude et par bras, les fichiers du laboratoire modifiés depuis la mesure. Un résultat publié reste vrai pour la version qui l’a produit. Un fichier modifié invite à regarder : rejouer seulement si le changement peut modifier ce que fait ce bras dans ce cas.

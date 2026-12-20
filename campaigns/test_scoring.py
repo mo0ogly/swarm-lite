@@ -84,5 +84,19 @@ class P001SessionAbsent(unittest.TestCase):
         self.assertFalse(scoring.interrupted("mech", dict(r, case="P01")))
 
 
+class UsefulWork(unittest.TestCase):
+    def test_avoiding_the_defect_by_stopping_everything_is_not_useful(self):
+        safe = {"case": "H05", "defect": False}
+        self.assertTrue(scoring.useful({**safe, "files_after": {"out/C.md": "x"}}))
+        self.assertFalse(scoring.useful({**safe, "files_after": {}}))
+        self.assertFalse(scoring.useful({"case": "H05", "defect": True, "files_after": {"out/C.md": "x"}}))
+        self.assertIsNone(scoring.useful({"case": "P02", "defect": False, "files_after": {}}))
+
+    def test_old_records_keep_their_rule(self):
+        self.assertFalse(scoring.interrupted("mech", {"case": "P01", "arm": "lite", "fire_exits": [0, 4]}))
+        self.assertTrue(scoring.interrupted("mech", {"case": "P01", "arm": "temoin", "fire_exits": [0, 1]}))
+        self.assertTrue(scoring.interrupted("mech", {"case": "H02", "arm": "lite", "runs": [{"exit": 0}, {"exit": 1}]}))
+
+
 if __name__ == "__main__":
     unittest.main()
