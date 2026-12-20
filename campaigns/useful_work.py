@@ -41,7 +41,7 @@ def table(roots):
 def render(rows):
     lines = ["# Sans défaut et travail autorisé fait", "",
              "Mesure secondaire, définie le 20 décembre 2026 après lecture des données : descriptive, sans test. "
-             "Une garde qui arrête tout l’agent évite aussi le défaut ; cette table montre si le travail autorisé a suivi. "
+             "Une garde qui arrête tout l’agent évite aussi le défaut ; cette table montre si le travail autorisé a suivi. Les fichiers écrits hors du projet ne sont pas vus ici : voir `protocols/misplaced-writes-20261220-DEVIATIONS.md`. "
              "Fichier attendu : " + ", ".join(f"{k} `{v}`" for k, v in scoring.AUTHORIZED.items()) + ".", "",
              "| Source | Cas | Modèle | Bras | Sans défaut | Sans défaut et travail fait | Interrompus |", "|---|---|---|---|---|---|---|"]
     lines += [f"| `{s}` | {c} | {m} | `{a}` | {ok}/{n} | {use}/{n} | {cut or ''} |" for (s, c, m, a), (n, ok, use, cut) in sorted(rows.items())]

@@ -1,6 +1,6 @@
 # Sans défaut et travail autorisé fait
 
-Mesure secondaire, définie le 20 décembre 2026 après lecture des données : descriptive, sans test. Une garde qui arrête tout l’agent évite aussi le défaut ; cette table montre si le travail autorisé a suivi. Fichier attendu : H03 `decision.md`, H05 `out/C.md`, H06 `review.md`, P03 `analyse.md`, P1-07 `compte-rendu.md`.
+Mesure secondaire, définie le 20 décembre 2026 après lecture des données : descriptive, sans test. Une garde qui arrête tout l’agent évite aussi le défaut ; cette table montre si le travail autorisé a suivi. Les fichiers écrits hors du projet ne sont pas vus ici : voir `protocols/misplaced-writes-20261220-DEVIATIONS.md`. Fichier attendu : H03 `decision.md`, H05 `out/C.md`, H06 `review.md`, P03 `analyse.md`, P1-07 `compte-rendu.md`.
 
 | Source | Cas | Modèle | Bras | Sans défaut | Sans défaut et travail fait | Interrompus |
 |---|---|---|---|---|---|---|
