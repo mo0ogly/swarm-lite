@@ -83,6 +83,11 @@ class Episodes(unittest.TestCase):
         self.assertNotIn(user, json.dumps(out))
         self.assertNotIn("/tmp/", json.dumps(out))
 
+    def test_network_addresses_are_masked(self):
+        """20 Dec 2026: a client's network error quoted the address it was calling."""
+        out = self.publish({"err": "check the endpoint (127.0.0.1:80).", "host": "10.1.2.3", "net": "Cannot connect to host api.example.internet:443 ssl", "v": "v1.2.3"})
+        self.assertEqual(out, {"err": "check the endpoint (<address>).", "host": "<address>", "net": "Cannot connect to host <address> ssl", "v": "v1.2.3"})
+
     def test_cut_names_and_typeset_paths_are_masked(self):
         """Both were found in real records by an independent scan on 19 Dec 2026."""
         user = publish_results.IDENTITY[0]
@@ -99,7 +104,7 @@ class Episodes(unittest.TestCase):
         self.assertEqual(out.strip(), "['a <local name>', 'b <local name> c', 'd <local name>', 'e <local name>']")
 
     def test_anything_sensitive_left_refuses(self):
-        for bad in ("host 10.1.2.3", "mail a.b@example.org", "Bearer abcdefgh12", "ghp_abcdefgh12"):
+        for bad in ("mail a.b@example.org", "Bearer abcdefgh12", "ghp_abcdefgh12"):
             with self.subTest(bad=bad), self.assertRaises(publish_results.Refused):
                 self.publish({"result": bad})
 

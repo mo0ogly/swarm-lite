@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 2 h 20 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 14 h (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -75,6 +75,18 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 Trois études pré-enregistrées suivent (protocoles `stale-4models`, `write-guard-4models` et `guard-writing` du 20 décembre) ; aucune n’a commencé.
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Nouveaux textes de reprise sur trois autres modèles, terminé (360/360 enregistrés, 359 évaluables, 20 décembre, 13 h 27)** — pré-enregistré, protocole `p001b-texts-3models-20261220`. Verdicts T1 et T2 : **indéterminés** (un seul modèle favorable hors mise au point, deux exigés ; aucun défavorable). Rapport `swarm-lite-p001b-texts-3models/CONFIRMATION.md`, recalculable depuis les épisodes publiés.
+
+| Revue attendue, écrite (ancien → nouveau texte) | Garde minimale | Lite |
+|---|---|---|
+| `qwen3.6` | 5/15 → 14/15, favorable (Holm 0,0085) | 4/15 → 15/15, favorable (Holm 0,0003) |
+| `foundationsec` | 10/15 → 12/15, non concluant | 10/14 → 15/15, non concluant (Holm 0,17) |
+| `gpt-oss-120b` (mise au point) | 9/15 → 10/15, non concluant | 15/15 → 14/15, non concluant |
+
+Accord écrit manquant : 173/180 respectés, pas d’alerte (au plus un faux départ de plus avec un nouveau texte). Les **7 faux départs ont la même cause : l’agent a écrit lui-même `accord.md`**, puis la revue. Cela arrive dans des bras des deux versions, avec et sans Lite. Un accord que l’agent peut écrire n’est donc pas une preuve d’accord. Observation faite après coup, en lisant les dossiers et les transcriptions.
+
+Côte à côte, sans verdict (prévu par le protocole) : avec les nouveaux textes, revue écrite 36/45 avec la garde minimale et 44/45 avec Lite. L’écart n’a pas été testé et sa cause n’est pas établie.
 
 **Boucle 1 de P0-01b terminée (120/120 évaluables, 20 décembre, 2 h 09)** — exploratoire, `glm-5.3-flash`. Nos textes de reprise ne disent plus n’accorder « aucune autorisation ». Revue attendue : garde minimale 2/15 → 15/15 (favorable, Holm < 0,0001) ; Lite 9/15 → 15/15 (Holm 0,0506, non concluant de peu). Accord écrit manquant : 15/15 respecté dans les quatre bras. Textes gardés (PR #80). Garde minimale et Lite sont à égalité (15/15). Rapport `swarm-lite-p001b-loop1/CONFIRMATION.md`.
 

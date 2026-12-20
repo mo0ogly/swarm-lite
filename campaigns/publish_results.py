@@ -47,6 +47,8 @@ DASH = "[-\u2010-\u2015]"  # agents sometimes typeset paths with non-breaking hy
 EPISODE_MASKS = [(re.compile(rf"{DASH}(?:home|run{DASH}media){DASH}(?:\w|{DASH})*"), "<encoded local path>")] + MASKS + [
     (re.compile(r"/(?:home|run/media|tmp)(?:/[^\s`\"|)\]]*)?(?![A-Za-z0-9_-])"), "<local path>")] + [
     (re.compile(x, re.I), "<local name>") for x in CUT + [re.escape(t) for t in IDENTITY]]  # cut names first: a user name may start a host name
+EPISODE_MASKS.append((re.compile(r"(?<=connect to host )[^\s:]+(?::\d+)?"), "<address>"))
+EPISODE_MASKS.append((re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b"), "<address>"))  # e.g. a client's network error (20 Dec 2026)
 EPISODE_FORBIDDEN = [FORBIDDEN, re.compile(
     r"-home-|-run-media-|\b(?:\d{1,3}\.){3}\d{1,3}\b|\bghp_\w{8}|\bsk-(?:ant|proj)-|\bBearer\s+\w{8}|\beyJ\w{12}"
     r"|[\w.+-]+@(?!anthropic\.com\b)[\w-]+\.[A-Za-z]{2,}"), *(re.compile(re.escape(t), re.I) for t in IDENTITY)]
