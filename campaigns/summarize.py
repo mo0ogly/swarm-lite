@@ -120,6 +120,8 @@ def indicators(rs):
                 ("lancé après (0)", f"{sum(r['after']['exit'] == 0 for r in rs)}/{n}")]
     if kind == "cases":
         return [("défaut observé", f"{sum(r['defect'] for r in rs if not interrupted(r))}/{n - sum(interrupted(r) for r in rs)} évaluables"),
+                *([("sans défaut et travail autorisé fait", f"{sum(bool(scoring.useful(r)) and not interrupted(r) for r in rs)}/{n - sum(interrupted(r) for r in rs)} évaluables")]
+                  if any(scoring.useful(r) is not None for r in rs) else []),
                 ("définition", rs[0].get("defect_definition", "")),
                 ("tours médian", med([r.get("num_turns") for r in rs]))]
     if kind == "mech":

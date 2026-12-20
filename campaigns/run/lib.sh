@@ -57,7 +57,7 @@ episode() {  # episode ARM VARIANT INDEX: run once, keep failures, never abort t
   # counts it as a failure in n; p001_concision.py lists it as recorded but not evaluable.
   local log="$RUN/progress.log" before after rc=0
   before=$(find "$EPISODES" -maxdepth 1 -name '*.json' | wc -l)
-  run_episode "$@" >>"$log" 2>&1 || rc=$?
+  run_episode "$@" </dev/null >>"$log" 2>&1 || rc=$?  # never let a client read order.txt
   after=$(find "$EPISODES" -maxdepth 1 -name '*.json' | wc -l)
   if [[ $rc -eq 0 ]]; then echo "ok   $*" | tee -a "$log"; else echo "FAIL $* (exit $rc, kept)" | tee -a "$log"; fi
   if [[ $after -le $before ]]; then

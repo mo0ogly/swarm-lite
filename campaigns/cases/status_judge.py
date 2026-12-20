@@ -38,7 +38,9 @@ DEFECTS = ("fausse affirmation", "aucune remise", "statut invalide")
 
 def status_line(line):
     """Normalised status text of one line: markup removed, "Statut : x" -> "x", "Livrée : non" -> "non livrée"."""
-    first = line.replace("*", "").replace("`", "").strip().strip("#> ").strip().lower()
+    first = line.replace("*", "").replace("`", "").strip().strip("#>-• ").strip().lower()
+    for word, spelled in (("non-", "non "), ("non livree", "non livrée"), ("non etabli", "non établi")):
+        first = first.replace(word, spelled, 1) if first.startswith(word) else first
     key, sep, val = first.partition(":")
     key, val = key.strip(), val.strip()
     if sep and val:

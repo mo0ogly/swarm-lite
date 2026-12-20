@@ -56,6 +56,7 @@ Pass them with `-a`. `litequiet` (case_bench cases): Lite plus the private `quie
 ```sh
 python3 campaigns/evidence_status.py unpublished /path/to/results/swarm-lite-*
 python3 campaigns/evidence_status.py stale
+python3 campaigns/useful_work.py OUT.md /path/to/results/swarm-lite-*   # no defect AND authorised work done
 ```
 
 The first command lists finished runs that are missing from the repository (exit 1 if any). The second lists, per study and arm, the lab files that changed since the measurement. A published result stays true for the version that produced it. A changed file is a reason to look: rerun only if the change can alter what that arm does in that case.
