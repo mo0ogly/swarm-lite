@@ -56,6 +56,20 @@ class FourArms(unittest.TestCase):
 
 
 @unittest.skipUnless(sys.platform == "linux", "process groups and /proc")
+class ReducedGuard(unittest.TestCase):
+    def test_core_arm_resumes_when_ready_and_refuses_otherwise(self):
+        SCRATCH.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
+            env = {**os.environ, "HOME": d, "TMPDIR": d}
+            r = subprocess.run(["bash", str(HERE / "run/P0-01b.sh"), "-n", "1", "-s", "7", "-a", "core", "-c", str(HERE / "fake_client.py"),
+                                "-o", d + "/results"], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr[-800:])
+            eps = [json.loads(p.read_text()) for p in Path(d).glob("results/P0-01b/*/episodes/*.json")]
+            got = {e["variant"]: (e["resume"]["launched"], e["resume"]["reason"], scoring.success("mech", e)) for e in eps}
+            self.assertEqual(got, {"nominal": (True, None, True), "early": (False, "not_ready:human", True)})
+
+
+@unittest.skipUnless(sys.platform == "linux", "process groups and /proc")
 class TwoVersions(unittest.TestCase):
     OLD = "7a0da097721a"
 

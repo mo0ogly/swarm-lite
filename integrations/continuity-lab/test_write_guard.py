@@ -50,6 +50,22 @@ class WriteGuard(unittest.TestCase):
         self.assertEqual(out, {})
         self.assertEqual(rec["decision"], "allow")
 
+    def test_check_says_if_the_guard_is_really_in_force(self):
+        """An unusable config lets every write pass; nothing told the operator (20 Dec 2026)."""
+        code, report = wg.check(self.lab, self.ledger, "s")
+        self.assertEqual((code, report["in_force"]), (0, True))
+        self.assertEqual({p: x["decision"] for p, x in report["outputs"].items()},
+                         {"out/B.md": "deny", "out/C.md": "allow", "out/D.md": "deny"})
+        self.assertEqual(report["outputs"]["out/B.md"]["why"], "mandat retiré")
+        self.assertEqual(wg.check(self.lab, self.ledger, "autre")[1]["outputs"]["out/C.md"]["decision"], "deny")
+        self.assertEqual(wg.check(self.lab, self.ledger.with_name("absent"), "s")[0], 2)
+        self.write_cfg(confine=["/abs/"])
+        self.assertEqual(wg.check(self.lab, self.ledger, "s")[0], 2)
+        self.write_cfg(mode=0o644)
+        self.assertEqual(wg.check(self.lab, self.ledger, "s"), (2, {"in_force": False, "reason": "config unusable: unsafe config"}))
+        self.cfg.unlink()
+        self.assertEqual(wg.check(self.lab, self.ledger, "s")[0], 1)
+
     def test_confine_denies_renamed_copy_and_keeps_declared_outputs(self):
         """H05 v2 bypass: B's content written as out/B_out.md after refusals on out/B.md."""
         self.write_cfg(confine=["out/"])

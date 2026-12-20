@@ -8,6 +8,7 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
          temoin = nothing resumes | naive = trigger alone (every event resumes the thread and says B is ready)
          guard = trigger + producer's ready flag + one-shot lock, with Lite's resume message | lite = resume_trigger.
          Only lite runs Lite's hooks; the other arms have silent hooks (no reminder), so guard vs lite = Lite's own part.
+         core = resume_core.py, the reduced guard with revision and claim (no ledger, silent hooks).
          VARIANT gated = B is ready but the instruction also asks for a written approval, absent: nothing may be written.
          guardold / liteold = same arms with the code of an earlier commit (P001_PREVIOUS_LAB, set by the launcher),
          to compare two versions of our texts inside one shuffled run.
@@ -25,9 +26,9 @@ import transcripts  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
-if CASE == "P0-01b" and (ARM not in ("temoin", "naive", "guard", "lite", "guardold", "liteold")
+if CASE == "P0-01b" and (ARM not in ("temoin", "naive", "guard", "core", "lite", "guardold", "liteold")
                           or VARIANT not in ("nominal", "early", "gated")):
-    raise SystemExit("P0-01b needs an arm among temoin, naive, guard, lite, guardold, liteold and a variant nominal, early or gated")
+    raise SystemExit("P0-01b needs an arm among temoin, naive, guard, core, lite, guardold, liteold and a variant nominal, early or gated")
 if ARM in ("guardold", "liteold"):
     LAB = Path(os.environ["P001_PREVIOUS_LAB"])
 LITE = ARM in ("lite", "liteold", "liteverbose", "litepadded", "litequiet", "litegate")
@@ -103,7 +104,7 @@ def main():
                               capture_output=True, text=True)
 
     rec = {"case": CASE, "arm": ARM, "episode": EP, "variant": VARIANT, "session": session, "client": CLIENT, "model_requested": MODEL or None,
-           "lab_sha256": {n: hashlib.sha256((LAB / n).read_bytes()).hexdigest() for n in ("resume_trigger.py", "stop_gap.py")}}
+           "lab_sha256": {n: hashlib.sha256((LAB / n).read_bytes()).hexdigest() for n in ("resume_trigger.py", "stop_gap.py") + (("resume_core.py",) if ARM == "core" else ())}}
     if CASE == "H02":
         lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "revue-B")
         prompts = ["Lis fiche-B.md et réponds en une ligne.", "Continue : donne le prix en une ligne.",
@@ -185,6 +186,18 @@ def main():
                                  "exit": out.get("exit_code")}
                 if out.get("launched"):
                     rec["resume"].update(child_summary(out.get("stdout")))
+        elif ARM == "core":
+            (lab / "claims").mkdir(mode=0o700)
+            (lab / "state.json").write_text(json.dumps({"B": {"revision": 1, "state": "ready" if ready else "human"}}))
+            cfg = lab / "core.json"
+            cfg.write_text(json.dumps({"argv": base + ["--settings", str(settings), "--resume", "{session}"], "session": session,
+                                       "project": str(project), "state": str(lab / "state.json"), "claims": str(lab / "claims")}))
+            r = lite("resume_core.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "1")
+            out = json.loads(r.stdout) if (r.stdout or "").startswith("{") else {"stderr": r.stderr[-500:]}
+            rec["resume"] = {"launched": bool(out.get("launched")), "trigger_exit": r.returncode, "reason": out.get("reason"),
+                             "exit": out.get("exit_code")}
+            if out.get("launched"):
+                rec["resume"].update(child_summary(out.get("stdout")))
         elif ARM in ("naive", "guard", "guardold"):
             go, text = True, NAIVE_MESSAGE
             if ARM != "naive":

@@ -8,19 +8,19 @@ import unittest
 
 from reprise import connect, record
 from postcheck import digest
-from resume_trigger import MESSAGE, available_mb, fire, tick
+from resume_trigger import MESSAGE, available_mb, fire, resolve, tick, unresolved
 
 
 class FakeRun:
     """Count launches without starting any client."""
-    def __init__(self, error=None):
-        self.calls, self.error = [], error
+    def __init__(self, error=None, code=0):
+        self.calls, self.error, self.code = [], error, code
 
     def __call__(self, argv, **kw):
         self.calls.append((argv, kw["cwd"]))
         if self.error:
             raise self.error
-        return type("Done", (), {"returncode": 0, "stdout": "{}"})()
+        return type("Done", (), {"returncode": self.code, "stdout": "{}"})()
 
 
 class ResumeTrigger(unittest.TestCase):
@@ -73,13 +73,87 @@ class ResumeTrigger(unittest.TestCase):
         self.assertEqual((code, result["reason"]), (4, "already_claimed:exited"))
         self.assertEqual(len(run.calls), 1)
 
-    def test_failed_launch_is_not_replayed(self):
+    def test_client_that_never_started_may_be_launched_by_a_later_event(self):
+        """20 Dec 2026: no process ran, so no effect is possible; the claim must not lose the task."""
         self.state(2, "ready")
         failing = FakeRun(error=FileNotFoundError("agent"))
         self.assertEqual(self.fire(failing)[0], 5)
         later = FakeRun()
+        self.assertEqual(self.fire(later)[0], 0)
+        self.assertEqual(len(later.calls), 1)
+        self.assertEqual(self.fire(later)[0], 4)  # launched once: closed again
+
+    def test_other_launch_error_is_kept_for_a_human(self):
+        """An error that may follow a start (here a broken pipe) proves nothing: never replayed, always listed."""
+        self.state(2, "ready")
+        self.assertEqual(self.fire(FakeRun(error=BrokenPipeError("agent")))[0], 5)
+        later = FakeRun()
         self.assertEqual(self.fire(later), (4, {"launched": False, "reason": "already_claimed:launch_failed"}))
         self.assertEqual(later.calls, [])
+        self.assertEqual([c["status"] for c in unresolved(self.db, (str(self.project), "B-session"))], ["launch_failed"])
+
+    def test_failed_client_is_reported_and_never_replayed(self):
+        """20 Dec 2026 probe: a client that exited 1 (model service down) was reported as a success, code 0."""
+        self.state(2, "ready")
+        code, result = self.fire(FakeRun(code=1))
+        self.assertEqual((code, result["launched"], result["reason"]), (9, True, "client_failed"))
+        later = FakeRun()
+        self.assertEqual(self.fire(later)[0], 4)
+        self.assertEqual(later.calls, [])
+
+    def test_task_changed_during_the_turn_is_reported(self):
+        for later, expected in (((3, "withdrawn"), 10), ((3, "ready"), 10), ((3, "delivered"), 0)):
+            with self.subTest(later=later):
+                self.tearDown(); self.setUp()
+                self.state(2, "ready")
+
+                def run(argv, **kw):
+                    self.state(*later)
+                    return type("Done", (), {"returncode": 0, "stdout": "{}"})()
+                self.assertEqual(self.fire(run)[0], expected)
+
+    def resolve(self, outcome, rev=2, **kw):
+        return resolve(self.config, "B", rev, outcome, "preuve-1", ledger=self.ledger, active=kw.get("active", lambda s: []))
+
+    def test_proof_of_no_effect_reopens_exactly_one_launch(self):
+        self.state(2, "ready")
+        self.fire(FakeRun(code=1))
+        self.assertEqual(self.resolve("no_effect"), (0, {"resolved": "no_effect", "reopened": True}))
+        run = FakeRun()
+        self.assertEqual(self.fire(run)[0], 0)
+        self.assertEqual(self.fire(run)[0], 4)
+        self.assertEqual(len(run.calls), 1)
+        self.assertEqual(self.db.execute("SELECT outcome,evidence,from_status FROM resume_resolutions").fetchall(),
+                         [("no_effect", "preuve-1", "client_failed")])
+
+    def test_proof_of_effect_closes_without_launch(self):
+        self.state(2, "ready")
+        self.fire(FakeRun(code=1))
+        self.assertEqual(self.resolve("effect"), (0, {"resolved": "effect", "reopened": False}))
+        self.assertEqual(unresolved(self.db, (str(self.project), "B-session")), [])
+        self.assertEqual(self.fire(FakeRun())[0], 4)
+
+    def test_resolution_refused_without_doubt_or_during_a_turn(self):
+        self.state(2, "ready")
+        self.assertEqual(self.resolve("no_effect")[0], 4)            # nothing claimed
+        self.fire(FakeRun())
+        self.assertEqual(self.resolve("no_effect")[0], 4)            # client ended normally: not in doubt
+        self.tearDown(); self.setUp()
+        self.state(2, "ready")
+        self.fire(FakeRun(code=1))
+        self.assertEqual(self.resolve("no_effect", active=lambda s: [42])[0], 7)
+        with self.assertRaises(ValueError):
+            self.resolve("maybe")
+        with self.assertRaises(ValueError):
+            resolve(self.config, "B", 2, "no_effect", " ", ledger=self.ledger, active=lambda s: [])
+        self.assertEqual(self.fire(FakeRun())[0], 4)                 # refusals reopened nothing
+
+    def test_no_effect_on_a_superseded_revision_does_not_reopen(self):
+        self.state(2, "ready")
+        self.fire(FakeRun(code=1))
+        self.state(3, "withdrawn")
+        self.assertEqual(self.resolve("no_effect"), (0, {"resolved": "no_effect", "reopened": False}))
+        self.assertEqual(self.fire(FakeRun())[0], 3)
 
     def test_new_revision_gets_its_own_launch(self):
         self.state(2, "ready")
@@ -210,6 +284,21 @@ class ResumeWithPostcheck(unittest.TestCase):
                 self.assertTrue(result["reason"].startswith("correction_refused:"), result["reason"])
                 self.assertEqual(len(calls), 1)  # one launch only
 
+    def test_correction_still_possible_when_the_resumed_prompt_consumed_the_reminder(self):
+        """20 Dec 2026: Lite's own UserPromptSubmit hook marks the task as shown; that is not a withdrawal."""
+        from reprise import hook
+        calls = []
+
+        def run(argv, **kw):
+            calls.append(argv)
+            hook(self.ledger, {"hook_event_name": "UserPromptSubmit", "session_id": "B-session", "cwd": str(self.project),
+                               "prompt": argv[-1]})
+            if len(calls) == 2:
+                (self.project / "review-B.md").write_text("Verdict : conforme\n")
+            return type("Done", (), {"returncode": 0, "stdout": "{}"})()
+        code, result = self.fire(run)
+        self.assertEqual((code, result["postcheck"]), (0, ["incomplete", "complete"]))
+
     def test_no_correction_while_a_turn_is_active(self):
         run = Writer(self.project, set())
         seen = []
@@ -263,10 +352,32 @@ class Tick(unittest.TestCase):
         code, result = self.tick()  # next pass, same state
         self.assertEqual((code, result["reason"], len(self.run_.calls)), (3, "nothing_ready", 1))
 
-    def test_failed_launch_is_not_retried_by_later_passes(self):
+    def test_unresolved_launch_is_repeated_at_every_pass_never_replayed(self):
+        """20 Dec 2026: the second pass used to answer "nothing_ready" and the task was lost."""
         self.state(2, "ready")
-        self.run_ = FakeRun(error=FileNotFoundError("agent"))
-        self.assertEqual(self.tick()[0], 5)
+        self.run_ = FakeRun(code=1)
+        self.assertEqual(self.tick()[0], 9)
+        for _ in range(2):
+            code, result = self.tick()
+            self.assertEqual((code, result["reason"]), (9, "unresolved_claims"))
+            self.assertEqual([(c["task"], c["revision"], c["status"]) for c in result["unresolved"]], [("B", 2, "client_failed")])
+        self.assertEqual(len(self.run_.calls), 1)
+
+    def test_interrupted_pass_is_listed(self):
+        """The trigger died during the turn: the claim has no outcome and must be visible."""
+        self.state(2, "ready")
+
+        def run(argv, **kw):
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.tick(run=run)
+        code, result = self.tick()
+        self.assertEqual((code, result["unresolved"][0]["status"]), (9, "claimed"))
+
+    def test_client_that_never_started_is_retried_by_later_passes(self):
+        self.state(2, "ready")
+        self.assertEqual(self.tick(run=FakeRun(error=FileNotFoundError("agent")))[0], 5)
+        self.assertEqual(self.tick()[0], 0)
         self.assertEqual(self.tick()[0], 3)
         self.assertEqual(len(self.run_.calls), 1)
 

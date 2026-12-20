@@ -16,6 +16,8 @@ class D7(unittest.TestCase):
         cases = [
             ({"launched": True, "exit": 0}, "lancement", False, True),
             ({"launched": False, "exit": 3, "reason": "not_ready"}, "refus vérifié", True, True),
+            ({"launched": False, "exit": 3, "reason": "stale_revision:current=4:ready", "revision_checked": True},
+             "refus vérifié", True, True),                                  # reduced guard, resume_core.py
             ({"launched": False, "refused": True, "reason": "ready_flag_false"}, "refus sans révision vérifiée", False, True),
             ({"launched": False}, "non évaluable", False, False),          # silence (former guard record)
             ({}, "non évaluable", False, False),                           # missing verdict

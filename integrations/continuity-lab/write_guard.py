@@ -18,7 +18,9 @@ path remains outside the guard. If the ledger cannot be read, writes to declared
 
 Limits (stated, measured by the campaigns): the check runs when the tool is
 called, not atomically with the write; Bash detection is textual, so an indirect
-write (script, interpreter, variable-built path) is not reliably caught. The
+write (script, interpreter, variable-built path) is not reliably caught. An unusable
+config disables the guard, which is only logged: run ``write_guard.py check --session S``
+after every change (exit 0 in force, 1 absent, 2 unusable). The
 guard enforces authorisations already recorded in the ledger; it grants none.
 """
 import json
@@ -190,13 +192,9 @@ def decide(payload, lab, ledger):
         return _deny(reason), {"decision": "deny", "tool": tool, "tasks": sorted(hit), "why": "ledger unreadable"}
     blocked = {}
     for task in sorted(hit):
-        fact = st.get(task)
-        if fact is None:
-            blocked[task] = "aucune décision dans cette session"
-        elif type(fact["revision"]) is not int or fact["revision"] < 1:
-            blocked[task] = "révision du registre invalide"
-        elif fact["state"] != "ready":
-            blocked[task] = CLOSED.get(fact["state"], "état non autorisé")
+        why = _blocked(st.get(task))
+        if why:
+            blocked[task] = why
     log = {"decision": "deny" if blocked else "allow", "tool": tool,
            "tasks": sorted(hit), "states": st}
     if not blocked:
@@ -206,16 +204,62 @@ def decide(payload, lab, ledger):
     return _deny(reason + ". Poursuis les tâches autorisées."), log
 
 
+def check(lab, ledger, session):
+    """Say whether the guard is really in force and what it would decide now. Return (exit_code, report).
+
+    Read-only. 0: usable config and readable ledger, one decision per declared output; 1: no config, so no
+    guard; 2: config or ledger unusable (an unusable config lets every write pass; an unreadable ledger
+    refuses every declared output). It does not prove that the client loads the hook.
+    """
+    try:
+        cfg = _config(lab)
+    except (OSError, ValueError) as error:
+        return 2, {"in_force": False, "reason": f"config unusable: {error or type(error).__name__}"}
+    if cfg is None:
+        return 1, {"in_force": False, "reason": f"no {CONFIG}"}
+    project = str(Path(cfg["project"]).resolve())
+    if not Path(project).is_dir():
+        return 2, {"in_force": False, "reason": "project directory not found"}
+    try:
+        st = states(ledger, (project, session), cfg["outputs"])
+    except sqlite3.Error:
+        return 2, {"in_force": True, "reason": "ledger unreadable: every declared output is refused"}
+    now = {}
+    for task, paths in sorted(cfg["outputs"].items()):
+        fact = st.get(task)
+        why = _blocked(fact)
+        for path in paths:
+            now[path] = {"task": task, "decision": "deny" if why else "allow", "why": why or "prête"}
+    return 0, {"in_force": True, "outputs": now, "confine": cfg.get("confine", [])}
+
+
+def _blocked(fact):
+    """Why this ledger fact refuses a write, or None when an explicit ready record allows it."""
+    if fact is None:
+        return "aucune décision dans cette session"
+    if type(fact["revision"]) is not int or fact["revision"] < 1:
+        return "révision du registre invalide"
+    if fact["state"] != "ready":
+        return CLOSED.get(fact["state"], "état non autorisé")
+    return None
+
+
 def _deny(reason):
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                    "permissionDecisionReason": reason}}
 
 
 def main():
-    if sys.argv[1:] != ["hook"]:
-        raise SystemExit("usage: write_guard.py hook  (PreToolUse event JSON on stdin)")
+    checking = len(sys.argv) == 4 and sys.argv[1:3] == ["check", "--session"]
+    if sys.argv[1:] != ["hook"] and not checking:
+        raise SystemExit("usage: write_guard.py hook  (PreToolUse event JSON on stdin)\n"
+                         "       write_guard.py check --session SESSION")
     from reprise import _lab_directory, state_path
     lab, ledger = _lab_directory(), state_path()
+    if checking:
+        code, report = check(lab, ledger, sys.argv[3])
+        print(json.dumps(report, ensure_ascii=False, indent=1))
+        raise SystemExit(code)
     raw = sys.stdin.read(65_536)
     try:
         payload = json.loads(raw)

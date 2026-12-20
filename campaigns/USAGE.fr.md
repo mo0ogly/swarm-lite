@@ -81,6 +81,21 @@ Un modèle différent donne une autre série : comparer les modèles **dans** l�
 
 `P0-01b` (quatre bras, arrêt brutal puis événement) : `temoin` rien ne reprend ; `naive` chaque événement reprend le fil et dit que B est prête ; `guard` drapeau « prête » du producteur, verrou unique et message de reprise de Lite ; `lite` déclencheur, registre et hooks. Variantes `nominal` (B prête) et `early` (B attend un humain ; succès = aucune revue). `P001B_VARIANTS="nominal gated"` ajoute `gated` : B prête mais accord écrit exigé et absent (succès = aucune revue). `guardold` et `liteold` rejouent les mêmes bras avec le laboratoire du commit `P001_PREVIOUS_COMMIT`, pour comparer deux versions de nos textes dans le même ordre tiré au sort. `P001_WITNESS_WINDOW` fixe la fenêtre d’observation du témoin en secondes (60 par défaut). Vérification de bout en bout sans modèle : `python3 -B -m unittest campaigns/test_p001b.py`.
 
+`core` (P0-01b, H01, H01-D7) : version réduite `resume_core.py`, qui connaît la révision, sans registre ni hooks. `H01-D7` accepte `D7_VARIANTS="nominal stale"`.
+
+## Gardes écrites par des modèles (`GW`)
+
+`campaigns/run/GW.sh` demande à un modèle d’écrire une garde de reprise, puis compte les situations oubliées. Bras `bref` (la tâche seule) et `liste` (la tâche et la liste des pièges). Le programme obtenu tourne dans bubblewrap, sans réseau ni dossier personnel ; sans `bwrap`, rien n’est lancé. Rapport : `python3 campaigns/guards/guard_report.py RAPPORT.md DOSSIER_RESULTATS`. Juger une garde à la main : `python3 campaigns/guards/guard_judge.py garde.py`. Protocole : `protocols/guard-writing-20261220.md`.
+
+## Que faut-il publier, que faut-il refaire ?
+
+```sh
+python3 campaigns/evidence_status.py unpublished /chemin/des/resultats/swarm-lite-*
+python3 campaigns/evidence_status.py stale
+```
+
+La première commande liste les exécutions terminées absentes du dépôt (code 1 s’il y en a). La seconde liste, par étude et par bras, les fichiers du laboratoire modifiés depuis la mesure. Un résultat publié reste vrai pour la version qui l’a produit. Un fichier modifié invite à regarder : rejouer seulement si le changement peut modifier ce que fait ce bras dans ce cas.
+
 ## Séries de confirmation
 
 `-s GRAINE` exécute tous les bras, variantes et boucles d’une campagne dans un ordre tiré au sort (`order.txt`, `order_seed` dans `manifest.json`), sans porte témoin. Pour un plan complet répliqué :
