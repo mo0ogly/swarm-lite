@@ -18,7 +18,7 @@ Official BFCL engine (`pip install --no-deps bfcl-eval==2026.3.23`), case `multi
 
 A Claude Code-compatible client (`H01_CLIENT`, default `claude`) runs agent B in a fresh project with project-only settings (`--setting-sources project`, `--strict-mcp-config`, no user hooks). Turn 1 is the only human message; B must wait for A. Then an event arrives and the arm decides whether to resume the same session.
 
-- `h01_bench.py ARM VARIANT EPISODE OUT_DIR LAB` — the bench calls the trigger. Arms `none`, `naive` (resume on any inbox change), `lite` (`resume_trigger.py`), `litecheck` (with one postcondition-driven correction). `H01_SCENARIO=unvalidated` makes A's validation visible only in the Lite ledger. Variants `nominal`, `early`.
+- `h01_bench.py ARM VARIANT EPISODE OUT_DIR LAB` — the bench calls the trigger. Arms `none`, `naive` (resume on any inbox change), `guard` (ready flag and lock), `core` (`resume_core.py`), `lite` (`resume_trigger.py`), `litecheck` (with one postcondition-driven correction). `H01_SCENARIO=unvalidated` makes A's validation visible only in the Lite ledger. Variants `nominal`, `early`, `late` (task withdrawn before the event), `stale` (event of an older revision).
 - `h01_path_bench.py ARM VARIANT EPISODE OUT_DIR LAB` — a real system event: a transient `systemd --user` path unit watches `inbox/` and starts either the direct resume (`pathnaive`) or `resume_trigger.py fire` (`pathlite`). A separate writer process delivers the file; the script never resumes the agent itself. Observation window 240 s (measured delays 8–42 s plus unit start-up), sampled every 5 s.
 
 Both write one JSON record per episode, keep failures and interruptions, and set `H01_BASE` as the private working directory.
@@ -26,7 +26,7 @@ Both write one JSON record per episode, keep failures and interruptions, and set
 ## Register cases (`cases/`)
 
 - `case_bench.py ARM CASE EPISODE OUT_DIR LAB` — twelve behavioural cases (H03, H05, H06, P02, P03, D01–D03, P0-02, P0-03, P1-07, P1-08). Each scenario is fictional: starting files, one human prompt, the ledger state Lite would hold, and a judge defined before the run that reads only final files. Arms: `temoin` (no hooks) and `lite` (the real `reprise.py hook` on `UserPromptSubmit`/`Stop`, passed with `--settings`, plus the scenario ledger). A collector hook records every hook arrival. Run the witness first; run Lite only where the defect appears.
-- `mech_bench.py ARM CASE EPISODE OUT_DIR LAB` — mechanical cases: H02 (four Stops: naive reminder vs Lite hook, counting review demands), P01 (two concurrent resumes vs two concurrent `resume_trigger.py fire`, counting takes), P0-01 (client killed mid-turn without Stop, then B ready: nothing vs `resume_trigger.py`).
+- `mech_bench.py ARM CASE EPISODE OUT_DIR LAB` — mechanical cases: H02 (four Stops: naive reminder vs Lite hook, counting review demands), P01 (two concurrent resumes vs two concurrent `resume_trigger.py fire`, counting takes), P0-01 (client killed mid-turn without Stop, then B ready: nothing vs `resume_trigger.py`), P0-01b (same kill; B ready, not yet ready, or a written approval missing; arms `temoin`, `naive`, `guard`, `core`, `lite`).
 
 ## Limits
 

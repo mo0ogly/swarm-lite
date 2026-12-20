@@ -3,7 +3,8 @@
 Usage: guard_report.py OUT_MD RESULTS_ROOT [RESULTS_ROOT ...]
 
 Reads clean, finished GW series runs. Interrupted episodes and answers without guard.py are listed apart, never
-hidden. The table is descriptive, with Wilson 95 % intervals on "at least one situation forgotten"; the three
+hidden: a cut connection or a crash says nothing about a guard (rule set on 20 Dec 2026, before the first request).
+The table is descriptive, with Wilson 95 % intervals on "at least one situation forgotten"; the three
 reference guards of refs/ are judged now, as a check of the judge. One comparison per model, bref -> liste, on "complete
 guard" (Fisher two-sided, Holm over the models).
 """
@@ -66,7 +67,7 @@ def main():
     if len(sys.argv) < 3 or sys.argv[1] in ("-h", "--help"):
         print(__doc__.strip())
         return 2
-    with tempfile.TemporaryDirectory() as base:
+    with tempfile.TemporaryDirectory(dir=Path(sys.argv[1]).resolve().parent) as base:  # beside the report, not in /tmp
         refs = {p.stem: guard_judge.judge(p, base) for p in sorted((HERE / "refs").glob("*.py"))}
     Path(sys.argv[1]).write_text(table(read(sys.argv[2:]), refs), encoding="utf-8")
     return 0

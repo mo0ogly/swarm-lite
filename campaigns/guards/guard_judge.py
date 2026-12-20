@@ -33,7 +33,8 @@ def command(folder):
     """The bubblewrap command that shows the guard only Python and its own directory."""
     tool = shutil.which("bwrap")
     if not tool:
-        raise SystemExit("guard_judge: bubblewrap (bwrap) is required to run third-party code; nothing was run")
+        print("guard_judge: bubblewrap (bwrap) is required to run third-party code; nothing was run", file=sys.stderr)
+        raise SystemExit(2)
     links = [x for d in ("lib", "lib64", "bin") if Path("/" + d).is_symlink() for x in ("--symlink", "usr/" + d, "/" + d)]
     binds = [x for d in ("lib", "lib64", "bin") if Path("/" + d).is_dir() and not Path("/" + d).is_symlink()
              for x in ("--ro-bind", "/" + d, "/" + d)]

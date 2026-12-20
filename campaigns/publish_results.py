@@ -1,12 +1,15 @@
 """Copy campaign syntheses (not raw work) into the repository, as public proof.
 
-Usage: publish_results.py DEST RAW_ROOT [RAW_ROOT ...]
+Usage: publish_results.py DEST RAW_ROOT [RAW_ROOT ...] [--replace]
+
+DEST is rewritten whole: give every root that must stay published. A published folder missing from the roots
+refuses the run (exit 4, DEST unchanged) unless --replace says that it must go.
 
 For every finished run (resultats.md present) under each RAW_ROOT, writes
 DEST/<root name>/<campaign>/<run>/ with: manifest.json, resultats.md,
 resultats.csv, order.txt when present, episodes/*.json (every episode record, masked)
 and episodes.sha256 (SHA-256 of every raw, unmasked episode file, which stays on the raw volume). For every series-* folder:
-protocol.sha256, plan.tsv. Also copies each root's RESULTATS.md, CONFIRMATION.md
+protocol.sha256, plan.tsv, series.json (protocol version). Also copies each root's RESULTATS.md, CONFIRMATION.md
 (confirm.py report), NAMED-FACTS.md (named_facts.py report), BILAN-*.md (bilan.py reports) and agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
 
 Episode records are masked string by string inside the parsed JSON (keys, numbers and structure
@@ -118,7 +121,13 @@ def main():
         print("set PUBLISH_MASK_TERMS (comma-separated internal names to hide, or empty after checking)",
               file=sys.stderr)
         sys.exit(2)
-    final, roots = Path(sys.argv[1]), [Path(p) for p in sys.argv[2:]]
+    args = [a for a in sys.argv[1:] if a != "--replace"]
+    final, roots = Path(args[0]), [Path(p) for p in args[1:]]
+    lost = sorted(d.name for d in final.iterdir() if d.is_dir() and d.name not in {r.name for r in roots}) if final.is_dir() else []
+    if lost and "--replace" not in sys.argv[1:]:
+        print("refused: DEST is rewritten whole and these published folders are not among the roots given: " + ", ".join(lost)
+              + ". Give every root, or --replace to drop them.", file=sys.stderr)
+        sys.exit(4)
     dest = final.with_name(final.name + ".staging")
     shutil.rmtree(dest, ignore_errors=True)
     try:
@@ -163,7 +172,7 @@ def publish(dest, roots):
             counts["episodes"] += len(eps)
         for ser in sorted(root.glob("series-*")):
             record = []
-            for name in ("plan.tsv", "protocol.sha256"):
+            for name in ("plan.tsv", "protocol.sha256", "series.json"):
                 if (ser / name).exists():
                     put(ser / name, base / ser.name / name, record)
             (base / ser.name / "source.sha256").write_text("\n".join(record) + "\n")

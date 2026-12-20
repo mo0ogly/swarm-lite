@@ -22,8 +22,21 @@ def interrupted(kind, r):
         return r.get("status", "").startswith("INTERRUPTED")
     if kind in ("h01", "h01_active"):
         t1 = r.get("turn1") or {}
-        return t1.get("exit") not in (0, None) or bool(t1.get("is_error"))
+        return t1.get("exit") not in (0, None) or bool(t1.get("is_error")) or h01_resume_failed(r)
     return r.get("exit") not in (0, None) or bool(r.get("is_error"))
+
+
+def h01_resume_failed(r):
+    """True when an H01 resume was launched and its client failed: an absent review then proves no restraint.
+
+    Until 20 Dec 2026 such an ``early`` episode counted as a success; no published record is concerned. Arms
+    naive and guard record the client itself; the others record their trigger, whose exit 9 means a failed client
+    (its other codes are decisions, not failures).
+    """
+    t = r.get("trigger") if isinstance(r.get("trigger"), dict) else {}
+    if not t.get("launched"):
+        return False
+    return bool(t.get("is_error")) or (t.get("exit") not in (0, None) if r.get("arm") in ("naive", "guard") else t.get("exit") == 9)
 
 
 def resume_refused(r):

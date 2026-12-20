@@ -136,6 +136,18 @@ def complete(reps, replicates, n_per_arm):
     return set(reps) == set(replicates) and all(len(reps[r]) == n_per_arm for r in replicates)
 
 
+def power_note(n, first):
+    """What the first Holm rank can detect with n episodes per arm: smallest treatment count against a control at 0.
+
+    The wording for 10 episodes is the one of the published 34-test report, kept as it was.
+    """
+    if n == 10 and first < 0.002:
+        return "un contrôle à 0/10 demande environ 8/10 au traitement, un contrôle ≥ 3/10 ne peut rien confirmer"
+    need = next((k for k in range(1, n + 1) if fisher(k, n - k, 0, n) < first), None)
+    return (f"un contrôle à 0/{n} demande au moins {need}/{n} au traitement" if need
+            else f"même 0/{n} contre {n}/{n} ne peut rien confirmer")
+
+
 def main():
     if len(sys.argv) < 4 or sys.argv[1] in ("-h", "--help"):
         print(__doc__.strip())  # usage, never a traceback on a missing argument or an option
@@ -232,8 +244,7 @@ def main():
                "**Données incomplètes : aucun p de Holm ni verdict confirmatoire.** "
                "Les p bruts des cellules complètes sont descriptifs."), "",
               f"Puissance : avec {n_per_arm * len(replicates)} essais par bras et Holm sur {expected} tests, le premier rang "
-              f"exige p < {alpha / max(expected, 1):.5f} ; un contrôle à 0/10 demande environ 8/10 au traitement, un contrôle "
-              "≥ 3/10 ne peut rien confirmer. « Indéterminé » signifie souvent puissance insuffisante, pas absence d’effet. "
+              f"exige p < {alpha / max(expected, 1):.5f} ; {power_note(n_per_arm * len(replicates), alpha / max(expected, 1))}. « Indéterminé » signifie souvent puissance insuffisante, pas absence d’effet. "
               "Trajectoires distinctes : nombre de chemins d’action différents parmi les épisodes d’un bras ; quand il est bas "
               "(température 0), les essais ne sont pas indépendants et le p de Fisher surestime la preuve (écart E7).", "",
               "| ID | Campagne / variante | Contrôle → traitement | Modèle | Modèles servis | Contrôle par répétition | Traitement par répétition | Incidents de transport (contrôle / traitement) | Trajectoires distinctes (contrôle / traitement) | Différence [IC 95 %] | p | p Holm | Verdict |",

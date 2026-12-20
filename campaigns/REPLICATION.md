@@ -7,7 +7,7 @@ Everything starts from one command, `python3 campaigns/replicate.py`, run at the
 | Level | Command | Needs | What it establishes |
 |---|---|---|---|
 | 1. Verify | `replicate.py verify` | Python 3.10+, any OS, under a minute | our published reports follow from the published **masked** episodes (identical once line endings are normalised); not that the raw records are authentic or complete, nor that the judges are right |
-| 2. Smoke | `replicate.py smoke` | Linux, bash, git, about 40 s | bench, triggers, guards and judges work on your machine; no model involved |
+| 2. Smoke | `replicate.py smoke` | Linux, bash, git, about 40 s | the P0-01b bench, its triggers, guards and judge work on your machine; no model involved, and the other benches are not tested |
 | 3. Rerun | `replicate.py run STUDY -o DIR --yes` | Linux, a client and a model | your own measurement |
 | 4. Compare | `replicate.py compare STUDY DIR` | any OS | your counts next to ours |
 

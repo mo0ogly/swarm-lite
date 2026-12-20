@@ -4,7 +4,8 @@ Usage: p001_concision.py FAMILY_JSON OUT_MD RESULTS_ROOT [RESULTS_ROOT ...]
 
 Reads series runs like confirm.py (seeded, clean, finished). An episode is evaluable only if the fixed bench
 recorded that the session existed when the client was killed (P001_KILL=session); others are listed, never
-scored. Per hypothesis: evaluable counts per arm, difference with Newcombe 95 % CI, Fisher two-sided, Holm over
+scored (a crashed stub is not evaluable either; the "recorded" column still counts it). Runs of several code versions: no
+report, exit 1. Per hypothesis: evaluable counts per arm, difference with Newcombe 95 % CI, Fisher two-sided, Holm over
 the family (m fixed by the family; a test with fewer than min_evaluable_per_arm evaluable episodes in an arm is
 "non concluant" and counts as p = 1). Labels: favorable / défavorable (Holm < alpha), égal au plafond (same
 0 % or 100 %), équivalent (90 % CI within ±margin), else non concluant. One model: never "reproduit".
@@ -68,7 +69,11 @@ def main():
         return 0 if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help") else 2
     fam = json.loads(Path(sys.argv[1]).read_text())
     out, roots = Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]]
-    full, kept = load(roots)[0], load(roots, exclude=not_evaluable)[0]
+    full, _served, _incidents, versions, _signatures = load(roots)
+    if len(versions) > 1:  # same refusal as confirm.py: cells of different code never share a verdict
+        print(f"{len(versions)} code versions in this family: no report written", file=sys.stderr)
+        return 1
+    kept = load(roots, exclude=not_evaluable)[0]
     d, alpha, margin = fam["design"], fam["alpha"], fam["equivalence_margin"]
     mins = d["min_evaluable_per_arm"]
     rows, ps = [], []

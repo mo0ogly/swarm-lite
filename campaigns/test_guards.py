@@ -41,6 +41,13 @@ class Report(unittest.TestCase):
         self.assertIn("| m | 1/3 | 1/1 |", text)  # no file written: not a complete guard, still counted
 
 
+class WithoutIsolation(unittest.TestCase):
+    def test_nothing_runs_and_the_code_is_not_the_one_of_an_incomplete_guard(self):
+        r = subprocess.run([sys.executable, "-B", guard_judge.__file__, str(HERE / "guards/refs/trigger_only.py")],
+                           env={**os.environ, "PATH": "/nonexistent"}, capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout), (2, ""))
+
+
 @unittest.skipUnless(sys.platform == "linux" and isolated(), "bubblewrap cannot run here")
 class Judge(unittest.TestCase):
     def setUp(self):

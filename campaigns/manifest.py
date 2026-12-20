@@ -7,7 +7,7 @@ Usage:
 Rules (scientific review, 18 Dec 2026):
 - A git failure, a missing commit or a non-empty status makes the run dirty ("swarm_lite_dirty": true);
   it is never recorded as clean (analysis scripts keep only clean runs).
-- Hashes cover the bench files, every Python module of campaigns/ (including cases/, h01/, p1_09/ that the
+- Hashes cover the launchers (run/*.sh), the bench files, every Python module of campaigns/ (including cases/, h01/, p1_09/ that the
   benches import) and the whole lab tree (every file, not only *.py).
 - The environment that changes an episode is recorded: series id, flags, P1-09 settings and interpreter,
   bfcl-eval version, P1-09 config hash, OS. Secrets are never recorded (only variable names, never values,
@@ -45,7 +45,8 @@ def code_hashes(repo, lab, bench):
     tools = {str(q.relative_to(camp)): sha(q) for q in sorted(camp.rglob("*.py")) if "__pycache__" not in q.parts}
     lab_files = {str(q.relative_to(lab)): sha(q) for q in sorted(Path(lab).rglob("*"))
                  if q.is_file() and "__pycache__" not in q.parts} if Path(lab).is_dir() else {}
-    return {"bench_sha256": {Path(b).name: sha(b) for b in bench}, "tools_sha256": tools, "lab_sha256": lab_files}
+    run = {q.name: sha(q) for q in sorted((camp / "run").glob("*.sh"))}
+    return {"run_sha256": run, "bench_sha256": {Path(b).name: sha(b) for b in bench}, "tools_sha256": tools, "lab_sha256": lab_files}
 
 
 def dirty(repo):
@@ -63,6 +64,10 @@ def recheck(out, repo, bench):
     if drift or is_dirty or commit != man.get("swarm_lite_commit"):
         man["swarm_lite_dirty"] = True
     Path(out).write_text(json.dumps(man, ensure_ascii=False, indent=1))
+
+
+ARM_ENV = ("P001_KILL", "P001_SESSION_WAIT", "P001_WITNESS_WINDOW", "P001_PREVIOUS_COMMIT", "P001B_VARIANTS", "D7_VARIANTS",
+           "CASE_FULL_TOOLS", "H01_RECEIPT", "H01_SCENARIO")  # options that change what an episode does
 
 
 def p109_env():
@@ -89,6 +94,7 @@ def main(argv):
         "series_id": os.environ.get("SERIES_ID") or None, "client": client, "lab_dir": str(lab),
         "full_tools": os.environ.get("CASE_FULL_TOOLS") == "1",
         "p109_arm_role": (os.environ.get("P109_ARM_ROLE") or "system") if kind == "p1_09" else None,
+        "bench_env": {k: os.environ[k] for k in ARM_ENV if k in os.environ},
         "arms": arms.split(), "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "swarm_lite_commit": commit, "swarm_lite_dirty": is_dirty,
         **code_hashes(repo, lab, bench),

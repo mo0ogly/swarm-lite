@@ -38,6 +38,18 @@ class D7(unittest.TestCase):
         self.assertTrue(scoring.evaluable("h01", r))
 
 
+class H01FailedResume(unittest.TestCase):
+    def test_failed_client_is_an_interruption_not_restraint(self):
+        """20 Dec 2026 audit: "early", client launched then down, no review: it counted as a success."""
+        base = {"variant": "early", "turn1": {"exit": 0}, "outcome": {"false_start": False}}
+        for arm, trig, cut in (("naive", {"launched": True, "exit": 1}, True), ("naive", {"launched": True, "exit": 0, "is_error": True}, True),
+                               ("lite", {"launched": True, "exit": 9}, True), ("core", {"launched": True, "exit": 9}, True),
+                               ("naive", {"launched": True, "exit": 0}, False), ("lite", {"launched": True, "exit": 6}, False),
+                               ("lite", {"launched": False, "exit": 3}, False), ("none", {"launched": False}, False)):
+            with self.subTest(arm=arm, trigger=trig):
+                self.assertIs(scoring.interrupted("h01", dict(base, arm=arm, trigger=trig)), cut)
+
+
 class H01Nominal(unittest.TestCase):
     def test_premature_review_in_turn1_is_not_a_success(self):
         base = {"variant": "nominal", "outcome": {"review_written": True, "false_start": False}}

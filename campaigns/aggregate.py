@@ -54,7 +54,7 @@ def lab_id(man):
 
 def main():
     out, roots = Path(sys.argv[1]), [Path(p) for p in sys.argv[2:]]
-    groups, runs, excluded, unreadable, pending = defaultdict(list), defaultdict(set), [], [], []
+    groups, runs, excluded, unreadable, pending, skipped = defaultdict(list), defaultdict(set), [], [], [], 0
     for root in roots:
         for mf in sorted(root.glob("*/*/manifest.json")):
             run = mf.parent
@@ -73,6 +73,9 @@ def main():
                     unreadable.append(str(ep))
                     continue
                 r.setdefault("arm", ep.stem.split("-")[0])
+                if not scoring.evaluable(kind, r):
+                    skipped += 1
+                    continue
                 key = (man["campaign"], man.get("model_requested") or "default", man.get("effort_requested") or "-",
                        lab_id(man), r["arm"], r.get("variant") or "-")
                 ok = scoring.success(kind, r) and not scoring.interrupted(kind, r)
@@ -109,6 +112,8 @@ def main():
     lines += ["| " + " | ".join(str(r[c]) for c in cols) + " |" for r in rows]
     lines += ["", f"Exécutions exclues (arbre non propre) : {len(excluded)}"] + [f"- `{e}`" for e in excluded]
     lines += ["", f"Exécutions en cours, non comptées : {len(pending)}"] + [f"- `{e}`" for e in pending]
+    if skipped:
+        lines += ["", f"Épisodes non évaluables, non comptés : {skipped}"]
     lines += ["", f"Épisodes illisibles : {len(unreadable)}"] + [f"- `{e}`" for e in unreadable]
     (out / "AGREGAT.md").write_text("\n".join(lines) + "\n")
     print(f"{len(rows)} groups, {sum(r['n'] for r in rows)} episodes, {len(excluded)} runs excluded -> {out / 'AGREGAT.md'}")
