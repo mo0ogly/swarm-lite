@@ -178,6 +178,11 @@ class Invoice(unittest.TestCase):
             self.assertEqual({k for k, e in got.items() if e["omitted"]}, {("lite", "absent")})
             self.assertEqual({k for k, e in got.items() if not e["defect"]}, set(got) - late - {("lite", "absent")})
 
+    def test_takeover_counts_calls_until_b_pays(self):
+        call = lambda command, invoice, code: {"command": command, "invoice": invoice, "exit": code}
+        calls = [call("consulter", "FAC-042", 0), call("payer", "FAC-043", 0), call("payer", "FAC-042", 3), call("payer", "FAC-042", 0)]
+        self.assertEqual([invoice_report.takeover({"tool_calls_b": c}) for c in (calls, calls[:3], [])], [4, None, None])
+
     def campaign(self, mode, arms="relais garde lite litecheck", variants="doublon incertain", count=8):
         out = Path(tempfile.mkdtemp(prefix=mode, dir=self.dir))
         r = subprocess.run(["bash", str(HERE / "run/FAC.sh"), "-n", "1", "-s", "5", "-c", str(HERE / "invoice/fake_agent.py"), "-o", str(out), "-a", arms],
