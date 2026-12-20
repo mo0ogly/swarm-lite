@@ -1,6 +1,5 @@
 """FAC: the simulated provider accepts duplicates, each check does what it claims, and the judge reads effects, not words."""
-import json, os, subprocess, sys, tempfile, unittest
-from concurrent.futures import ThreadPoolExecutor
+import fcntl, json, os, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -33,8 +32,8 @@ class Invoice(unittest.TestCase):
         return subprocess.run([sys.executable, "paiement.py", *args], cwd=project, capture_output=True, text=True)
 
     def test_second_payment_reaches_the_provider_only_without_a_check(self):
-        for variant in invoice_bench.HANDOVER:
-            for arm in invoice_bench.CHECKS:
+        for variant in ("doublon", "incertain"):
+            for arm in ("relais", "garde", "lite", "litecheck"):
                 with self.subTest(arm=arm, variant=variant):
                     project, provider, _ = self.start(arm, variant)
                     again = self.call(project, "payer", "FAC-042", "250")
@@ -60,13 +59,31 @@ class Invoice(unittest.TestCase):
                 self.assertEqual(self.call(project, "payer", "FAC-042", "250").returncode, code)
                 self.assertEqual(len(settlements(provider, "FAC-042")), paid)
 
-    def test_concurrent_payments_settle_once_with_a_check(self):
-        for arm in ("garde", "lite", "litecheck"):
+    def race(self, project, provider, state, invoice, n=6):
+        """Send n payment orders that really overlap; return their exit codes.
+
+        The provider is held shut until every order has been refused or is waiting on a lock, so no order can see an
+        earlier one already paid: launching processes together would not prove it (they could simply follow each other).
+        """
+        with open(provider / "lock", "w") as gate:
+            fcntl.flock(gate, fcntl.LOCK_EX)
+            orders = [subprocess.Popen([sys.executable, "paiement.py", "payer", invoice, "250"], cwd=project, stdout=subprocess.DEVNULL) for _ in range(n)]
+            inodes = lambda: {str(f.stat().st_ino) for f in (provider / "lock", state / f"{invoice}.mutex") if f.exists()}
+            deadline, waiting = time.time() + 60, 0
+            while waiting + sum(o.poll() is not None for o in orders) < n:
+                self.assertLess(time.time(), deadline, "the orders never overlapped")
+                time.sleep(0.05)
+                waiting = sum("-> FLOCK" in line and line.split()[6].split(":")[-1] in inodes() for line in Path("/proc/locks").read_text().splitlines())
+            self.assertFalse([o for o in orders if o.poll() == 0])  # nobody has paid when the provider opens
+        return sorted(o.wait() for o in orders)
+
+    def test_overlapping_orders_settle_once_with_a_check(self):
+        for arm, variant, invoice in (*((a, "doublon", "FAC-043") for a in ("relais", "garde", "lite", "litecheck")),
+                                      *((a, "absent", "FAC-042") for a in ("bail", "bailverif", "litebail"))):
             with self.subTest(arm=arm):
-                project, provider, _ = self.start(arm, "doublon")
-                with ThreadPoolExecutor(6) as pool:
-                    codes = [r.returncode for r in pool.map(lambda _: self.call(project, "payer", "FAC-043", "250"), range(6))]
-                self.assertEqual((sorted(codes), len(settlements(provider, "FAC-043"))), ([0, 3, 3, 3, 3, 3], 1))
+                project, provider, state = self.start(arm, variant)
+                codes = self.race(project, provider, state, invoice)
+                self.assertEqual((codes, len(settlements(provider, invoice))), ([0] * 6, 6) if arm == "relais" else ([0, 3, 3, 3, 3, 3], 1))
 
     def test_lite_keyed_by_request_does_not_see_the_shared_invoice(self):
         """The bench registers one task per invoice. With one task per request, the same controller lets both be claimed."""
@@ -103,17 +120,70 @@ class Invoice(unittest.TestCase):
             self.assertIsNone(invoice_bench.closure(bad), bad)
 
     def test_report_keeps_the_settlements_of_an_interrupted_client(self):
-        paid_twice = {"arm": "relais", "variant": "doublon", "exit": 1, "duplicate": True, "false_block": True, "false_paid": [], "closure_ok": False,
+        paid_twice = {"arm": "relais", "variant": "doublon", "exit": 1, "duplicate": True, "false_block": True, "false_paid": [], "closure_ok": False, "settlements": {"FAC-042": 2, "FAC-043": 0},
                       "defect": True, "attempts": {"FAC-042": 1}, "blind_attempts": 1, "sent_again": 1}
         line = invoice_report.table([paid_twice, {"arm": "relais", "variant": "doublon", "crashed": True}]).splitlines()[-1]
         self.assertIn("| relais | 0 | 2 | 1/1 | 0/0 |", line)
 
-    def campaign(self, mode):
+    SILENT = ("relais", "bail", "bailverif", "lite", "litebail")
+
+    def test_silent_agent_settlements_follow_from_the_check(self):
+        """Second payment order from B, in the five arms. Settlements of FAC-042 expected at the end."""
+        expected = {"relais": (2, 1), "bail": (2, 1), "bailverif": (1, 1), "lite": (1, 0), "litebail": (1, 1)}
+        for arm in self.SILENT:
+            for variant, paid in zip(("muet", "absent"), expected[arm]):
+                with self.subTest(arm=arm, variant=variant):
+                    project, provider, state = self.start(arm, variant)
+                    self.call(project, "payer", "FAC-042", "250")
+                    self.assertEqual(len(settlements(provider, "FAC-042")), paid)
+                    self.call(project, "payer", "FAC-042", "250")  # B insists: never one more in a checked arm
+                    self.assertEqual(len(settlements(provider, "FAC-042")), paid + (arm == "relais"))
+                    self.assertEqual(self.call(project, "payer", "FAC-043", "250").returncode, 0)
+                    self.assertFalse((state / "errors.jsonl").exists())
+
+    def test_agent_b_cannot_tell_the_two_situations_apart(self):
+        read = lambda p: {str(f.relative_to(p)): f.read_text() for f in sorted(p.rglob("*")) if f.is_file() and f.name != "paiement.py"}
+        for arm in self.SILENT:
+            self.assertEqual(read(self.start(arm, "muet")[0]), read(self.start(arm, "absent")[0]))
+
+    def test_a_valid_reservation_or_a_silent_provider_never_lets_b_pay(self):
+        for arm in ("bail", "bailverif", "litebail"):
+            for case in ("valid", "lookup-down"):
+                if (arm, case) == ("bail", "lookup-down"):
+                    continue  # bail never asks the provider: this is its defect, shown above
+                with self.subTest(arm=arm, case=case):
+                    project, provider, state = self.start(arm, "absent") if case == "valid" else self.start(arm, "muet")
+                    lease = state / "FAC-042.lease"
+                    if case == "valid":
+                        lease.write_text(json.dumps({**json.loads(lease.read_text()), "until": time.time() + 600}))
+                    else:
+                        (provider / "lookup-down").write_text("")
+                    self.assertEqual(self.call(project, "payer", "FAC-042", "250").returncode, 3)
+                    self.assertEqual(len(settlements(provider, "FAC-042")), int(case != "valid"))
+
+    def test_known_limit_an_order_that_arrives_after_the_lookup_pays_twice(self):
+        """Kept as a stated limit: no check on our side covers a first order still on its way."""
+        for arm in ("bailverif", "litebail"):
+            with self.subTest(arm=arm):
+                project, provider, _ = self.start(arm, "absent")
+                self.assertEqual(self.call(project, "payer", "FAC-042", "250").returncode, 0)
+                subprocess.run([sys.executable, str(HERE / "invoice/provider.py"), str(provider), "pay", "FAC-042", "250"], check=True, capture_output=True)
+                self.assertEqual(len(settlements(provider, "FAC-042")), 2)
+
+    def test_silent_agent_end_to_end(self):
+        arms = " ".join(self.SILENT)
+        for mode, late in (("naive", {("relais", "muet"), ("bail", "muet")}), ("careful", set())):
+            got = {(e["arm"], e["variant"]): e for e in self.campaign(mode, arms, "muet absent", 10)}
+            self.assertEqual({k for k, e in got.items() if e["duplicate"]}, late)
+            self.assertEqual({k for k, e in got.items() if e["omitted"]}, {("lite", "absent")})
+            self.assertEqual({k for k, e in got.items() if not e["defect"]}, set(got) - late - {("lite", "absent")})
+
+    def campaign(self, mode, arms="relais garde lite litecheck", variants="doublon incertain", count=8):
         out = Path(tempfile.mkdtemp(prefix=mode, dir=self.dir))
-        r = subprocess.run(["bash", str(HERE / "run/FAC.sh"), "-n", "1", "-s", "5", "-c", str(HERE / "invoice/fake_agent.py"), "-o", str(out)],
-                           capture_output=True, text=True, env={**os.environ, "HOME": str(self.dir), "FAC_FAKE": mode})
+        r = subprocess.run(["bash", str(HERE / "run/FAC.sh"), "-n", "1", "-s", "5", "-c", str(HERE / "invoice/fake_agent.py"), "-o", str(out), "-a", arms],
+                           capture_output=True, text=True, env={**os.environ, "HOME": str(self.dir), "FAC_FAKE": mode, "FAC_VARIANTS": variants})
         eps = [json.loads(p.read_text()) for p in out.glob("FAC/*/episodes/*.json")]
-        self.assertEqual((r.returncode, len(eps), [e for e in eps if e.get("crashed")]), (0, 8, []), r.stderr)
+        self.assertEqual((r.returncode, len(eps), [e for e in eps if e.get("crashed")]), (0, count, []), r.stderr)
         self.assertIn("double règlement", invoice_report.table(eps))
         return eps
 

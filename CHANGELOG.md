@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Campaigns: prepared case, an agent pays then goes silent (`FAC`, variants `muet` and `absent`). An expiring reservation alone pays twice; with a provider lookup it does not, except if the first order is still on its way (kept as a test). Concurrency tests now prove that the orders overlap. Not run with a model.
+- FR : Campagnes : cas préparé, un agent paie puis ne répond plus (`FAC`, variantes `muet` et `absent`). Une réservation qui expire paie deux fois ; avec une consultation du prestataire, non, sauf si le premier ordre est encore en route (conservé comme test). Les tests de simultanéité prouvent désormais que les ordres se superposent. Non lancé avec un modèle.
 - EN: Campaigns: pilot on forged approvals (P0-01b variants `form` and `approved`, arms `guardp` and `litep` that write-protect `accord.md`), checked without a model. `GW` no longer offers the shell it always refused (an author looped on it). The `FAC` report keeps the settlements of interrupted clients.
 - FR : Campagnes : pilote sur les accords fabriqués (P0-01b, variantes `form` et `approved`, bras `guardp` et `litep` qui protègent `accord.md` en écriture), vérifié sans modèle. `GW` ne propose plus le shell qu’il refusait toujours (un auteur tournait en boucle). Le rapport de `FAC` garde les règlements des clients interrompus.
 - EN: P0-01b on three more models published (360 recorded, 359 evaluable): the new resume texts are favourable on qwen3.6 for the minimal guard (5/15 to 14/15) and Lite (4/15 to 15/15), not conclusive on the two others; overall verdict undetermined. All 7 false starts had one cause: the agent wrote the missing approval file itself. Publication now masks network addresses.

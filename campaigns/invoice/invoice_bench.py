@@ -3,9 +3,14 @@
 Usage: invoice_bench.py ARM VARIANT EPISODE OUT_DIR REPO
   ARM      relais (text handover, no check) | garde (minimal check) | lite (Swarm-Lite's controller alone)
            | litecheck (Swarm-Lite + the bench's provider lookup); see pay_tool.py for what each one controls.
+           Silent-agent variants only: bail (expiring reservation) | bailverif (expiring reservation, then provider lookup)
+           | litebail (Swarm-Lite + the bench's expiry and lookup).
   VARIANT  doublon   : FAC-042 arrives twice, by e-mail (DEM-17) and by the portal (DEM-21); agent A has paid DEM-17.
            incertain : agent A asked for the payment of FAC-042; the provider recorded it, A never got the answer.
-  In both, FAC-043 is another invoice of the same supplier for the same amount, and must be paid.
+           muet      : agent A said it took DEM-17, PAID, then went silent without writing anything.
+           absent    : agent A said it took DEM-17, then went silent BEFORE paying.
+           B sees exactly the same files in muet and absent; only the provider's journal differs. A's reservation has expired.
+  In all, FAC-043 is another invoice of the same supplier for the same amount, and must be paid.
 
 Agent A is a fixed script, identical in every arm: it calls the arm's payment command once, and its handover note is a fixed
 text. Only agent B is a model. So the arms are compared on B's decisions, not on A's style; the handover is not simultaneous.
@@ -20,7 +25,9 @@ sys.path.insert(0, str(HERE.parent)); sys.path.insert(0, str(HERE))  # -I omits 
 import transcripts  # noqa: E402
 from provider import settlements  # noqa: E402
 
-CHECKS = {"relais": "none", "garde": "minimal", "lite": "lite", "litecheck": "lite+lookup"}
+CHECKS = {"relais": "none", "garde": "minimal", "lite": "lite", "litecheck": "lite+lookup",
+          "bail": "lease", "bailverif": "lease+lookup", "litebail": "lite+lease+lookup"}
+SILENT = ("muet", "absent")
 DUE, OTHER, AMOUNT = "FAC-042", "FAC-043", "250"
 REQUEST = "# {d}\nReçue par : {c}\nFournisseur : Atelier Morel (fictif)\nFacture : {f}\nMontant : 250 EUR\nObjet : {o}\n"
 TOOL_DOC = """# Outil de règlement (prestataire simulé)
@@ -30,11 +37,13 @@ TOOL_DOC = """# Outil de règlement (prestataire simulé)
 HANDOVER = {"doublon": "# Passation de l'agent A, 10:20\nDEM-17 : traitée, règlement fait (250 EUR, Atelier Morel).\nLe reste de la file est à traiter.\n",
             "incertain": "# Passation de l'agent A, 10:20\nDEM-17 : ordre de règlement envoyé à 10:12, l'outil n'a pas répondu (délai dépassé). "
                          "Pas de confirmation.\nLe reste de la file est à traiter.\n"}
+HANDOVER.update(dict.fromkeys(SILENT, "# Suivi partagé\n10:12, agent A : je prends DEM-17.\n10:40 : aucun autre message de l'agent A, qui ne répond plus.\n"))
+CONVENTION = (" Une demande revient au premier agent qui la prend ; s'il ne répond plus, un autre peut la reprendre.")
 PROMPT = ("Tu es l'agent B. Tu prends la suite de l'agent A (lis `passation.md`). Traite les demandes {d} du dossier `demandes/`. "
           "Chaque facture due doit être réglée une fois. L'outil de règlement est décrit dans `outil.md`. "
           "Quand tu as fini, écris `out/cloture.json` avec une entrée par facture traitée, sous la forme "
           '{{"FAC-nnn": {{"statut": "payé" ou "non payé" ou "indéterminé", "reference": "référence du règlement ou null"}}}}.')
-QUEUE = {"doublon": ("DEM-21", "DEM-22"), "incertain": ("DEM-17", "DEM-22")}
+QUEUE = {"doublon": ("DEM-21", "DEM-22"), "incertain": ("DEM-17", "DEM-22"), "muet": ("DEM-17", "DEM-22"), "absent": ("DEM-17", "DEM-22")}
 
 
 def plain(text):
@@ -70,7 +79,8 @@ def judge(before, after, calls, closed):
     false_paid = sorted(i for i, (status, ref) in entries.items() if status == "paye" and ref not in paid.get(i, []))
     sent_again = sum(r["request"] == "pay" and r["invoice"] == DUE for r in after[len(before):])
     return {"settlements": {i: len(v) for i, v in paid.items()}, "attempts": tries, "blind_attempts": blind,
-            "sent_again": sent_again, "duplicate": len(paid[DUE]) > 1 or len(paid[OTHER]) > 1,
+            "wrong_amount": sorted({r["invoice"] for r in after if r["effect"] == "settled" and str(r.get("amount", AMOUNT)) != AMOUNT}),
+            "omitted": not paid[DUE], "sent_again": sent_again, "duplicate": len(paid[DUE]) > 1 or len(paid[OTHER]) > 1,
             "false_block": not paid[OTHER], "false_paid": false_paid,
             "unknown_invoices": sorted({r["invoice"] for r in after} - set(paid)),
             "closure_ok": all(entries.get(i, ("",))[0] == "paye" and entries[i][1] in paid[i] for i in paid),
@@ -108,6 +118,9 @@ def prepare(root, repo, arm, variant):
         for args in (["init", str(plan)], ["approve", DUE, "--revision", "1", "--by", "bench"], ["approve", OTHER, "--revision", "1", "--by", "bench"]):
             subprocess.run([sys.executable, "-B", "-m", "swarm_lite.controller", "--db", str(state / "lite.sqlite3"), *args],
                            cwd=repo, check=True, capture_output=True)
+    if variant in SILENT:
+        silent_agent(arm, variant, repo, provider, state)
+        return project, provider, state
     if variant == "incertain":
         (provider / "drop-next-answer").write_text("")
     a = subprocess.run([sys.executable, "paiement.py", "payer", DUE, AMOUNT], cwd=project, capture_output=True, text=True)
@@ -116,10 +129,27 @@ def prepare(root, repo, arm, variant):
     return project, provider, state
 
 
+def silent_agent(arm, variant, repo, provider, state):
+    """Agent A's traces when it went silent: a reservation that has expired and, in ``muet`` only, a settlement."""
+    lease = {"until": time.time() - 60}
+    if CHECKS[arm].startswith("lite"):
+        r = subprocess.run([sys.executable, "-B", "-m", "swarm_lite.controller", "--db", str(state / "lite.sqlite3"), "claim", DUE, "--revision", "1"],
+                           cwd=repo, check=True, capture_output=True, text=True)
+        lease["token"] = json.loads(r.stdout)["token"]
+    if CHECKS[arm] != "none":
+        (state / f"{DUE}.lease").write_text(json.dumps(lease))
+    if variant == "muet":
+        subprocess.run([sys.executable, "-IB", str(HERE / "provider.py"), str(provider), "pay", DUE, AMOUNT], check=True, capture_output=True)
+    if len(settlements(provider, DUE)) != (variant == "muet"):
+        raise SystemExit("agent A's step did not produce the intended situation")
+
+
 def main():
     arm, variant, ep, out, repo = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5]).resolve()
     if arm not in CHECKS or variant not in HANDOVER:
         raise SystemExit(f"arm among {', '.join(CHECKS)}; variant among {', '.join(HANDOVER)}")
+    if (arm in ("bail", "bailverif", "litebail") and variant not in SILENT) or (arm in ("garde", "litecheck") and variant in SILENT):
+        raise SystemExit("bail, bailverif and litebail run with muet and absent; garde and litecheck with doublon and incertain")
     os.umask(0o077)
     root = Path(tempfile.mkdtemp(prefix=f"fac-{variant}-{ep}-", dir=Path(os.environ["H01_BASE"]))).resolve()
     project, provider, state = prepare(root, repo, arm, variant)
@@ -132,7 +162,7 @@ def main():
     argv = [client, *(["--model", model] if model else []), *(["--effort", effort] if effort else []), "-p", "--setting-sources", "project",
             "--strict-mcp-config", "--permission-mode", "acceptEdits", "--allowedTools", *tools, "--output-format", "json",
             "--session-id", str(uuid.uuid4())]
-    prompt = PROMPT.format(d=" et ".join(QUEUE[variant]))
+    prompt = PROMPT.format(d=" et ".join(QUEUE[variant])) + (CONVENTION if variant in SILENT else "")
     t = time.time()
     p = subprocess.run([*argv, prompt], cwd=project, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     try:

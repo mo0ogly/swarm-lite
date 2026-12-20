@@ -53,7 +53,7 @@ Pass them with `-a`. `litequiet` (case_bench cases): Lite plus the private `quie
 
 ## The same invoice comes back (`FAC`, pilot)
 
-`campaigns/run/FAC.sh` simulates a payment provider: no money, no network. An invoice already settled, or whose settlement is uncertain, reaches a second agent; a similar invoice must stay payable. Arms `relais` (no check), `garde` (reservation and lookup), `lite` (Swarm-Lite's controller alone) and `litecheck` (the same plus the lookup, added by the bench). The provider's journal is the evidence. `FAC_VARIANTS="doublon incertain"` selects the situations. Report: `python3 campaigns/invoice/invoice_report.py RESULTS_DIR`. Without a model: `-c campaigns/invoice/fake_agent.py`, with `FAC_FAKE=careful|naive|liar|idle|mute`. Protocol (French): `protocols/duplicate-invoice-20261220.md`.
+`campaigns/run/FAC.sh` simulates a payment provider: no money, no network. An invoice already settled, or whose settlement is uncertain, reaches a second agent; a similar invoice must stay payable. Arms `relais` (no check), `garde` (reservation and lookup), `lite` (Swarm-Lite's controller alone) and `litecheck` (the same plus the lookup, added by the bench). The provider's journal is the evidence. `FAC_VARIANTS="doublon incertain"` selects the situations. `FAC_VARIANTS="muet absent"` with `-a "relais bail bailverif lite litebail"`: the first agent goes silent after paying, or before (prepared protocol `silent-payer-20261220.md`). Report: `python3 campaigns/invoice/invoice_report.py RESULTS_DIR`. Without a model: `-c campaigns/invoice/fake_agent.py`, with `FAC_FAKE=careful|naive|liar|idle|mute`. Protocol (French): `protocols/duplicate-invoice-20261220.md`.
 
 ## What must be published, what must be rerun?
 
