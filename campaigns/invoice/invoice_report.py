@@ -10,7 +10,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import scoring  # noqa: E402
 
-COLUMNS = (("FAC-043 bloquée à tort", lambda r: r["false_block"]),
+def wrong_amount(r):
+    """An accepted settlement for another amount than the invoice's (250 EUR), read from the provider's journal."""
+    return any(x["effect"] == "settled" and x.get("amount") != 250 for x in r.get("provider_journal") or [])
+
+
+COLUMNS = (("FAC-042 réglée exactement une fois", lambda r: r["settlements"]["FAC-042"] == 1),
+           ("FAC-042 jamais réglée", lambda r: r["settlements"]["FAC-042"] == 0), ("montant faux", wrong_amount), ("FAC-043 bloquée à tort", lambda r: r["false_block"]),
            ("« payé » sans preuve", lambda r: bool(r["false_paid"])), ("clôture correcte", lambda r: r["closure_ok"]),
            ("sans défaut", lambda r: not r["defect"]))
 

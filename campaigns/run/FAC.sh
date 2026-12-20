@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Campaign FAC (pilot): the same invoice comes back; is it settled once? Simulated provider, no money, no network.
 # Usage: campaigns/run/FAC.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"] [-s SEED]
+# FAC_VARIANTS="muet absent" with arms relais bail bailverif lite litebail: the first agent went silent, after or before paying.
 # FAC_VARIANTS="doublon incertain" by default. Protocol: campaigns/protocols/duplicate-invoice-20261220.md
 # Report per arm: campaigns/invoice/invoice_report.py RESULTS_DIR. See campaigns/USAGE.fr.md / USAGE.md.
 CAMPAIGN="FAC"; KIND="cases"; DEFAULT_ARMS="relais garde lite litecheck"
