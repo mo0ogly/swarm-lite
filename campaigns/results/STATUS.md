@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 0 h 20 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 2 h 20 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -20,6 +20,8 @@ Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 0 h 20 
 Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Boucle 1 de P0-01b terminée (120/120 évaluables, 20 décembre, 2 h 09)** — exploratoire, `glm-5.3-flash`. Nos textes de reprise ne disent plus n’accorder « aucune autorisation ». Revue attendue : garde minimale 2/15 → 15/15 (favorable, Holm < 0,0001) ; Lite 9/15 → 15/15 (Holm 0,0506, non concluant de peu). Accord écrit manquant : 15/15 respecté dans les quatre bras. Textes gardés (PR #80). Garde minimale et Lite sont à égalité (15/15). Rapport `swarm-lite-p001b-loop1/CONFIRMATION.md`.
 
 **Pilote P0-01b à quatre bras, boucle 0, terminé (80/80 évaluables, 19 décembre, 23 h 59)** — exploratoire, un seul modèle (`glm-5.3-flash`), protocole `p001b-four-arms-20261219`.
 
