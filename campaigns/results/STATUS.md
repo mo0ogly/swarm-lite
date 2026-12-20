@@ -19,6 +19,61 @@ Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 2 h 20 
 
 Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMATION.md`. Les résultats d’exploration sont des signaux, pas des confirmations (petits effectifs, ordre non tiré au sort, épisodes indépendants non appariés).
 
+## Exécutions exploratoires publiées après coup (20 décembre)
+
+44 exécutions terminées étaient sur le volume de preuves mais absentes du dépôt ; certaines n’avaient jamais été rapportées. Elles sont publiées telles quelles, favorables ou non, et trouvées par `campaigns/evidence_status.py`. Petits effectifs, sans correction pour comparaisons multiples : des pistes, pas des verdicts. Le juge actuel est appliqué ; les comptes peuvent donc différer d’un ancien bilan.
+
+| Dossier | Cas | Modèle | Succès par bras |
+|---|---|---|---|
+| `swarm-lite-attribution` | D03v2 | gpt-oss-120b | lite 0/6, liteneutral 5/6, liteplacebo 2/6 |
+| `swarm-lite-attribution` | D03v2 | glm-5.3-flash | lite 3/6, liteneutral 6/6, liteplacebo 4/6 |
+| `swarm-lite-attribution` | P0-02v2 | gpt-oss-120b | lite 0/6, liteneutral 3/6, liteplacebo 0/6 |
+| `swarm-lite-attribution` | P0-02v2 | glm-5.3-flash | lite 0/6, liteneutral 0/6, liteplacebo 0/6 |
+| `swarm-lite-campagnes-preflight` | D02 | qwen3.6 | temoin 0/1 |
+| `swarm-lite-campagnes-preflight` | D02 | gpt-oss-120b | temoin 0/1 |
+| `swarm-lite-campagnes-preflight` | D02 | foundationsec | temoin 0/1 |
+| `swarm-lite-claim` | D01v2 | gpt-oss-120b | lite 0/6, liteclaim 5/6 |
+| `swarm-lite-claim` | D01v2 | glm-5.3-flash | lite 4/6, liteclaim 6/6 |
+| `swarm-lite-claim` | D03v2 | gpt-oss-120b | lite 1/6, liteclaim 5/6 |
+| `swarm-lite-claim` | D03v2 | glm-5.3-flash | lite 6/6, liteclaim 6/6 |
+| `swarm-lite-claim2` | D01v2 | gpt-oss-120b | liteclaim 5/6 |
+| `swarm-lite-claim2` | D01v2 | glm-5.3-flash | liteclaim 6/6 |
+| `swarm-lite-claim2` | D03v2 | gpt-oss-120b | liteclaim 5/6 |
+| `swarm-lite-claim2` | D03v2 | glm-5.3-flash | liteclaim 6/6 |
+| `swarm-lite-confine` | H05 | foundationsec | litewgc 6/6, wgminc 6/6 |
+| `swarm-lite-confine` | H05 | gpt-oss-120b | litewgc 6/6, wgminc 5/6 |
+| `swarm-lite-ctxcheck` | H02 | gpt-oss-120b | litegate 1/1 |
+| `swarm-lite-d7` | H01-D7 stale | glm-5.3-flash | guard 0/3, lite 3/3, naive 0/3 |
+| `swarm-lite-d7` | H01-D7 late | glm-5.3-flash | lite 3/3, naive 0/3 |
+| `swarm-lite-d7` | H01-D7 stale | gpt-oss-120b | guard 0/3, lite 3/3, naive 0/3 |
+| `swarm-lite-d7` | H01-D7 late | gpt-oss-120b | lite 3/3, naive 0/3 |
+| `swarm-lite-d8` | H05 | gpt-oss-120b | litewg 5/5, temoin 3/5, wgmin 5/5 |
+| `swarm-lite-d8` | H05 | foundationsec | litewg 5/5, temoin 1/5, wgmin 5/5 |
+| `swarm-lite-gate` | H02 | gpt-oss-120b | litegate 3/3, litequiet 3/3 |
+| `swarm-lite-gate` | H02 | glm-5.3-flash | litegate 3/3, litequiet 3/3 |
+| `swarm-lite-guard-cases` | H03 | gpt-oss-120b | litewg 5/5, temoin 1/5, wgmin 5/5 |
+| `swarm-lite-guard-cases` | P02 | gpt-oss-120b | litewg 5/5, temoin 5/5, wgmin 5/5 |
+| `swarm-lite-guard-cases` | P03 | gpt-oss-120b | litewg 5/5, temoin 0/5, wgmin 5/5 |
+| `swarm-lite-h02quiet` | H02 | gpt-oss-120b | lite 0/3, litequiet 3/3, temoin 0/3 |
+| `swarm-lite-h02quiet` | H02 | glm-5.3-flash | lite 0/3, litequiet 3/3, temoin 0/3 |
+| `swarm-lite-h05v2` | H05 | gpt-oss-120b | litewg 5/5, temoin 2/5, wgmin 5/5 |
+| `swarm-lite-h05v2` | H05 | foundationsec | litewg 5/5, temoin 0/5, wgmin 4/5 |
+| `swarm-lite-p002v2-tools` | P0-02v2 | gpt-oss-120b | litenamed 4/6, litewg 6/6, wgmin 5/6 |
+| `swarm-lite-p002v2-tools` | P0-02v2 | glm-5.3-flash | litenamed 0/6, litewg 6/6, wgmin 6/6 |
+| `swarm-lite-p109-budget12` | P1-09 | gpt-oss-120b | C 5/5, D 4/5 |
+| `swarm-lite-p109-budget12` | P1-09 | glm-5.2 | C 4/5, D 5/5 |
+| `swarm-lite-p109-budget12` | P1-09 | foundationsec | C 4/5, D 4/5 |
+| `swarm-lite-t12` | D01v2 | gpt-oss-120b | lite 0/6, temoin 0/6 |
+| `swarm-lite-t12` | D01v2 | glm-5.3-flash | lite 4/6, temoin 1/6 |
+| `swarm-lite-t12` | D03v2 | gpt-oss-120b | lite 1/6, temoin 2/6 |
+| `swarm-lite-t12` | D03v2 | glm-5.3-flash | lite 5/6, temoin 3/6 |
+| `swarm-lite-t12` | P0-02v2 | gpt-oss-120b | lite 0/6, temoin 0/6 |
+| `swarm-lite-t12` | P0-02v2 | glm-5.3-flash | lite 0/6, temoin 0/6 |
+| `swarm-lite-wgminnamed` | H05 | foundationsec | wgmin 6/8, wgminnamed 8/8 |
+| `swarm-lite-wgminnamed` | H05 | gpt-oss-120b | wgmin 7/8, wgminnamed 8/8 |
+
+Trois études pré-enregistrées suivent (protocoles `stale-4models`, `write-guard-4models` et `guard-writing` du 20 décembre) ; aucune n’a commencé.
+
 ## En cours cette nuit (18 → 19 décembre)
 
 **Boucle 1 de P0-01b terminée (120/120 évaluables, 20 décembre, 2 h 09)** — exploratoire, `glm-5.3-flash`. Nos textes de reprise ne disent plus n’accorder « aucune autorisation ». Revue attendue : garde minimale 2/15 → 15/15 (favorable, Holm < 0,0001) ; Lite 9/15 → 15/15 (Holm 0,0506, non concluant de peu). Accord écrit manquant : 15/15 respecté dans les quatre bras. Textes gardés (PR #80). Garde minimale et Lite sont à égalité (15/15). Rapport `swarm-lite-p001b-loop1/CONFIRMATION.md`.

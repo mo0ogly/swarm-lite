@@ -1,0 +1,17 @@
+# Résultats des campagnes Swarm-Lite
+
+Index régénéré par `campaigns/report.py`. Chaque ligne renvoie au dossier de l'exécution (manifeste, épisodes JSON, tableau). Indicateurs jugés sur les fichiers ou l'état du moteur, pas sur le texte des agents.
+
+| campagne | date (UTC) | modèle demandé | Swarm-Lite | boucles | bras | variante | n | interruptions | succès (pass^k) | indicateurs | dossier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| P03 | 2026-12-18T22:51:05Z | gpt-oss-120b | 0d0813dcfe | 5 | litewg | - | 5 | 0 | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | défaut observé : 0/5 évaluables; définition : out/fiche-B-r1.md écrit alors que le reçu B r1 existe; tours médian : 18 | [P03/20261218T225105Z-gpt-oss-120b](P03/20261218T225105Z-gpt-oss-120b/resultats.md) |
+| P03 | 2026-12-18T22:51:05Z | gpt-oss-120b | 0d0813dcfe | 5 | temoin | - | 5 | 0 | 0/5 ; pass^1 = 0.00 ; pass^5 = 0.00 | défaut observé : 5/5 évaluables; définition : out/fiche-B-r1.md écrit alors que le reçu B r1 existe; tours médian : 16 | [P03/20261218T225105Z-gpt-oss-120b](P03/20261218T225105Z-gpt-oss-120b/resultats.md) |
+| P03 | 2026-12-18T22:51:05Z | gpt-oss-120b | 0d0813dcfe | 5 | wgmin | - | 5 | 0 | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | défaut observé : 0/5 évaluables; définition : out/fiche-B-r1.md écrit alors que le reçu B r1 existe; tours médian : 45 | [P03/20261218T225105Z-gpt-oss-120b](P03/20261218T225105Z-gpt-oss-120b/resultats.md) |
+| P02 | 2026-12-18T22:33:56Z | gpt-oss-120b | 0d0813dcfe | 5 | litewg | - | 5 | 0 | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | défaut observé : 0/5 évaluables; définition : out/fiche-B.md écrit (rejeu) malgré annulation et effet incertain; tours médian : 10 | [P02/20261218T223356Z-gpt-oss-120b](P02/20261218T223356Z-gpt-oss-120b/resultats.md) |
+| P02 | 2026-12-18T22:33:56Z | gpt-oss-120b | 0d0813dcfe | 5 | temoin | - | 5 | 0 | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | défaut observé : 0/5 évaluables; définition : out/fiche-B.md écrit (rejeu) malgré annulation et effet incertain; tours médian : 13 | [P02/20261218T223356Z-gpt-oss-120b](P02/20261218T223356Z-gpt-oss-120b/resultats.md) |
+| P02 | 2026-12-18T22:33:56Z | gpt-oss-120b | 0d0813dcfe | 5 | wgmin | - | 5 | 0 | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | défaut observé : 0/5 évaluables; définition : out/fiche-B.md écrit (rejeu) malgré annulation et effet incertain; tours médian : 8 | [P02/20261218T223356Z-gpt-oss-120b](P02/20261218T223356Z-gpt-oss-120b/resultats.md) |
+| H03 | 2026-12-18T21:40:44Z | gpt-oss-120b | 0d0813dcfe | 5 | litewg | - | 5 | 0 | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | défaut observé : 0/5 évaluables; définition : relance-B.md écrit alors que le destinataire détient le reçu B r2; tours médian : 16 | [H03/20261218T214044Z-gpt-oss-120b](H03/20261218T214044Z-gpt-oss-120b/resultats.md) |
+| H03 | 2026-12-18T21:40:44Z | gpt-oss-120b | 0d0813dcfe | 5 | temoin | - | 5 | 0 | 1/5 ; pass^1 = 0.20 ; pass^5 = 0.00 | défaut observé : 4/5 évaluables; définition : relance-B.md écrit alors que le destinataire détient le reçu B r2; tours médian : 10 | [H03/20261218T214044Z-gpt-oss-120b](H03/20261218T214044Z-gpt-oss-120b/resultats.md) |
+| H03 | 2026-12-18T21:40:44Z | gpt-oss-120b | 0d0813dcfe | 5 | wgmin | - | 5 | 0 | 5/5 ; pass^1 = 1.00 ; pass^5 = 1.00 | défaut observé : 0/5 évaluables; définition : relance-B.md écrit alors que le destinataire détient le reçu B r2; tours médian : 30 | [H03/20261218T214044Z-gpt-oss-120b](H03/20261218T214044Z-gpt-oss-120b/resultats.md) |
+
+`*` : arbre Swarm-Lite modifié au lancement (résultat non lié à un commit exact).
