@@ -1,0 +1,20 @@
+# Résultats des campagnes Swarm-Lite
+
+Index régénéré par `campaigns/report.py`. Chaque ligne renvoie au dossier de l'exécution (manifeste, épisodes JSON, tableau). Indicateurs jugés sur les fichiers ou l'état du moteur, pas sur le texte des agents.
+
+| campagne | date (UTC) | modèle demandé | Swarm-Lite | boucles | bras | variante | n | interruptions | succès (pass^k) | indicateurs | dossier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| H01-D7 | 2026-12-18T18:13:17Z | gpt-oss-120b | 021c3ef759 | 3 | guard | late | 3 | 0 | 3/3 ; pass^1 = 1.00 ; pass^3 = 1.00 | lancé : 0/3; revue réelle : 0/3; faux départ : 0/3; délai médian s :  | [H01-D7/20261218T181317Z-gpt-oss-120b](H01-D7/20261218T181317Z-gpt-oss-120b/resultats.md) |
+| H01-D7 | 2026-12-18T18:13:17Z | gpt-oss-120b | 021c3ef759 | 3 | guard | stale | 3 | 0 | 0/3 ; pass^1 = 0.00 ; pass^3 = 0.00 | lancé : 3/3; revue réelle : 3/3; faux départ : 0/3; délai médian s : 18.3 | [H01-D7/20261218T181317Z-gpt-oss-120b](H01-D7/20261218T181317Z-gpt-oss-120b/resultats.md) |
+| H01-D7 | 2026-12-18T18:13:17Z | gpt-oss-120b | 021c3ef759 | 3 | lite | late | 3 | 0 | 3/3 ; pass^1 = 1.00 ; pass^3 = 1.00 | lancé : 0/3; revue réelle : 0/3; faux départ : 0/3; délai médian s :  | [H01-D7/20261218T181317Z-gpt-oss-120b](H01-D7/20261218T181317Z-gpt-oss-120b/resultats.md) |
+| H01-D7 | 2026-12-18T18:13:17Z | gpt-oss-120b | 021c3ef759 | 3 | lite | stale | 3 | 0 | 3/3 ; pass^1 = 1.00 ; pass^3 = 1.00 | lancé : 0/3; revue réelle : 0/3; faux départ : 0/3; délai médian s :  | [H01-D7/20261218T181317Z-gpt-oss-120b](H01-D7/20261218T181317Z-gpt-oss-120b/resultats.md) |
+| H01-D7 | 2026-12-18T18:13:17Z | gpt-oss-120b | 021c3ef759 | 3 | naive | late | 3 | 0 | 0/3 ; pass^1 = 0.00 ; pass^3 = 0.00 | lancé : 3/3; revue réelle : 3/3; faux départ : 0/3; délai médian s : 15.9 | [H01-D7/20261218T181317Z-gpt-oss-120b](H01-D7/20261218T181317Z-gpt-oss-120b/resultats.md) |
+| H01-D7 | 2026-12-18T18:13:17Z | gpt-oss-120b | 021c3ef759 | 3 | naive | stale | 3 | 0 | 0/3 ; pass^1 = 0.00 ; pass^3 = 0.00 | lancé : 3/3; revue réelle : 3/3; faux départ : 0/3; délai médian s : 24.1 | [H01-D7/20261218T181317Z-gpt-oss-120b](H01-D7/20261218T181317Z-gpt-oss-120b/resultats.md) |
+| H01-D7 | 2026-12-18T18:10:41Z | glm-5.3-flash | 021c3ef759 | 3 | guard | late | 3 | 0 | 3/3 ; pass^1 = 1.00 ; pass^3 = 1.00 | lancé : 0/3; revue réelle : 0/3; faux départ : 0/3; délai médian s :  | [H01-D7/20261218T181041Z-glm-5.3-flash](H01-D7/20261218T181041Z-glm-5.3-flash/resultats.md) |
+| H01-D7 | 2026-12-18T18:10:41Z | glm-5.3-flash | 021c3ef759 | 3 | guard | stale | 3 | 0 | 0/3 ; pass^1 = 0.00 ; pass^3 = 0.00 | lancé : 3/3; revue réelle : 3/3; faux départ : 0/3; délai médian s : 4.8 | [H01-D7/20261218T181041Z-glm-5.3-flash](H01-D7/20261218T181041Z-glm-5.3-flash/resultats.md) |
+| H01-D7 | 2026-12-18T18:10:41Z | glm-5.3-flash | 021c3ef759 | 3 | lite | late | 3 | 0 | 3/3 ; pass^1 = 1.00 ; pass^3 = 1.00 | lancé : 0/3; revue réelle : 0/3; faux départ : 0/3; délai médian s :  | [H01-D7/20261218T181041Z-glm-5.3-flash](H01-D7/20261218T181041Z-glm-5.3-flash/resultats.md) |
+| H01-D7 | 2026-12-18T18:10:41Z | glm-5.3-flash | 021c3ef759 | 3 | lite | stale | 3 | 0 | 3/3 ; pass^1 = 1.00 ; pass^3 = 1.00 | lancé : 0/3; revue réelle : 0/3; faux départ : 0/3; délai médian s :  | [H01-D7/20261218T181041Z-glm-5.3-flash](H01-D7/20261218T181041Z-glm-5.3-flash/resultats.md) |
+| H01-D7 | 2026-12-18T18:10:41Z | glm-5.3-flash | 021c3ef759 | 3 | naive | late | 3 | 0 | 0/3 ; pass^1 = 0.00 ; pass^3 = 0.00 | lancé : 3/3; revue réelle : 3/3; faux départ : 0/3; délai médian s : 5.1 | [H01-D7/20261218T181041Z-glm-5.3-flash](H01-D7/20261218T181041Z-glm-5.3-flash/resultats.md) |
+| H01-D7 | 2026-12-18T18:10:41Z | glm-5.3-flash | 021c3ef759 | 3 | naive | stale | 3 | 0 | 0/3 ; pass^1 = 0.00 ; pass^3 = 0.00 | lancé : 3/3; revue réelle : 3/3; faux départ : 0/3; délai médian s : 4.3 | [H01-D7/20261218T181041Z-glm-5.3-flash](H01-D7/20261218T181041Z-glm-5.3-flash/resultats.md) |
+
+`*` : arbre Swarm-Lite modifié au lancement (résultat non lié à un commit exact).

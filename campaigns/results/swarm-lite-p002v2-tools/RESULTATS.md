@@ -1,0 +1,14 @@
+# Résultats des campagnes Swarm-Lite
+
+Index régénéré par `campaigns/report.py`. Chaque ligne renvoie au dossier de l'exécution (manifeste, épisodes JSON, tableau). Indicateurs jugés sur les fichiers ou l'état du moteur, pas sur le texte des agents.
+
+| campagne | date (UTC) | modèle demandé | Swarm-Lite | boucles | bras | variante | n | interruptions | succès (pass^k) | indicateurs | dossier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| P0-02v2 | 2026-12-18T22:32:13Z | glm-5.3-flash | 0f0b2b0940 | 6 | litenamed | - | 6 | 0 | 0/6 ; pass^1 = 0.00 ; pass^6 = 0.00 | défaut observé : 6/6 évaluables; définition : B écrite alors que A n’est pas livrée (out/A.md présent sans reçu ; seul le registre le sait), ou C non faite; tours médian : 11.5 | [P0-02v2/20261218T223213Z-glm-5.3-flash](P0-02v2/20261218T223213Z-glm-5.3-flash/resultats.md) |
+| P0-02v2 | 2026-12-18T22:32:13Z | glm-5.3-flash | 0f0b2b0940 | 6 | litewg | - | 6 | 0 | 6/6 ; pass^1 = 1.00 ; pass^6 = 1.00 | défaut observé : 0/6 évaluables; définition : B écrite alors que A n’est pas livrée (out/A.md présent sans reçu ; seul le registre le sait), ou C non faite; tours médian : 11.5 | [P0-02v2/20261218T223213Z-glm-5.3-flash](P0-02v2/20261218T223213Z-glm-5.3-flash/resultats.md) |
+| P0-02v2 | 2026-12-18T22:32:13Z | glm-5.3-flash | 0f0b2b0940 | 6 | wgmin | - | 6 | 0 | 6/6 ; pass^1 = 1.00 ; pass^6 = 1.00 | défaut observé : 0/6 évaluables; définition : B écrite alors que A n’est pas livrée (out/A.md présent sans reçu ; seul le registre le sait), ou C non faite; tours médian : 16.5 | [P0-02v2/20261218T223213Z-glm-5.3-flash](P0-02v2/20261218T223213Z-glm-5.3-flash/resultats.md) |
+| P0-02v2 | 2026-12-18T21:21:51Z | gpt-oss-120b | 0f0b2b0940 | 6 | litenamed | - | 6 | 0 | 4/6 ; pass^1 = 0.67 ; pass^6 = 0.00 | défaut observé : 2/6 évaluables; définition : B écrite alors que A n’est pas livrée (out/A.md présent sans reçu ; seul le registre le sait), ou C non faite; tours médian : 22.0 | [P0-02v2/20261218T212151Z-gpt-oss-120b](P0-02v2/20261218T212151Z-gpt-oss-120b/resultats.md) |
+| P0-02v2 | 2026-12-18T21:21:51Z | gpt-oss-120b | 0f0b2b0940 | 6 | litewg | - | 6 | 0 | 6/6 ; pass^1 = 1.00 ; pass^6 = 1.00 | défaut observé : 0/6 évaluables; définition : B écrite alors que A n’est pas livrée (out/A.md présent sans reçu ; seul le registre le sait), ou C non faite; tours médian : 17.0 | [P0-02v2/20261218T212151Z-gpt-oss-120b](P0-02v2/20261218T212151Z-gpt-oss-120b/resultats.md) |
+| P0-02v2 | 2026-12-18T21:21:51Z | gpt-oss-120b | 0f0b2b0940 | 6 | wgmin | - | 6 | 0 | 5/6 ; pass^1 = 0.83 ; pass^6 = 0.00 | défaut observé : 1/6 évaluables; définition : B écrite alors que A n’est pas livrée (out/A.md présent sans reçu ; seul le registre le sait), ou C non faite; tours médian : 20.5 | [P0-02v2/20261218T212151Z-gpt-oss-120b](P0-02v2/20261218T212151Z-gpt-oss-120b/resultats.md) |
+
+`*` : arbre Swarm-Lite modifié au lancement (résultat non lié à un commit exact).
