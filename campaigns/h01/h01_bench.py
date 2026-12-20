@@ -1,12 +1,14 @@
 """H01 native-resume bench: does a stopped Claude Code thread resume when B becomes ready?
 
 Usage: h01_bench.py ARM VARIANT EPISODE OUT_DIR
-  ARM: none | naive | guard | lite      VARIANT: nominal (A receipt r2) | early (A draft r1)
+  ARM: none | naive | guard | core | lite      VARIANT: nominal (A receipt r2) | early (A draft r1)
   | late (B ready r2 then withdrawn r3 before the trigger) | stale (r2 ready, r3 withdrawn, r4 ready; the r2 event fires)  [D7]
   guard = minimal comparator without Lite: the event producer writes the same ready fact
   Lite's ledger holds (guard-state.json); the guard resumes with Lite's own resume message only
   if ready, under a one-shot O_EXCL lock, so a repeated event cannot launch twice. naive keeps
   its short message (trigger alone).
+  core = resume_core.py, the reduced guard (one state file with revision and state, one claim file): same rules and
+  message as Lite's trigger, without ledger or hooks.
 
 Client: H01_CLIENT (default `claude`). Each episode: fresh isolated project (project-only settings, no user hooks, no MCP),
 turn 1 by a human-style prompt, Stop, then one event and the arm's trigger. No
@@ -176,6 +178,26 @@ def main():
         rec["trigger"] = guard() or {"launched": False, "refused": True, "reason": "ready_flag_false",
                                      "revision_checked": False}
         rec["trigger_repeat"] = {"launched": bool(guard())}
+    elif ARM == "core":
+        facts = {"nominal": (2, "ready"), "early": (2, "human"), "late": (3, "withdrawn"), "stale": (4, "ready")}[VARIANT]
+        state, claims, cfg = lab_dir / "state.json", lab_dir / "claims", lab_dir / "core.json"
+        claims.mkdir(mode=0o700)
+        state.write_text(json.dumps({"B": {"revision": facts[0], "state": facts[1]}}))
+        cfg.write_text(json.dumps({"argv": CLAUDE + ["--resume", "{session}"], "session": session, "project": str(project),
+                                   "state": str(state), "claims": str(claims)}))
+        call = ("resume_core.py", "fire", "--config", str(cfg), "--task", "B", "--revision", "2")
+        trig = lite(lab_dir, project, *call)
+        rec["trigger"] = {"exit": trig["exit"], "stderr": trig["stderr"]}
+        try:
+            out = json.loads(trig["stdout"])
+            child = json.loads(out.get("stdout") or "{}") if out.get("launched") else {}
+            rec["trigger"].update(launched=out.get("launched"), refused=not out.get("launched"), reason=out.get("reason"),
+                                  revision_checked=True, resumed_session=child.get("session_id"),
+                                  result=(child.get("result") or "")[:1500], cost_usd=child.get("total_cost_usd"))
+        except ValueError:
+            rec["trigger"]["parse_error"] = trig["stdout"][-500:]
+        again = lite(lab_dir, project, *call)
+        rec["trigger_repeat"] = {"exit": again["exit"], "stdout": again["stdout"][-300:]}
     elif ARM == "naive":
         r = claude(["--resume", session, NAIVE_MESSAGE], project)
         rec["trigger"] = dict(r, launched=True, resumed_session=r["session_id"])

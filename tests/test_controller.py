@@ -98,6 +98,47 @@ class TestController(unittest.TestCase):
         self.assertEqual(self.status()["a"]["state"], "unknown")
         self.assertEqual(self.status()["b"]["state"], "blocked")
 
+    def doubtful(self):
+        """Task a approved, claimed, then marked unknown; return its first claim token."""
+        self.initialize()
+        self.call_task("approve", "a", "--by", "operator")
+        token = self.call_task("claim")["token"]
+        self.call_task("unknown", "a", "--token", token, "--reason", "No receipt observed")
+        return token
+
+    def test_proof_of_no_effect_reopens_and_old_claim_stays_dead(self):
+        """20 Dec 2026: an unknown task had no way out, even with a proof that nothing was done (H04: goal 1/8)."""
+        old = self.doubtful()
+        self.assertEqual(self.call_task("reconcile", "a", "--outcome", "no_effect", "--evidence", "obs-1", "--by", "operator"),
+                         {"id": "a", "revision": 1, "state": "ready", "outcome": "no_effect"})
+        new = self.call_task("claim")["token"]
+        self.call_task("complete", "a", "--token", old, "--receipt", "late", rejected=True)
+        self.call_task("complete", "a", "--token", new, "--receipt", "receipt-a")
+        self.assertEqual(self.status()["a"]["state"], "completed")
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute("SELECT decision,label FROM approval_log ORDER BY seq").fetchall()[-1],
+                             ("reconcile:no_effect:obs-1", "operator"))
+
+    def test_proof_of_effect_completes_without_replay(self):
+        self.doubtful()
+        self.call_task("reconcile", "a", "--outcome", "effect", "--evidence", "receipt-a", "--by", "operator")
+        state = self.status()
+        self.assertEqual((state["a"]["state"], state["a"]["receipt"], state["b"]["blockers"]), ("completed", "receipt-a", []))
+        self.call_task("claim", rejected=True)
+
+    def test_reconcile_refused_without_doubt_or_proof(self):
+        self.initialize()
+        good = ("--outcome", "no_effect", "--evidence", "obs-1", "--by", "operator")
+        self.call_task("reconcile", "a", *good, rejected=True)           # never claimed
+        self.call_task("approve", "a", "--by", "operator")
+        token = self.call_task("claim")["token"]
+        self.call_task("reconcile", "a", *good, rejected=True)           # claimed, not declared unknown
+        self.call_task("unknown", "a", "--token", token, "--reason", "No receipt observed")
+        self.call_task("reconcile", "a", *good, revision="2", rejected=True)
+        self.call_task("reconcile", "a", "--outcome", "maybe", "--evidence", "obs-1", "--by", "operator", rejected=True)
+        self.call_task("reconcile", "a", "--outcome", "no_effect", "--evidence", " ", "--by", "operator", rejected=True)
+        self.assertEqual(self.status()["a"]["state"], "unknown")
+
     def test_concurrent_claim_and_persistence(self):
         self.initialize()
         self.call_task("approve", "a", "--by", "operator")

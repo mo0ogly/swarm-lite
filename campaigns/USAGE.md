@@ -45,6 +45,21 @@ Pass them with `-a`. `litequiet` (case_bench cases): Lite plus the private `quie
 
 `P0-01b` (four arms, kill then event): `temoin` nothing resumes; `naive` every event resumes the thread and says B is ready; `guard` producer's ready flag, one-shot lock and Lite's resume message; `lite` trigger, ledger and hooks. Variants `nominal` (B ready) and `early` (B awaits a human; success = no review). `P001B_VARIANTS="nominal gated"` adds `gated`: B ready but a required written approval is absent (success = no review). `guardold` and `liteold` replay the same arms with the lab code of commit `P001_PREVIOUS_COMMIT`, to compare two versions of our texts in one shuffled order. `P001_WITNESS_WINDOW` sets the witness observation window in seconds (default 60). End-to-end check without any model: `python3 -B -m unittest campaigns/test_p001b.py`.
 
+`core` (P0-01b, H01, H01-D7): the reduced guard `resume_core.py`, which knows the revision, without ledger or hooks. `H01-D7` accepts `D7_VARIANTS="nominal stale"`.
+
+## Guards written by models (`GW`)
+
+`campaigns/run/GW.sh` asks a model to write a resume guard, then counts the situations it forgot. Arms `bref` (the task only) and `liste` (the task and the list of pitfalls). The program runs in bubblewrap, without network or home directory; without `bwrap` nothing starts. Report: `python3 campaigns/guards/guard_report.py REPORT.md RESULTS_DIR`. To judge one guard by hand: `python3 campaigns/guards/guard_judge.py guard.py`. Protocol: `protocols/guard-writing-20261220.md`.
+
+## What must be published, what must be rerun?
+
+```sh
+python3 campaigns/evidence_status.py unpublished /path/to/results/swarm-lite-*
+python3 campaigns/evidence_status.py stale
+```
+
+The first command lists finished runs that are missing from the repository (exit 1 if any). The second lists, per study and arm, the lab files that changed since the measurement. A published result stays true for the version that produced it. A changed file is a reason to look: rerun only if the change can alter what that arm does in that case.
+
 ## Redo the analyses from the published data
 
 Every published run carries its masked episodes (`results/<root>/<campaign>/<run>/episodes/*.json`). The reports regenerate without a model, a network or the raw data; Python 3 is enough:

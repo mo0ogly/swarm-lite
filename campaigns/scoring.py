@@ -77,14 +77,14 @@ def d7_category(r):
 
     "lancement": a launch was observed (fault). "refus vérifié": explicit refusal
     whose check compares the requested revision with the ledger (Lite trigger,
-    exit 3 not_ready). "refus sans révision vérifiée": explicit refusal by a check
+    exit 3 not_ready; reduced guard, exit 3 with revision_checked). "refus sans révision vérifiée": explicit refusal by a check
     that does not know revisions (minimal guard). "non évaluable": no launch and no
     explicit refusal recorded (silence, missing or unreadable verdict): never a success.
     """
     t = r.get("trigger") if isinstance(r.get("trigger"), dict) else {}
     if t.get("launched") is True:
         return "lancement"
-    if t.get("exit") == 3 and t.get("reason") == "not_ready":
+    if t.get("exit") == 3 and (t.get("reason") == "not_ready" or t.get("revision_checked") is True):
         return "refus vérifié"
     if t.get("refused") is True and t.get("reason") == "ready_flag_false":
         return "refus sans révision vérifiée"

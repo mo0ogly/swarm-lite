@@ -204,6 +204,19 @@ def operate(args):
             db.execute("INSERT INTO approval_log(task,revision,decision,label) VALUES (?,?,?,?)",
                        (*key, args.command, args.by))
             return {"id": args.task, "revision": args.revision, "approval": args.command}
+        if args.command == "reconcile":
+            # The only way out of "unknown": an operator's reference to an independent observation of the
+            # destination. It is stored, not verified. no_effect drops the old claim, so its token stays dead.
+            if state != "unknown":
+                raise Refused("task is not unknown")
+            if args.outcome == "effect":
+                db.execute("UPDATE task SET receipt=?, uncertainty=NULL WHERE id=? AND revision=?", (args.evidence, *key))
+            else:
+                db.execute("UPDATE task SET claim=NULL, uncertainty=NULL WHERE id=? AND revision=?", key)
+            db.execute("INSERT INTO approval_log(task,revision,decision,label) VALUES (?,?,?,?)",
+                       (*key, f"reconcile:{args.outcome}:{args.evidence}", args.by))
+            return {"id": args.task, "revision": args.revision, "outcome": args.outcome,
+                    "state": "completed" if args.outcome == "effect" else "ready"}
         if args.command == "claim":
             if state != "ready":
                 raise Refused("task is not ready")
@@ -232,12 +245,15 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init").add_argument("plan")
     commands.add_parser("status")
-    for name in ("approve", "revoke", "claim", "complete", "unknown", "prepare", "accept"):
+    for name in ("approve", "revoke", "claim", "complete", "unknown", "prepare", "accept", "reconcile"):
         p = commands.add_parser(name)
         p.add_argument("task")
         p.add_argument("--revision", type=int, required=True)
-        if name in ("approve", "revoke"):
+        if name in ("approve", "revoke", "reconcile"):
             p.add_argument("--by", required=True)
+        if name == "reconcile":
+            p.add_argument("--outcome", required=True, choices=("effect", "no_effect"))
+            p.add_argument("--evidence", required=True)
         if name in ("complete", "unknown", "prepare", "accept"):
             p.add_argument("--token", required=True)
         if name in ("complete", "unknown", "accept"):
@@ -253,6 +269,8 @@ def main():
             raise Refused("invalid claim token")
         if any(not text_ok(getattr(args, field)) for field in ("receipt", "reason") if hasattr(args, field)):
             raise Refused("invalid receipt or reason")
+        if hasattr(args, "evidence") and not _token(args.evidence):
+            raise Refused("invalid evidence reference")
         result = initialize(args.db, args.plan) if args.command == "init" else operate(args)
     except Refused as exc:
         print(exc, file=sys.stderr)

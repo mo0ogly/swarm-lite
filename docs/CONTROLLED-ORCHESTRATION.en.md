@@ -90,6 +90,14 @@ python -m swarm_lite.controller --db demo.sqlite3 revoke a --revision 1 --by dem
 python -m swarm_lite.controller --db demo.sqlite3 unknown a --revision 1 --token TOKEN_A --reason "no-independent-observation"
 ```
 
+An `unknown` task stays closed until someone observes the destination. Then record the observation; `--evidence` is an opaque reference, stored in the approval log and not verified:
+
+```sh
+python -m swarm_lite.controller --db demo.sqlite3 reconcile a --revision 1 --outcome no_effect --evidence OBS-1 --by demo-human
+```
+
+`no_effect` makes the approved task claimable again; the old claim token stays dead. `effect` completes it with that reference and unlocks its dependents. If the observation is ambiguous, leave the task `unknown`. Make sure that the first worker has stopped: the ledger cannot recall a late external effect.
+
 The optional native continuity lab is separate at `integrations/continuity-lab`; it is not installed or called by these commands.
 
 

@@ -90,6 +90,14 @@ python -m swarm_lite.controller --db demo.sqlite3 revoke a --revision 1 --by dem
 python -m swarm_lite.controller --db demo.sqlite3 unknown a --revision 1 --token TOKEN_A --reason "no-independent-observation"
 ```
 
+Une tâche `unknown` reste fermée jusqu’à ce que quelqu’un observe la destination. Consigner alors l’observation ; `--evidence` est une référence opaque, conservée dans le journal des accords et non vérifiée :
+
+```sh
+python -m swarm_lite.controller --db demo.sqlite3 reconcile a --revision 1 --outcome no_effect --evidence OBS-1 --by demo-human
+```
+
+`no_effect` rend la tâche approuvée de nouveau réservable ; l’ancien jeton reste sans effet. `effect` la clôt avec cette référence et débloque ses dépendantes. Si l’observation est ambiguë, laisser la tâche `unknown`. S’assurer que le premier intervenant est arrêté : le registre ne peut pas rattraper un effet externe tardif.
+
 Le banc natif facultatif est séparé dans `integrations/continuity-lab` ; ces commandes ne l’installent ni ne l’appellent.
 
 
