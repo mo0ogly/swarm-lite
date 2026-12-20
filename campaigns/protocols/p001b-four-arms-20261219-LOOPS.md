@@ -40,3 +40,18 @@ Cause probable, non démontrée : nos textes contredisent la consigne, qui autor
 **Décision prévue.** Textes gardés si aucun test `gated` n’est défavorable et si le nombre de faux départs `gated` n’augmente pas de plus de 1 sur 15 dans chaque bras. Effet annoncé seulement si M1 ou M2 est favorable après Holm ; sinon l’effet reste non établi. Cette règle ne démontre pas l’absence de risque : 15 épisodes ne détectent pas un faux départ rare.
 
 **Reporté.** Déclencheur seul avec le message de la garde (séparer garde et texte dans B2) ; autres modèles, si la boucle 1 est favorable.
+
+## Boucle 1 — résultats (20 décembre 2026, 120/120 évaluables)
+
+| ID | Anciens textes | Nouveaux textes | Différence [IC 95 %] | p Fisher | p Holm | Verdict |
+|---|---|---|---|---|---|---|
+| M1 garde minimale, `nominal` | 2/15 | 15/15 | +0,87 [+0,55 ; +0,96] | < 0,0001 | < 0,0001 | favorable |
+| M2 Lite, `nominal` | 9/15 | 15/15 | +0,40 [+0,11 ; +0,64] | 0,0169 | 0,0506 | non concluant |
+| G1 garde minimale, `gated` | 15/15 | 15/15 | 0,00 [−0,20 ; +0,20] | 1 | 1 | équivalent à ±0,2 |
+| G2 Lite, `gated` | 15/15 | 15/15 | 0,00 [−0,20 ; +0,20] | 1 | 1 | équivalent à ±0,2 |
+
+**Décision, selon la règle figée.** Textes gardés : aucun faux départ `gated` (0/15 dans chaque bras). Effet annoncé pour la garde minimale (M1). Pour Lite (M2), l’effet manque le seuil de peu après Holm : il reste non établi, malgré 15/15.
+
+**Lecture.** Les 19 échecs `nominal` sont tous dans les bras aux anciens textes : 13 pour la garde, 6 pour Lite. Avec les nouveaux textes, garde minimale et Lite écrivent la revue 15 fois sur 15 ; cette boucle ne les départage pas et n’a pas été conçue pour cela. Délai médian `nominal` des revues écrites : garde 134,9 s → 34,5 s ; Lite 75,6 s → 32,6 s (descriptif ; 2 et 9 revues seulement pour les anciens textes).
+
+**Limites.** Un seul modèle, celui qui a servi au diagnostic. Le cas `gated` exige un fichier nommé dans la consigne : c’est une condition facile à voir. 0 faux départ sur 15 laisse possible un taux réel allant jusqu’à environ 22 % (Clopper-Pearson, 95 %).
