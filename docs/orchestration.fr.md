@@ -1,7 +1,7 @@
 # Une tâche prête ne s’est pas forcément exécutée
 **Swarm-Lite · Architecture et démonstration · Brouillon pour janvier 2027**
 
-Le problème que je cherchais à résoudre : quand une tâche déjà autorisée devient prête, elle doit démarrer une seule fois, ou je dois pouvoir expliquer pourquoi elle attend. L’approche d’AnchorOpt m’a servi à analyser les anomalies. Elle ne m’a pas fourni un ordonnanceur de production. Swarm-Lite en propose deux briques limitées : un lecteur de traces et un contrôleur local de coordination. Aucun des deux ne démarre un agent à lui seul.
+Le problème que je cherchais à résoudre : quand une tâche déjà autorisée devient prête, elle doit démarrer une seule fois, ou je dois pouvoir expliquer pourquoi elle attend. L’approche d’AnchorOpt m’a servi à analyser les anomalies. Elle ne m’a pas fourni un ordonnanceur de production. Swarm-Lite fournit deux outils au périmètre limité : un lecteur de traces et un contrôleur local de coordination. Aucun des deux ne démarre un agent à lui seul.
 
 [English](orchestration.en.md) · [Installation](../INSTALL.fr.md) · [Article LinkedIn](https://www.linkedin.com/pulse/jai-confi%25C3%25A9-la-coordination-%25C3%25A0-une-ia-pourquoi-est-ce-encore-pizzi-ftgde/)
 

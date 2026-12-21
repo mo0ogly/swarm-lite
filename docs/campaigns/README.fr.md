@@ -1,13 +1,13 @@
 # Votre agent IA s’est arrêté. Faut-il le relancer ?
 
-[Cinq campagnes répétées et 21 schémas par cas](repetitions/README.fr.md).
+[Cinq campagnes répétées et 21 cas illustrés](repetitions/README.fr.md).
 [English](README.md) · [Méthode et références](methodology.fr.md) · [Carte des tests](../test-map.fr.md) · [RETEX historique](../retex-lab.fr.md)
 
 Un collègue attend la revue d’un correctif. L’écran dit « prêt ». Si le premier intervenant n’a jamais commencé, il faut lui passer le relais. S’il a déjà remis sa copie, une relance crée un doublon. Si l’accord a été retiré, elle dépasse le mandat. **Même écran, trois décisions.**
 
 Swarm-Lite est la version allégée de Swarm pour les développeurs. Elle permet de répéter ces situations sur un poste de travail avant de connecter un agent à un service. Dans le kit, le contrôleur vérifie une prise locale et le lecteur décrit une trace. Ils ne contactent personne. Aucun LLM n’est requis pour les essais ci-dessous.
 
-Le **coordinateur** est la personne ou le logiciel qui choisit la suite. Les **règles** fixent les limites. Les **skills** lui proposent une méthode : APEX prépare le plan, reprise-mandat vérifie ce qui est permis, AnchorOps aide à comprendre un arrêt sans relancer. Un **hook** est un point d’appel du logiciel hôte ; il peut déclencher un **script** Python qui fait le contrôle. Le profil passif ne bloque rien. Dans le laboratoire séparé, Stop peut demander un contrôle pendant un tour actif. Le passage par un modèle et la reprise d’un client fermé ne sont pas testés.
+Le **coordinateur** est la personne ou le logiciel qui choisit la suite. Les **règles** fixent les limites. Les **skills** lui proposent une méthode : APEX prépare le plan, reprise-mandat vérifie ce qui est permis, AnchorOps aide à comprendre un arrêt sans relancer. Un **hook** est un point d’appel du logiciel hôte ; il peut déclencher un **script** Python qui fait le contrôle. Le profil passif ne bloque rien. Dans le laboratoire séparé, Stop peut demander un contrôle pendant un tour actif. Ces essais ne testent ni l’usage d’un modèle de langage ni la reprise d’un client fermé.
 
 ## Deux campagnes, deux niveaux de preuve
 
@@ -24,7 +24,7 @@ python3 -B examples/campaign_retex_gaps.py --json
 python3 -B -m unittest discover -s tests -p test_campaign_evidence.py -v
 ```
 
-La dernière commande est incluse dans la découverte de tests de la CI existante. Elle vérifie les cartes, les sélecteurs et l’archive historique, rejoue les contrats fictifs et exige un échec détecté par famille quand on force une mauvaise décision. Elle ne relance pas le banc historique complet. Le nombre de répétitions mesure la stabilité sur ces entrées, pas la fréquence de ces incidents. Le périmètre ci-dessous n’est pas exhaustif.
+La dernière commande est incluse dans la découverte de tests de la CI existante. Elle vérifie les cartes, les sélecteurs et l’archive historique, rejoue les contrats fictifs et exige un échec détecté par famille quand on force une mauvaise décision. Elle ne relance pas le banc historique complet. Les répétitions vérifient la stabilité sur ces entrées, pas la fréquence de ces incidents ni les performances comparées des modèles. Chaque fiche présente un résumé en anglais et renvoie à la documentation en anglais. Le périmètre ci-dessous n’est pas exhaustif.
 
 ## Le travail peut-il reprendre ?
 

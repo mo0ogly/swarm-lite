@@ -1,6 +1,6 @@
 # Swarm-Lite — méthode d’évaluation des 21 cas
 
-[Retour aux 21 cas](README.fr.md) · [English overview](README.md) · [Campagne historique](historical-retex.fr.md) · [Campagne de qualification](qualification.fr.md)
+[Retour aux 21 cas](README.fr.md) · [English](methodology.en.md) · [Campagne historique](historical-retex.fr.md) · [Campagne de qualification](qualification.fr.md)
 
 **Objet.** Évaluer ce que Swarm-Lite, version allégée pour le développement, peut anticiper, éviter ou diagnostiquer dans une orchestration. Ne pas confondre une entrée du RETEX, un scénario synthétique, une exécution de test et un incident indépendant. Corpus : **12 cas historiques documentés et 9 familles à qualifier**, pas 21 correctifs validés ni inventaire exhaustif. [Instantané de référence](https://github.com/mo0ogly/swarm-lite/commit/6c7a781b24d0753d9fe9932694cc174f82b736399f1135edd6f47e9a56deeca0), code source accessible sous PolyForm Noncommercial 1.0.0. La [carte figée](https://github.com/mo0ogly/swarm-lite/blob/6c7a781b24d0753d9fe9932694cc174f82b736399f1135edd6f47e9a56deeca0/docs/test-map.fr.md) distingue 35 tests produit, 5 contrats fictifs, 57 tests du laboratoire Linux et 7 contrôles de démo ; les 4 paires sont une comparaison de cas, pas 4 tests indépendants supplémentaires. [CI de référence](https://github.com/mo0ogly/swarm-lite/actions/runs/49989866476) : infrastructure de répétition hors ligne, pas validation indépendante ni preuve d'effet externe. Ce document propose une méthode ; les résultats se trouvent dans les deux rapports de campagne.
 
