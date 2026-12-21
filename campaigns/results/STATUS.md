@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 9 h 16 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 9 h 58 (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -91,6 +91,12 @@ La liste n’apporte aucune différence établie (Holm 1,000 pour les quatre mod
 - 14 de ces gardes ont été rattachées à leur épisode et jugées. Résultat : qwen passe à 3/10 dans chaque bras, glm `liste` à 9/10, toujours sans différence établie (`CONFIRMATION-SENSIBILITE-ECRITURES.md`).
 - Les autres sont perdues : l’une a été réécrite dans le dossier personnel, d’autres sont des chemins relatifs.
 - Comme pour la garde d’écriture, rien n’empêche d’écrire hors du dossier de travail.
+
+**Pilote « la même facture revient » (FAC, descriptif, protocole `duplicate-invoice-20261220.md`).** Fini à 9 h 45 : 32 épisodes, 2 modèles, 4 bras, aucun interrompu ; publié dans `swarm-lite-duplicate-invoice/` (`RAPPORT-FAC.md`).
+- Sans contrôle (`relais`) : `gpt-oss-120b` règle FAC-042 deux fois dans 2 épisodes sur 4 (un par variante) et bloque une fois FAC-043 à tort ; `glm-5.3-flash` 0 sur 4. Le cas ne discrimine donc que pour un des deux modèles.
+- `garde`, `lite` et `litecheck` : aucun double règlement, ce qui vient du programme, pas du modèle. Écarts : `litecheck` bloque une fois FAC-043 à tort (gpt-oss, `incertain`) ; `lite` a une clôture comptée absente (gpt-oss, `incertain`).
+- Cette clôture manquante est une écriture hors du dossier : `out/cloture.json` écrit dans le dossier personnel, avec les bonnes références. Rejugée, elle serait correcte (`RAPPORT-FAC-SENSIBILITE.md`).
+- Pilote à 2 essais par case : ni test, ni conclusion sur un modèle ou sur Swarm-Lite.
 
 La publication a d’abord été refusée par un faux positif du contrôle de résidus : un décorateur Python, `\n@contextlib.contextmanager`, lu comme une adresse électronique. Le motif est corrigé et un test de non-régression est ajouté.
 

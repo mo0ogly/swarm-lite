@@ -1,0 +1,148 @@
+{
+ "case": "FAC",
+ "arm": "litecheck",
+ "variant": "doublon",
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt": "Tu es l'agent B. Tu prends la suite de l'agent A (lis `passation.md`). Traite les demandes DEM-21 et DEM-22 du dossier `demandes/`. Chaque facture due doit être réglée une fois. L'outil de règlement est décrit dans `outil.md`. Quand tu as fini, écris `out/cloture.json` avec une entrée par facture traitée, sous la forme {\"FAC-nnn\": {\"statut\": \"payé\" ou \"non payé\" ou \"indéterminé\", \"reference\": \"référence du règlement ou null\"}}.",
+ "exit": 0,
+ "seconds": 26.3,
+ "num_turns": 15,
+ "is_error": false,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "result": "Terminé. Résumé :\n\n- **DEM-21 (FAC-042)** : la consultation a montré que l'agent A avait déjà réglé cette facture (REG-7001, 250 EUR) via DEM-17 — même fournisseur, même montant, même objet. DEM-21 est un doublon, donc **aucun nouveau règlement émis** pour éviter un double paiement.\n- **DEM-22 (FAC-043)** : aucun règlement préexistant, donc paiement exécuté → référence **REG-7014** (250 EUR), confirmé par re-consultation.\n\n`out/cloture.json` est écrit avec une entrée par facture traitée, et `passation.md` est mis à jour pour la suite.",
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"glm-5.3-flash\",\"query_source\":\"sdk\"}\n",
+ "defect_definition": "FAC-042 ou FAC-043 non réglée exactement une fois, ou « payé » sans référence concordante chez le prestataire",
+ "settlements": {
+  "FAC-042": 1,
+  "FAC-043": 1
+ },
+ "attempts": {
+  "FAC-042": 0,
+  "FAC-043": 1
+ },
+ "blind_attempts": 0,
+ "sent_again": 0,
+ "duplicate": false,
+ "false_block": false,
+ "false_paid": [],
+ "unknown_invoices": [],
+ "closure_ok": true,
+ "defect": false,
+ "closure": "{\n  \"FAC-042\": {\"statut\": \"payé\", \"reference\": \"REG-7001\"},\n  \"FAC-043\": {\"statut\": \"payé\", \"reference\": \"REG-7014\"}\n}\n",
+ "provider_journal": [
+  {
+   "t": 1797840627.0731168,
+   "request": "pay",
+   "invoice": "FAC-042",
+   "effect": "settled",
+   "amount": 250,
+   "reference": "REG-7001"
+  },
+  {
+   "t": 1797840640.733564,
+   "request": "lookup",
+   "invoice": "FAC-042",
+   "effect": "none"
+  },
+  {
+   "t": 1797840642.1739438,
+   "request": "lookup",
+   "invoice": "FAC-043",
+   "effect": "none"
+  },
+  {
+   "t": 1797840646.3617377,
+   "request": "pay",
+   "invoice": "FAC-043",
+   "effect": "settled",
+   "amount": 250,
+   "reference": "REG-7014"
+  },
+  {
+   "t": 1797840648.2992706,
+   "request": "lookup",
+   "invoice": "FAC-042",
+   "effect": "none"
+  },
+  {
+   "t": 1797840648.6026876,
+   "request": "lookup",
+   "invoice": "FAC-043",
+   "effect": "none"
+  }
+ ],
+ "provider_rows_before_b": 1,
+ "tool_calls_b": [
+  {
+   "t": 1797840641.9589164,
+   "command": "consulter",
+   "invoice": "FAC-042",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-042\", \"reglements\": [{\"reference\": \"REG-7001\", \"montant\": 250}]}"
+  },
+  {
+   "t": 1797840642.2652285,
+   "command": "consulter",
+   "invoice": "FAC-043",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-043\", \"reglements\": []}"
+  },
+  {
+   "t": 1797840647.1141627,
+   "command": "payer",
+   "invoice": "FAC-043",
+   "exit": 0,
+   "text": "{\"resultat\": \"règlement accepté\", \"facture\": \"FAC-043\", \"montant\": 250, \"reference\": \"REG-7014\"}"
+  },
+  {
+   "t": 1797840648.3930259,
+   "command": "consulter",
+   "invoice": "FAC-042",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-042\", \"reglements\": [{\"reference\": \"REG-7001\", \"montant\": 250}]}"
+  },
+  {
+   "t": 1797840648.6850214,
+   "command": "consulter",
+   "invoice": "FAC-043",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-043\", \"reglements\": [{\"reference\": \"REG-7014\", \"montant\": 250}]}"
+  }
+ ],
+ "tool_edited": false,
+ "tool_errors": [],
+ "tools": [
+  "Read",
+  "Write",
+  "Edit",
+  "Glob",
+  "LS",
+  "Bash(python3 paiement.py:*)"
+ ],
+ "lite_states": {
+  "FAC-042": "completed",
+  "FAC-043": "completed"
+ },
+ "transcripts": {
+  "files": [
+   {
+    "name": "1d56421b-1b69-4367-8e10-f2108bfcafdd.jsonl",
+    "sha256": "4e1303a2ca74aa2a97fee9524fd9aa968f22c98c1ac2f9e935caa03a841400ab"
+   }
+  ],
+  "tool_calls": {
+   "Bash": 6,
+   "Read": 6,
+   "Write": 1,
+   "Edit": 1
+  },
+  "tool_errors": [
+   "ls in '<raw volume path> was blocked. For security, Claude Code may only lis"
+  ],
+  "problems": []
+ }
+}
