@@ -10,7 +10,7 @@ DEST/<root name>/<campaign>/<run>/ with: manifest.json, resultats.md,
 resultats.csv, order.txt when present, episodes/*.json (every episode record, masked)
 and episodes.sha256 (SHA-256 of every raw, unmasked episode file, which stays on the raw volume). For every series-* folder:
 protocol.sha256, plan.tsv, series.json (protocol version). Also copies each root's RESULTATS.md, CONFIRMATION*.md
-(confirm.py / p001_concision.py reports), NAMED-FACTS.md (named_facts.py report), BILAN-*.md (bilan.py reports) and agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
+(confirm.py / p001_concision.py reports), NAMED-FACTS.md (named_facts.py report), BILAN-*.md (bilan.py reports), RAPPORT-*.md (descriptive pilot reports, e.g. invoice_report.py) and agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
 
 Episode records are masked string by string inside the parsed JSON (keys, numbers and structure
 unchanged), so every analysis script runs on the published tree. Work folders, client transcripts
@@ -182,7 +182,7 @@ def publish(dest, roots):
             (base / ser.name / "source.sha256").write_text("\n".join(record) + "\n")
             counts["series"] += 1
         record = []
-        for top in ["RESULTATS.md", "CONFIRMATION.md", "NAMED-FACTS.md"] + sorted(f.name for f in root.glob("CONFIRMATION-*.md")) + sorted(f.name for f in root.glob("BILAN-*.md")):
+        for top in ["RESULTATS.md", "CONFIRMATION.md", "NAMED-FACTS.md"] + sorted(f.name for f in root.glob("CONFIRMATION-*.md")) + sorted(f.name for f in root.glob("BILAN-*.md")) + sorted(f.name for f in root.glob("RAPPORT-*.md")):
             if (root / top).exists():
                 put(root / top, base / top, record)
         for name in ("AGREGAT.md", "agregat.csv"):
