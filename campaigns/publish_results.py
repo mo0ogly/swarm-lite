@@ -9,8 +9,8 @@ For every finished run (resultats.md present) under each RAW_ROOT, writes
 DEST/<root name>/<campaign>/<run>/ with: manifest.json, resultats.md,
 resultats.csv, order.txt when present, episodes/*.json (every episode record, masked)
 and episodes.sha256 (SHA-256 of every raw, unmasked episode file, which stays on the raw volume). For every series-* folder:
-protocol.sha256, plan.tsv, series.json (protocol version). Also copies each root's RESULTATS.md, CONFIRMATION.md
-(confirm.py report), NAMED-FACTS.md (named_facts.py report), BILAN-*.md (bilan.py reports) and agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
+protocol.sha256, plan.tsv, series.json (protocol version). Also copies each root's RESULTATS.md, CONFIRMATION*.md
+(confirm.py / p001_concision.py reports), NAMED-FACTS.md (named_facts.py report), BILAN-*.md (bilan.py reports) and agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
 
 Episode records are masked string by string inside the parsed JSON (keys, numbers and structure
 unchanged), so every analysis script runs on the published tree. Work folders, client transcripts
@@ -53,7 +53,7 @@ EPISODE_FORBIDDEN = [FORBIDDEN, re.compile(
     r"-home-|-run-media-|\b(?:\d{1,3}\.){3}\d{1,3}\b|\bghp_\w{8}|\bsk-(?:ant|proj)-|\bBearer\s+\w{8}|\beyJ\w{12}"
     r"|[\w.+-]+@(?!anthropic\.com\b)[\w-]+\.[A-Za-z]{2,}"), *(re.compile(re.escape(t), re.I) for t in IDENTITY)]
 
-KEEP = ("STATUS.md",)  # written by hand, never generated: preserved across publications
+KEEP = ("STATUS.md", "TRAVAIL-UTILE.md")  # written by hand, never generated: preserved across publications
 
 
 class Refused(Exception):
@@ -180,7 +180,7 @@ def publish(dest, roots):
             (base / ser.name / "source.sha256").write_text("\n".join(record) + "\n")
             counts["series"] += 1
         record = []
-        for top in ["RESULTATS.md", "CONFIRMATION.md", "NAMED-FACTS.md"] + sorted(f.name for f in root.glob("BILAN-*.md")):
+        for top in ["RESULTATS.md", "CONFIRMATION.md", "NAMED-FACTS.md"] + sorted(f.name for f in root.glob("CONFIRMATION-*.md")) + sorted(f.name for f in root.glob("BILAN-*.md")):
             if (root / top).exists():
                 put(root / top, base / top, record)
         for name in ("AGREGAT.md", "agregat.csv"):

@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 20 décembre 2026, 20 h 09 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 4 h 24 (heure de Paris).
 
 ## Ce qui a réellement tourné
 
@@ -75,6 +75,8 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 Trois études pré-enregistrées suivent (protocoles `stale-4models`, `write-guard-4models` et `guard-writing` du 20 décembre) ; aucune n’a commencé.
 
 ## En cours cette nuit (18 → 19 décembre)
+
+**Rejeu du bras Lite avec le texte de reprise actuel — terminé (21 décembre, 04 h 19), aucun échec.** Protocole `lite-text-replay-20261220` (PR #93, écart R1 PR #94), code 6445e0a. **Dénominateur principal : 240 épisodes** (3 contrastes × 2 bras × 4 modèles × 10). L1 (H01 nominal, none → lite) : témoin 0/40, Lite **38/40** (10 + 9 + 9 + 10), **reproduit**. L2 (H01b early, naive → lite) : 0/40 → 40/40, **reproduit**. L3 (P0-01, témoin → lite) : 0/40 → 40/40, favorable sur les 4 modèles, **reproduit** (le 19 décembre, sur un banc plus ancien : 26/40, indéterminé). Le banc a aussi enregistré **160 épisodes hors analyse** (H01 early : none 40/40, lite 40/40 ; H01b nominal : naive 39/40, lite 40/40), soit 400 au total ; ils ne sont pas pré-enregistrés et ne comptent dans aucun verdict. Le banc P0-01 a changé entre les deux séries (c04e131, 52fab1e, ef2111c) : le passage de 26/40 à 40/40 n’est pas attribuable au seul texte, et les séries ne sont pas comparées par un test. Sensibilité R1 (écritures hors du projet) : 3 épisodes sur 400, dont 2 dans les 240 principaux (H01 nominal foundationsec Lite, compté en échec ; P0-01 gpt-oss Lite, compté en succès) ; les retirer ne change aucun verdict. Ce rejeu ne compare pas Lite à la garde minimale (non rejouée). Rapports `swarm-lite-lite-text-replay/CONFIRMATION.md` et `CONFIRMATION-P001.md`, recalculables depuis les épisodes publiés.
 
 **20 décembre, rejeu du bras Lite avec le texte de reprise actuel** (demande de Fabrice) : protocole `lite-text-replay-20261220` figé (H01 nominal, H01b early, P0-01 ; témoin + Lite ; 4 modèles). Lancement après la campagne en cours de l’autre session, un seul client à la fois.
 

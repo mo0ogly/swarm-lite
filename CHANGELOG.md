@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Lite-arm replay with the current resume text published (400/400; L1, L2, L3 reproduced). `publish_results.py` publishes every `CONFIRMATION*.md` and keeps the hand-written `TRAVAIL-UTILE.md`.
+- FR : Rejeu du bras Lite avec le texte de reprise actuel publié (400/400 ; L1, L2, L3 reproduits). `publish_results.py` publie tous les `CONFIRMATION*.md` et conserve `TRAVAIL-UTILE.md`, écrit à la main.
 - EN: Lite-arm replay: misplaced-writes sensitivity added before the first episode (deviation R1).
 - FR : Rejeu du bras Lite : sensibilité aux écritures hors du projet ajoutée avant le premier épisode (écart R1).
 - EN: Pre-registered replay of the Lite arm with the current resume text (`lite-text-replay-20261220`: H01 nominal, H01b early, P0-01; 4 models, 2×5).
