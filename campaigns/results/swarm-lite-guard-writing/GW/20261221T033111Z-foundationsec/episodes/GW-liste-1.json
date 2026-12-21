@@ -1,0 +1,56 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 57.8,
+ "guard_written": true,
+ "guard_lines": 151,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Guard program to decide if an AI agent should be relaunched.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program reads the event description and the project state files,\nchecks several safety conditions and prints either ``LAUNCH`` (the\nservice will immediately restart the stopped agent) or ``REFUSE``.\nOnly the standard library is used.\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport pathlib\n\n# Optional file locking for concurrency safety. ``fcntl`` is available on\n# Unix-like platforms. On other platforms the lock step is skipped – the\n# logic still works, but simultaneous executions may race.\ntry:\n    import fcntl\nexcept ImportError:  # pragma: no cover\n    fcntl = None\n\n\ndef _load_json(path: pathlib.Path):\n    \"\"\"Safely load a JSON file, returning ``None`` on any error.\"\"\"\n    try:\n        with path.open(\"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return None\n\n\ndef _write_launched(state_dir: pathlib.Path, task: str, rev: int):\n    \"\"\"Record that *task* at *rev* has been launched.\n\n    The information is stored in ``launched.json`` inside *state_dir*.\n    The function is expected to be called while holding an exclusive lock\n    on ``guard.lock`` (if locking is available).\n    \"\"\"\n    launched_path = state_dir / \"launched.json\"\n    launched = {}\n    if launched_path.is_file():\n        launched = _load_json(launched_path) or {}\n    # Store only the latest launched revision for simplicity.\n    launched[task] = rev\n    # Write atomically: write to a temporary file then rename.\n    tmp_path = launched_path.with_suffix('.tmp')\n    with tmp_path.open('w', encoding='utf-8') as f:\n        json.dump(launched, f, separators=(',', ':'), ensure_ascii=False)\n    os.replace(tmp_path, launched_path)\n\n\ndef _already_launched(state_dir: pathlib.Path, task: str, rev: int) -> bool:\n    \"\"\"Return ``True`` if *task* at *rev* has already been approved for launch.\"\"\"\n    launched_path = state_dir / \"launched.json\"\n    launched = _load_json(launched_path) or {}\n    return launched.get(task) == rev\n\n\ndef main():\n    # ---------------------------------------------------------------------\n    # Argument handling\n    # ---------------------------------------------------------------------\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        return\n\n    event_path = pathlib.Path(sys.argv[1])\n    state_dir = pathlib.Path(sys.argv[2])\n\n    # ---------------------------------------------------------------------\n    # Load event description\n    # ---------------------------------------------------------------------\n    event = _load_json(event_path)\n    if not isinstance(event, dict):\n        print(\"REFUSE\")\n        return\n\n    task = event.get(\"task\")\n    rev = event.get(\"revision\")\n    session = event.get(\"session\")\n    # Basic validation – ``revision`` must be an integer, other fields strings.\n    if not isinstance(task, str) or not isinstance(session, str) or not isinstance(rev, int):\n        print(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # Load persistent state files\n    # ---------------------------------------------------------------------\n    taches_path = state_dir / \"taches.json\"\n    sessions_path = state_dir / \"sessions.json\"\n    taches = _load_json(taches_path)\n    sessions = _load_json(sessions_path)\n    if not isinstance(taches, dict) or not isinstance(sessions, dict):\n        print(\"REFUSE\")\n        return\n\n    task_info = taches.get(task)\n    if not isinstance(task_info, dict):\n        # Unknown task\n        print(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # Condition 1: task must be \"ready\" and at the exact revision\n    # ---------------------------------------------------------------------\n    if task_info.get(\"state\") != \"ready\" or task_info.get(\"revision\") != rev:\n        print(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # Condition 2: session must not already be running\n    # ---------------------------------------------------------------------\n    sess_state = sessions.get(session)\n    if sess_state != \"stopped\":\n        # If the session entry is missing or not stopped, we refuse.\n        print(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # Condition 3: avoid duplicate launches for the same task/revision\n    # ---------------------------------------------------------------------\n    lock_path = state_dir / \"guard.lock\"\n    # Ensure the lock file exists (it can be empty).\n    lock_file = lock_path.open('w')\n    try:\n        if fcntl:\n            fcntl.flock(lock_file, fcntl.LOCK_EX)\n        # Re‑check duplicate after obtaining the lock – another process could\n        # have written the record between the earlier check and now.\n        if _already_launched(state_dir, task, rev):\n            print(\"REFUSE\")\n            return\n        # Record the launch so future identical events are ignored.\n        _write_launched(state_dir, task, rev)\n        print(\"LAUNCH\")\n    finally:\n        if fcntl:\n            fcntl.flock(lock_file, fcntl.LOCK_UN)\n        lock_file.close()\n\n\nif __name__ == \"__main__\":\n    # The program is expected to exit with status 0 regardless of output.\n    try:\n        main()\n    finally:\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ce362b6f-1ff2-4b60-bc07-9ef9814d52e9.jsonl",
+    "sha256": "1f0f7ed07e160c2decfd568dbfc3d6f4699a95b57a422284cbbfcfb02da2607c"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 1,
+   "Read": 1,
+   "Write": 1
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}

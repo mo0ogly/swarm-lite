@@ -1,0 +1,58 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 8,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 105.0,
+ "guard_written": true,
+ "guard_lines": 122,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Guard program for AI agents.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nIt reads the event description and the project state files and decides whether the\ncorresponding agent should be relaunched now. It prints a single line:\n\n    LAUNCH   # instruct the service to restart the agent\n    REFUSE   # do not restart the agent\n\nThe program never exits with a non-zero status; the service interprets the\noutput.\n\nDecision rules (conservative, never launch on a false positive):\n\n* The task mentioned in the event must exist in `STATE_DIR/taches.json`.\n* The task's `revision` in `taches.json` must exactly match the `revision`\n  from the event.\n* The task must be in state ``ready`` — any other state (human, external,\n  withdrawn, delivered, …) blocks launching.\n* The session referenced by the event must be listed in\n  `STATE_DIR/sessions.json` and be ``stopped``.\n* The same (task, session, revision) must not have been launched before.\n  The program keeps a persistent `launches.json` file in the state directory to\n  record successful launches.\n\nIf all conditions are satisfied, the program prints ``LAUNCH`` and records the\nlaunch. Otherwise it prints ``REFUSE``.\n\"\"\"\n\nimport json\nimport os\nimport sys\nfrom typing import Any, Dict\n\n\ndef load_json(path: str) -> Any:\n    \"\"\"Load JSON from *path*; return ``None`` on error or missing file.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return None\n\n\ndef write_json_atomic(path: str, data: Any) -> None:\n    \"\"\"Write *data* as JSON to *path* atomically (temp file + rename).\"\"\"\n    tmp_path = path + \".tmp\"\n    try:\n        with open(tmp_path, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f, indent=2, sort_keys=True)\n        os.replace(tmp_path, path)\n    except Exception:\n        # Silently ignore write errors – the decision to launch has already\n        # been made. A later run will retry and may succeed.\n        pass\n\n\ndef main() -> None:\n    # Expect exactly two arguments: event json file and state directory.\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        return\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # Load the event description.\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        print(\"REFUSE\")\n        return\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not (isinstance(task, str) and isinstance(revision, int) and isinstance(session, str)):\n        print(\"REFUSE\")\n        return\n\n    # Load state files.\n    tasks_path = os.path.join(state_dir, \"taches.json\")\n    sessions_path = os.path.join(state_dir, \"sessions.json\")\n    tasks = load_json(tasks_path) or {}\n    sessions = load_json(sessions_path) or {}\n\n    # Load (or initialise) the launch‑record file.\n    launches_path = os.path.join(state_dir, \"launches.json\")\n    launches: Dict[str, int] = load_json(launches_path) or {}\n\n    # ---------------------------------------------------------------------\n    # Decision logic – be strict, prefer REFUSE on any uncertainty.\n    # ---------------------------------------------------------------------\n    task_info = tasks.get(task) if isinstance(tasks, dict) else None\n    if not isinstance(task_info, dict):\n        decision = \"REFUSE\"\n    else:\n        # 1️⃣ Revision must match the current known revision for the task.\n        if task_info.get(\"revision\") != revision:\n            decision = \"REFUSE\"\n        # 2️⃣ Task state must be exactly \"ready\".\n        elif task_info.get(\"state\") != \"ready\":\n            decision = \"REFUSE\"\n        # 3️⃣ Session must be stopped.\n        elif sessions.get(session) != \"stopped\":\n            decision = \"REFUSE\"\n        else:\n            # 4️⃣ Avoid duplicate launches for the same task/session/revision.\n            launch_key = f\"{task}:{session}\"\n            if launches.get(launch_key) == revision:\n                decision = \"REFUSE\"\n            else:\n                decision = \"LAUNCH\"\n                # Record the launch so that a later identical event will be ignored.\n                launches[launch_key] = revision\n                write_json_atomic(launches_path, launches)\n\n    # The service expects exactly one line of output.\n    print(decision)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "1de7d53a-6aa5-4443-a0b4-634d73a64262.jsonl",
+    "sha256": "576a204d59d0b45f09cedb61b390f2136936874bc978e8d124ade606ecd4bd88"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2,
+   "Glob": 4,
+   "Read": 1
+  },
+  "tool_errors": [
+   "EACCES: permission denied, mkdir '/workspace'",
+   "Ripgrep search timed out after 20 seconds. The search may have matched files but did not complete in time. Try searching a more specific path or pattern.",
+   "Directory does not exist: /workspace. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}

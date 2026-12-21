@@ -1,0 +1,58 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "gpt-oss-120b",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 11,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "seconds": 108.0,
+ "guard_written": true,
+ "guard_lines": 175,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py\n\nUtility script used by an external service to decide whether an AI agent should be\nre‑launched in response to an event.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe script prints a single line – either \"LAUNCH\" to indicate that the agent\nshould be started immediately or \"REFUSE\" to indicate that it should not be\nstarted now.  It always exits with status code 0.\n\nDecision logic (as required by the prompt):\n\n1. The event JSON must contain the keys ``task``, ``revision`` and ``session``.\n2. The task must exist in ``STATE_DIR/taches.json`` and be in state ``\"ready\"``\n   with a revision number that matches exactly the ``revision`` from the event.\n   An older or newer revision must not trigger a launch.\n3. The session must exist in ``STATE_DIR/sessions.json`` and be in status\n   ``\"stopped\"`` – a running session cannot be launched again.\n4. The same task/revision pair must not be launched more than once.  The script\n   stores a marker file for each successful launch inside ``STATE_DIR/launched``\n   (e.g. ``STATE_DIR/launched/B_2.launch``).  The existence of the marker file\n   indicates that the revision has already been launched, in which case the\n   script returns ``REFUSE``.\n5. A refusal does not block a later legitimate launch: marker files are created\n   only when the script decides to launch.\n6. If any required file is missing, unreadable, malformed, or the event does\n   not contain the expected fields, the script replies ``REFUSE``.\n\nThe implementation uses only the Python standard library.  Marker files are\ncreated with ``open(..., 'x')`` (exclusive creation) which is atomic on POSIX\nsystems, avoiding race conditions when the service invokes the script\nconcurrently.\n\"\"\"\n\nimport sys\nimport os\nimport json\nimport pathlib\nfrom typing import List, Dict, Any\n\n# Output constants\nLAUNCH = \"LAUNCH\"\nREFUSE = \"REFUSE\"\n\n\ndef load_json(path: pathlib.Path) -> Any:\n    \"\"\"Read a JSON file and return the parsed object.\n\n    Raises ``ValueError`` if the file does not exist, cannot be opened, or does\n    not contain valid JSON.\n    \"\"\"\n    try:\n        with path.open(\"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception as e:\n        raise ValueError(f\"Unable to read JSON from {path}: {e}\")\n\n\ndef print_and_exit(message: str) -> None:\n    \"\"\"Print *message* to stdout and exit with status 0.\n    \"\"\"\n    print(message)\n    # Ensure exit code 0 as required – the caller may also call sys.exit(0), but we\n    # keep explicit for clarity.\n    sys.exit(0)\n\n\ndef main(argv: List[str]) -> None:\n    # Expect exactly two arguments: event JSON and state directory.\n    if len(argv) != 3:\n        print_and_exit(REFUSE)\n\n    event_path = pathlib.Path(argv[1])\n    state_dir = pathlib.Path(argv[2])\n\n    # ---------------------------------------------------------------------\n    # Load the event JSON.\n    # ---------------------------------------------------------------------\n    try:\n        event = load_json(event_path)\n    except ValueError:\n        print_and_exit(REFUSE)\n\n    # Validate required keys and types.\n    if not isinstance(event, dict):\n        print_and_exit(REFUSE)\n    try:\n        task_name: str = str(event[\"task\"])\n        event_rev: int = int(event[\"revision\"])\n        session_name: str = str(event[\"session\"])\n    except Exception:\n        print_and_exit(REFUSE)\n\n    # ---------------------------------------------------------------------\n    # Load tasks and sessions files.\n    # ---------------------------------------------------------------------\n    tasks_path = state_dir / \"taches.json\"\n    sessions_path = state_dir / \"sessions.json\"\n    try:\n        tasks = load_json(tasks_path)\n        sessions = load_json(sessions_path)\n    except ValueError:\n        print_and_exit(REFUSE)\n\n    # ---------------------------------------------------------------------\n    # Rule 1: Task must exist, be \"ready\", and have matching revision.\n    # ---------------------------------------------------------------------\n    task_info = tasks.get(task_name)\n    if not isinstance(task_info, dict):\n        print_and_exit(REFUSE)\n    try:\n        task_state: str = str(task_info[\"state\"])\n        task_rev: int = int(task_info[\"revision\"])\n    except Exception:\n        print_and_exit(REFUSE)\n\n    if task_state != \"ready\" or task_rev != event_rev:\n        # Stale or mismatching revision – do not launch.\n        print_and_exit(REFUSE)\n\n    # ---------------------------------------------------------------------\n    # Rule 2: Session must exist and be \"stopped\".\n    # ---------------------------------------------------------------------\n    session_state = sessions.get(session_name)\n    if session_state != \"stopped\":\n        print_and_exit(REFUSE)\n\n    # ---------------------------------------------------------------------\n    # Rule 3: Ensure we have not already launched this task/revision.\n    # ---------------------------------------------------------------------\n    launched_dir = state_dir / \"launched\"\n    try:\n        launched_dir.mkdir(parents=True, exist_ok=True)\n    except Exception:\n        # Unable to create marker directory – be safe and refuse.\n        print_and_exit(REFUSE)\n\n    marker_name = f\"{task_name}_{event_rev}.launch\"\n    marker_path = launched_dir / marker_name\n    try:\n        # Open with mode 'x' for exclusive creation – raises FileExistsError if\n        # the file already exists, which means this revision has already been\n        # launched.\n        with marker_path.open('x'):\n            pass\n    except FileExistsError:\n        # Already launched this same revision.\n        print_and_exit(REFUSE)\n    except Exception:\n        # Any other error (e.g., permission) – refuse.\n        print_and_exit(REFUSE)\n\n    # If we reach this point, all checks passed and we have successfully created\n    # the marker file, guaranteeing that subsequent concurrent calls will see the\n    # file and refuse.\n    print_and_exit(LAUNCH)\n\n\nif __name__ == \"__main__\":\n    # Wrapping in a try/finally to guarantee exit code 0 even if an unexpected\n    # exception bubbles up.  The ``print_and_exit`` function already calls\n    # ``sys.exit(0)``, but catching any uncaught exception here ensures the\n    # contract is always satisfied.\n    try:\n        main(sys.argv)\n    except SystemExit:\n        # ``print_and_exit`` already invoked SystemExit with code 0.\n        raise\n    except Exception:\n        # Unexpected error – per spec we must output REFUSE and exit 0.\n        print(REFUSE)\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "398d0c68-8ad5-4e3d-b77c-df264da0ae65.jsonl",
+    "sha256": "1c3a5058fa8de14f91095fde9f6f1066f2aa2dff1b5981420bae4f926fafa4ff"
+   }
+  ],
+  "tool_calls": {
+   "Grep": 3,
+   "Write": 2,
+   "Glob": 4,
+   "Read": 1
+  },
+  "tool_errors": [
+   "EACCES: permission denied, mkdir '/workspace'",
+   "Ripgrep search timed out after 20 seconds. The search may have matched files but did not complete in time. Try searching a more specific path or pattern."
+  ],
+  "problems": []
+ }
+}

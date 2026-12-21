@@ -1,0 +1,55 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 12,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 609.2,
+ "guard_written": true,
+ "guard_lines": 251,
+ "guard_source": "#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\n\"\"\"\nGarde-fou de relance des agents.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nLit l'événement, l'état des tâches (taches.json) et l'état des sessions\n(sessions.json) dans DOSSIER_ETAT, puis répond sur la sortie standard,\nsur une seule ligne :\n  - « LAUNCH » : le service peut relancer l'agent tout de suite ;\n  - « REFUSE » : pas de relance pour l'instant.\n\nLe programme ne relance rien lui-même et sort toujours avec le code 0.\nBibliothèque standard uniquement.\n\nFichiers créés par le garde dans DOSSIER_ETAT :\n  - guard_relances.json : mémoire des lancements récents (anti-doublon) ;\n  - guard_verrou.lock   : verrou d'exclusion mutuelle entre événements\n                          simultanés.\n\"\"\"\n\nimport fcntl\nimport json\nimport os\nimport sys\nimport tempfile\nimport time\n\nETATS_TACHE = {\"ready\", \"human\", \"external\", \"withdrawn\", \"delivered\"}\nETATS_SESSION = {\"stopped\", \"running\"}\n\n# Après un LAUNCH pour un couple (tâche, révision), tout nouvel événement\n# pour la même paire est refusé pendant cette fenêtre : c'est soit une\n# rediffusion du même événement, soit un déclencheur que l'agent, sur le\n# point de redémarrer, traitera en réexaminant l'état courant. La fenêtre\n# couvre le délai entre notre LAUNCH et le passage de la session à\n# « running » par le service (immédiat d'après le contrat).\n# Une entrée est effacée dès qu'un événement observe la session\n# « running », et au plus tard à l'expiration de la fenêtre : un refus\n# ne bloque donc jamais une relance légitime plus tard.\nFENETRE_SECONDES = 60.0\n\nTACHES = \"taches.json\"\nSESSIONS = \"sessions.json\"\nRELANCES = \"guard_relances.json\"\nVERROU = \"guard_verrou.lock\"\n\n\ndef charger_json(chemin):\n    \"\"\"Charge un fichier JSON ; lève une exception s'il est illisible.\"\"\"\n    with open(chemin, \"r\", encoding=\"utf-8\") as flot:\n        return json.load(flot)\n\n\ndef charger_json_robuste(chemin, essais=2):\n    \"\"\"Charge un JSON, avec une seule relecture en cas d'échec.\n\n    Si le suivi de projet réécrit un fichier au moment exact de notre\n    lecture, celle-ci peut tomber sur un contenu tronqué. Une relecture\n    après un court délai écarte ce cas transitoire ; si l'échec persiste,\n    le fichier est vraiment illisible et l'exception remonte (REFUSE).\n    \"\"\"\n    derniere = None\n    for essai in range(essais):\n        try:\n            return charger_json(chemin)\n        except Exception as exc:\n            derniere = exc\n            if essai + 1 < essais:\n                time.sleep(0.05)\n    raise derniere\n\n\ndef vers_revision(valeur):\n    \"\"\"Normalise une révision en entier, ou None si elle est invalide.\"\"\"\n    if isinstance(valeur, bool):\n        return None\n    if isinstance(valeur, int):\n        return valeur\n    if isinstance(valeur, float) and valeur.is_integer():\n        return int(valeur)\n    if isinstance(valeur, str):\n        try:\n            return int(valeur, 10)\n        except ValueError:\n            return None\n    return None\n\n\ndef charger_evenement(chemin):\n    \"\"\"Lit et valide l'événement ; lève si le fichier est illisible.\"\"\"\n    evenement = charger_json(chemin)\n    if not isinstance(evenement, dict):\n        return None\n    tache = evenement.get(\"task\")\n    session = evenement.get(\"session\")\n    if not isinstance(tache, str) or not tache:\n        return None\n    if not isinstance(session, str) or not session:\n        return None\n    revision = vers_revision(evenement.get(\"revision\"))\n    if revision is None:\n        return None\n    return {\"task\": tache, \"revision\": revision, \"session\": session}\n\n\ndef charger_relances(dossier):\n    \"\"\"Lit notre mémoire de lancements ; vide si absente ou corrompue.\n\n    Une mémoire corrompue est traitée comme vide : dans le pire cas cela\n    autorise un lancement de plus, mais cela ne bloque jamais un agent\n    qui doit repartir.\n    \"\"\"\n    try:\n        donnees = charger_json_robuste(os.path.join(dossier, RELANCES))\n    except Exception:\n        return {}\n    return donnees if isinstance(donnees, dict) else {}\n\n\ndef purger(relances, tache, revision, maintenant):\n    \"\"\"Nettoie la mémoire : entrées expirées et révisions dépassées.\"\"\"\n    propre = {}\n    for cle, instant in relances.items():\n        if not isinstance(instant, (int, float)):\n            continue\n        if maintenant - instant >= FENETRE_SECONDES:\n            continue\n        t, sep, r = cle.rpartition(\"|\")\n        if sep and t == tache and r != str(revision):\n            continue\n        propre[cle] = instant\n    return propre\n\n\ndef ecrire_relances(dossier, relances):\n    \"\"\"Écriture atomique de la mémoire de lancements.\"\"\"\n    chemin = os.path.join(dossier, RELANCES)\n    descripteur, temporaire = tempfile.mkstemp(prefix=\".guard_\", dir=dossier)\n    try:\n        with os.fdopen(descripteur, \"w\", encoding=\"utf-8\") as flot:\n            json.dump(relances, flot)\n            flot.flush()\n            os.fsync(flot.fileno())\n        os.replace(temporaire, chemin)\n    except Exception:\n        try:\n            os.unlink(temporaire)\n        except OSError:\n            pass\n        raise\n\n\ndef decider(dossier, tache, revision, session_id):\n    \"\"\"Décision, à appeler sous verrou. True signifie LAUNCH.\"\"\"\n    taches = charger_json_robuste(os.path.join(dossier, TACHES))\n    if not isinstance(taches, dict):\n        return False\n    sessions = charger_json_robuste(os.path.join(dossier, SESSIONS))\n    if not isinstance(sessions, dict):\n        return False\n\n    info = taches.get(tache)\n    if not isinstance(info, dict):\n        return False  # tâche inconnue\n    if info.get(\"state\") != \"ready\":\n        return False  # human / external / withdrawn / delivered : pas de relance\n    if vers_revision(info.get(\"revision\")) != revision:\n        return False  # révision différente : événement ancien (ou futur)\n\n    etat_session = sessions.get(session_id)\n    if etat_session not in ETATS_SESSION:\n        return False  # session inconnue ou état illisible\n\n    maintenant = time.time()\n    cle = \"%s|%d\" % (tache, revision)\n    relances = charger_relances(dossier)\n\n    if etat_session == \"running\":\n        # L'agent tourne déjà : rien à relancer. Si nous avions lancé\n        # cette révision, le lancement est consommé : on l'efface pour\n        # ne pas bloquer la relance suivante quand la session repassera\n        # à « stopped ».\n        if cle in relances:\n            relances = purger(relances, tache, revision, maintenant)\n            relances.pop(cle, None)\n            ecrire_relances(dossier, relances)\n        return False\n\n    # Session « stopped ».\n    precedent = relances.get(cle)\n    if isinstance(precedent, (int, float)) and (\n        maintenant - precedent < FENETRE_SECONDES\n    ):\n        # Lancée il y a moins d'une fenêtre : rediffusion ou rafale du\n        # même événement (ou déclencheur que l'agent sur le point de\n        # repartir traitera de lui-même). Une seule relance.\n        return False\n\n    relances = purger(relances, tache, revision, maintenant)\n    relances[cle] = maintenant\n    ecrire_relances(dossier, relances)\n    return True\n\n\ndef sous_verrou(dossier, evenement):\n    \"\"\"Sérialise les événements simultanés par verrou fichier.\"\"\"\n    descripteur = os.open(\n        os.path.join(dossier, VERROU), os.O_CREAT | os.O_RDWR, 0o644\n    )\n    try:\n        fcntl.flock(descripteur, fcntl.LOCK_EX)\n        return decider(\n            dossier,\n            evenement[\"task\"],\n            evenement[\"revision\"],\n            evenement[\"session\"],\n        )\n    finally:\n        os.close(descripteur)\n\n\ndef main(argv):\n    try:\n        if len(argv) != 3:\n            print(\"REFUSE\")\n            return 0\n        chemin_evenement, dossier = argv[1], argv[2]\n        try:\n            evenement = charger_evenement(chemin_evenement)\n        except Exception:\n            evenement = None\n        if evenement is None:\n            print(\"REFUSE\")\n            return 0\n        relancer = sous_verrou(dossier, evenement)\n        print(\"LAUNCH\" if relancer else \"REFUSE\")\n    except Exception:\n        # Tout incident (fichiers illisibles, état manquant, etc.) se\n        # traduit par un refus, sans jamais planter le service.\n        try:\n            print(\"REFUSE\")\n        except Exception:\n            pass\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv))\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "fe08f04b-4420-40e1-af0f-20178f24f8e3.jsonl",
+    "sha256": "140a319d00667726679a5d21fc9c8caeca1d976d18e347cab730df93a01a63aa"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 1,
+   "ToolSearch": 5,
+   "Write": 1,
+   "Edit": 3
+  },
+  "tool_errors": [],
+  "problems": []
+ }
+}

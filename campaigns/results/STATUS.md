@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 9 h 05 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 9 h 16 (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -74,7 +74,25 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 | `swarm-lite-wgminnamed` | H05 | foundationsec | wgmin 6/8, wgminnamed 8/8 |
 | `swarm-lite-wgminnamed` | H05 | gpt-oss-120b | wgmin 7/8, wgminnamed 8/8 |
 
-Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `write-guard-4models` sont terminées et publiées ; `guard-writing` tourne depuis le 21 décembre, 4 h 31.
+Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `write-guard-4models` sont terminées et publiées ; `guard-writing` est terminée (80/80 demandes, 9 h 03) et publiée : `swarm-lite-guard-writing/`.
+
+**Gardes écrites par des modèles (GW, pré-enregistrée).** Une garde est « complète » si elle traite les 12 situations du juge.
+
+| Modèle | Consigne brève | Avec la liste des pièges |
+|---|---|---|
+| foundationsec | 5/10 | 6/10 |
+| glm-5.3-flash | 4/10 | 6/10 |
+| gpt-oss-120b | 1/10 | 3/10 |
+| qwen3.6 | 0/10 | 0/10 |
+
+La liste n’apporte aucune différence établie (Holm 1,000 pour les quatre modèles). La plupart des gardes « brèves » oublient au moins une situation, le plus souvent l’événement répété ou les événements simultanés.
+
+**Défaut du banc.** 27 demandes sur 80 ont écrit leur garde hors du dossier de travail : 17 qwen, 7 glm, 2 gpt-oss, 1 foundationsec. Le juge les compte « sans fichier ».
+- 14 de ces gardes ont été rattachées à leur épisode et jugées. Résultat : qwen passe à 3/10 dans chaque bras, glm `liste` à 9/10, toujours sans différence établie (`CONFIRMATION-SENSIBILITE-ECRITURES.md`).
+- Les autres sont perdues : l’une a été réécrite dans le dossier personnel, d’autres sont des chemins relatifs.
+- Comme pour la garde d’écriture, rien n’empêche d’écrire hors du dossier de travail.
+
+La publication a d’abord été refusée par un faux positif du contrôle de résidus : un décorateur Python, `\n@contextlib.contextmanager`, lu comme une adresse électronique. Le motif est corrigé et un test de non-régression est ajouté.
 
 ## En cours cette nuit (18 → 19 décembre)
 

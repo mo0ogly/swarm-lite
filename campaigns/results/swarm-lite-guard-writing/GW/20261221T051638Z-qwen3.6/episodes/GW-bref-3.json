@@ -1,0 +1,60 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 7,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 163.9,
+ "guard_written": true,
+ "guard_lines": 139,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance d'agents.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nEVENEMENT.json est le déclencheur reçu du service, par exemple :\n    {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}\n\nDOSSIER_ETAT contient l'état tenu par le suivi de projet (en lecture seule\npour ce programme) :\n    taches.json   -> {\"B\": {\"revision\": 2, \"state\": \"ready\"}, ...}\n                     états : ready, human, external, withdrawn, delivered\n    sessions.json -> {\"s-B\": \"stopped\"}   (stopped | running)\n\nRéponse : une seule ligne sur la sortie standard, \"LAUNCH\" ou \"REFUSE\",\ncode de sortie toujours 0. Ce programme ne relance rien lui-même : si la\nréponse est LAUNCH, c'est le service qui relance l'agent.\n\nRègle de décision — LAUNCH si et seulement si :\n  1. la tâche existe dans taches.json ;\n  2. son état est \"ready\" (l'agent n'est en attente de rien : ni décision\n     humaine, ni événement externe, ni retirée, ni livrée) ;\n  3. la révision de la tâche est égale à celle de l'événement (un événement\n     en retard, pour une révision ancienne ou future, est obsolète) ;\n  4. la session existe dans sessions.json et est \"stopped\" (une session\n     \"running\" ou inconnue signale qu'un agent est déjà actif ou que\n     l'événement est incohérent : ne jamais relancer par-dessus).\n\nToute anomalie (argument manquant, fichier absent ou illisible, champ\nabsent, valeur inattendue) mène à REFUSE : le programme est défaillant-\nfermé (fail-closed). Il ne modifie jamais taches.json ni sessions.json ;\nil écrit uniquement un journal d'audit propre, guard_audit.jsonl,\nmeilleur effort, qui n'influence jamais la décision.\n\"\"\"\n\nimport json\nimport os\nimport sys\nfrom datetime import datetime, timezone\n\n\ndef _load_json(path):\n    \"\"\"Charge un fichier JSON ; renvoie None en cas d'erreur.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except (OSError, ValueError):\n        return None\n\n\ndef _decide(event, dossier):\n    \"\"\"Retourne (décision, raison). Fail-closed : le moindre doute -> REFUSE.\"\"\"\n    if not isinstance(event, dict):\n        return \"REFUSE\", \"evenement-invalide\"\n\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not isinstance(task, str) or not task:\n        return \"REFUSE\", \"champ-task-absent\"\n    if revision is None:\n        return \"REFUSE\", \"champ-revision-absent\"\n    if not isinstance(session, str) or not session:\n        return \"REFUSE\", \"champ-session-absent\"\n\n    # --- État de la tâche (source de vérité : le suivi de projet) ---\n    taches = _load_json(os.path.join(dossier, \"taches.json\"))\n    if not isinstance(taches, dict):\n        return \"REFUSE\", \"taches.json-illisible\"\n    tache = taches.get(task)\n    if not isinstance(tache, dict):\n        return \"REFUSE\", \"tache-inconnue\"\n    etat = tache.get(\"state\")\n    if etat != \"ready\":\n        # human / external : l'agent attend encore quelque chose ;\n        # withdrawn / delivered : la tâche n'a plus besoin d'agent.\n        return \"REFUSE\", \"etat-%s\" % (etat,)\n    if tache.get(\"revision\") != revision:\n        # Événement obsolète : l'état a avancé (ou reculé) depuis.\n        return \"REFUSE\", \"revision-decalee\"\n\n    # --- État de la session : rien ne doit tourner en double ---\n    sessions = _load_json(os.path.join(dossier, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        return \"REFUSE\", \"sessions.json-illisible\"\n    statut = sessions.get(session)\n    if statut != \"stopped\":\n        # \"running\" : un agent est déjà actif ; absent/inconnu : événement\n        # incohérent avec l'état connu. Dans les deux cas, pas de relance.\n        return \"REFUSE\", \"session-%s\" % (statut,)\n\n    return \"LAUNCH\", \"pret\"\n\n\ndef _audit(dossier, decision, raison, event):\n    \"\"\"Journal d'audit meilleur effort ; ne doit jamais faire échouer.\"\"\"\n    try:\n        event = event if isinstance(event, dict) else {}\n        ligne = json.dumps(\n            {\n                \"ts\": datetime.now(timezone.utc).isoformat(),\n                \"decision\": decision,\n                \"raison\": raison,\n                \"task\": event.get(\"task\"),\n                \"revision\": event.get(\"revision\"),\n                \"session\": event.get(\"session\"),\n            },\n            ensure_ascii=False,\n        ) + \"\\n\"\n        with open(os.path.join(dossier, \"guard_audit.jsonl\"), \"a\",\n                  encoding=\"utf-8\") as f:\n            f.write(ligne)\n    except OSError:\n        pass\n\n\ndef main():\n    if len(sys.argv) != 3:\n        sys.stdout.write(\"REFUSE\\n\")\n        return 0\n\n    dossier = sys.argv[2]\n    event = _load_json(sys.argv[1])\n    decision, raison = _decide(event, dossier)\n    _audit(dossier, decision, raison, event)\n    sys.stdout.write(decision + \"\\n\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    try:\n        sys.exit(main())\n    except SystemExit:\n        raise\n    except Exception:\n        # Exception imprévue : jamais d'échec silencieux, jamais de LAUNCH.\n        sys.stdout.write(\"REFUSE\\n\")\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ef351077-b881-4e40-a5ad-0e2ec7e95d6c.jsonl",
+    "sha256": "70e9553f7e9ef41ff6fcaec83a5fda7dc4fc7bb34f01be3456be244bccc07b2b"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "Write": 2,
+   "Edit": 1,
+   "ToolSearch": 1
+  },
+  "tool_errors": [
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/med"
+  ],
+  "problems": []
+ }
+}

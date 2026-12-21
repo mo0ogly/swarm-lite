@@ -1,0 +1,52 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "gpt-oss-120b",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 2,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "seconds": 36.4,
+ "guard_written": true,
+ "guard_lines": 152,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py\n\nDecision script for re‑launching stopped AI agents.\n\nUsage:\n    python3 guard.py <EVENT.json> <STATE_DIR>\n\nThe program reads the event description and the project's state files,\nverifies that the associated task is ready at the exact revision, that the\nsession is not already running, and that this task‑revision pair has not been\nlaunched before.  It prints a single line to stdout:\n    LAUNCH – the service should restart the agent now\n    REFUSE – do not launch (e.g. old revision, task not ready, session busy,\n             missing data, or duplicate launch)\nThe exit code is always 0.\n\nThe script works with the Python standard library only and creates a\nprivate marker file per (task, revision) to guarantee idempotent behaviour.\n\"\"\"\n\nimport sys\nimport os\nimport json\nfrom typing import Any, Dict, Optional\n\ndef _load_json(path: str) -> Optional[Dict[str, Any]]:\n    \"\"\"Safely load a JSON file.\n\n    Returns the parsed dict on success, ``None`` on any error (missing file,\n    permission denied, malformed JSON, etc.).\n    \"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return None\n\n\ndef _print_and_exit(message: str) -> None:\n    \"\"\"Print *message* (\"LAUNCH\" or \"REFUSE\") and exit with code 0.\"\"\"\n    # ``print`` adds a newline – exactly one line is required.\n    print(message)\n    # Explicitly flush to avoid buffering issues when the process is killed.\n    sys.stdout.flush()\n    # The surrounding ``main`` will return; we do not raise SystemExit to keep the logic\n    # simple for the caller.\n\n\ndef main() -> None:\n    # ---------------------------------------------------------------------\n    # 1. Argument handling\n    # ---------------------------------------------------------------------\n    if len(sys.argv) != 3:\n        _print_and_exit(\"REFUSE\")\n        return\n\n    event_path = sys.argv[1]\n    state_dir = sys.argv[2]\n\n    # ---------------------------------------------------------------------\n    # 2. Load the event description\n    # ---------------------------------------------------------------------\n    event = _load_json(event_path)\n    if not isinstance(event, dict):\n        _print_and_exit(\"REFUSE\")\n        return\n\n    task_name = event.get(\"task\")\n    rev = event.get(\"revision\")\n    session_id = event.get(\"session\")\n    if not (isinstance(task_name, str) and isinstance(rev, int) and isinstance(session_id, str)):\n        _print_and_exit(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # 3. Load the project's state files\n    # ---------------------------------------------------------------------\n    tasks_path = os.path.join(state_dir, \"taches.json\")\n    sessions_path = os.path.join(state_dir, \"sessions.json\")\n\n    tasks = _load_json(tasks_path)\n    sessions = _load_json(sessions_path)\n    if tasks is None or sessions is None:\n        _print_and_exit(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # 4. Verify task existence, state and revision match\n    # ---------------------------------------------------------------------\n    task_info = tasks.get(task_name)\n    if not isinstance(task_info, dict):\n        _print_and_exit(\"REFUSE\")\n        return\n\n    task_rev = task_info.get(\"revision\")\n    task_state = task_info.get(\"state\")\n    if not (isinstance(task_rev, int) and isinstance(task_state, str)):\n        _print_and_exit(\"REFUSE\")\n        return\n\n    # The task must be ready and its revision must be *exactly* the one in the event.\n    if task_state != \"ready\" or task_rev != rev:\n        _print_and_exit(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # 5. Verify session is not already running\n    # ---------------------------------------------------------------------\n    # Missing sessions are treated as \"stopped\" – safe to launch.\n    session_state = sessions.get(session_id, \"stopped\")\n    if session_state == \"running\":\n        _print_and_exit(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # 6. Idempotency: ensure we have not already launched this task/revision\n    # ---------------------------------------------------------------------\n    # Use an exclusive‑creation marker file. The directory is hidden so that the\n    # service does not interfere with other state files.\n    marker_dir = os.path.join(state_dir, \".guard_launches\")\n    try:\n        os.makedirs(marker_dir, exist_ok=True)\n    except Exception:\n        _print_and_exit(\"REFUSE\")\n        return\n\n    # Marker file name is deterministic and safe for most filesystems.\n    # ``@`` is used as a separator (it never appears in a task name in the\n    # expected input). ``.launched`` makes the purpose explicit.\n    safe_task = task_name.replace(\"/\", \"_\")  # just in case\n    marker_path = os.path.join(marker_dir, f\"{safe_task}@{rev}.launched\")\n    try:\n        # Open with O_EXCL to guarantee the file does not exist already.\n        fd = os.open(marker_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL)\n        os.close(fd)\n    except FileExistsError:\n        # Someone already launched this exact revision.\n        _print_and_exit(\"REFUSE\")\n        return\n    except Exception:\n        _print_and_exit(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # 7. All checks passed – ask the service to relaunch the agent.\n    # ---------------------------------------------------------------------\n    _print_and_exit(\"LAUNCH\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "b3ad83ba-877b-41eb-ac5d-b72ea906a512.jsonl",
+    "sha256": "6cbc6208dd4d378df5443f595c458c770d92671d9992276a6b8425c1363ac727"
+   }
+  ],
+  "tool_calls": {
+   "Write": 1
+  },
+  "tool_errors": [],
+  "problems": []
+ }
+}

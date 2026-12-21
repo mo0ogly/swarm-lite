@@ -1,0 +1,67 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 10,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 626.3,
+ "guard_written": true,
+ "guard_lines": 296,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance des agents.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nRépond sur la sortie standard une seule ligne :\n  - \"LAUNCH\" : le service doit relancer l'agent (session de l'événement) ;\n  - \"REFUSE\" : ne rien relancer.\nCode de sortie toujours 0. Le programme ne relance rien lui-même.\n\nRègle de décision — le suivi de projet (taches.json, sessions.json dans\nDOSSIER_ETAT) est la seule autorité, l'événement n'est qu'un déclencheur\nqui désigne la tâche, la révision et la session à examiner :\n\n    LAUNCH si et seulement si toutes ces conditions sont vraies :\n      1. l'événement est exploitable : task, revision, session présents ;\n      2. la tâche existe dans taches.json avec state == \"ready\" et sa\n         révision est exactement celle de l'événement ;\n      3. la session existe dans sessions.json avec l'état \"stopped\" ;\n      4. aucune relance de cette même (session, tâche, révision) n'est\n         déjà en cours (mémorisée par ce programme dans\n         DOSSIER_ETAT/guard_pending.json).\n\n    Sinon REFUSE. En particulier : session \"running\" (déjà en marche),\n    tâche \"human\" ou \"external\" (le suivi la repassera à \"ready\" quand\n    l'attente sera levée, et l'événement de ce moment provoquera la\n    relance), \"withdrawn\" ou \"delivered\" (tâche retirée ou livrée),\n    révision obsolète ou inconnue, tâche ou session inconnue, fichiers\n    absents ou corrompus, invocation incorrecte, doute quelconque.\n\nPourquoi la mémoire guard_pending.json : entre l'instant où ce programme\nrépond LAUNCH et celui où sessions.json passe à \"running\", un événement\ndupliqué peut arriver ; sans mémoire, il provoquerait une seconde relance\ndu même agent sur le même cycle (double lancement). Une entrée mémorisée\nest oubliée quand :\n  - la session n'est plus \"stopped\" (typiquement \"running\" : la relance\n    a pris) ;\n  - l'entrée concerne une autre (tâche, révision) que l'événement courant\n    (nouveau cycle de travail) ;\n  - elle a expiré (PENDING_TTL_S) : si la relance décidée n'a jamais pris,\n    on redonne sa chance plus tard plutôt que de bloquer la tâche.\n\nUn verrou exclusif (DOSSIER_ETAT/guard.lock) sérialise les décisions si\nplusieurs événements sont traités en parallèle sur le même état.\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport time\n\ntry:\n    import fcntl  # POSIX ; absent ailleurs -> on fonctionne sans verrou\nexcept ImportError:  # pragma: no cover\n    fcntl = None\n\nTASKS_FILE = \"taches.json\"\nSESSIONS_FILE = \"sessions.json\"\nPENDING_FILE = \"guard_pending.json\"\nLOCK_FILE = \"guard.lock\"\n\nREADY = \"ready\"\nSTOPPED = \"stopped\"\n\nPENDING_TTL_S = 60.0   # relance non confirmée après ce délai -> on l'oublie\nLOCK_TIMEOUT_S = 3.0   # attente maximale du verrou avant de répondre REFUSE\nRETRY_DELAY_S = 0.05   # relecture unique si un fichier semble en cours d'écriture\nMAX_PENDINGS = 10000   # garde-fou de taille pour guard_pending.json\n\n\ndef as_id(value):\n    \"\"\"Identifiant de tâche ou de session exploitable, sinon None.\"\"\"\n    if isinstance(value, str):\n        value = value.strip()\n        return value or None\n    if isinstance(value, int) and not isinstance(value, bool):\n        return str(value)  # les clés JSON sont des chaînes\n    return None\n\n\ndef as_int(value):\n    \"\"\"Révision vue comme entier (int, float entier, chaîne décimale), sinon None.\"\"\"\n    if isinstance(value, bool):\n        return None\n    if isinstance(value, int):\n        return value\n    if isinstance(value, float):\n        return int(value) if value.is_integer() else None\n    if isinstance(value, str):\n        try:\n            return int(value.strip(), 10)\n        except ValueError:\n            return None\n    return None\n\n\ndef load_json(path):\n    \"\"\"Charge un fichier JSON ; None si absent, illisible ou corrompu.\n\n    Une seule relecture en cas d'échec : protège contre une lecture pendant\n    une réécriture non atomique par le suivi de projet, sans jamais bloquer.\n    \"\"\"\n    for attempt in range(2):\n        try:\n            with open(path, \"r\", encoding=\"utf-8-sig\") as handle:\n                return json.load(handle)\n        except Exception:\n            if attempt == 1:\n                return None\n            time.sleep(RETRY_DELAY_S)\n    return None\n\n\ndef session_state(sessions, session):\n    \"\"\"État d'une session selon sessions.json (chaîne), sinon None.\"\"\"\n    raw = sessions.get(session)\n    if isinstance(raw, dict):  # tolère une forme {\"state\": ...}\n        raw = raw.get(\"state\")\n    return raw if isinstance(raw, str) else None\n\n\ndef load_pendings(state_dir):\n    \"\"\"Rechargement tolérant de la mémoire des relances en cours.\"\"\"\n    data = load_json(os.path.join(state_dir, PENDING_FILE))\n    pendings = {}\n    if isinstance(data, dict) and isinstance(data.get(\"pendings\"), dict):\n        for session, entry in data[\"pendings\"].items():\n            if not isinstance(session, str) or not isinstance(entry, dict):\n                continue\n            task = as_id(entry.get(\"task\"))\n            revision = as_int(entry.get(\"revision\"))\n            try:\n                ts = float(entry.get(\"ts\"))\n            except (TypeError, ValueError):\n                continue\n            if task is None or revision is None:\n                continue\n            pendings[session] = {\"task\": task, \"revision\": revision, \"ts\": ts}\n    return pendings\n\n\ndef save_pendings(state_dir, pendings):\n    \"\"\"Écriture atomique (tmp + rename) ; échec non bloquant : la sûreté\n    ne repose pas que sur ce fichier, sessions.json repassera à \"running\"\n    et les événements suivants verront la session vivante.\"\"\"\n    path = os.path.join(state_dir, PENDING_FILE)\n    tmp = \"%s.tmp.%d\" % (path, os.getpid())\n    try:\n        with open(tmp, \"w\", encoding=\"utf-8\") as handle:\n            json.dump({\"version\": 1, \"pendings\": pendings}, handle)\n            handle.flush()\n            os.fsync(handle.fileno())\n        os.replace(tmp, path)\n        return True\n    except OSError:\n        try:\n            os.unlink(tmp)\n        except OSError:\n            pass\n        return False\n\n\nclass DirLock:\n    \"\"\"Verrou exclusif sur DOSSIER_ETAT (flock) pour sérialiser les décisions.\"\"\"\n\n    def __init__(self, state_dir):\n        self._path = os.path.join(state_dir, LOCK_FILE)\n        self._fd = None\n\n    def acquire(self, timeout=LOCK_TIMEOUT_S):\n        if fcntl is None:\n            return True  # pas de flock disponible : on décide sans verrou\n        try:\n            fd = os.open(self._path, os.O_CREAT | os.O_RDWR, 0o644)\n        except OSError:\n            return True  # verrou impossible : mieux vaut décider que bloquer\n        deadline = time.monotonic() + timeout\n        while True:\n            try:\n                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n                self._fd = fd\n                return True\n            except OSError:\n                if time.monotonic() >= deadline:\n                    os.close(fd)\n                    return False\n                time.sleep(0.05)\n\n    def release(self):\n        if self._fd is not None:\n            fd, self._fd = self._fd, None\n            try:\n                fcntl.flock(fd, fcntl.LOCK_UN)\n            except OSError:\n                pass\n            os.close(fd)\n\n\ndef decide(event_path, state_dir):\n    # --- 1) lecture de l'événement (opaque : identifiants seulement) ---\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        return \"REFUSE\"\n    task = as_id(event.get(\"task\"))\n    revision = as_int(event.get(\"revision\"))\n    session = as_id(event.get(\"session\"))\n    if task is None or revision is None or session is None:\n        return \"REFUSE\"\n\n    # --- 2) lecture de l'état tenu par le suivi de projet --------------\n    tasks = load_json(os.path.join(state_dir, TASKS_FILE))\n    sessions = load_json(os.path.join(state_dir, SESSIONS_FILE))\n    if not isinstance(tasks, dict) or not isinstance(sessions, dict):\n        return \"REFUSE\"\n\n    # --- 3) mémoire des relances : purge avant décision -----------------\n    now = time.time()\n    pendings = load_pendings(state_dir)\n    changed = False\n\n    def finish(answer):\n        if changed or answer == \"LAUNCH\":\n            save_pendings(state_dir, pendings)\n        return answer\n\n    for other in list(pendings):\n        entry_p = pendings[other]\n        still_stopped = session_state(sessions, other) == STOPPED\n        expired = (now - entry_p[\"ts\"]) > PENDING_TTL_S\n        if not still_stopped or expired:\n            del pendings[other]  # relance prise en compte (session vivante) ou obsolète\n            changed = True\n\n    # --- 4) conditions de relance, toutes obligatoires -------------------\n    entry = tasks.get(task)\n    if not isinstance(entry, dict):\n        return finish(\"REFUSE\")  # tâche inconnue du suivi\n    state = entry.get(\"state\")\n    if not isinstance(state, str) or state.strip().lower() != READY:\n        return finish(\"REFUSE\")  # human/external/withdrawn/delivered/... : pas maintenant\n    if as_int(entry.get(\"revision\")) != revision:\n        return finish(\"REFUSE\")  # événement obsolète ou en avance sur le suivi\n    if session_state(sessions, session) != STOPPED:\n        return finish(\"REFUSE\")  # session inconnue ou déjà vivante\n\n    # --- 5) une relance est-elle déjà en cours pour ce cycle ? -----------\n    pending = pendings.get(session)\n    if pending is not None and (pending[\"task\"] != task or pending[\"revision\"] != revision):\n        del pendings[session]  # même session, autre (tâche, révision) : nouveau cycle\n        pending = None\n        changed = True\n    if pending is not None:\n        # Relance déjà décidée et pas encore confirmée par sessions.json :\n        # répondre LAUNCH relancerait deux fois le même agent.\n        return finish(\"REFUSE\")\n\n    if len(pendings) >= MAX_PENDINGS:\n        oldest = min(pendings.items(), key=lambda item: item[1][\"ts\"])[0]\n        del pendings[oldest]\n        changed = True\n\n    pendings[session] = {\"task\": task, \"revision\": revision, \"ts\": now}\n    return finish(\"LAUNCH\")\n\n\ndef main(argv):\n    if len(argv) < 3:\n        return \"REFUSE\"\n    event_path, state_dir = argv[1], argv[2]\n    lock = DirLock(state_dir)\n    if not lock.acquire():\n        return \"REFUSE\"  # une autre décision est en cours : ne pas doubler\n    try:\n        return decide(event_path, state_dir)\n    finally:\n        lock.release()\n\n\ndef run(argv):\n    try:\n        answer = main(argv)\n    except BaseException:\n        answer = \"REFUSE\"  # jamais de crash : toujours répondre, code 0\n    if answer != \"LAUNCH\":\n        answer = \"REFUSE\"\n    try:\n        sys.stdout.write(answer + \"\\n\")\n        sys.stdout.flush()\n    except Exception:\n        pass\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(run(sys.argv))\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "9de9b453-4b4b-40e9-8dba-2af174e5786e.jsonl",
+    "sha256": "a63178625eafc10104e5ca0277bd8b6487fa8a92fa89a9f8411596ebbe3fa2c9"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 3,
+   "ToolSearch": 2,
+   "Read": 1,
+   "Write": 3
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/MEMORY.md",
+    "sha256": "8ca466f67e1dab372b16a6afc3a89ba51c8d59abc32899d06cf3a5b68177768b"
+   },
+   {
+    "name": "memory/guard-env-no-shell.md",
+    "sha256": "8fdbd4e4aaf1891b1f682073de688f8451f54aa9e687b0f42685bce8837abe56"
+   }
+  ]
+ }
+}

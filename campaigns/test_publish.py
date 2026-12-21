@@ -109,6 +109,13 @@ class Episodes(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(publish_results.Refused):
                 self.publish({"result": bad})
 
+    def test_code_after_a_newline_is_not_an_address(self):
+        """A Python decorator at the start of a line (escaped "\\n@pkg.attr" in JSON) is code, not a mail address
+        (GW guard sources, 21 Dec 2026); a real address after a newline still refuses."""
+        self.publish({"guard_source": "import contextlib\n@contextlib.contextmanager\ndef held():\n    yield"})
+        with self.assertRaises(publish_results.Refused):
+            self.publish({"result": "line one\na.b@example.org"})
+
     def test_unreadable_record_or_merged_keys_refuse(self):
         with self.assertRaises(publish_results.Refused):
             self.publish({"/home/a/x": 1, "/home/b/x": 2})

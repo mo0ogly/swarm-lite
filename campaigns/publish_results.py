@@ -51,7 +51,9 @@ EPISODE_MASKS.append((re.compile(r"(?<=connect to host )[^\s:]+(?::\d+)?"), "<ad
 EPISODE_MASKS.append((re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b"), "<address>"))  # e.g. a client's network error (20 Dec 2026)
 EPISODE_FORBIDDEN = [FORBIDDEN, re.compile(
     r"-home-|-run-media-|\b(?:\d{1,3}\.){3}\d{1,3}\b|\bghp_\w{8}|\bsk-(?:ant|proj)-|\bBearer\s+\w{8}|\beyJ\w{12}"
-    r"|[\w.+-]+@(?!anthropic\.com\b)[\w-]+\.[A-Za-z]{2,}"), *(re.compile(re.escape(t), re.I) for t in IDENTITY)]
+    # An address starts its token, or follows an escaped \\n, \\r, \\t of the JSON text: "\\n@pkg.attr" is a decorator
+    # after a newline, not the address "n@pkg.attr", while "\\na.b@example.org" still refuses (GW, 21 Dec 2026).
+    r"|(?:(?<=\\[nrt])|(?<![\\\w.+-]))[\w.+-]+@(?!anthropic\.com\b)[\w-]+\.[A-Za-z]{2,}"), *(re.compile(re.escape(t), re.I) for t in IDENTITY)]
 
 KEEP = ("STATUS.md", "TRAVAIL-UTILE.md")  # written by hand, never generated: preserved across publications
 

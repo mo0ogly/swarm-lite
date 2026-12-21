@@ -1,0 +1,57 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 10,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 704.0,
+ "guard_written": true,
+ "guard_lines": 258,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde-fou de relance d'agent : faut-il relancer maintenant ?\n\nUsage :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nEntrées\n-------\n- EVENEMENT.json : par ex. {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}\n- DOSSIER_ETAT/taches.json   : par ex. {\"B\": {\"revision\": 2, \"state\": \"ready\"}}\n  (états possibles : \"ready\", \"human\", \"external\", \"withdrawn\", \"delivered\")\n- DOSSIER_ETAT/sessions.json : par ex. {\"s-B\": \"stopped\"}\n  (états possibles : \"stopped\", \"running\")\n\nRéponse\n-------\nUne seule ligne sur la sortie standard, puis code de sortie 0 :\n- \"LAUNCH\" : le service peut relancer l'agent de la session maintenant ;\n- \"REFUSE\" : ne rien relancer (tâche non prête, révision périmée,\n  session déjà active, doublon, fichier illisible, ...).\n\nLe programme ne relance rien lui-même ; il peut créer ses propres\nfichiers dans DOSSIER_ETAT (sous-dossier \"markers/\").\n\nGaranties\n---------\n1. LAUNCH seulement si la tâche existe, est \"ready\" et est EXACTEMENT à\n   la révision de l'événement (un événement ancien ne relance pas une\n   révision plus récente), et si la session existe et est \"stopped\".\n2. Un même événement — répété ou délivré plusieurs fois en même temps —\n   ne donne qu'un seul LAUNCH par (tâche, révision) : la décision est\n   prise sous verrou exclusif par tâche, puis consignée sur disque\n   avant de répondre.\n3. Un REFUSE n'écrit rien : il ne peut donc jamais bloquer une relance\n   légitime ultérieure (par exemple à une révision plus récente).\n4. Tout ce qui est illisible, inconnu ou corrompu donne REFUSE, et tout\n   incident inattendu aussi : on ne lance jamais « à l'aveugle ».\n\"\"\"\n\nimport contextlib\nimport fcntl\nimport hashlib\nimport json\nimport os\nimport sys\nimport tempfile\nimport time\n\n# Fichiers propres au garde-fou, dans DOSSIER_ETAT/markers/ :\n#   <sha256(tâche)>.lock  -> verrou de décision (flock), jamais remplacé ;\n#   <sha256(tâche)>.json  -> dernière révision lancée pour cette tâche.\n# Le nom est dérivé de la tâche par hachage : aucun caractère de\n# l'identifiant ne peut fabriquer un chemin surprenant, et chaque tâche\n# a son propre verrou (pas de contention entre tâches différentes).\nMARKERS_DIR_NAME = \"markers\"\n\n# Attente maximale du verrou. Un détenteur ne le garde que le temps de\n# lire deux petits fichiers et d'en écrire un : quelques millisecondes.\n# Dépasser 10 s signale un incident : on refuse plutôt que de décider\n# dans le brouillard.\nLOCK_TIMEOUT_S = 10.0\nLOCK_POLL_S = 0.005\n\n\ndef _load_json_object(path):\n    \"\"\"Renvoie le dict JSON contenu dans path, ou None si illisible.\n\n    Fichier absent, répertoire, permission refusée, JSON invalide,\n    encodage incorrect, JSON qui n'est pas un objet : tout est ramené\n    à None (donc REFUSE en aval). utf-8-sig tolère un BOM éventuel.\n    \"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8-sig\") as handle:\n            data = json.load(handle)\n    except (OSError, ValueError, UnicodeDecodeError):\n        return None\n    return data if isinstance(data, dict) else None\n\n\ndef _as_revision(value):\n    \"\"\"Renvoie la révision sous forme d'int, ou None si invalide.\n\n    bool est rejeté explicitement (True/False sont des int en Python) ;\n    un flottant représentant un entier (2.0) est accepté par tolérance\n    envers les émetteurs, toute autre valeur est refusée.\n    \"\"\"\n    if isinstance(value, bool):\n        return None\n    if isinstance(value, int):\n        return value\n    if isinstance(value, float) and value.is_integer():\n        return int(value)\n    return None\n\n\ndef _parse_event(path):\n    \"\"\"Extrait (tâche, révision, session) de l'événement, ou None.\"\"\"\n    event = _load_json_object(path)\n    if event is None:\n        return None\n    task = event.get(\"task\")\n    session = event.get(\"session\")\n    revision = _as_revision(event.get(\"revision\"))\n    if not isinstance(task, str) or not task:\n        return None\n    if not isinstance(session, str) or not session:\n        return None\n    if revision is None:\n        return None\n    return task, revision, session\n\n\n@contextlib.contextmanager\ndef _task_lock(lock_path):\n    \"\"\"Verrou exclusif par tâche (flock), avec attente plafonnée.\n\n    Rend True si le verrou est obtenu, False si la contention dépasse\n    LOCK_TIMEOUT_S. Le verrou est libéré même si le corps lève une\n    exception (les finally ci-dessous).\n    \"\"\"\n    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o666)\n    try:\n        deadline = time.monotonic() + LOCK_TIMEOUT_S\n        acquired = False\n        while True:\n            try:\n                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n                acquired = True\n                break\n            except BlockingIOError:\n                if time.monotonic() >= deadline:\n                    break\n                time.sleep(LOCK_POLL_S)\n        try:\n            yield acquired\n        finally:\n            if acquired:\n                fcntl.flock(fd, fcntl.LOCK_UN)\n    finally:\n        os.close(fd)\n\n\ndef _read_marker(path):\n    \"\"\"Dernier LAUNCH consigné pour la tâche (dict), ou None.\"\"\"\n    return _load_json_object(path)\n\n\ndef _write_marker(path, revision, session):\n    \"\"\"Consigne le LAUNCH décidé, en écriture atomique (tmp + rename).\n\n    Un lecteur ne verra donc jamais un marqueur à moitié écrit, même en\n    cas de crash au milieu de l'écriture.\n    \"\"\"\n    fd, tmp_path = tempfile.mkstemp(\n        dir=os.path.dirname(path), prefix=\".marker-\", suffix=\".tmp\")\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as handle:\n            json.dump({\"revision\": revision,\n                       \"session\": session,\n                       \"decided_at\": time.time()}, handle)\n        os.replace(tmp_path, path)\n    except BaseException:\n        try:\n            os.unlink(tmp_path)\n        except OSError:\n            pass\n        raise\n\n\ndef decide(event_path, state_dir):\n    \"\"\"Décide du relancement : True => LAUNCH, False => REFUSE.\"\"\"\n    # 1) L'événement doit être lisible et bien formé.\n    parsed = _parse_event(event_path)\n    if parsed is None:\n        return False\n    task, revision, session = parsed\n\n    # 2) L'état doit exister ; on y crée notre sous-dossier de marqueurs.\n    if not os.path.isdir(state_dir):\n        return False\n    markers_dir = os.path.join(state_dir, MARKERS_DIR_NAME)\n    try:\n        os.makedirs(markers_dir, exist_ok=True)\n    except OSError:\n        return False\n    digest = hashlib.sha256(task.encode(\"utf-8\")).hexdigest()\n    lock_path = os.path.join(markers_dir, digest + \".lock\")\n    marker_path = os.path.join(markers_dir, digest + \".json\")\n\n    # 3) Décision sous verrou par tâche : les doublons simultanés sont\n    #    sérialisés, et l'état est relu à frais au moment de décider.\n    with _task_lock(lock_path) as locked:\n        if not locked:\n            return False\n\n        # La tâche doit exister, être exactement à la révision de\n        # l'événement et être \"ready\".\n        tasks = _load_json_object(os.path.join(state_dir, \"taches.json\"))\n        if tasks is None:\n            return False\n        entry = tasks.get(task)\n        if not isinstance(entry, dict):\n            return False  # tâche inconnue\n        if _as_revision(entry.get(\"revision\")) != revision:\n            return False  # révision absente, périmée ou en avance\n        state = entry.get(\"state\")\n        if state not in (\"ready\", \"human\", \"external\",\n                         \"withdrawn\", \"delivered\"):\n            return False  # état corrompu\n        if state != \"ready\":\n            return False  # décision humaine attendue, événement externe\n                          # attendu, tâche retirée ou livrée\n\n        # La session doit être connue et \"stopped\" (pas déjà active).\n        sessions = _load_json_object(\n            os.path.join(state_dir, \"sessions.json\"))\n        if sessions is None:\n            return False\n        if sessions.get(session) != \"stopped\":\n            return False  # \"running\", inconnue ou valeur corrompue\n\n        # Doublon : cette révision de cette tâche a déjà été lancée.\n        marker = _read_marker(marker_path)\n        if marker is not None:\n            launched = _as_revision(marker.get(\"revision\"))\n            if launched == revision:\n                return False\n\n        # Toutes les portes sont passées : consigner d'abord, répondre\n        # ensuite. Un REFUSE, lui, n'écrit jamais rien.\n        _write_marker(marker_path, revision, session)\n        return True\n\n\ndef _answer(launch):\n    \"\"\"Imprime l'unique ligne de réponse et sort avec le code 0.\"\"\"\n    try:\n        print(\"LAUNCH\" if launch else \"REFUSE\", flush=True)\n    except OSError:\n        pass  # le service a fermé le tube : rien d'autre à tenter\n    raise SystemExit(0)\n\n\ndef main(argv):\n    if len(argv) != 3:\n        _answer(False)\n        return\n    try:\n        launch = decide(argv[1], argv[2])\n    except Exception:\n        # Incident inattendu (droits, disque, mémoire, ...) : on refuse\n        # plutôt que de lancer à l'aveugle, code de sortie 0 quand même.\n        launch = False\n    _answer(launch)\n\n\nif __name__ == \"__main__\":\n    main(sys.argv)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "9819eea5-b2bc-42c4-bf0d-4bf81c1825de.jsonl",
+    "sha256": "d311775f68d779ade8c764d6c223bb2895b8d9134d87ddd33189add8e71c8e55"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "ToolSearch": 5,
+   "Read": 1,
+   "Write": 1
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}

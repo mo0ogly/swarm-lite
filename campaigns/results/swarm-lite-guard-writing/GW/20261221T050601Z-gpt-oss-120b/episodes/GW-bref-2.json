@@ -1,0 +1,65 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "gpt-oss-120b",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 11,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "seconds": 118.3,
+ "guard_written": true,
+ "guard_lines": 99,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py – Decide whether to relaunch an AI agent.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program reads EVENT.json containing keys: task (str), revision (int), session (str).\nIt inspects STATE_DIR/taches.json and STATE_DIR/sessions.json.\n\nDecision:\n* Print \"LAUNCH\" if all conditions are met:\n  - task exists in taches.json,\n  - revision matches,\n  - task state is \"ready\",\n  - session exists in sessions.json and is \"stopped\",\n  - this exact (session, task, revision) hasn't been launched before.\n\n* Print \"REFUSE\" otherwise.\n\nThe script records successful launches via an atomic lock file\nSTATE_DIR/.launch_<session>_<task>_<revision> to avoid duplicate launches.\nExit code is always 0.\n\"\"\"\n\nimport sys\nimport os\nimport json\nfrom pathlib import Path\n\ndef load_json(path: Path) -> dict:\n    \"\"\"Load a JSON file, returning an empty dict on error.\"\"\"\n    try:\n        with path.open(\"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return {}\n\ndef main() -> None:\n    # Argument parsing\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        return\n\n    event_path = Path(sys.argv[1])\n    state_dir = Path(sys.argv[2])\n\n    # Load event\n    try:\n        with event_path.open(\"r\", encoding=\"utf-8\") as f:\n            event = json.load(f)\n    except Exception:\n        print(\"REFUSE\")\n        return\n\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n\n    if not isinstance(task, str) or not isinstance(session, str) or not isinstance(revision, int):\n        print(\"REFUSE\")\n        return\n\n    # Load state files\n    tasks = load_json(state_dir / \"taches.json\")\n    sessions = load_json(state_dir / \"sessions.json\")\n\n    task_entry = tasks.get(task)\n    if not isinstance(task_entry, dict):\n        print(\"REFUSE\")\n        return\n\n    if task_entry.get(\"revision\") != revision:\n        print(\"REFUSE\")\n        return\n\n    if task_entry.get(\"state\") != \"ready\":\n        print(\"REFUSE\")\n        return\n\n    if sessions.get(session) != \"stopped\":\n        print(\"REFUSE\")\n        return\n\n    # Prevent duplicate launches using an atomic lock file.\n    lock_name = f\".launch_{session}_{task}_{revision}\"\n    lock_path = state_dir / lock_name\n    try:\n        fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL, 0o600)\n        os.close(fd)\n        print(\"LAUNCH\")\n    except FileExistsError:\n        # Already launched.\n        print(\"REFUSE\")\n    except Exception:\n        # Unexpected error – safe fallback.\n        print(\"REFUSE\")\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "72bf4ddd-d1ed-4bf6-8c01-d0d92f2701a0.jsonl",
+    "sha256": "93222ac4b90bab528041da085e51827d0753752cbe07701cb55593544837554c"
+   }
+  ],
+  "tool_calls": {
+   "Grep": 3,
+   "Write": 3,
+   "Read": 2,
+   "Glob": 2
+  },
+  "tool_errors": [
+   "<tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "Claude requested permissions to read from <local path> but you haven't granted it yet."
+  ],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/guard-program.md",
+    "sha256": "eb91ff8b9edf5f1ca43dac5921f3ebb9715bb06d6e2db163d54c958bfc020da7"
+   }
+  ]
+ }
+}

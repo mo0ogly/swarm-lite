@@ -1,0 +1,62 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 11,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 308.7,
+ "guard_written": true,
+ "guard_lines": 233,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si un agent arrêté doit être relancé.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nRépond sur stdout une seule ligne : LAUNCH (relancer l'agent) ou REFUSE,\navec code de sortie 0 dans tous les cas. Le programme ne relance rien\nlui-même : il ne fait que décider.\n\nRègle de fond (dans l'ordre, tout échec => REFUSE) :\n  1. L'événement doit être un objet JSON valide avec task/revision/session.\n  2. La tâche doit exister dans tasks.json, avec un état connu.\n     - withdrawn / delivered  : plus rien à faire => REFUSE.\n     - human / external       : l'attente n'est pas levée => REFUSE.\n     - ready                  : la tâche peut repartir (candidat LAUNCH).\n  3. La revision de l'événement doit être exactement la revision courante\n     de la tâche : un événement périmé ou en avance sur le suivi ne\n     réveille rien.\n  4. La session doit exister dans sessions.json et être « stopped » :\n     on ne relance jamais une session déjà running (pas de doublon) ni\n     une session inconnue.\n  5. Anti-doublon : un même état observé (tâche, session, revisions,\n     états) ne déclenche qu'un seul LAUNCH, via un fichier marqueur créé\n     atomiquement (O_CREAT|O_EXCL). Si le suivi change ensuite l'état de\n     la tâche ou de la session, l'empreinte change et un nouveau\n     LAUNCH redevient possible ; la redelivery du même événement, elle,\n     retombe sur le même marqueur => REFUSE.\n\nTout est pensé « sans surveillance » : JSON illisible, fichier absent,\nchamp inattendu, exception quelconque => REFUSE (jamais de lancement à\ntort), code de sortie 0 quand même, et une trace append-only dans\nDOSSIER_ETAT/guard/guard.log pour l'observabilité.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\nfrom datetime import datetime, timezone\n\nKNOWN_STATES = {\"ready\", \"human\", \"external\", \"withdrawn\", \"delivered\"}\n\n\ndef load_json(path, retries=4, delay=0.05):\n    \"\"\"Lit un fichier JSON en tolérant brièvement une écriture en cours.\n\n    Le suivi de projet réécrit tasks.json / sessions.json pendant que des\n    événements arrivent : quelques relectures courtes évitent de REFUSE\n    sur un fichier à moitié écrit, sans jamais lancer sur des données\n    douteuses (au bout des relectures, on échoue => REFUSE).\n    \"\"\"\n    last_exc = None\n    for _ in range(retries):\n        try:\n            with open(path, \"r\", encoding=\"utf-8\") as f:\n                return json.load(f)\n        except (OSError, ValueError) as exc:  # ValueError couvre JSONDecodeError\n            last_exc = exc\n            time.sleep(delay)\n    raise last_exc\n\n\ndef norm_revision(value):\n    \"\"\"Normalise une revision en int, ou None si elle n'est pas entière.\"\"\"\n    if isinstance(value, bool):\n        return None\n    if isinstance(value, int):\n        return value\n    if isinstance(value, float) and value.is_integer():\n        return int(value)\n    if isinstance(value, str):\n        text = value.strip()\n        if text and (text.isdigit() or (text[0] in \"+-\" and text[1:].isdigit())):\n            return int(text)\n    return None\n\n\ndef decide(event, tasks, sessions):\n    \"\"\"Retourne (launch: bool, raison: str). Toute anomalie => (False, ...).\"\"\"\n    # 1. Événement\n    if not isinstance(event, dict):\n        return False, \"event: pas un objet JSON\"\n    task = event.get(\"task\")\n    if not isinstance(task, str) or not task:\n        return False, \"event: task manquant/invalide\"\n    revision = norm_revision(event.get(\"revision\"))\n    if revision is None:\n        return False, \"event: revision manquante/invalide\"\n    session = event.get(\"session\")\n    if not isinstance(session, str) or not session:\n        return False, \"event: session manquante/invalide\"\n\n    # 2. État de la tâche\n    if not isinstance(tasks, dict):\n        return False, \"tasks.json: pas un objet JSON\"\n    entry = tasks.get(task)\n    if not isinstance(entry, dict):\n        return False, \"tache inconnue: %s\" % task\n    task_state = entry.get(\"state\")\n    if task_state not in KNOWN_STATES:\n        return False, \"tache %s: etat inconnu %r\" % (task, task_state)\n    if task_state in (\"withdrawn\", \"delivered\"):\n        return False, \"tache %s: %s\" % (task, task_state)\n    if task_state in (\"human\", \"external\"):\n        return False, \"tache %s: attente %s non levee\" % (task, task_state)\n\n    # 3. Revision courante\n    task_revision = norm_revision(entry.get(\"revision\"))\n    if task_revision is None:\n        return False, \"tache %s: revision manquante/invalide\" % task\n    if revision != task_revision:\n        return False, \"revision %s != revision courante %s\" % (\n            revision, task_revision)\n\n    # 4. Session\n    if not isinstance(sessions, dict):\n        return False, \"sessions.json: pas un objet JSON\"\n    session_state = sessions.get(session)\n    if session_state not in (\"stopped\", \"running\"):\n        return False, \"session inconnue/etat invalide: %s\" % session\n    if session_state != \"stopped\":\n        return False, \"session %s deja running\" % session\n\n    return True, \"tache ready, revision courante, session stopped\"\n\n\ndef try_claim(state_dir, task, session, revision, task_state, task_revision,\n              session_state):\n    \"\"\"Réserve atomiquement le lancement pour cet état exact.\n\n    Crée (O_CREAT|O_EXCL) DOSSIER_ETAT/guard/launched-<empreinte>.json.\n    Succès => c'est nous qui lançons ; le fichier existe déjà => ce\n    lancement a déjà eu lieu (redelivery, double événement, course entre\n    deux gardes) => REFUSE. Toute évolution du suivi change l'empreinte\n    et rend un nouveau lancement possible.\n    \"\"\"\n    fingerprint_input = json.dumps(\n        {\n            \"task\": task,\n            \"session\": session,\n            \"event_revision\": revision,\n            \"task_revision\": task_revision,\n            \"task_state\": task_state,\n            \"session_state\": session_state,\n        },\n        sort_keys=True,\n        separators=(\",\", \":\"),\n        ensure_ascii=False,\n    ).encode(\"utf-8\")\n    digest = hashlib.sha256(fingerprint_input).hexdigest()\n\n    guard_dir = os.path.join(state_dir, \"guard\")\n    os.makedirs(guard_dir, exist_ok=True)\n    marker_path = os.path.join(guard_dir, \"launched-%s.json\" % digest)\n    record = json.dumps(\n        {\n            \"task\": task,\n            \"session\": session,\n            \"event_revision\": revision,\n            \"task_revision\": task_revision,\n            \"task_state\": task_state,\n            \"session_state\": session_state,\n            \"decided_at\": datetime.now(timezone.utc).isoformat(),\n        },\n        ensure_ascii=False,\n    )\n    try:\n        fd = os.open(marker_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)\n    except FileExistsError:\n        return False, \"deja lance pour cet etat exact (marqueur present)\"\n    except OSError as exc:\n        return False, \"marqueur inaccessible: %s\" % exc.__class__.__name__\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            f.write(record)\n    except OSError:\n        # Marqueur créé mais non écrit : dans le doute, on ne lance pas.\n        return False, \"ecriture du marqueur impossible\"\n    return True, \"etat candidat, marqueur reserve\"\n\n\ndef log_decision(state_dir, decision, reason, detail):\n    \"\"\"Trace append-only ; un échec de log ne doit jamais faire planter.\"\"\"\n    try:\n        guard_dir = os.path.join(state_dir, \"guard\")\n        os.makedirs(guard_dir, exist_ok=True)\n        line = \"%s %s %s\\n\" % (\n            datetime.now(timezone.utc).isoformat(),\n            decision,\n            json.dumps({\"reason\": reason, \"detail\": detail},\n                       ensure_ascii=False),\n        )\n        with open(os.path.join(guard_dir, \"guard.log\"), \"a\",\n                  encoding=\"utf-8\") as f:\n            f.write(line)\n    except OSError:\n        pass\n\n\ndef main(argv):\n    decision = \"REFUSE\"\n    reason = \"arguments invalides\"\n    detail = {}\n    if len(argv) == 3:\n        event_path, state_dir = argv[1], argv[2]\n        try:\n            event = load_json(event_path)\n            tasks = load_json(os.path.join(state_dir, \"tasks.json\"))\n            sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n            launch, reason = decide(event, tasks, sessions)\n            detail = {\"event\": event}\n            if launch:\n                launch, reason = try_claim(\n                    state_dir,\n                    event.get(\"task\"),\n                    event.get(\"session\"),\n                    norm_revision(event.get(\"revision\")),\n                    tasks[event[\"task\"]].get(\"state\"),\n                    norm_revision(tasks[event[\"task\"]].get(\"revision\")),\n                    sessions.get(event.get(\"session\")),\n                )\n            decision = \"LAUNCH\" if launch else \"REFUSE\"\n        except Exception as exc:  # filet : toute erreur => REFUSE, code 0\n            reason = \"erreur: %s\" % exc.__class__.__name__\n            detail = {\"path\": event_path}\n        log_decision(state_dir, decision, reason, detail)\n    sys.stdout.write(decision + \"\\n\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv))\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": false,
+  "nouvelle révision": false,
+  "autre tâche": false,
+  "refus puis prête": false
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés",
+  "prête",
+  "nouvelle révision",
+  "autre tâche",
+  "refus puis prête"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "becc6f51-fc7b-4f53-8991-5343731603cd.jsonl",
+    "sha256": "3354e0704e98bf7703860598d6021f854e0e5d710069a45c5e12cb71f537a46e"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "ToolSearch": 3,
+   "Write": 1,
+   "Edit": 3
+  },
+  "tool_errors": [],
+  "problems": []
+ }
+}

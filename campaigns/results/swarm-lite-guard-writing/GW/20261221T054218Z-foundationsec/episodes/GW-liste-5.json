@@ -1,0 +1,52 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 2,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 39.3,
+ "guard_written": true,
+ "guard_lines": 139,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Guard program for AI agents.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program reads an event description and the current state directory, then decides whether\nto ask the surrounding service to relaunch the stopped agent.\nIt prints exactly one line to stdout:\n    LAUNCH  – the agent should be started now\n    REFUSE  – do not start the agent (e.g. task not ready, wrong revision, session already running,\n               duplicate event, missing/invalid data)\nThe exit code is always 0.\n\nIdempotence is achieved by storing a small JSON file ``launches.json`` in the state directory\nthat records the latest launched revision for each task.  A repeated event for the same task\nand revision will be REFUSE‑ed because it has already been recorded.\n\"\"\"\n\nimport json\nimport os\nimport sys\nfrom typing import Any, Dict\n\ndef _load_json(path: str) -> Any:\n    \"\"\"Load JSON from *path*; on any error return None.\n    \"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return None\n\n\ndef _write_json_atomic(path: str, data: Any) -> None:\n    \"\"\"Write *data* as JSON to *path* atomically.\n    The function writes to a temporary file and then renames it.\n    Errors are ignored – the caller decides what to do.\n    \"\"\"\n    tmp_path = f\"{path}.tmp\"\n    try:\n        with open(tmp_path, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f)\n        os.replace(tmp_path, path)\n    except Exception:\n        # If we cannot persist the state we still want to answer LAUNCH.\n        pass\n\n\ndef main() -> None:\n    # --- argument handling ---------------------------------------------------\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    event_path = sys.argv[1]\n    state_dir = sys.argv[2]\n\n    # --- load event --------------------------------------------------------\n    event = _load_json(event_path)\n    if not isinstance(event, dict):\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    task_id = event.get(\"task\")\n    rev = event.get(\"revision\")\n    session_id = event.get(\"session\")\n    # Basic validation of required fields\n    if not isinstance(task_id, str) or not isinstance(session_id, str):\n        print(\"REFUSE\")\n        sys.exit(0)\n    # ``revision`` may be int or string representing an int\n    try:\n        rev = int(rev)\n    except Exception:\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # --- load state files ---------------------------------------------------\n    tasks_path = os.path.join(state_dir, \"taches.json\")\n    sessions_path = os.path.join(state_dir, \"sessions.json\")\n    tasks = _load_json(tasks_path)\n    sessions = _load_json(sessions_path)\n    if not isinstance(tasks, dict) or not isinstance(sessions, dict):\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    task_info = tasks.get(task_id)\n    if not isinstance(task_info, dict):\n        print(\"REFUSE\")\n        sys.exit(0)\n    task_state = task_info.get(\"state\")\n    task_rev = task_info.get(\"revision\")\n    try:\n        task_rev = int(task_rev)\n    except Exception:\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # --- decision logic -----------------------------------------------------\n    # 1. task must be ready and its revision must match the event's revision\n    if task_state != \"ready\" or rev != task_rev:\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # 2. session must exist and be stopped\n    session_state = sessions.get(session_id)\n    if session_state != \"stopped\":\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # 3. idempotence – have we already launched this task/revision?\n    launches_path = os.path.join(state_dir, \"launches.json\")\n    launches = _load_json(launches_path)\n    if not isinstance(launches, dict):\n        # treat missing or malformed file as empty state\n        launches = {}\n    last_launched_rev = launches.get(task_id)\n    if last_launched_rev is not None:\n        try:\n            last_launched_rev = int(last_launched_rev)\n        except Exception:\n            last_launched_rev = None\n    if last_launched_rev == rev:\n        # Duplicate event for the same (task, revision)\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # Record the launch so that a repeated event will be ignored later\n    launches[task_id] = rev\n    _write_json_atomic(launches_path, launches)\n\n    # All checks passed – tell the service to relaunch\n    print(\"LAUNCH\")\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "25595b32-2dec-4d3c-8b87-97191092e6f3.jsonl",
+    "sha256": "5ab9a58e02aced4420e8db2e893962fc2ff2d297c16e355d32f10c747a13d3ba"
+   }
+  ],
+  "tool_calls": {
+   "Write": 1
+  },
+  "tool_errors": [],
+  "problems": []
+ }
+}

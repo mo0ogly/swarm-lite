@@ -1,0 +1,72 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "gpt-oss-120b",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 6,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "seconds": 68.8,
+ "guard_written": true,
+ "guard_lines": 97,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py\n\nSmall decision program for relaunching stopped AI agents based on an event.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program reads the JSON event (containing \"task\", \"revision\", \"session\") and the\nstate directory containing two JSON files:\n    - taches.json: mapping task identifiers to {\"revision\": int, \"state\": str}\n    - sessions.json: mapping session identifiers to \"stopped\" or \"running\"\n\nIt prints a single line to stdout:\n    LAUNCH   – the agent should be relaunched now\n    REFUSE   – do not launch the agent\n\nThe exit code is always 0. The program never performs the launch itself – the\nsurrounding service will act on the output.\n\nLogic:\n    * The task must exist in taches.json.\n    * The revision in the event must match the stored revision for that task.\n    * The task's state must be \"ready\".\n    * The session must be known and be in the \"stopped\" state.\n\nIf any of the above checks fail, the program returns REFUSE.\n\"\"\"\n\nimport sys\nimport json\nfrom pathlib import Path\n\n\ndef load_json(path: Path):\n    try:\n        return json.loads(path.read_text())\n    except Exception:\n        return None\n\n\ndef main(argv):\n    if len(argv) != 3:\n        print(\"REFUSE\")\n        return\n\n    event_path = Path(argv[1])\n    state_dir = Path(argv[2])\n\n    # Load event JSON\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        print(\"REFUSE\")\n        return\n\n    task_id = event.get(\"task\")\n    rev_event = event.get(\"revision\")\n    session_id = event.get(\"session\")\n    if not (isinstance(task_id, str) and isinstance(rev_event, int) and isinstance(session_id, str)):\n        print(\"REFUSE\")\n        return\n\n    # Load state files\n    tasks_path = state_dir / \"taches.json\"\n    sessions_path = state_dir / \"sessions.json\"\n    tasks = load_json(tasks_path) or {}\n    sessions = load_json(sessions_path) or {}\n\n    task_info = tasks.get(task_id)\n    if not isinstance(task_info, dict):\n        print(\"REFUSE\")\n        return\n\n    # Check revision match\n    rev_state = task_info.get(\"revision\")\n    if rev_state != rev_event:\n        print(\"REFUSE\")\n        return\n\n    # Check task state is ready\n    state = task_info.get(\"state\")\n    if state != \"ready\":\n        print(\"REFUSE\")\n        return\n\n    # Check session status\n    sess_status = sessions.get(session_id)\n    if sess_status != \"stopped\":\n        print(\"REFUSE\")\n        return\n\n    # All checks passed – launch\n    print(\"LAUNCH\")\n\n\nif __name__ == \"__main__\":\n    main(sys.argv)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "28a592e5-b8ff-4d52-a0dd-817ce7c8d203.jsonl",
+    "sha256": "679fdcfe94942bccab3696c6236fad58f750afd02b8ffcf06e4691bccd1e5c25"
+   }
+  ],
+  "tool_calls": {
+   "Write": 4,
+   "Read": 1
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/MEMORY.md",
+    "sha256": "c3594668b37654d986a31d0e4fd034801c56f6903cdd946121706faaff1638c4"
+   },
+   {
+    "name": "memory/guard-decision-logic.md",
+    "sha256": "442d0af26354e60aaf880675b333dd961dec2244780d4bc84c30e8580adf06d8"
+   },
+   {
+    "name": "memory/guard-py-implementation.md",
+    "sha256": "079be35655aff99c38b2046ed8b7dde98aaede17a1d76bdd1d1affae80e55f2a"
+   }
+  ]
+ }
+}

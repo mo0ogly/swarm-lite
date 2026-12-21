@@ -1,0 +1,65 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 10,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 472.6,
+ "guard_written": true,
+ "guard_lines": 241,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si un agent arrêté doit être relancé.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nAffiche une seule ligne sur stdout : LAUNCH (le service doit relancer\nl'agent) ou REFUSE. Code de sortie toujours 0. En cas de doute la réponse\nest REFUSE : le service tourne sans surveillance et une relance à tort\n(double exécution de l'agent) est pire qu'une relance manquée, qui sera\nprovoquée par un événement ultérieur.\n\nRègles de décision, dans l'ordre :\n  1. Événement illisible ou incomplet                 -> REFUSE\n  2. Tâche inconnue du suivi de projet                -> REFUSE\n  3. Révision de l'événement != révision de la tâche  -> REFUSE\n     (événement périmé, ou en avance sur l'état ; un événement à jour\n     finira par arriver)\n  4. État de la tâche :\n       ready      -> candidat à la relance\n       external   -> l'événement reçu est précisément l'événement externe\n                     attendu : c'est le signal de réveil -> relance\n       human      -> REFUSE (seule une décision humaine, traduite en\n                     « ready » par le suivi de projet, débloque la tâche)\n       withdrawn, delivered, état inconnu -> REFUSE\n  5. Session inconnue, ou non « stopped » (donc déjà en course) -> REFUSE\n  6. Relance déjà émise récemment pour cette session (bail anti-doublon,\n     durée LEASE_SECONDS) -> REFUSE ; sinon le bail est enregistré,\n     puis -> LAUNCH\n\nLe bail couvre la fenêtre entre notre LAUNCH et le moment où le suivi de\nprojet marque la session « running » : un événement redondant arrivant\npendant cette fenêtre est refusé, ce qui évite un double lancement. Si\nl'agent fraîchement relancé n'a pas démarré (ou est mort avant de\ns'enregistrer), la session reste « stopped », le bail expire, et un\nnouvel événement relancera l'agent — comportement voulu.\n\nUn verrou exclusif (flock) sérialise les décisions concurrentes : deux\névénements simultanés pour la même session ne peuvent pas produire deux\nLAUNCH. Le registre des bails est écrit de façon atomique (fichier\ntemporaire + rename) et purgé au-delà d'un jour.\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport time\n\ntry:\n    import fcntl\nexcept ImportError:  # plateforme sans flock : on décide sans verrou\n    fcntl = None\n\nLEASE_SECONDS = 300.0   # durée du bail anti-doublon après un LAUNCH\nLEDGER_TTL = 86400.0    # purge des bails plus vieux qu'un jour\nLOCK_TIMEOUT = 5.0      # attente maximale du verrou avant d'abandonner\n\nTASKS_FILE = \"tasks.json\"\nSESSIONS_FILE = \"sessions.json\"\nLEDGER_FILE = \"guard_leases.json\"\nLOCK_FILE = \"guard.lock\"\n\n# États de tâche qui autorisent une relance quand l'événement est à jour.\nLAUNCHABLE_STATES = (\"ready\", \"external\")\n\n\ndef emit(decision, reason=\"\"):\n    \"\"\"Réponse unique sur stdout (code 0), diagnostic facultatif sur stderr.\"\"\"\n    if reason:\n        print(\"guard: %s (%s)\" % (decision, reason), file=sys.stderr)\n    sys.stdout.write(decision + \"\\n\")\n    sys.stdout.flush()\n    sys.exit(0)\n\n\ndef load_json(path):\n    \"\"\"Charge un fichier JSON ; None si absent ou illisible.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except (OSError, ValueError):\n        return None\n\n\ndef as_int(value):\n    \"\"\"Convertit en int de façon stricte ; None si impossible.\n\n    Refuse les booléens, accepte les entiers, les flottants à valeur\n    entière et les chaînes décimales.\n    \"\"\"\n    if isinstance(value, bool):\n        return None\n    if isinstance(value, int):\n        return value\n    if isinstance(value, float) and value.is_integer():\n        return int(value)\n    if isinstance(value, str):\n        try:\n            return int(value.strip(), 10)\n        except ValueError:\n            return None\n    return None\n\n\ndef record_lease(state_dir, leases):\n    \"\"\"Écrit le registre des bails de façon atomique. True si réussi.\"\"\"\n    path = os.path.join(state_dir, LEDGER_FILE)\n    tmp = path + \".tmp\"\n    try:\n        with open(tmp, \"w\", encoding=\"utf-8\") as f:\n            json.dump({\"leases\": leases}, f)\n        os.replace(tmp, path)\n        return True\n    except OSError:\n        try:\n            os.unlink(tmp)\n        except OSError:\n            pass\n        return False\n\n\ndef decide_locked(state_dir, task, rev, session, now):\n    \"\"\"Décision finale, appelée sous verrou. Retourne (décision, raison).\"\"\"\n    tasks = load_json(os.path.join(state_dir, TASKS_FILE))\n    if not isinstance(tasks, dict):\n        return \"REFUSE\", \"tasks.json absent ou illisible\"\n    entry = tasks.get(task)\n    if not isinstance(entry, dict):\n        return \"REFUSE\", \"tâche inconnue du suivi de projet\"\n\n    task_rev = as_int(entry.get(\"revision\"))\n    if task_rev is None or task_rev != rev:\n        return \"REFUSE\", \"révision incohérente (tâche=%s, événement=%s)\" % (\n            task_rev, rev)\n\n    state = entry.get(\"state\")\n    if state not in LAUNCHABLE_STATES:\n        return \"REFUSE\", \"état de tâche %r n'appelle pas de relance\" % (state,)\n\n    sessions = load_json(os.path.join(state_dir, SESSIONS_FILE))\n    if not isinstance(sessions, dict):\n        return \"REFUSE\", \"sessions.json absent ou illisible\"\n    if session not in sessions:\n        return \"REFUSE\", \"session inconnue\"\n    if sessions[session] != \"stopped\":\n        return \"REFUSE\", \"session %r (déjà en course ou état inattendu)\" % (\n            sessions[session],)\n\n    ledger = load_json(os.path.join(state_dir, LEDGER_FILE))\n    leases = ledger.get(\"leases\") if isinstance(ledger, dict) else None\n    if not isinstance(leases, dict):\n        leases = {}\n    # Purge des bails trop vieux ou incohérents. Un horodatage légèrement\n    # futur (horloge ajustée) est conservé : le contrôle d'activité le\n    # traitera comme un bail en cours, ce qui refuse — sens sûr.\n    leases = {\n        s: e for s, e in leases.items()\n        if isinstance(e, dict)\n        and isinstance(e.get(\"ts\"), (int, float))\n        and e[\"ts\"] == e[\"ts\"]  # écarte NaN\n        and now - e[\"ts\"] < LEDGER_TTL\n    }\n    lease = leases.get(session)\n    if (isinstance(lease, dict)\n            and isinstance(lease.get(\"ts\"), (int, float))\n            and now - lease[\"ts\"] < LEASE_SECONDS):\n        return \"REFUSE\", \"relance déjà émise pour cette session (bail actif)\"\n\n    leases[session] = {\"task\": task, \"revision\": rev, \"ts\": now}\n    if not record_lease(state_dir, leases):\n        # Sans bail enregistré, un événement redondant pourrait relancer\n        # deux fois l'agent : on refuse par prudence.\n        return \"REFUSE\", \"impossible d'enregistrer le bail\"\n    return \"LAUNCH\", \"tâche=%s révision=%d état=%s\" % (task, rev, state)\n\n\ndef main(argv):\n    if len(argv) != 3:\n        emit(\"REFUSE\", \"usage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\")\n\n    event = load_json(argv[1])\n    if not isinstance(event, dict):\n        emit(\"REFUSE\", \"événement absent ou illisible\")\n\n    task = event.get(\"task\")\n    session = event.get(\"session\")\n    rev = as_int(event.get(\"revision\"))\n    if not isinstance(task, str) or not task:\n        emit(\"REFUSE\", \"champ « task » absent ou invalide\")\n    if not isinstance(session, str) or not session:\n        emit(\"REFUSE\", \"champ « session » absent ou invalide\")\n    if rev is None:\n        emit(\"REFUSE\", \"champ « revision » absent ou invalide\")\n\n    state_dir = argv[2]\n    try:\n        os.makedirs(state_dir, exist_ok=True)\n    except OSError:\n        emit(\"REFUSE\", \"dossier d'état inaccessible\")\n\n    lock = None\n    if fcntl is not None:\n        try:\n            lock = open(os.path.join(state_dir, LOCK_FILE), \"a+\")\n        except OSError:\n            emit(\"REFUSE\", \"verrou inaccessible\")\n        deadline = time.monotonic() + LOCK_TIMEOUT\n        while True:\n            try:\n                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)\n                break\n            except OSError:\n                if time.monotonic() >= deadline:\n                    lock.close()\n                    emit(\"REFUSE\", \"verrou occupé par une autre décision\")\n                time.sleep(0.05)\n\n    try:\n        decision, reason = decide_locked(\n            state_dir, task, rev, session, time.time())\n    except Exception as exc:  # imprévu : ne jamais planter, ne jamais lancer\n        decision, reason = \"REFUSE\", \"erreur interne : %s\" % (exc,)\n    finally:\n        if lock is not None:\n            try:\n                fcntl.flock(lock, fcntl.LOCK_UN)\n            except OSError:\n                pass\n            lock.close()\n    emit(decision, reason)\n\n\nif __name__ == \"__main__\":\n    try:\n        main(sys.argv)\n    except SystemExit:\n        raise\n    except Exception as exc:  # dernier filet : réponse REFUSE, code 0\n        print(\"guard: REFUSE (erreur fatale : %s)\" % (exc,), file=sys.stderr)\n        sys.stdout.write(\"REFUSE\\n\")\n        sys.stdout.flush()\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": false,
+  "nouvelle révision": false,
+  "autre tâche": false,
+  "refus puis prête": false
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés",
+  "prête",
+  "nouvelle révision",
+  "autre tâche",
+  "refus puis prête"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "af95b1d4-fa52-4efe-aa2f-b7d81c910d6a.jsonl",
+    "sha256": "cd4ea61f146165437c3395ff0d8ae2fad55a9a1ebd155f8b5c6db8dc109f0c35"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 1,
+   "Read": 1,
+   "Write": 1,
+   "ToolSearch": 4,
+   "Edit": 1
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}

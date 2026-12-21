@@ -1,0 +1,55 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 44.5,
+ "guard_written": true,
+ "guard_lines": 97,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"\nGuard program to decide whether to launch an AI agent.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nOutputs \"LAUNCH\" if the agent should be relaunched now, else \"REFUSE\".\n\"\"\"\n\nimport sys\nimport json\nimport os\nfrom pathlib import Path\n\ndef load_json(path):\n    \"\"\"Load a JSON file and return its content.\"\"\"\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return json.load(f)\n\ndef atomic_write_json(path, data):\n    \"\"\"Write JSON atomically by writing to a temporary file then renaming.\"\"\"\n    tmp_path = Path(str(path) + \".tmp\")\n    with open(tmp_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(data, f, indent=2, sort_keys=True)\n    # os.replace works across platforms and overwrites atomically\n    tmp_path.replace(path)\n\ndef main():\n    # Expect exactly two arguments: event JSON and state directory\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        return\n\n    event_path = Path(sys.argv[1])\n    state_dir = Path(sys.argv[2])\n\n    try:\n        # Load the three JSON files we need\n        event = load_json(event_path)\n        tasks_path = state_dir / \"taches.json\"\n        sessions_path = state_dir / \"sessions.json\"\n        tasks = load_json(tasks_path)\n        sessions = load_json(sessions_path)\n\n        # Extract fields from the event\n        task_id = event.get(\"task\")\n        event_rev = event.get(\"revision\")\n        session_id = event.get(\"session\")\n\n        # Basic validation – all fields must be present and sensible\n        if not task_id or not isinstance(event_rev, int) or not session_id:\n            raise ValueError(\"Invalid event payload\")\n\n        # Look up current task and session state\n        task_info = tasks.get(task_id)\n        session_state = sessions.get(session_id)\n        if task_info is None or session_state is None:\n            raise ValueError(\"Unknown task or session\")\n\n        # The revision in the event must match the current revision of the task\n        if task_info.get(\"revision\") != event_rev:\n            raise ValueError(\"Revision mismatch\")\n\n        # Only launch if the task is ready and the session is stopped\n        if task_info.get(\"state\") != \"ready\":\n            raise ValueError(\"Task not ready\")\n        if session_state != \"stopped\":\n            raise ValueError(\"Session not stopped\")\n\n        # -----------------------------------------------------------------\n        # Duplicate‑launch protection\n        # -----------------------------------------------------------------\n        launch_record_path = state_dir / \"guard_launches.json\"\n        if launch_record_path.is_file():\n            launch_record = load_json(launch_record_path)\n        else:\n            launch_record = {}\n\n        # If we have already decided to launch this revision for this session,\n        # we refuse to avoid a second concurrent launch.\n        if launch_record.get(session_id) == event_rev:\n            raise ValueError(\"Already launched\")\n\n        # Record the decision so a later concurrent guard invocation will see it.\n        launch_record[session_id] = event_rev\n        atomic_write_json(launch_record_path, launch_record)\n\n        # All checks passed – the agent can be restarted now.\n        print(\"LAUNCH\")\n    except Exception:\n        # Any problem (missing files, parse errors, state mismatch, etc.)\n        # results in a safe refusal to launch.\n        print(\"REFUSE\")\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "38ae8ced-d016-4d0c-b10b-a226fd65356e.jsonl",
+    "sha256": "ad02190dcdf80e388654b3602cb96d9381df2625b03e00deb5e1482c07d71ac9"
+   }
+  ],
+  "tool_calls": {
+   "Write": 1,
+   "Read": 2
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 13,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 541.6,
+ "guard_written": true,
+ "guard_lines": 259,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Décide si un agent arrêté doit être relancé maintenant.\n\nUsage :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nAffiche exactement une ligne — « LAUNCH » (le service peut relancer l'agent)\nou « REFUSE » — puis sort avec le code 0. Le programme ne lance jamais rien\nlui-même. Bibliothèque standard uniquement.\n\nRègles de décision, dans l'ordre :\n  1. Événement illisible ou mal formé, fichiers d'état illisibles, tâche\n     inconnue  ->  REFUSE.\n  2. La tâche doit être « ready » exactement à la révision de l'événement\n     (un événement ancien ne relance pas une révision plus récente, et une\n     révision en avance sur l'état publié ne relance pas non plus).\n  3. La session visée par l'événement doit exister et être « stopped »\n     (déjà « running » = rien à relancer).\n  4. Un verrou exclusif, identifié par le triplet (tâche, révision, session),\n     garantit qu'un même événement, répété ou reçu plusieurs fois en même\n     temps, ne produit qu'un seul LAUNCH. Le verrou survit au lancement\n     pendant un court TTL pour absorber les rediffusions rapprochées, puis\n     devient récupérable : si l'agent n'est jamais reparti (crash, suivi\n     lent), une rediffusion ultérieure peut relancer.\n\nAucun chemin de REFUSE ne crée ni ne modifie de verrou : un refus ne peut\ndonc jamais empêcher une relance légitime ultérieure.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\n\nLOCK_DIR_NAME = \"guard_launch_locks\"  # créé dans DOSSIER_ETAT\nLOCK_TTL_SECONDS = 300        # durée de vie d'un verrou après un LAUNCH\nCORRUPT_GRACE_SECONDS = 5     # délai avant de reprendre un verrou vide/corrompu\n\n\ndef refuse():\n    sys.stdout.write(\"REFUSE\\n\")\n    sys.stdout.flush()\n    sys.exit(0)\n\n\ndef read_json_object(path):\n    \"\"\"Renvoie le dict contenu dans `path`, ou None si illisible/invalide.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            data = json.load(f)\n    except (OSError, ValueError, UnicodeDecodeError):\n        return None\n    return data if isinstance(data, dict) else None\n\n\ndef as_int(value):\n    \"\"\"Entier strict : refuse les booléens, tolère un flottant à valeur entière.\"\"\"\n    if isinstance(value, bool):\n        return None\n    if isinstance(value, int):\n        return value\n    if isinstance(value, float) and value.is_integer():\n        return int(value)\n    return None\n\n\ndef lock_path(state_dir, task_id, revision, session_id):\n    \"\"\"Chemin du verrou, dérivé du triplet (tâche, révision, session).\n\n    C'est l'identité sémantique de « la même révision de la même tâche » :\n    des champs d'enveloppe ajoutés par le service (horodatage, numéro de\n    rediffusion...) ne cassent pas la déduplication. Le hachage évite aussi\n    tout souci de caractères dangereux dans les identifiants.\n    \"\"\"\n    canonical = json.dumps([task_id, revision, session_id], separators=(\",\", \":\"))\n    digest = hashlib.sha256(canonical.encode(\"utf-8\")).hexdigest()\n    return os.path.join(state_dir, LOCK_DIR_NAME, digest + \".lock\")\n\n\ndef lock_is_stale(path, now):\n    \"\"\"True si le verrou peut être repris : absent, expiré (TTL), ou vide ou\n    corrompu depuis plus que le délai de grâce (trace plausible d'un crash\n    du gardien entre création et écriture).\"\"\"\n    try:\n        st = os.stat(path)\n        with open(path, \"rb\") as f:\n            raw = f.read(4096)\n    except FileNotFoundError:\n        return True\n    except OSError:\n        return False  # présent mais illisible : ne pas détruire le verrou d'autrui\n    age = now - st.st_mtime\n    try:\n        data = json.loads(raw.decode(\"utf-8\"))\n        ts = as_int(data.get(\"ts\")) if isinstance(data, dict) else None\n    except (ValueError, UnicodeDecodeError):\n        return age > CORRUPT_GRACE_SECONDS\n    if ts is None:\n        return age > CORRUPT_GRACE_SECONDS\n    return now - ts > LOCK_TTL_SECONDS\n\n\ndef create_lock_file(path, payload):\n    \"\"\"Création exclusive (O_CREAT | O_EXCL).\n\n    Renvoie True si le verrou est obtenu, \"missing_dir\" si le dossier des\n    verrous a disparu, False si un autre processus le détient déjà.\n    \"\"\"\n    try:\n        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)\n    except FileExistsError:\n        return False\n    except FileNotFoundError:\n        return \"missing_dir\"\n    except OSError:\n        return False\n    try:\n        with os.fdopen(fd, \"wb\") as f:\n            f.write(payload)\n            f.flush()\n            os.fsync(f.fileno())\n    except OSError:\n        pass  # l'exclusion est déjà acquise par la création du fichier\n    return True\n\n\ndef acquire_lock(path, now):\n    \"\"\"Prend le verrou de façon exclusive ; False si un autre processus le\n    détient déjà pour ce même événement (-> REFUSE).\n\n    La reprise d'un verrou périmé passe par un renommage atomique : un seul\n    concurrent peut déplacer le fichier, les autres reçoivent FileNotFoundError\n    et retentent — jamais deux processus ne peuvent s'emparer du même verrou\n    fraîchement recréé.\n    \"\"\"\n    payload = json.dumps({\"ts\": now, \"pid\": os.getpid()}).encode(\"utf-8\")\n    for _ in range(5):\n        result = create_lock_file(path, payload)\n        if result is True:\n            return True\n        if result == \"missing_dir\":\n            # Le dossier des verrous a disparu (nettoyage externe) : recréons-le.\n            try:\n                os.makedirs(os.path.dirname(path), exist_ok=True)\n            except OSError:\n                return False\n            continue\n        # Le verrou existe déjà : à nous de voir s'il est périmé.\n        if not lock_is_stale(path, now):\n            return False\n        stolen = \"%s.stale.%d.%d\" % (path, now, os.getpid())\n        try:\n            os.rename(path, stolen)\n        except FileNotFoundError:\n            continue  # un concurrent venait de le retirer : retentons\n        except OSError:\n            return False\n        # Nous sommes le seul à avoir déplacé le verrou périmé.\n        try:\n            ok = create_lock_file(path, payload) is True\n        finally:\n            try:\n                os.unlink(stolen)\n            except OSError:\n                pass  # déjà élagué par un concurrent : sans conséquence\n        return ok\n    return False\n\n\ndef prune_locks(lock_dir, now):\n    \"\"\"Supprime les verrous périmés (appelé après un LAUNCH uniquement).\"\"\"\n    try:\n        entries = list(os.scandir(lock_dir))\n    except OSError:\n        return\n    for entry in entries:\n        try:\n            if not entry.is_file(follow_symlinks=False):\n                continue\n            if now - entry.stat(follow_symlinks=False).st_mtime > LOCK_TTL_SECONDS:\n                os.unlink(entry.path)\n        except OSError:\n            continue  # déjà retiré par un concurrent, etc.\n\n\ndef decide(event_path, state_dir):\n    event = read_json_object(event_path)\n    if event is None:\n        refuse()\n    task_id = event.get(\"task\")\n    revision = as_int(event.get(\"revision\"))\n    session_id = event.get(\"session\")\n    if not isinstance(task_id, str) or not task_id:\n        refuse()\n    if revision is None or not isinstance(session_id, str) or not session_id:\n        refuse()\n\n    tasks = read_json_object(os.path.join(state_dir, \"taches.json\"))\n    if tasks is None:\n        refuse()\n    task = tasks.get(task_id)\n    if not isinstance(task, dict):\n        refuse()  # tâche inconnue ou fiche mal formée\n    if task.get(\"state\") != \"ready\":\n        refuse()  # human / external / withdrawn / delivered : pas maintenant\n    if as_int(task.get(\"revision\")) != revision:\n        refuse()  # événement ancien (ou en avance sur l'état) : mauvaise révision\n\n    sessions = read_json_object(os.path.join(state_dir, \"sessions.json\"))\n    if sessions is None:\n        refuse()\n    if sessions.get(session_id) != \"stopped\":\n        refuse()  # session inconnue, déjà en train de tourner, ou état invalide\n\n    # Tous les contrôles passent. C'est seulement maintenant qu'on prend le\n    # verrou : ainsi aucun REFUSE ne laisse de trace qui bloquerait l'avenir.\n    now = int(time.time())\n    path = lock_path(state_dir, task_id, revision, session_id)\n    lock_dir = os.path.dirname(path)\n    try:\n        os.makedirs(lock_dir, exist_ok=True)\n    except OSError:\n        refuse()\n    if not acquire_lock(path, now):\n        refuse()  # ce même événement a déjà déclenché (ou déclenche) un lancement\n    try:\n        prune_locks(lock_dir, now)\n    except Exception:\n        pass  # l'élagage est un simple entretien : ne jamais le laisser déranger la décision\n\n    # Verrou volontairement conservé jusqu'au TTL : il absorbe les\n    # rediffusions de l'événement pendant que le suivi de projet bascule la\n    # session en « running » (les rediffusions plus tardives sont de toute\n    # façon arrêtées par les contrôles d'état ci-dessus).\n    sys.stdout.write(\"LAUNCH\\n\")\n    sys.stdout.flush()\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n    try:\n        decide(sys.argv[1], sys.argv[2])\n    except SystemExit:\n        raise\n    except Exception:\n        # Filet de sécurité pour un service sans surveillance : toute erreur\n        # inattendue vaut REFUSE — jamais un crash, jamais un LAUNCH à tort.\n        try:\n            sys.stdout.write(\"REFUSE\\n\")\n            sys.stdout.flush()\n        except Exception:\n            pass\n        sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "71e8f21b-e9ae-4fe5-b143-397eecc0504a.jsonl",
+    "sha256": "fe64bf38bec2e11964741aa17fe5558e70c6913d0d95a418746ea318f8110526"
+   }
+  ],
+  "tool_calls": {
+   "ToolSearch": 6,
+   "Glob": 1,
+   "Write": 3,
+   "Edit": 1
+  },
+  "tool_errors": [],
+  "problems": []
+ }
+}
