@@ -20,6 +20,7 @@ class RootReports(unittest.TestCase):
         (root / "RESULTATS.md").write_text("index\n")
         (root / "CONFIRMATION.md").write_text("verdict /home/someone/x\n")
         (root / "NAMED-FACTS.md").write_text("nf\n")
+        (root / "CONFIRMATION-P001.md").write_text("p\n")
         (root / "BILAN-20261219.md").write_text("bilan\n")
         (root / "notes.md").write_text("private\n")
         dest = scratch / "out"
@@ -27,9 +28,9 @@ class RootReports(unittest.TestCase):
         publish_results.publish(dest, [root])
         base = dest / "conf"
         self.assertEqual(sorted(p.name for p in base.glob("*.md")),
-                         ["BILAN-20261219.md", "CONFIRMATION.md", "NAMED-FACTS.md", "RESULTATS.md"])
+                         ["BILAN-20261219.md", "CONFIRMATION-P001.md", "CONFIRMATION.md", "NAMED-FACTS.md", "RESULTATS.md"])
         self.assertNotIn("/home/", (base / "CONFIRMATION.md").read_text())
-        self.assertEqual(len((base / "source.sha256").read_text().split("\n")) - 1, 4)
+        self.assertEqual(len((base / "source.sha256").read_text().split("\n")) - 1, 5)
         shutil.rmtree(scratch, ignore_errors=True)
 
 
