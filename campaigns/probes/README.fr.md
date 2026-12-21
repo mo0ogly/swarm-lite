@@ -1,0 +1,31 @@
+# Sondes sans modèle
+
+## `client_refusals.py` — que fait le client quand une commande est refusée ?
+
+Un faux point d’accès local (127.0.0.1) répond toujours par le même appel d’outil, `Bash ./status.sh`. Le vrai client tourne en mode non interactif contre lui, dans un dossier personnel neuf, avec des crochets qui journalisent chaque événement. Aucun modèle, aucun réseau extérieur. Les sorties vont dans le dossier donné par `--out` ; `/tmp` et `/dev/shm` sont refusés.
+
+```sh
+python3 -I campaigns/probes/client_refusals.py --out DOSSIER [--client claude] [--cap 6]
+```
+
+Situations :
+
+| Situation | Ce qu’elle vérifie |
+|---|---|
+| `witness` | commande permise : elle doit réussir (sinon sortie 3) ; un refus commun ne peut pas masquer les autres cas |
+| `denied-capped` | commande non permise, `--max-turns CAP` |
+| `denied-uncapped` | commande non permise, sans plafond ; le faux point d’accès cesse après 30 demandes (borne de la sonde, pas une politique) |
+| `denied-hook-message` | le crochet `PermissionRequest` refuse avec son propre message |
+| `denied-hook-stop` | le crochet `PermissionRequest` demande l’arrêt à la troisième demande |
+| `denied-pretool-stop` | le crochet `PreToolUse` demande l’arrêt après deux refus |
+
+### Résultat observé — client `2.1.336 (Claude Code)`, 21 décembre 2026, 23 h 40
+
+- Le refus revient au modèle comme résultat d’outil en erreur : « This command requires approval ».
+- Le crochet **`PermissionRequest` reçoit chaque refus** (outil, arguments, session). `PermissionDenied` et `PostToolUseFailure` ne sont jamais appelés.
+- **Sans plafond, le client ne s’arrête pas** : 30 refus identiques, jusqu’à la borne de la sonde.
+- **`--max-turns 6` arrête** : sortie 1, `error_max_turns`, 6 requêtes.
+- Un crochet `PermissionRequest` qui refuse avec un message : **ce message remplace le texte du refus** lu par le modèle.
+- `continue: false` renvoyé par `PermissionRequest` ou par `PreToolUse` : **ignoré**, le client continue (30 refus).
+
+Conséquence pour le traitement des refus : l’arrêt revient à l’hôte (plafond de tours) ; Swarm-Lite peut voir chaque refus et changer le message lu par le modèle. L’effet de ce message sur un modèle réel n’est pas mesuré. D’autres formes d’arrêt par crochet n’ont pas été essayées.
