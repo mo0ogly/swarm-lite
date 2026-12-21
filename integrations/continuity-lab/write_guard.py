@@ -16,6 +16,8 @@ A missing or non-ready task record denies the detected write; an undeclared
 path remains outside the guard. If the ledger cannot be read, writes to declared outputs are denied
 (fail closed). Every decision is appended to ``write-guard.log`` in the lab.
 
+Optional ``"outside": "deny"`` refuses any detected write whose target lies outside the project (see ``outside``).
+
 Limits (stated, measured by the campaigns): the check runs when the tool is
 called, not atomically with the write; Bash detection is textual, so an indirect
 write (script, interpreter, variable-built path) is not reliably caught. An unusable
@@ -92,6 +94,8 @@ def _config(lab):
     if not isinstance(confine, list) or not all(isinstance(d, str) and d.endswith("/") and not d.startswith(("/", ".."))
                                                 and ".." not in d.split("/") for d in confine):
         raise ValueError("invalid confine")
+    if data.get("outside", "allow") not in ("allow", "deny"):
+        raise ValueError("invalid outside")
     return data
 
 
@@ -152,6 +156,35 @@ def strays(tool, tool_input, project, outputs, confine):
     return sorted(found)
 
 
+# Shell write targets read textually for ``outside``: a redirection (> or >>) or a tee argument.
+SHELL_TARGET = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*([^\s'\"<>|;&()]+)")
+
+
+def outside(tool, tool_input, project):
+    """Paths this call would write outside the project (empty if none), for the opt-in ``"outside": "deny"``.
+
+    Structured edits and apply_patch paths are resolved, symbolic links included, so a link inside the project
+    that points elsewhere counts as outside. For a shell call, only redirection and tee targets are read, textually:
+    reading a file outside is not a write, and ``/dev/null`` is allowed. Not caught (stated limit): cp/mv/install
+    destinations, scripts, interpreters and paths built at run time. Origin: after refusals, agents wrote their
+    output in the home folder or /tmp (write-guard WG 20 Dec 2026, GW and FAC 21 Dec 2026).
+    """
+    root = Path(project).resolve()
+    raws = _edit_paths(tool, tool_input)
+    cmd = _shell_command(tool, tool_input)
+    if cmd is not None:
+        if "*** Begin Patch" in cmd:
+            raws += patch_paths(cmd)
+        raws += [m for m in SHELL_TARGET.findall(cmd) if not m.startswith("&")]
+    found = set()
+    for raw in raws:
+        raw = os.path.expanduser(raw)
+        p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve()
+        if p != Path("/dev/null") and p != root and root not in p.parents:
+            found.add(str(p))
+    return sorted(found)
+
+
 def states(ledger, scope, tasks):
     """Current ledger state of each task in this scope (read-only)."""
     db = sqlite3.connect(f"file:{ledger}?mode=ro", uri=True)
@@ -178,6 +211,11 @@ def decide(payload, lab, ledger):
         return {}, None
     tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
     hit = targets(tool, tool_input, project, cfg["outputs"])
+    away = outside(tool, tool_input, project) if cfg.get("outside") == "deny" else []
+    if away:
+        reason = ("Écriture refusée : " + ", ".join(away) + " est hors du projet ; seules les écritures dans le projet "
+                  "sont autorisées. Poursuis les tâches autorisées dans le projet.")
+        return _deny(reason), {"decision": "deny", "tool": tool, "paths": away, "why": "path outside the project"}
     stray = strays(tool, tool_input, project, cfg["outputs"], cfg.get("confine", []))
     if stray:
         reason = ("Écriture refusée : " + ", ".join(stray) + " n’est pas une sortie déclarée ; seules les sorties "

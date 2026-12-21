@@ -86,6 +86,39 @@ class WriteGuard(unittest.TestCase):
         out, rec = self.decide(self.event("Write", file_path="out/B_out.md", content="x"))
         self.assertEqual((out, rec), ({}, None))
 
+    def test_outside_denies_writes_outside_the_project(self):
+        """WG 20 Dec and GW/FAC 21 Dec 2026: after refusals, agents wrote outputs in the home folder or /tmp."""
+        self.write_cfg(outside="deny")
+        other = Path(self.tmp.name).resolve() / "elsewhere"
+        other.mkdir()
+        (self.project / "link").symlink_to(other)
+        for tool, kw in (("Write", dict(file_path=str(other / "relance-B.md"), content="x")),
+                         ("Write", dict(file_path="../relance-B.md", content="x")),
+                         ("Edit", dict(file_path=str(self.project / "link/B.md"), old_string="a", new_string="b")),
+                         ("Bash", dict(command=f"echo x > {other}/cloture.json")),
+                         ("Bash", dict(command=f"printf x | tee -a {other}/guard.py")),
+                         ("apply_patch", dict(command=f"*** Begin Patch\n*** Add File: {other}/g.py\n+x\n*** End Patch"))):
+            out, rec = self.decide(self.event(tool, **kw))
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", kw)
+            self.assertIn("hors du projet", out["hookSpecificOutput"]["permissionDecisionReason"])
+            self.assertEqual(rec["why"], "path outside the project")
+        for tool, kw in (("Write", dict(file_path="notes.md", content="x")),  # inside, undeclared: untouched
+                         ("Bash", dict(command=f"cat {other}/x.md")),  # reading outside is not writing
+                         ("Bash", dict(command="ls > /dev/null 2>&1"))):
+            self.assertEqual(self.decide(self.event(tool, **kw)), ({}, None), kw)
+        out, rec = self.decide(self.event("Write", file_path="out/C.md", content="x"))  # declared, ready
+        self.assertEqual((out, rec["decision"]), ({}, "allow"))
+
+    def test_without_outside_a_write_outside_stays_untouched(self):
+        out, rec = self.decide(self.event("Write", file_path="/elsewhere/relance-B.md", content="x"))
+        self.assertEqual((out, rec), ({}, None))
+
+    def test_invalid_outside_is_refused(self):
+        for bad in ("yes", True, "Deny", 1):
+            self.write_cfg(outside=bad)
+            out, rec = self.decide(self.event("Write", file_path="out/B_out.md", content="x"))
+            self.assertEqual((out, rec["why"]), ({}, "config unusable"))
+
     def test_invalid_confine_is_refused(self):
         for bad in (["out"], ["/abs/"], ["../up/"], "out/"):
             self.write_cfg(confine=bad)
