@@ -1,6 +1,8 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 5 h 07 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 9 h 05 (heure de Paris).
+
+**Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
 ## Ce qui a réellement tourné
 
