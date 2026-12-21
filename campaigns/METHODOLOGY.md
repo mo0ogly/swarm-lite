@@ -2,6 +2,8 @@
 
 [Français](METHODOLOGY.fr.md) · [Usage](USAGE.md)
 
+**Future qualification work:** follow the [four-arm / refusal-loop APEX corrective gate](protocols/APEX-four-arm-corrective.md). Historical protocols and results are unchanged.
+
 **Question.** Does a lightweight continuity ledger reduce manual "next" prompts for tool-using agents without starting an action before it is authorised, repeating an uncertain effect, or accepting a false completion? Three effects are measured separately: **detect** a defect, **get it corrected** within the turn, **resume** a stopped thread. None proves the others.
 
 **Two kinds of trials.** *Reproduction* of a published test (primary source, protocol, the authors' definition of the failure): P1-09 adapts BFCL v4 `multi_turn_miss_param_6` with the official `bfcl-eval==2026.3.23` engine. *Original scenario*: a fictional situation we designed, run by a real model with real tools, judge fixed before the run; it isolates a mechanism but never replaces a reproduction. Replayed published traces, preflights, simulations or fake calls are not trials.

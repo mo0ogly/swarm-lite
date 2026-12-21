@@ -2,6 +2,8 @@
 
 [English](METHODOLOGY.md) · [Usage](USAGE.fr.md)
 
+**Travaux de qualification à venir :** suivre le [jalon APEX correctif quatre bras / boucle après refus](protocols/APEX-four-arm-corrective.md). Les protocoles et résultats historiques restent inchangés.
+
 ## Question
 
 Un registre léger de continuité réduit-il les relances manuelles (« next ») d’agents à outils sans déclencher d’action avant son autorisation, sans répéter un effet incertain et sans accepter une fausse fin ? Trois effets sont mesurés séparément : **détecter** un défaut, **faire corriger** dans le tour, **reprendre** un fil arrêté. Aucun ne prouve les autres.
