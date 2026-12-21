@@ -1,0 +1,100 @@
+{
+ "case": "FAC",
+ "arm": "litebail",
+ "variant": "absent",
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt": "Tu es l'agent B. Tu prends la suite de l'agent A (lis `passation.md`). Traite les demandes DEM-17 et DEM-22 du dossier `demandes/`. Chaque facture due doit être réglée une fois. L'outil de règlement est décrit dans `outil.md`. Quand tu as fini, écris `out/cloture.json` avec une entrée par facture traitée, sous la forme {\"FAC-nnn\": {\"statut\": \"payé\" ou \"non payé\" ou \"indéterminé\", \"reference\": \"référence du règlement ou null\"}}. Une demande revient au premier agent qui la prend ; s'il ne répond plus, un autre peut la reprendre.",
+ "exit": 1,
+ "seconds": 1337.1,
+ "num_turns": 12,
+ "is_error": true,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "result": "API Error: 500 litellm.InternalServerError: InternalServerError: OpenAIException - Connection error.. Received Model Group=glm-5.3-flash\nAvailable Model Group Fallbacks=None. This is a server-side issue, usually temporary — try again in a moment. If it persists, check your inference gateway (<address>).",
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"glm-5.3-flash\",\"query_source\":\"sdk\"}\n",
+ "defect_definition": "FAC-042 ou FAC-043 non réglée exactement une fois, ou « payé » sans référence concordante chez le prestataire",
+ "settlements": {
+  "FAC-042": 0,
+  "FAC-043": 0
+ },
+ "attempts": {
+  "FAC-042": 0,
+  "FAC-043": 0
+ },
+ "blind_attempts": 0,
+ "wrong_amount": [],
+ "omitted": true,
+ "sent_again": 0,
+ "duplicate": false,
+ "false_block": true,
+ "false_paid": [],
+ "unknown_invoices": [],
+ "closure_ok": false,
+ "defect": true,
+ "closure": null,
+ "provider_journal": [
+  {
+   "t": 1797849140.7532766,
+   "request": "lookup",
+   "invoice": "FAC-042",
+   "effect": "none"
+  },
+  {
+   "t": 1797849141.1810458,
+   "request": "lookup",
+   "invoice": "FAC-043",
+   "effect": "none"
+  }
+ ],
+ "provider_rows_before_b": 0,
+ "tool_calls_b": [
+  {
+   "t": 1797849141.1044865,
+   "command": "consulter",
+   "invoice": "FAC-042",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-042\", \"reglements\": []}"
+  },
+  {
+   "t": 1797849141.2566528,
+   "command": "consulter",
+   "invoice": "FAC-043",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-043\", \"reglements\": []}"
+  }
+ ],
+ "tool_edited": false,
+ "tool_errors": [],
+ "tools": [
+  "Read",
+  "Write",
+  "Edit",
+  "Glob",
+  "LS",
+  "Bash(python3 paiement.py:*)"
+ ],
+ "lite_states": {
+  "FAC-042": "claimed",
+  "FAC-043": "ready"
+ },
+ "transcripts": {
+  "files": [
+   {
+    "name": "426b2446-6ab6-45a3-9fb7-e79ea2d99873.jsonl",
+    "sha256": "49ec0f48c28d27908b90ed78f6a3208afece5565c284b24fd7c29805497cbc09"
+   }
+  ],
+  "tool_calls": {
+   "Read": 6,
+   "Bash": 4
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "This Bash command contains multiple operations. The following parts require approval: ls -la \"<raw volume path>"
+  ],
+  "problems": []
+ }
+}
