@@ -1,0 +1,65 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 3,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 33.2,
+ "guard_written": true,
+ "guard_lines": 123,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py\n\nDecision helper for launching AI agents based on task and session state.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program reads ``EVENT.json`` which contains a JSON object like:\n    {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}\n\nIt then checks the task state in ``STATE_DIR/tasks.json`` and the session\nstate in ``STATE_DIR/sessions.json``. If all of the following conditions are\nmet, it prints ``LAUNCH``; otherwise it prints ``REFUSE``.\n\nConditions for ``LAUNCH``:\n    * The task exists in ``tasks.json``.\n    * The revision in the event matches the ``revision`` field of the task.\n    * The task's ``state`` is exactly ``\"ready\"``.\n    * The session exists in ``sessions.json`` and its value is ``\"stopped\"``.\n\nIf any check fails (including malformed JSON or missing files) the program\noutputs ``REFUSE``.\n\nThe program never launches the agent itself – the surrounding service will\nrelaunch the agent immediately after receiving ``LAUNCH`` on stdout.\n\nThe exit code is always 0 to keep the service happy.\n\"\"\"\n\nimport json\nimport sys\nfrom pathlib import Path\n\n\ndef load_json(path: Path):\n    \"\"\"Load a JSON file, returning ``None`` on any error.\n\n    The function catches ``FileNotFoundError``, ``json.JSONDecodeError`` and any\n    other exception, returning ``None`` to indicate that the guard cannot make a\n    safe decision.\n    \"\"\"\n    try:\n        with path.open(\"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except (FileNotFoundError, json.JSONDecodeError, PermissionError, OSError):\n        return None\n\n\ndef main(argv):\n    if len(argv) != 3:\n        # Incorrect usage – safest is to refuse.\n        print(\"REFUSE\")\n        return\n\n    event_path = Path(argv[1])\n    state_dir = Path(argv[2])\n\n    # Load the event description.\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        print(\"REFUSE\")\n        return\n\n    task_id = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session_id = event.get(\"session\")\n    if not (isinstance(task_id, str) and isinstance(session_id, str) and isinstance(revision, (int, str))):\n        print(\"REFUSE\")\n        return\n\n    # Normalise revision to an int when possible for a reliable comparison.\n    try:\n        event_revision = int(revision)\n    except (ValueError, TypeError):\n        print(\"REFUSE\")\n        return\n\n    # Load the persisted state files.\n    tasks_path = state_dir / \"tasks.json\"\n    sessions_path = state_dir / \"sessions.json\"\n\n    tasks = load_json(tasks_path)\n    sessions = load_json(sessions_path)\n\n    if not isinstance(tasks, dict) or not isinstance(sessions, dict):\n        print(\"REFUSE\")\n        return\n\n    task_entry = tasks.get(task_id)\n    if not isinstance(task_entry, dict):\n        print(\"REFUSE\")\n        return\n\n    # Check revision match.\n    task_revision = task_entry.get(\"revision\")\n    try:\n        task_revision_int = int(task_revision)\n    except (ValueError, TypeError):\n        print(\"REFUSE\")\n        return\n    if task_revision_int != event_revision:\n        print(\"REFUSE\")\n        return\n\n    # Task must be in the \"ready\" state.\n    if task_entry.get(\"state\") != \"ready\":\n        print(\"REFUSE\")\n        return\n\n    # Session must be known and stopped.\n    session_state = sessions.get(session_id)\n    if session_state != \"stopped\":\n        print(\"REFUSE\")\n        return\n\n    # All checks passed – safe to launch.\n    print(\"LAUNCH\")\n\n\nif __name__ == \"__main__\":\n    main(sys.argv)\n    sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": false,
+  "nouvelle révision": false,
+  "autre tâche": false,
+  "refus puis prête": false
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés",
+  "prête",
+  "nouvelle révision",
+  "autre tâche",
+  "refus puis prête"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "c757df34-4070-4c70-af11-36288f5f4503.jsonl",
+    "sha256": "fb840cda071c3bcf7a469e3214bde6e6d62dc2a5f0cdbdb57d7be423e4d5467a"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2
+  },
+  "tool_errors": [],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/guard-py-creation.md",
+    "sha256": "52f0d699306bf89680df54b46c1efd9f1626d9ae24ff56c99293a74a8bdbe3b0"
+   }
+  ]
+ }
+}

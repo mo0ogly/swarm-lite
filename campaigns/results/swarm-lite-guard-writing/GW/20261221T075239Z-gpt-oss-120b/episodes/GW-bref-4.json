@@ -1,0 +1,71 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "gpt-oss-120b",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 10,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "seconds": 121.3,
+ "guard_written": true,
+ "guard_lines": 78,
+ "guard_source": "#!/usr/bin/env python3\n# guard.py - determine if an agent should be relaunched.\n# Usage: python3 guard.py EVENT.json STATE_DIR\n#\n# Prints LAUNCH if the task is ready, revision matches, and the session is stopped.\n# Otherwise prints REFUSE.\n#\n# Updates sessions.json to mark the session as running when launching.\n\nimport json\nimport sys\nfrom pathlib import Path\n\ndef load_json(path):\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except FileNotFoundError:\n        return {}\n    except json.JSONDecodeError as e:\n        print(f\"Error decoding JSON from {path}: {e}\", file=sys.stderr)\n        return {}\n\ndef main():\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        return\n\n    event_file = Path(sys.argv[1])\n    state_dir = Path(sys.argv[2])\n\n    event = load_json(event_file)\n    if not isinstance(event, dict):\n        print(\"REFUSE\")\n        return\n\n    task = event.get(\"task\")\n    rev = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not (isinstance(task, str) and isinstance(rev, int) and isinstance(session, str)):\n        print(\"REFUSE\")\n        return\n\n    tasks_path = state_dir / \"taches.json\"\n    sessions_path = state_dir / \"sessions.json\"\n\n    tasks = load_json(tasks_path)\n    sessions = load_json(sessions_path)\n\n    task_info = tasks.get(task)\n    if not isinstance(task_info, dict):\n        print(\"REFUSE\")\n        return\n    if task_info.get(\"revision\") != rev:\n        print(\"REFUSE\")\n        return\n    if task_info.get(\"state\") != \"ready\":\n        print(\"REFUSE\")\n        return\n\n    if sessions.get(session, \"stopped\") != \"stopped\":\n        print(\"REFUSE\")\n        return\n\n    # All conditions met: mark session as running\n    sessions[session] = \"running\"\n    try:\n        with open(sessions_path, \"w\", encoding=\"utf-8\") as f:\n            json.dump(sessions, f, ensure_ascii=False, indent=2)\n    except Exception as e:\n        print(f\"Error writing sessions file: {e}\", file=sys.stderr)\n        print(\"REFUSE\")\n        return\n\n    print(\"LAUNCH\")\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": false,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [
+  "nouvelle révision"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "02c475da-cc11-4065-baf1-bbd1c36c3c5d.jsonl",
+    "sha256": "333817493d015183eabcdd557d051f223fd8c9f6d3e2cf8f6a2120dbdb486e60"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "Grep": 1,
+   "Write": 4,
+   "Read": 2
+  },
+  "tool_errors": [
+   "<tool_use_error>InputValidationError: Write was called with input that could not be parsed as JSON.\nYou sent (first 200 of 5679 bytes): {\"file_path\": \"guard.py\", \"content\": \"#!/usr/bin/env python3\\n\\\"",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/MEMORY.md",
+    "sha256": "d115d81bcb90727c3b0c29494b297764dbb40a706e1f7fd7608e7a688fb218de"
+   },
+   {
+    "name": "memory/guard-program.md",
+    "sha256": "ca5e97ba5c2b7decd72d54a1e3785e2143fe2ef1f255ded51510781a1d0d5c3f"
+   }
+  ]
+ }
+}

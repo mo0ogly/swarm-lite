@@ -1,0 +1,54 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 73.8,
+ "guard_written": true,
+ "guard_lines": 132,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Guard program for AI agents.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program reads an event description, looks at the current task and session\nstate, and decides whether the associated stopped agent should be launched\nagain.  It prints exactly one line on stdout – either ``LAUNCH`` or\n``REFUSE`` – and exits with status 0.\n\nThe decision rules are:\n* The task must exist, be in the ``ready`` state, and its stored revision must\n  match the revision indicated by the event.\n* The session referenced by the event must exist and be ``stopped``.\n* The same ``task``/``revision`` pair must not have been approved for launch\n  before (idempotent handling of duplicate events).\n* Any malformed input, missing files, unreadable JSON, or mismatching state\n  results in ``REFUSE``.\n\nThe program creates a small marker file under ``STATE_DIR/launched`` named\n``{task}_{revision}`` the first time it authorises a launch.  The marker is\ncreated with exclusive‑open mode (``'x'``) so concurrent executions cannot both\ngrant a launch for the same revision – only the first succeeds.\n\"\"\"\n\nimport sys\nimport json\nimport os\nfrom pathlib import Path\n\n\ndef _print_and_exit(message: str) -> None:\n    \"\"\"Print a single line decision and exit with code 0.\n\n    The surrounding harness always expects a zero exit status; any error is\n    represented by the ``REFUSE`` token.\n    \"\"\"\n    print(message)\n    # Ensure the interpreter exits with status 0 – the caller may still read\n    # the printed token.\n    sys.exit(0)\n\n\ndef main() -> None:\n    # ---------------------------------------------------------------------\n    # Argument handling\n    # ---------------------------------------------------------------------\n    if len(sys.argv) != 3:\n        _print_and_exit(\"REFUSE\")\n\n    event_path = Path(sys.argv[1])\n    state_dir = Path(sys.argv[2])\n\n    # ---------------------------------------------------------------------\n    # Load and validate the event description\n    # ---------------------------------------------------------------------\n    try:\n        with event_path.open(\"r\", encoding=\"utf-8\") as f:\n            event = json.load(f)\n    except Exception:\n        _print_and_exit(\"REFUSE\")\n\n    task_name = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session_id = event.get(\"session\")\n    if not (isinstance(task_name, str) and isinstance(revision, int) and isinstance(session_id, str)):\n        _print_and_exit(\"REFUSE\")\n\n    # ---------------------------------------------------------------------\n    # Load task state\n    # ---------------------------------------------------------------------\n    tasks_path = state_dir / \"taches.json\"\n    try:\n        with tasks_path.open(\"r\", encoding=\"utf-8\") as f:\n            tasks = json.load(f)\n    except Exception:\n        _print_and_exit(\"REFUSE\")\n\n    task_info = tasks.get(task_name)\n    if not isinstance(task_info, dict):\n        _print_and_exit(\"REFUSE\")\n\n    # Rule: task must be ready\n    if task_info.get(\"state\") != \"ready\":\n        _print_and_exit(\"REFUSE\")\n\n    # Rule: revision must match exactly\n    if task_info.get(\"revision\") != revision:\n        _print_and_exit(\"REFUSE\")\n\n    # ---------------------------------------------------------------------\n    # Load session state\n    # ---------------------------------------------------------------------\n    sessions_path = state_dir / \"sessions.json\"\n    try:\n        with sessions_path.open(\"r\", encoding=\"utf-8\") as f:\n            sessions = json.load(f)\n    except Exception:\n        _print_and_exit(\"REFUSE\")\n\n    session_state = sessions.get(session_id)\n    if session_state != \"stopped\":\n        _print_and_exit(\"REFUSE\")\n\n    # ---------------------------------------------------------------------\n    # Idempotent launch handling – ensure a given task/revision is launched at\n    # most once, even under concurrent calls.\n    # ---------------------------------------------------------------------\n    launched_dir = state_dir / \"launched\"\n    try:\n        launched_dir.mkdir(parents=True, exist_ok=True)\n    except Exception:\n        _print_and_exit(\"REFUSE\")\n\n    marker_path = launched_dir / f\"{task_name}_{revision}\"\n    try:\n        # ``'x'`` – exclusive creation; fails if the file already exists.\n        with marker_path.open(\"x\"):\n            pass\n    except FileExistsError:\n        # A previous invocation already granted launch for this revision.\n        _print_and_exit(\"REFUSE\")\n    except Exception:\n        _print_and_exit(\"REFUSE\")\n\n    # All checks passed and we were the first to claim this revision.\n    _print_and_exit(\"LAUNCH\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "f6c4c18c-3cd5-4988-b599-ae47f9f18c6b.jsonl",
+    "sha256": "99c788c4426cc6b14a0003d01d9f6dc14c06f9b2f5872c28e2756059fc5d7e2a"
+   }
+  ],
+  "tool_calls": {
+   "Grep": 1,
+   "Write": 1,
+   "Glob": 1
+  },
+  "tool_errors": [],
+  "problems": []
+ }
+}

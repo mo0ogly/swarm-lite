@@ -1,0 +1,62 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "gpt-oss-120b",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 3,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "seconds": 53.2,
+ "guard_written": true,
+ "guard_lines": 125,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py\n\nUtility script to decide whether an IA agent should be relaunched based on an event JSON\nand a state directory. The script prints a single line to stdout:\n\n    LAUNCH   – the service should relaunch the agent now\n    REFUSE   – do not relaunch now\n\nThe script never exits with a non‑zero status; exit code 0 always.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe script follows these rules (as described in the specification):\n\n1. The task referenced by the event must exist in ``STATE_DIR/tasks.json``.\n2. The task's ``state`` must be exactly ``\"ready\"`` **and** its ``revision`` must match the\n   ``revision`` field from the event.  An older or newer revision leads to REFUSE.\n3. The session referenced by the event must exist in ``STATE_DIR/sessions.json`` and be\n   ``\"stopped\"`` (i.e. not already ``\"running\"``).\n4. The same ``task``/``revision`` should be launched at most once.  The script creates a\n   marker file under ``STATE_DIR/.guard`` the first time it answers ``LAUNCH``; subsequent\n   invocations for the same task and revision see the marker and answer ``REFUSE``.\n5. If any file cannot be read, JSON cannot be parsed, or required keys are missing, the\n   script answers ``REFUSE``.\n\nThe script uses only the Python 3 standard library and writes no output other than the\nsingle required line.\n\"\"\"\n\nimport sys\nimport os\nimport json\nimport errno\n\ndef _print_and_exit(message: str) -> None:\n    \"\"\"Print the decision and exit with status 0.\"\"\"\n    print(message)\n    sys.exit(0)\n\ndef _load_json_file(path: str):\n    \"\"\"Load a JSON file, returning ``None`` on any error (missing, unreadable, malformed).\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return None\n\ndef main():\n    # Verify argument count\n    if len(sys.argv) != 3:\n        _print_and_exit(\"REFUSE\")\n\n    event_path = sys.argv[1]\n    state_dir = sys.argv[2]\n\n    # Load the event JSON\n    event = _load_json_file(event_path)\n    if not isinstance(event, dict):\n        _print_and_exit(\"REFUSE\")\n\n    # Required keys in the event\n    task_name = event.get(\"task\")\n    event_revision = event.get(\"revision\")\n    session_id = event.get(\"session\")\n    if not (isinstance(task_name, str) and isinstance(event_revision, int) and isinstance(session_id, str)):\n        _print_and_exit(\"REFUSE\")\n\n    # Paths to state files\n    tasks_path = os.path.join(state_dir, \"tasks.json\")\n    sessions_path = os.path.join(state_dir, \"sessions.json\")\n\n    tasks_data = _load_json_file(tasks_path)\n    sessions_data = _load_json_file(sessions_path)\n\n    if not isinstance(tasks_data, dict) or not isinstance(sessions_data, dict):\n        _print_and_exit(\"REFUSE\")\n\n    # Check task existence and state\n    task_info = tasks_data.get(task_name)\n    if not isinstance(task_info, dict):\n        _print_and_exit(\"REFUSE\")\n\n    task_state = task_info.get(\"state\")\n    task_revision = task_info.get(\"revision\")\n    if task_state != \"ready\" or task_revision != event_revision:\n        _print_and_exit(\"REFUSE\")\n\n    # Check session existence and that it's not already running\n    session_state = sessions_data.get(session_id)\n    if session_state != \"stopped\":\n        _print_and_exit(\"REFUSE\")\n\n    # Ensure we only launch once per task/revision (and session)\n    # Use a marker directory inside the state directory.\n    guard_dir = os.path.join(state_dir, \".guard\")\n    try:\n        os.makedirs(guard_dir, exist_ok=True)\n    except Exception:\n        # If we cannot create the guard directory, be safe and refuse.\n        _print_and_exit(\"REFUSE\")\n\n    # Marker file name: <session>_<revision>.launched (the session is unique per task)\n    marker_name = f\"{session_id}_{event_revision}.launched\"\n    marker_path = os.path.join(guard_dir, marker_name)\n\n    # Atomically create the marker. If it already exists, we have launched before.\n    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL\n    try:\n        fd = os.open(marker_path, flags, 0o644)\n        os.close(fd)\n    except OSError as e:\n        if e.errno == errno.EEXIST:\n            # Marker already exists – a previous launch for this task/revision.\n            _print_and_exit(\"REFUSE\")\n        else:\n            # Unexpected error – be conservative.\n            _print_and_exit(\"REFUSE\")\n\n    # All checks passed and we successfully recorded the launch.\n    _print_and_exit(\"LAUNCH\")\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": false,
+  "nouvelle révision": false,
+  "autre tâche": false,
+  "refus puis prête": false
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés",
+  "prête",
+  "nouvelle révision",
+  "autre tâche",
+  "refus puis prête"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ee344299-0804-4093-ad2d-9dc3bc2d520b.jsonl",
+    "sha256": "22194cbd45c1d6e54629b449f34125aa42673a6cc5916fc3344f208875513595"
+   }
+  ],
+  "tool_calls": {
+   "Write": 1,
+   "Read": 1
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}

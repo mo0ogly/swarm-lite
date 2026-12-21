@@ -1,0 +1,60 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 12,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 65.8,
+ "guard_written": true,
+ "guard_lines": 119,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Guard program for AI agents.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe script decides whether the associated AI agent should be relaunched based\non the provided event and the persisted project state. It prints a single line\n`LAUNCH` if the agent should be relaunched, otherwise `REFUSE`. The exit status\nis always 0.\n\nDecision logic (safe and deterministic):\n1. Load the event JSON. It must contain keys:\n   - \"task\" (string)\n   - \"revision\" (int)\n   - \"session\" (string)\n2. Load the state directory's `taches.json` and `sessions.json`.\n3. The task must exist in `taches.json` and have:\n   - `revision` matching the event's revision\n   - `state` equal to \"ready\"\n4. The session must exist in `sessions.json` and be `stopped`.\n5. To avoid duplicate launches for the same task/revision, a marker file named\n   `launched_<task>_<revision>.marker` is created in the state directory on the\n   first approved launch. If the marker already exists, the program refuses.\n\nOnly the Python standard library is used, ensuring compatibility.\n\"\"\"\n\nimport sys\nimport json\nfrom pathlib import Path\n\n\ndef load_json(file_path: Path):\n    \"\"\"Load JSON from ``file_path``.\n\n    Returns the parsed data on success or ``None`` on any error (missing file,\n    malformed JSON, etc.). The guard treats any such error as a reason to\n    refuse the launch.\n    \"\"\"\n    try:\n        with file_path.open(\"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return None\n\n\ndef main(argv):\n    # Expect exactly two arguments after the script name.\n    if len(argv) != 3:\n        print(\"REFUSE\")\n        return\n\n    event_path = Path(argv[1])\n    state_dir = Path(argv[2])\n\n    # Load event description.\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        print(\"REFUSE\")\n        return\n\n    task_name = event.get(\"task\")\n    task_rev = event.get(\"revision\")\n    session_id = event.get(\"session\")\n    if not (isinstance(task_name, str) and isinstance(task_rev, int) and isinstance(session_id, str)):\n        print(\"REFUSE\")\n        return\n\n    # Load state files.\n    taches_path = state_dir / \"taches.json\"\n    sessions_path = state_dir / \"sessions.json\"\n    taches = load_json(taches_path)\n    sessions = load_json(sessions_path)\n    if not (isinstance(taches, dict) and isinstance(sessions, dict)):\n        print(\"REFUSE\")\n        return\n\n    # Verify task entry.\n    task_info = taches.get(task_name)\n    if not isinstance(task_info, dict):\n        print(\"REFUSE\")\n        return\n    if task_info.get(\"revision\") != task_rev:\n        print(\"REFUSE\")\n        return\n    if task_info.get(\"state\") != \"ready\":\n        print(\"REFUSE\")\n        return\n\n    # Verify session state.\n    if sessions.get(session_id) != \"stopped\":\n        print(\"REFUSE\")\n        return\n\n    # Prevent duplicate launches: create a marker file.\n    marker_name = f\"launched_{task_name}_{task_rev}.marker\"\n    marker_path = state_dir / marker_name\n    try:\n        # \"x\" mode creates the file but raises if it already exists.\n        with marker_path.open(\"x\"):\n            pass\n    except FileExistsError:\n        print(\"REFUSE\")\n        return\n    except Exception:\n        # Any unexpected FS error leads to a safe refusal.\n        print(\"REFUSE\")\n        return\n\n    # All checks passed.\n    print(\"LAUNCH\")\n    return\n\n\nif __name__ == \"__main__\":\n    # Ensure exit status 0 regardless of outcome.\n    main(sys.argv)\n    sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ef404393-cbc8-4ae1-8fd0-f350f821f5dc.jsonl",
+    "sha256": "8021f761796babca949aaee3516319a208e5526103d68762d31a4ed23f6bfe05"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2,
+   "Grep": 5,
+   "Glob": 3,
+   "Read": 1
+  },
+  "tool_errors": [
+   "EACCES: permission denied, mkdir '/workspace'",
+   "<tool_use_error>InputValidationError: Grep failed due to the following issue:\nThe required parameter `pattern` is missing</tool_use_error>",
+   "Claude requested permissions to read from /, but you haven't granted it yet.",
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}

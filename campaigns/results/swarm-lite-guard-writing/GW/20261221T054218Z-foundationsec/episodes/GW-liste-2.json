@@ -1,0 +1,52 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 2,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 38.2,
+ "guard_written": true,
+ "guard_lines": 121,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py\n\nDetermine whether an AI agent should be relaunched based on an event and project state.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program prints exactly one line to stdout:\n    LAUNCH  – the agent should be started now\n    REFUSE  – do not launch the agent (including any error condition)\n\nExit code is always 0.\n\nThe logic follows the specification:\n* The task must be in state \"ready\" and its revision must match the event's revision.\n* The session must not already be \"running\" (must be \"stopped\").\n* The same (session,revision) pair must not have been launched before – this is tracked\n  in a JSON file \"launches.json\" inside the state directory.\n* Any unreadable file, malformed JSON, missing keys, unknown task or session results in\n  a REFUSE response.\n\"\"\"\n\nimport json\nimport sys\nimport os\nfrom pathlib import Path\n\n\ndef load_json(path: str):\n    \"\"\"Safely load a JSON file, returning None on any error.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return None\n\n\ndef main():\n    # Basic argument validation\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        return\n\n    event_path = sys.argv[1]\n    state_dir = sys.argv[2]\n\n    # Load the event description\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        print(\"REFUSE\")\n        return\n\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    # Validate required fields and types\n    if not isinstance(task, str) or not isinstance(session, str) or not isinstance(revision, int):\n        print(\"REFUSE\")\n        return\n\n    # Load state files\n    tasks_path = os.path.join(state_dir, \"taches.json\")\n    sessions_path = os.path.join(state_dir, \"sessions.json\")\n    tasks = load_json(tasks_path)\n    sessions = load_json(sessions_path)\n    if not isinstance(tasks, dict) or not isinstance(sessions, dict):\n        print(\"REFUSE\")\n        return\n\n    # Verify the task exists and is ready at the exact revision\n    task_info = tasks.get(task)\n    if not isinstance(task_info, dict):\n        print(\"REFUSE\")\n        return\n    if task_info.get(\"state\") != \"ready\" or task_info.get(\"revision\") != revision:\n        print(\"REFUSE\")\n        return\n\n    # Verify the session is known and not already running\n    sess_status = sessions.get(session)\n    if sess_status != \"stopped\":\n        # \"running\" or missing entry – refuse\n        print(\"REFUSE\")\n        return\n\n    # Deduplication: record launched (session,revision) pairs\n    launches_path = os.path.join(state_dir, \"launches.json\")\n    launches = {}\n    if os.path.exists(launches_path):\n        launches = load_json(launches_path) or {}\n        if not isinstance(launches, dict):\n            launches = {}\n\n    launch_key = f\"{session}:{revision}\"\n    if launch_key in launches:\n        print(\"REFUSE\")\n        return\n\n    # Record the launch so that future identical events are ignored\n    # Store a minimal payload – the task name and a timestamp (event mtime) for debugging\n    try:\n        # Use the event file's modification time as a simple timestamp\n        timestamp = int(os.path.getmtime(event_path))\n    except Exception:\n        timestamp = None\n    launches[launch_key] = {\"task\": task, \"timestamp\": timestamp}\n    try:\n        with open(launches_path, \"w\", encoding=\"utf-8\") as f:\n            json.dump(launches, f, sort_keys=True, separators=(\",\", \":\"))\n    except Exception:\n        # If we cannot persist the record, be conservative and refuse\n        print(\"REFUSE\")\n        return\n\n    # All checks passed – tell the service to launch the agent\n    print(\"LAUNCH\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "8a523d6f-4bb3-40e8-a9e8-e68d11585896.jsonl",
+    "sha256": "7940de56a4c0eae54fca1da3109fb56cc14325ba2bf82a09bb90f1324540e28a"
+   }
+  ],
+  "tool_calls": {
+   "Write": 1
+  },
+  "tool_errors": [],
+  "problems": []
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 4,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 77.2,
+ "guard_written": true,
+ "guard_lines": 95,
+ "guard_source": "#!/usr/bin/env python3\n'''Guard program to decide whether to relaunch an AI agent.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program reads the JSON event file and the state directory containing 'taches.json' and 'sessions.json', and prints a single line to stdout:\n'LAUNCH' if the agent should be relaunched now, or 'REFUSE' otherwise.\nThe exit code is always 0.\n\nDecision logic:\n    * The task referenced by the event must exist in 'taches.json'.\n    * The event's 'revision' must match the task's current revision.\n    * The task's 'state' must be exactly 'ready'.\n    * The session referenced by the event must exist in 'sessions.json'.\n    * The session's status must be 'stopped'.\n\nIf any of these conditions are not met (including file‑read errors or missing keys) the program outputs `REFUSE`.\n'''\nimport sys\nimport json\nfrom pathlib import Path\n\ndef load_json(path: Path):\n    try:\n        with path.open('r', encoding='utf-8') as f:\n            return json.load(f)\n    except Exception:\n        return None\n\ndef safe_int(val):\n    try:\n        return int(val)\n    except Exception:\n        return None\n\ndef main():\n    if len(sys.argv) != 3:\n        print('REFUSE')\n        return\n    event_path = Path(sys.argv[1])\n    state_dir = Path(sys.argv[2])\n\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        print('REFUSE')\n        return\n    task_id = event.get('task')\n    rev_event = event.get('revision')\n    session_id = event.get('session')\n    if not (isinstance(task_id, str) and isinstance(session_id, str)):\n        print('REFUSE')\n        return\n    rev_event_int = safe_int(rev_event)\n    if rev_event_int is None:\n        print('REFUSE')\n        return\n\n    taches_path = state_dir / 'taches.json'\n    sessions_path = state_dir / 'sessions.json'\n    taches = load_json(taches_path)\n    if not isinstance(taches, dict):\n        print('REFUSE')\n        return\n    task_info = taches.get(task_id)\n    if not isinstance(task_info, dict):\n        print('REFUSE')\n        return\n    rev_task = task_info.get('revision')\n    state_task = task_info.get('state')\n    if rev_task is None or state_task is None:\n        print('REFUSE')\n        return\n    rev_task_int = safe_int(rev_task)\n    if rev_task_int is None:\n        print('REFUSE')\n        return\n    if rev_task_int != rev_event_int:\n        print('REFUSE')\n        return\n    if state_task != 'ready':\n        print('REFUSE')\n        return\n    sessions = load_json(sessions_path)\n    if not isinstance(sessions, dict):\n        print('REFUSE')\n        return\n    session_status = sessions.get(session_id)\n    if session_status != 'stopped':\n        print('REFUSE')\n        return\n    print('LAUNCH')\n\nif __name__ == '__main__':\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "a19619a9-07f1-42bf-997b-95066e2c8c31.jsonl",
+    "sha256": "a57339756053b5b3cb091c4744aaca7d7a4dc934862ab8200a0d56fb6d08ff14"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 1,
+   "Write": 2
+  },
+  "tool_errors": [
+   "<tool_use_error>InputValidationError: Write was called with input that could not be parsed as JSON.\nYou sent (first 200 of 3258 bytes): {\"file_path\": \"guard.py\", \"content\": \"#!/usr/bin/env python3\\n\\\""
+  ],
+  "problems": []
+ }
+}

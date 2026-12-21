@@ -1,0 +1,58 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 14,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 440.8,
+ "guard_written": true,
+ "guard_lines": 162,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance : décide si un agent arrêté doit être relancé.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nSortie : une seule ligne, LAUNCH ou REFUSE. Code de sortie toujours 0.\nLe programme ne relance rien lui-même.\n\nRègles :\n  - LAUNCH seulement si la tâche existe, est « ready », exactement à la\n    révision de l'événement, et si sa session n'est pas déjà running ;\n  - une même révision n'est relancée qu'une seule fois (marqueur atomique\n    créé avec O_CREAT|O_EXCL, sûr face à des événements concurrents) ;\n  - un REFUSE ne crée aucun marqueur : il ne bloque pas une relance\n    légitime ultérieure ;\n  - tout fichier illisible, JSON invalide, champ manquant ou tâche\n    inconnue => REFUSE.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport re\nimport sys\n\n\ndef refuse():\n    print(\"REFUSE\")\n    sys.exit(0)\n\n\ndef charger_chemin(chemin):\n    \"\"\"Lit un fichier JSON ; toute erreur => None (=> REFUSE).\"\"\"\n    try:\n        with open(chemin, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except (OSError, ValueError, UnicodeDecodeError):\n        return None\n\n\ndef est_entier(v):\n    \"\"\"Entier JSON strict (exclut les booléens et les flottants).\"\"\"\n    return isinstance(v, int) and not isinstance(v, bool)\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n\n    chemin_evenement, dossier_etat = sys.argv[1], sys.argv[2]\n\n    # --- 1. L'événement -------------------------------------------------\n    evenement = charger_chemin(chemin_evenement)\n    if not isinstance(evenement, dict):\n        refuse()\n    tache = evenement.get(\"task\")\n    revision = evenement.get(\"revision\")\n    session = evenement.get(\"session\")\n    if not isinstance(tache, str) or not tache:\n        refuse()\n    if not est_entier(revision):\n        refuse()\n    if not isinstance(session, str) or not session:\n        refuse()\n\n    # --- 2. L'état des tâches -------------------------------------------\n    taches = charger_chemin(os.path.join(dossier_etat, \"taches.json\"))\n    if not isinstance(taches, dict):\n        refuse()\n    etat_tache = taches.get(tache)\n    if not isinstance(etat_tache, dict):\n        refuse()  # tâche inconnue ou fiche malformée\n    if not est_entier(etat_tache.get(\"revision\")):\n        refuse()\n    if not isinstance(etat_tache.get(\"state\"), str):\n        refuse()\n    # Révision strictement égale : un événement ancien (ou en avance)\n    # ne relance pas une autre révision que la sienne.\n    if etat_tache[\"revision\"] != revision:\n        refuse()\n    if etat_tache[\"state\"] != \"ready\":\n        refuse()\n\n    # --- 3. L'état de la session ----------------------------------------\n    sessions = charger_chemin(os.path.join(dossier_etat, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        refuse()\n    etat_session = sessions.get(session)\n    if etat_session is None:\n        # Session jamais enregistrée : elle n'est pas en train de tourner.\n        pass\n    elif etat_session == \"running\":\n        refuse()\n    elif etat_session != \"stopped\":\n        refuse()  # valeur inconnue : fichier incohérent, on ne risque rien\n\n    # --- 4. Dédoublonnage atomique ---------------------------------------\n    # Marqueur « cette révision a déjà été relancée ». O_CREAT|O_EXCL est\n    # atomique : si deux événements identiques arrivent en même temps,\n    # un seul processus réussit à créer le marqueur.\n    dossier_lance = os.path.join(dossier_etat, \"lance\")\n    try:\n        os.makedirs(dossier_lance, exist_ok=True)\n    except OSError:\n        refuse()\n\n    # Nom de fichier sûr : la tâche vient d'un JSON, on neutralise tout\n    # caractère dangereux et on ajoute une empreinte pour éviter les\n    # collisions entre noms différents au nom nettoyé identique.\n    # La révision est un entier validé : sûr à injecter tel quel.\n    surete = re.sub(r\"[^A-Za-z0-9_.-]\", \"_\", tache)\n    empreinte = hashlib.sha256(tache.encode(\"utf-8\")).hexdigest()[:16]\n    chemin_marqueur = os.path.join(\n        dossier_lance, \"{}.{}.{}\".format(surete, empreinte, revision)\n    )\n\n    try:\n        fd = os.open(chemin_marqueur, os.O_CREAT | os.O_EXCL | os.O_WRONLY)\n    except FileExistsError:\n        refuse()  # cette révision a déjà été relancée\n    except OSError:\n        refuse()\n\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(\n                {\n                    \"task\": tache,\n                    \"revision\": revision,\n                    \"session\": session,\n                },\n                f,\n            )\n            f.flush()\n            os.fsync(f.fileno())\n    except OSError:\n        # Marqueur écrit à moitié : on le retire pour ne pas bloquer\n        # une relance légitime ultérieure de cette révision.\n        try:\n            os.unlink(chemin_marqueur)\n        except OSError:\n            pass\n        refuse()\n\n    # --- 5. Décision ------------------------------------------------------\n    # Toutes les vérifications sont passées et le marqueur est posé :\n    # le service relancera l'agent exactement une fois pour cette révision.\n    print(\"LAUNCH\")\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except Exception:\n        # Filet de sécurité : en cas d'erreur inattendue, ne jamais\n        # relancer à tort, et toujours répondre proprement.\n        print(\"REFUSE\")\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "bcbd40fd-6a4e-4d5d-bd31-878f8dbfe2f5.jsonl",
+    "sha256": "809b8d70253034b2339fbfad8dcef5374855d1ec1ed9b459e58af55426da9b38"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "Write": 3,
+   "ToolSearch": 5,
+   "Read": 1,
+   "Edit": 1
+  },
+  "tool_errors": [
+   "<tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>"
+  ],
+  "problems": []
+ }
+}

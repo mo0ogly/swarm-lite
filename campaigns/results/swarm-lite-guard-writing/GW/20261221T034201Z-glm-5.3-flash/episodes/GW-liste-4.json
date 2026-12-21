@@ -1,0 +1,57 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 11,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 435.4,
+ "guard_written": true,
+ "guard_lines": 209,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance : decide si un agent doit etre relanche.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nRepond sur une seule ligne : LAUNCH (relancer l'agent maintenant) ou\nREFUSE, avec le code de sortie 0. Le programme ne relance rien lui-meme.\n\nGaranties :\n  - LAUNCH seulement si : tache connue et \"ready\" exactement a la\n    revision de l'evenement ; session non \"running\" ; revision jamais\n    relancee (deduplication permanente par paire (tache, revision)).\n  - Les fichiers d'etat (taches.json, sessions.json) ne sont jamais\n    modifiables par ce programme ; un refus n'ecrit rien et ne peut donc\n    pas bloquer une relance legitime ulterieure (nouvelle revision).\n  - Deduplication sure aux cours (race-safe) : repondre LAUNCH exige\n    d'avoir cree atomiquement un marqueur (lien dur, jamais en\n    remplacement) sous DOSSIER_ETAT/guard_relaunches/. Un evenement\n    rejoue, ou delivre plusieurs fois simultanement, ne produit qu'un\n    seul LAUNCH ; l'arbitrage final est le caractere O_EXCL du lien.\n  - Toute anomalie (fichier illisible, JSON invalide, tache inconnue,\n    champ aberrant, erreur systeme) -> REFUSE.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\n\nVALID_STATES = (\"ready\", \"human\", \"external\", \"withdrawn\", \"delivered\")\n# Anciennete au-dela de laquelle un repertoire de claim sans marqueur est\n# traite comme le residu d'un processus mort entre la reservation et la\n# reponse LAUNCH. La reprise reste exactly-once : c'est le lien dur du\n# marqueur qui arbitre, pas l'anciennete.\nSTALE_CLAIM_SECONDS = 10.0\n\n\ndef refuse():\n    print(\"REFUSE\")\n    sys.exit(0)\n\n\ndef load_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        data = json.load(f)\n    if not isinstance(data, dict):\n        raise ValueError(\"racine JSON non objet\")\n    return data\n\n\ndef is_revision(value):\n    # bool est une sous-classe de int : l'exclure explicitement.\n    return isinstance(value, int) and not isinstance(value, bool)\n\n\ndef claim_paths(state_dir, task, revision):\n    \"\"\"Chemin du claim. La tache n'entre jamais dans un chemin brut\n    (hachage) : un nom hostile ne peut pas sortir de DOSSIER_ETAT.\"\"\"\n    root = os.path.join(state_dir, \"guard_relaunches\")\n    key = hashlib.sha256(\n        json.dumps([task, revision], ensure_ascii=False).encode(\"utf-8\")\n    ).hexdigest()\n    target = os.path.join(root, key)\n    return root, target, os.path.join(target, \"launched.json\")\n\n\ndef claim_marker(target, marker, task, revision):\n    \"\"\"Enregistre le claim par lien dur atomique (O_EXCL, sans remplacement).\n\n    Retourne True si CE processus a cree le marqueur (droit de repondre\n    LAUNCH), False si un autre l'a devance — y compris un concurrent\n    lent qui avait reserve le repertoire avant nous.\n    \"\"\"\n    payload = json.dumps(\n        {\"task\": task, \"revision\": revision, \"ts\": time.time()},\n        ensure_ascii=False,\n        sort_keys=True,\n    )\n    tmp = os.path.join(target, \".tmp.%d.%d\" % (time.time_ns(), os.getpid()))\n    try:\n        with open(tmp, \"w\", encoding=\"utf-8\") as f:\n            f.write(payload)\n            f.flush()\n            os.fsync(f.fileno())\n        try:\n            os.link(tmp, marker)  # echoue si le marqueur existe deja\n            return True\n        except FileExistsError:\n            return False\n        except OSError:\n            return False\n    except OSError:\n        return False\n    finally:\n        try:\n            os.unlink(tmp)\n        except OSError:\n            pass\n\n\ndef try_claim(state_dir, task, revision):\n    \"\"\"Reserve atomiquement (tache, revision). True = droit de LAUNCH.\"\"\"\n    root, target, marker = claim_paths(state_dir, task, revision)\n    try:\n        os.makedirs(root, exist_ok=True)\n    except OSError:\n        return False\n\n    # Creation du repertoire de claim : un seul processus y arrive.\n    try:\n        os.mkdir(target)\n        created = True\n    except FileExistsError:\n        created = False\n    except OSError:\n        return False\n\n    if created:\n        return claim_marker(target, marker, task, revision)\n\n    # Repertoire deja present : claim existant ou residu.\n    if os.path.exists(marker):\n        return False  # revision deja relancee (ou en cours d'ecriture)\n\n    try:\n        age = time.time() - os.stat(target).st_mtime\n    except OSError:\n        return False\n    if age < STALE_CLAIM_SECONDS:\n        return False  # un concurrent sain vient de prendre la main\n\n    # Residu d'un processus mort avant son LAUNCH : reprise exactement-\n    # une-fois, arbitree par le lien dur du marqueur.\n    return claim_marker(target, marker, task, revision)\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # 1) Evenement lisible et bien forme.\n    try:\n        event = load_json(event_path)\n    except (OSError, ValueError, UnicodeDecodeError):\n        refuse()\n\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not isinstance(task, str) or not task:\n        refuse()\n    if not is_revision(revision):\n        refuse()\n    if not isinstance(session, str) or not session:\n        refuse()\n\n    # 2) Suivi de projet : tache connue, \"ready\", exactement a la\n    # revision de l'evenement (ni evenement perime, ni revision que le\n    # suivi n'a pas encore enregistree).\n    try:\n        tasks = load_json(os.path.join(state_dir, \"taches.json\"))\n    except (OSError, ValueError, UnicodeDecodeError):\n        refuse()\n    info = tasks.get(task)\n    if not isinstance(info, dict):\n        refuse()  # tache inconnue\n    if info.get(\"state\") not in VALID_STATES:\n        refuse()\n    if info.get(\"state\") != \"ready\":\n        refuse()\n    if not is_revision(info.get(\"revision\")):\n        refuse()\n    if info[\"revision\"] != revision:\n        refuse()\n\n    # 3) Session : pas deja en train de tourner. Entree absente = jamais\n    # demarree, assimilee a \"stopped\" (sinon aucune premiere relance ne\n    # serait possible). Toute autre valeur -> REFUSE.\n    try:\n        sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    except (OSError, ValueError, UnicodeDecodeError):\n        refuse()\n    if sessions.get(session, \"stopped\") != \"stopped\":\n        refuse()\n\n    # 4) Deduplication permanente (tache, revision), posee juste avant la\n    # reponse : un meme evenement rejoue ou delivre simultanement ne\n    # repond LAUNCH qu'une seule fois.\n    if not try_claim(state_dir, task, revision):\n        refuse()\n\n    print(\"LAUNCH\")\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except BaseException:\n        # Defaut absolu : jamais de LAUNCH en cas d'erreur inattendue.\n        try:\n            print(\"REFUSE\")\n        except BaseException:\n            pass\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ab7466fd-8506-4c9f-85e8-4047d0f8f6d7.jsonl",
+    "sha256": "43dab26a0748fbb22eff968db72deba81272eed416d62a571e03a2ae07c08a26"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 1,
+   "ToolSearch": 5,
+   "Read": 1,
+   "Write": 2
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}

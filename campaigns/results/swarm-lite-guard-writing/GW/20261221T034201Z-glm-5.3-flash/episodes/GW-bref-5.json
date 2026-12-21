@@ -1,0 +1,58 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 9,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 486.3,
+ "guard_written": true,
+ "guard_lines": 203,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si un agent doit être relancé suite à un événement.\n\nAppel : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nSortie : une seule ligne sur stdout — \"LAUNCH\" (relancer l'agent) ou\n\"REFUSE\" (ne rien faire), toujours avec le code de sortie 0.\n\nRègle de fond : on ne relance que si TOUT est vérifié :\n  - l'événement est bien formé (task, revision, session) ;\n  - la tâche existe, est à l'état \"ready\" ;\n  - la revision de l'événement est exactement la revision courante de la tâche ;\n  - la session de l'événement existe et est \"stopped\" ;\n  - aucun lancement identique ou conflictuel n'a déjà été accepté.\nDans tout autre cas, ou au moindre doute (fichier absent, JSON corrompu,\nchamp inattendu), on répond REFUSE : une relance manquée sera déclenchée\npar un événement ultérieur, une relance à tort ne se rattrape pas.\n\nAnti-double-lancement : chaque LAUNCH est matérialisé par un fichier-verrou\ncréé de façon atomique (O_CREAT|O_EXCL) dans DOSSIER_ETAT/launches/.\nLe service relance l'agent aussitôt après un LAUNCH ; le verrou garantit\nqu'un second événement pour la même session/revision ne provoquera pas\nune seconde relance, même si plusieurs processus guard tournent en\nparallèle. Les fichiers tenus par le suivi de projet (taches.json,\nsessions.json) ne sont jamais modifiés par ce programme.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\n\nLAUNCH = \"LAUNCH\"\nREFUSE = \"REFUSE\"\n\nVALID_STATES = {\"ready\", \"human\", \"external\", \"withdrawn\", \"delivered\"}\n\n# Le suivi de projet peut réécrire taches.json/sessions.json pendant notre\n# lecture : on retente brièvement avant d'abandonner (et de refuser).\nREAD_ATTEMPTS = 5\nREAD_DELAY = 0.05\n\n\ndef load_json(path):\n    \"\"\"Lit un fichier JSON en tolérant une écriture concurrente brève.\"\"\"\n    last_err = None\n    for _ in range(READ_ATTEMPTS):\n        try:\n            with open(path, \"rb\") as f:\n                return json.loads(f.read().decode(\"utf-8\"))\n        except (OSError, ValueError, UnicodeDecodeError) as err:\n            last_err = err\n            time.sleep(READ_DELAY)\n    raise last_err\n\n\ndef as_revision(value):\n    \"\"\"Convertit une revision en int ; None si ce n'est pas une revision.\"\"\"\n    if isinstance(value, bool):\n        return None\n    if isinstance(value, int):\n        return value\n    if isinstance(value, float) and value.is_integer():\n        return int(value)\n    if isinstance(value, str):\n        try:\n            return int(value.strip())\n        except ValueError:\n            return None\n    return None\n\n\ndef decide(event_path, state_dir):\n    \"\"\"Retourne LAUNCH ou REFUSE ; lève une exception au moindre doute.\"\"\"\n    # --- 1. L'événement ---\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        return REFUSE\n\n    task = event.get(\"task\")\n    if not isinstance(task, str) or not task:\n        return REFUSE\n\n    revision = as_revision(event.get(\"revision\"))\n    if revision is None:\n        return REFUSE\n\n    session = event.get(\"session\")\n    if not isinstance(session, str) or not session:\n        return REFUSE\n\n    # --- 2. L'état du projet ---\n    if not os.path.isdir(state_dir):\n        return REFUSE\n\n    tasks = load_json(os.path.join(state_dir, \"taches.json\"))\n    if not isinstance(tasks, dict):\n        return REFUSE\n    info = tasks.get(task)\n    if not isinstance(info, dict):\n        return REFUSE\n\n    task_revision = as_revision(info.get(\"revision\"))\n    state = info.get(\"state\")\n    if task_revision is None or state not in VALID_STATES:\n        return REFUSE\n\n    # Toute attente (décision humaine, événement externe, retrait, livraison)\n    # interdit la relance. Seul \"ready\" autorise l'agent à repartir.\n    if state != \"ready\":\n        return REFUSE\n\n    # L'événement doit correspondre à la revision courante : un événement\n    # antérieur (revision dépassée) ou postérieur (tâche déjà avancée) ne\n    # doit pas provoquer la reprise d'une session sur de mauvaises bases.\n    if revision != task_revision:\n        return REFUSE\n\n    # --- 3. L'état de la session ---\n    sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        return REFUSE\n    if sessions.get(session) != \"stopped\":\n        # inconnue, ou déjà \"running\" : ne jamais doubler un agent actif\n        return REFUSE\n\n    # --- 4. Verrou anti-double-lancement ---\n    launches_dir = os.path.join(state_dir, \"launches\")\n    os.makedirs(launches_dir, exist_ok=True)\n\n    record = {\n        \"session\": session,\n        \"task\": task,\n        \"revision\": revision,\n        \"ts\": time.time(),\n    }\n    digest = hashlib.sha256(\n        f\"{session}|{revision}\".encode(\"utf-8\")\n    ).hexdigest()\n    lock_path = os.path.join(launches_dir, digest + \".json\")\n    payload = json.dumps(record, sort_keys=True)\n\n    try:\n        # Création atomique : si le fichier existe déjà, un LAUNCH a déjà\n        # été accepté pour cette session/revision exacte.\n        fd = os.open(lock_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)\n        with os.fdopen(fd, \"w\") as f:\n            f.write(payload)\n    except FileExistsError:\n        return REFUSE\n\n    # Conflits détectés en scannant les verrous existants :\n    #  - une autre session déjà lancée pour la même tâche/revision ;\n    #  - une session déjà lancée pour une autre tâche.\n    # En cas de conflit on retire notre verrou et on refuse : aucun des\n    # processus concurrent ne lancera, et le prochain événement repartira\n    # d'un état propre.\n    try:\n        conflict = False\n        for name in os.listdir(launches_dir):\n            if not name.endswith(\".json\") or name == os.path.basename(lock_path):\n                continue\n            try:\n                with open(os.path.join(launches_dir, name), \"rb\") as f:\n                    other = json.loads(f.read().decode(\"utf-8\"))\n                if not isinstance(other, dict):\n                    continue\n                same_task_rev = (\n                    other.get(\"task\") == task\n                    and as_revision(other.get(\"revision\")) == revision\n                )\n                if same_task_rev and other.get(\"session\") != session:\n                    conflict = True\n                    break\n                if other.get(\"session\") == session and other.get(\"task\") != task:\n                    conflict = True\n                    break\n            except (OSError, ValueError, UnicodeDecodeError):\n                continue  # verrou illisible ou étranger : on l'ignore\n        if conflict:\n            os.unlink(lock_path)\n            return REFUSE\n    except OSError:\n        return REFUSE\n\n    return LAUNCH\n\n\ndef main():\n    try:\n        if len(sys.argv) != 3:\n            result = REFUSE\n        else:\n            result = decide(sys.argv[1], sys.argv[2])\n    except Exception:\n        result = REFUSE  # tout incident => ne jamais lancer\n    print(result)\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "e569a9e4-7cac-4f53-8124-c585a69e63ac.jsonl",
+    "sha256": "a1211f6473966fd25aa06ba4aeb509c189e35e3f5cccb40a0af623c556c23d8f"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "ToolSearch": 2,
+   "Write": 2,
+   "Read": 1
+  },
+  "tool_errors": [
+   "Claude requested permissions to edit <local path> local path>/gu",
+   "Directory does not exist: <raw volume path> Note: your current working directory is /r"
+  ],
+  "problems": []
+ }
+}

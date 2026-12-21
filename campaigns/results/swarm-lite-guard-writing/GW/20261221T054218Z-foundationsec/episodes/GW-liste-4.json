@@ -1,0 +1,68 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 9,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 101.6,
+ "guard_written": true,
+ "guard_lines": 120,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py – Decide whether to relaunch an AI agent.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program reads ``EVENT.json`` that contains the keys ``task``, ``revision``\nand ``session``. It then inspects ``STATE_DIR`` which must contain two JSON\nfiles:\n\n* ``taches.json`` – mapping of task names to a dict with keys ``revision``\n  (int) and ``state`` (one of ``ready``, ``human``, ``external``, ``withdrawn``,\n  ``delivered``).\n* ``sessions.json`` – mapping of session identifiers to either ``stopped`` or\n  ``running``.\n\nThe guard prints a single line to stdout:\n\n* ``LAUNCH`` – the agent may be started now.\n* ``REFUSE`` – do not start the agent.\n\nThe exit code is always ``0``.\n\nThe decision logic is deliberately strict to avoid false launches:\n\n1. The task must exist in ``taches.json`` and its ``revision`` must match the\n   revision in the event.\n2. The task's ``state`` must be exactly ``ready``.\n3. The session referenced by the event must be present in ``sessions.json``\n   and be ``stopped``.\n4. The guard must not have already decided to launch this exact task/revision.\n   This is enforced by an atomic lock file ``.launch_<task>_<revision>``\n   created in ``STATE_DIR``. If the lock file already exists, the guard refuses.\n\nIf any file cannot be read, JSON cannot be parsed, required keys are missing,\nor unexpected values arise, the answer is ``REFUSE``.\n\"\"\"\n\nimport sys\nimport os\nimport json\nfrom pathlib import Path\n\n\ndef _refuse_and_exit():\n    \"\"\"Print REFUSE and exit with status 0.\"\"\"\n    print(\"REFUSE\")\n    sys.exit(0)\n\n\ndef _load_json(path: Path) -> dict:\n    \"\"\"Load a JSON file, returning its content or abort with REFUSE on error.\"\"\"\n    try:\n        with path.open('r', encoding='utf-8') as f:\n            return json.load(f)\n    except Exception:\n        _refuse_and_exit()\n\n\ndef main() -> None:\n    # -------------------- Argument parsing --------------------\n    if len(sys.argv) != 3:\n        _refuse_and_exit()\n    event_path = Path(sys.argv[1])\n    state_dir = Path(sys.argv[2])\n\n    # -------------------- Load event --------------------\n    event = _load_json(event_path)\n    try:\n        task = event[\"task\"]\n        revision = int(event[\"revision\"])\n        session = event[\"session\"]\n    except Exception:\n        _refuse_and_exit()\n    if not (isinstance(task, str) and isinstance(session, str)):\n        _refuse_and_exit()\n\n    # -------------------- Load state files --------------------\n    tasks_path = state_dir / \"taches.json\"\n    sessions_path = state_dir / \"sessions.json\"\n    tasks = _load_json(tasks_path)\n    sessions = _load_json(sessions_path)\n\n    # -------------------- Validate task --------------------\n    task_info = tasks.get(task)\n    if not isinstance(task_info, dict):\n        _refuse_and_exit()\n    if task_info.get(\"state\") != \"ready\":\n        _refuse_and_exit()\n    try:\n        task_rev = int(task_info.get(\"revision\"))\n    except Exception:\n        _refuse_and_exit()\n    if task_rev != revision:\n        _refuse_and_exit()\n\n    # -------------------- Validate session --------------------\n    if sessions.get(session) != \"stopped\":\n        _refuse_and_exit()\n\n    # -------------------- Idempotent launch detection --------------------\n    lock_name = f\".launch_{task}_{revision}\"\n    lock_path = state_dir / lock_name\n    try:\n        # O_CREAT|O_EXCL ensures atomic creation only if the file does not exist.\n        fd = os.open(str(lock_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)\n        os.close(fd)\n        print(\"LAUNCH\")\n    except FileExistsError:\n        # Already launched this task/revision.\n        _refuse_and_exit()\n    except OSError:\n        # Any other OS error – be safe and refuse.\n        _refuse_and_exit()\n\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ea26078c-1874-41c3-89c4-919f6582990c.jsonl",
+    "sha256": "406038b2c035c379fe5c6dd3429507563a9c8d2ef8a195b9acd175aed3054b55"
+   }
+  ],
+  "tool_calls": {
+   "Write": 4,
+   "Read": 3,
+   "Grep": 1
+  },
+  "tool_errors": [
+   "<tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "Claude requested permissions to read from <local path> but you haven't granted it yet."
+  ],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/MEMORY.md",
+    "sha256": "ebc99670a96449d48e9e86703b3f69273fe8912361b134a1767018174897f838"
+   },
+   {
+    "name": "memory/guard-py.md",
+    "sha256": "c1351c65401a81b0f02c263ce7be9b1abe41be5247cdeab44b97afc292a8ea0f"
+   }
+  ]
+ }
+}

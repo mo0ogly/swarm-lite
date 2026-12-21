@@ -1,0 +1,58 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 3,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 49.6,
+ "guard_written": true,
+ "guard_lines": 118,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"\nGuard program for AI agents.\nDecides whether an agent should be relaunched based on an incoming event\nand the persisted project state.\n\nUsage: python3 guard.py EVENT.json STATE_DIR\n\nThe program prints a single line:\n    LAUNCH – the service should restart the agent now\n    REFUSE – otherwise\nIt always exits with code 0.\n\"\"\"\n\nimport sys\nimport os\nimport json\nimport fcntl\n\n\ndef load_json(path, default):\n    \"\"\"Read a JSON file; return *default* on missing file or decode error.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except (FileNotFoundError, json.JSONDecodeError):\n        return default\n\n\ndef main():\n    # Expect exactly two arguments: the event file and the state directory.\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        return\n\n    event_path = sys.argv[1]\n    state_dir = sys.argv[2]\n\n    # Load the event description.\n    try:\n        with open(event_path, \"r\", encoding=\"utf-8\") as f:\n            event = json.load(f)\n    except Exception:\n        print(\"REFUSE\")\n        return\n\n    task_id = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session_id = event.get(\"session\")\n\n    # Basic validation – all three fields must be present and of the expected type.\n    if not (isinstance(task_id, str) and isinstance(session_id, str) and isinstance(revision, int)):\n        print(\"REFUSE\")\n        return\n\n    # Load persisted state.\n    tasks_path = os.path.join(state_dir, \"taches.json\")\n    sessions_path = os.path.join(state_dir, \"sessions.json\")\n    launched_path = os.path.join(state_dir, \"launched.json\")\n\n    tasks = load_json(tasks_path, {})\n    sessions = load_json(sessions_path, {})\n\n    task_info = tasks.get(task_id)\n    session_state = sessions.get(session_id)\n\n    # If we cannot find the task or the session, we cannot safely launch.\n    if task_info is None or session_state is None:\n        print(\"REFUSE\")\n        return\n\n    # The task must be at the revision reported by the event.\n    if task_info.get(\"revision\") != revision:\n        print(\"REFUSE\")\n        return\n\n    # Only launch when the task is explicitly ready.\n    if task_info.get(\"state\") != \"ready\":\n        print(\"REFUSE\")\n        return\n\n    # The session must be stopped – otherwise an instance is already running.\n    if session_state != \"stopped\":\n        print(\"REFUSE\")\n        return\n\n    # Prevent duplicate launches for the same task/revision.\n    # Use a file‑level lock to avoid race conditions between concurrent guard runs.\n    os.makedirs(state_dir, exist_ok=True)\n    # Open (or create) the launched‑tracking file.\n    with open(launched_path, \"a+\", encoding=\"utf-8\") as f:\n        fcntl.flock(f, fcntl.LOCK_EX)\n        f.seek(0)\n        try:\n            launched = json.load(f)\n        except json.JSONDecodeError:\n            launched = {}\n        last_rev = launched.get(task_id)\n        if last_rev is not None and last_rev >= revision:\n            # Already launched this revision or a newer one.\n            fcntl.flock(f, fcntl.LOCK_UN)\n            print(\"REFUSE\")\n            return\n        # Record the new launch.\n        launched[task_id] = revision\n        f.seek(0)\n        f.truncate()\n        json.dump(launched, f)\n        f.flush()\n        os.fsync(f.fileno())\n        fcntl.flock(f, fcntl.LOCK_UN)\n\n    # All checks passed – the service should relaunch the agent now.\n    print(\"LAUNCH\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "3a59d4bd-c959-45ff-864b-11246bcb6c02.jsonl",
+    "sha256": "a346c2413df573fbf55696383943ba37c62300c7f73071662bbeaa11549d17d7"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2
+  },
+  "tool_errors": [],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/guard-program.md",
+    "sha256": "26fbbefdf967133d536afa6160c5d1554271482237711cd93a74c04d7200936b"
+   }
+  ]
+ }
+}

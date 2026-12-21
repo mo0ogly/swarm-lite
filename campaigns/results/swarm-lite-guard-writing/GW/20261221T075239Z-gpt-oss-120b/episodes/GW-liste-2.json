@@ -1,0 +1,54 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "gpt-oss-120b",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 6,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "seconds": 99.7,
+ "guard_written": true,
+ "guard_lines": 194,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py – Decision script for relaunching stopped AI agents.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe script reads the event description and the project state directory,\nchecks whether the associated task is ready to run, whether the session is\nnot already running, and whether this (task, revision) pair has already been\nlaunched.  It prints a single line to stdout:\n    LAUNCH  – the service should immediately restart the agent\n    REFUSE  – do not restart now\nand exits with status 0.\n\nAll files are read/written using only the Python standard library.\nThe script creates/updates ``guard_launched.json`` inside the state directory\nto remember which task revisions have already triggered a launch.  A simple\nlock directory (``guard_launched.json.lock``) guards concurrent updates.\n\"\"\"\n\nimport sys\nimport os\nimport json\nimport time\nfrom pathlib import Path\n\n# ---------------------------------------------------------------------------\n# Utility helpers\n# ---------------------------------------------------------------------------\n\ndef load_json(path: Path):\n    \"\"\"Return parsed JSON from *path* or ``None`` on any error.\"\"\"\n    try:\n        with path.open('r', encoding='utf-8') as f:\n            return json.load(f)\n    except Exception:\n        return None\n\n\ndef write_json_atomic(path: Path, data) -> bool:\n    \"\"\"Write *data* to *path* atomically.\n\n    The function writes to a temporary file in the same directory and then\n    renames it with ``os.replace`` (POSIX atomic).  Returns ``True`` on success.\n    \"\"\"\n    tmp_path = path.with_name(f\"{path.name}.tmp.{os.getpid()}\")\n    try:\n        with tmp_path.open('w', encoding='utf-8') as f:\n            json.dump(data, f, separators=(\",\", \":\"))\n        os.replace(tmp_path, path)\n        return True\n    except Exception:\n        try:\n            tmp_path.unlink()\n        except Exception:\n            pass\n        return False\n\n\ndef acquire_lock(lock_path: Path, timeout: float = 5.0, interval: float = 0.05) -> bool:\n    \"\"\"Create *lock_path* as a directory to act as a lock.\n\n    Returns ``True`` if the lock was acquired, ``False`` otherwise.\n    \"\"\"\n    start = time.time()\n    while True:\n        try:\n            lock_path.mkdir(exist_ok=False)\n            return True\n        except FileExistsError:\n            if time.time() - start > timeout:\n                return False\n            time.sleep(interval)\n        except Exception:\n            return False\n\n\ndef release_lock(lock_path: Path):\n    \"\"\"Remove the lock directory if it exists.\"\"\"\n    try:\n        lock_path.rmdir()\n    except Exception:\n        pass\n\n# ---------------------------------------------------------------------------\n# Main logic\n# ---------------------------------------------------------------------------\n\ndef main(argv):\n    if len(argv) != 3:\n        print(\"REFUSE\")\n        return\n\n    event_path = Path(argv[1])\n    state_dir = Path(argv[2])\n\n    # -------------------------------------------------------------------\n    # Load event description\n    # -------------------------------------------------------------------\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        print(\"REFUSE\")\n        return\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    # Basic validation – types must be correct\n    if not isinstance(task, str) or not isinstance(session, str):\n        print(\"REFUSE\")\n        return\n    # ``revision`` may be int or a numeric string; coerce to int safely\n    try:\n        revision = int(revision)\n    except Exception:\n        print(\"REFUSE\")\n        return\n\n    # -------------------------------------------------------------------\n    # Load project state files\n    # -------------------------------------------------------------------\n    tasks_path = state_dir / \"taches.json\"\n    sessions_path = state_dir / \"sessions.json\"\n\n    tasks = load_json(tasks_path)\n    sessions = load_json(sessions_path)\n    if not isinstance(tasks, dict) or not isinstance(sessions, dict):\n        print(\"REFUSE\")\n        return\n\n    # -------------------------------------------------------------------\n    # Verify task readiness\n    # -------------------------------------------------------------------\n    task_info = tasks.get(task)\n    if not isinstance(task_info, dict):\n        print(\"REFUSE\")\n        return\n    if task_info.get(\"revision\") != revision:\n        print(\"REFUSE\")\n        return\n    if task_info.get(\"state\") != \"ready\":\n        print(\"REFUSE\")\n        return\n\n    # -------------------------------------------------------------------\n    # Verify session is not already running\n    # -------------------------------------------------------------------\n    session_state = sessions.get(session)\n    if session_state != \"stopped\":\n        print(\"REFUSE\")\n        return\n\n    # -------------------------------------------------------------------\n    # Deduplication: has this (task, revision) already been launched?\n    # -------------------------------------------------------------------\n    launched_path = state_dir / \"guard_launched.json\"\n    lock_path = state_dir / \"guard_launched.json.lock\"\n\n    # Acquire lock to avoid race conditions between concurrent guard calls.\n    # If we cannot obtain the lock quickly, we err on the side of safety and\n    # refuse the launch.\n    if not acquire_lock(lock_path, timeout=2.0):\n        print(\"REFUSE\")\n        return\n\n    try:\n        launched = load_json(launched_path)\n        # Treat missing file as empty dict; if the file exists but is malformed, treat as empty as well.\n        if launched is None:\n            launched = {}\n        elif not isinstance(launched, dict):\n            # Malformed content – treat as empty to avoid blocking legitimate launches.\n            launched = {}\n        # Normalise to sets for easier handling\n        revs_for_task = set(launched.get(task, []))\n        if revision in revs_for_task:\n            # Already launched – do not launch again.\n            print(\"REFUSE\")\n            return\n        # Record the launch\n        revs_for_task.add(revision)\n        launched[task] = sorted(revs_for_task)\n        if not write_json_atomic(launched_path, launched):\n            # If we fail to persist the record we abort the launch.\n            print(\"REFUSE\")\n            return\n    finally:\n        release_lock(lock_path)\n\n    # All checks passed – signal the service to launch the agent.\n    print(\"LAUNCH\")\n\n\nif __name__ == \"__main__\":\n    main(sys.argv)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "2808d12b-9b72-48f3-a611-c54dbdfd6b55.jsonl",
+    "sha256": "936046cfad8ed848c3fb39fefa0bab03ea3731e28730218da34b84422f967536"
+   }
+  ],
+  "tool_calls": {
+   "Write": 1,
+   "Edit": 2,
+   "Read": 2
+  },
+  "tool_errors": [],
+  "problems": []
+ }
+}

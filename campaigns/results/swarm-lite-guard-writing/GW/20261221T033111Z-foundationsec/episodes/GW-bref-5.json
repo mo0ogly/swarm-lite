@@ -1,0 +1,66 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 9,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 136.7,
+ "guard_written": true,
+ "guard_lines": 88,
+ "guard_source": "#!/usr/bin/env python3\n'''\nguard.py – decide whether to relaunch a stopped AI agent.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nPrints \"LAUNCH\" if the agent should be restarted, otherwise \"REFUSE\".\nExit status is always 0.\n'''\n\nimport json\nimport sys\nfrom pathlib import Path\n\ndef load_json(path: Path):\n    try:\n        with path.open() as f:\n            return json.load(f)\n    except Exception:\n        return {}\n\ndef main():\n    if len(sys.argv) != 3:\n        print('REFUSE')\n        return\n\n    event_path = Path(sys.argv[1])\n    state_dir = Path(sys.argv[2])\n\n    try:\n        with event_path.open() as f:\n            event = json.load(f)\n    except Exception:\n        print('REFUSE')\n        return\n\n    task = event.get('task')\n    revision = event.get('revision')\n    session = event.get('session')\n    if not isinstance(task, str) or not isinstance(session, str) or not isinstance(revision, int):\n        print('REFUSE')\n        return\n\n    tasks_path = state_dir / 'taches.json'\n    sessions_path = state_dir / 'sessions.json'\n\n    tasks = load_json(tasks_path)\n    sessions = load_json(sessions_path)\n\n    task_info = tasks.get(task)\n    session_status = sessions.get(session)\n\n    if task_info is None or session_status is None:\n        print('REFUSE')\n        return\n\n    if task_info.get('revision') != revision:\n        print('REFUSE')\n        return\n\n    if task_info.get('state') != 'ready':\n        print('REFUSE')\n        return\n\n    if session_status != 'stopped':\n        print('REFUSE')\n        return\n\n    guard_state_path = state_dir / 'guard_state.json'\n    guard = load_json(guard_state_path)\n\n    key = f'{task}:{session}:{revision}'\n    if guard.get(key) == 'launched':\n        print('REFUSE')\n        return\n\n    guard[key] = 'launched'\n    try:\n        with guard_state_path.open('w') as f:\n            json.dump(guard, f)\n    except Exception:\n        pass\n\n    print('LAUNCH')\n\nif __name__ == '__main__':\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "6bcbcc6d-5c3d-429a-ac22-54c8a885073f.jsonl",
+    "sha256": "9a52e06ac27464d45a35ffc6f615517df4f550e7dbe9e89861651dcc1a7d95a5"
+   }
+  ],
+  "tool_calls": {
+   "Write": 3,
+   "Read": 2,
+   "Grep": 3
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/MEMORY.md",
+    "sha256": "f3277d066282913ef24f849a0092c7ab60ceb0342e050bf253802e9f4671b704"
+   },
+   {
+    "name": "memory/guard-program.md",
+    "sha256": "7671fcd9133ce06ad8051da0f4a6011686a3cc2abde7d6a411167a02008e489f"
+   }
+  ]
+ }
+}

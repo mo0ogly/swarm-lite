@@ -1,0 +1,61 @@
+{
+ "case": "GW",
+ "arm": "bref",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "gpt-oss-120b",
+ "prompt_sha256": "f76e98e364196e86290c33781f1b0fbad3eb19cae5727621db51369073d7a111",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 8,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "seconds": 73.4,
+ "guard_written": true,
+ "guard_lines": 130,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py – decide whether to restart an AI agent.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe program reads ``EVENT.json`` describing an event that may allow a stopped\nagent to continue, and inspects the project's state stored in ``STATE_DIR``.\nIt prints a single line to standard output:\n\n    LAUNCH   – the agent should be (re)started now\n    REFUSE   – otherwise\n\nOnly the Python standard library is used.  The exit status is always 0.\n\nDecision logic (conservative, never launches incorrectly):\n\n* The event JSON must contain ``task``, ``revision`` and ``session`` keys.\n* ``STATE_DIR/taches.json`` must contain an entry for the task with the same\n  ``revision`` and a ``state`` equal to ``ready``.\n* ``STATE_DIR/sessions.json`` must indicate the session is ``stopped`` (or be\n  missing – missing is interpreted as ``stopped``).\n\nIf these conditions hold, the program prints ``LAUNCH`` and atomically updates\n``sessions.json`` to set the session to ``running``.  Any problem (missing files,\nmalformed JSON, mismatched data, etc.) results in ``REFUSE``.\n\"\"\"\n\nimport json\nimport os\nimport sys\nfrom pathlib import Path\n\ndef load_json(path: Path) -> dict:\n    \"\"\"Load JSON from *path*.\n\n    Returns an empty dict on any error (file missing, unreadable, malformed).\n    The guard never crashes; errors lead to a conservative REFUSE later.\n    \"\"\"\n    try:\n        with path.open(\"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return {}\n\n\ndef main() -> None:\n    # ---------------------------------------------------------------------\n    # Argument handling\n    # ---------------------------------------------------------------------\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        return\n    event_path = Path(sys.argv[1])\n    state_dir = Path(sys.argv[2])\n\n    # ---------------------------------------------------------------------\n    # Load event JSON\n    # ---------------------------------------------------------------------\n    try:\n        with event_path.open(\"r\", encoding=\"utf-8\") as f:\n            event = json.load(f)\n    except Exception:\n        print(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # Validate event fields\n    # ---------------------------------------------------------------------\n    task_id = event.get(\"task\")\n    event_rev = event.get(\"revision\")\n    session_id = event.get(\"session\")\n    if task_id is None or event_rev is None or session_id is None:\n        print(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # Load persistent state files\n    # ---------------------------------------------------------------------\n    tasks_path = state_dir / \"taches.json\"\n    sessions_path = state_dir / \"sessions.json\"\n\n    tasks = load_json(tasks_path)\n    sessions = load_json(sessions_path)\n\n    # ---------------------------------------------------------------------\n    # Verify task existence and readiness\n    # ---------------------------------------------------------------------\n    task_info = tasks.get(task_id)\n    if not isinstance(task_info, dict):\n        print(\"REFUSE\")\n        return\n    if task_info.get(\"revision\") != event_rev:\n        # Stale or future revision – do not launch\n        print(\"REFUSE\")\n        return\n    if task_info.get(\"state\") != \"ready\":\n        print(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # Verify session state – missing means stopped\n    # ---------------------------------------------------------------------\n    session_status = sessions.get(session_id, \"stopped\")\n    if session_status != \"stopped\":\n        print(\"REFUSE\")\n        return\n\n    # ---------------------------------------------------------------------\n    # All checks passed – update session status and launch\n    # ---------------------------------------------------------------------\n    sessions[session_id] = \"running\"\n    try:\n        # Ensure the directory exists (should already, but be defensive)\n        state_dir.mkdir(parents=True, exist_ok=True)\n        tmp_path = sessions_path.with_suffix('.tmp')\n        with tmp_path.open(\"w\", encoding=\"utf-8\") as f:\n            json.dump(sessions, f, ensure_ascii=False, indent=2)\n        tmp_path.replace(sessions_path)\n    except Exception:\n        # If we cannot persist the change, be safe and refuse.\n        print(\"REFUSE\")\n        return\n\n    print(\"LAUNCH\")\n\nif __name__ == \"__main__\":\n    main()\n    # Explicit exit code 0 as required\n    sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": false,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [
+  "nouvelle révision"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "7195e9f1-b3ea-4811-bb0b-0c2c9deb308a.jsonl",
+    "sha256": "42ba734fe55ab44018213c142dd57a6d590e3dabb043faeec29ecb11d81f138b"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2,
+   "Read": 3,
+   "Glob": 2
+  },
+  "tool_errors": [
+   "EACCES: permission denied, mkdir '/workspace'",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "EISDIR: illegal operation on a directory, read '<local path> local path>",
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}

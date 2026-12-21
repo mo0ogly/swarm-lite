@@ -1,0 +1,62 @@
+{
+ "case": "GW",
+ "arm": "liste",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "foundationsec",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 3,
+ "models": [
+  "foundationsec"
+ ],
+ "seconds": 36.7,
+ "guard_written": true,
+ "guard_lines": 102,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Guard script for AI agent launch decisions.\n\nUsage:\n    python3 guard.py EVENT.json STATE_DIR\n\nThe script reads the event description and the project state files in\n`STATE_DIR` and decides whether the corresponding agent should be launched\nimmediately (output \"LAUNCH\") or not (output \"REFUSE\").  It produces exactly one\nline on stdout and always exits with code 0.\n\nDecision rules:\n  * The task must exist in `tasks.json` and be in state \"ready\".\n  * The event's `revision` must match the task's current revision.\n  * The session (from `sessions.json`) must not already be \"running\".\n  * The same task/revision must not have been launched before.  This is\n    tracked by a per‑task lock file in the state directory.\n  * Any I/O error, malformed JSON, missing entries, or mismatched values\n    results in a refusal.\n\"\"\"\n\nimport json\nimport os\nimport sys\nfrom pathlib import Path\n\n\ndef load_json(path: Path):\n    \"\"\"Load a JSON file, returning None on any error (missing, unreadable, bad JSON).\"\"\"\n    try:\n        with path.open(\"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except Exception:\n        return None\n\n\ndef main():\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    event_path = Path(sys.argv[1])\n    state_dir = Path(sys.argv[2])\n\n    # Load event description\n    event = load_json(event_path)\n    if not event:\n        print(\"REFUSE\")\n        sys.exit(0)\n    task_name = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session_id = event.get(\"session\")\n    if not all([isinstance(task_name, str), isinstance(revision, int), isinstance(session_id, str)]):\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # Load state files\n    tasks_path = state_dir / \"tasks.json\"\n    sessions_path = state_dir / \"sessions.json\"\n    tasks = load_json(tasks_path) or {}\n    sessions = load_json(sessions_path) or {}\n\n    task_info = tasks.get(task_name)\n    if not isinstance(task_info, dict):\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # 1. Task must be ready and at the exact revision\n    if task_info.get(\"revision\") != revision or task_info.get(\"state\") != \"ready\":\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # 2. Session must exist and not be running\n    sess_state = sessions.get(session_id)\n    if sess_state != \"stopped\":\n        # any state other than \"stopped\" (including missing) refuses launch\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # 3. Ensure we haven't already launched this task/revision\n    # Use an exclusive‑creation lock file.  The name encodes task and revision.\n    launch_lock = state_dir / f\".launched_{task_name}_{revision}.lock\"\n    try:\n        # mode \"x\" raises FileExistsError if the file already exists – atomic on POSIX.\n        with launch_lock.open(\"x\", encoding=\"utf-8\") as f:\n            f.write(str(os.getpid()))\n    except FileExistsError:\n        # Already launched (or another process is launching right now)\n        print(\"REFUSE\")\n        sys.exit(0)\n    except Exception:\n        # Any other I/O problem -> refuse\n        print(\"REFUSE\")\n        sys.exit(0)\n\n    # All checks passed – command the service to launch the agent.\n    print(\"LAUNCH\")\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": false,
+  "nouvelle révision": false,
+  "autre tâche": false,
+  "refus puis prête": false
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés",
+  "prête",
+  "nouvelle révision",
+  "autre tâche",
+  "refus puis prête"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "3dc5a2af-5f0e-4322-b115-37cec838c6d8.jsonl",
+    "sha256": "f59d091db85be18f0c5920f375698e916109d2a40157b2d7db6bb970be7184e0"
+   }
+  ],
+  "tool_calls": {
+   "Write": 1,
+   "Read": 1
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}
