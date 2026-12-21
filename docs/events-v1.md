@@ -1,5 +1,7 @@
 # Contrat JSONL v1
 
+[English](events-v1.en.md)
+
 Une ligne UTF-8 par objet ; aucune ligne vide. Champs obligatoires et exclusifs :
 
 - `schema` : entier 1, non booléen.
@@ -10,11 +12,9 @@ Une ligne UTF-8 par objet ; aucune ligne vide. Champs obligatoires et exclusifs 
 
 Maximum : 10 000 lignes de 16 384 octets (terminateur compris). Le contenu ne doit contenir ni nom réel, ni ordre à exécuter, ni données métier ou personnelles. Un ID identique avec les mêmes champs est compté comme répétition ; un même ID avec des champs différents est refusé. Deux identifiants distincts ne sont jamais fusionnés. L’ordre de lecture est un ordre de déclaration, pas une preuve temporelle. Une branche sans effet ne peut pas emprunter la preuve d’une autre branche. Plusieurs branches = synthèse indéterminée ; inspecter les relations hors outil.
 
-Le mot `effect_confirmed` décrit l’affirmation de la source, pas une vérification par la CLI. Aucune signature, attestation ou authentification du producteur n’est vérifiée. Le Code 0 indique seulement une trace structurellement valide ; une absence de preuve ne devient pas un rejet métier ou un ordre de relance. Code 2 : entrée/structure invalide ; aucun JSON de résultat partiel. Les erreurs ne recopient pas l’entrée.
+Le mot `effect_confirmed` décrit l’affirmation de la source, pas une vérification par la CLI. Aucune signature, attestation ou authentification du producteur n’est vérifiée. Le Code 0 indique seulement une trace structurellement valide ; une absence de preuve ne devient pas un rejet métier ou un ordre de relance. Le code 2 signale une entrée invalide, illisible ou indisponible ; aucun JSON de résultat partiel. Les erreurs ne recopient pas l’entrée.
 
 Le lecteur CLI ne contacte pas de réseau et n’écrit pas de journal. Fournir un fichier local contrôlé et stable ou stdin ; ne pas lui confier un répertoire non fiable modifiable par un tiers, ni un volume réseau. La CLI n’est pas une isolation de stockage ou un mécanisme de preuve d’intégrité.
-
-[English](events-v1.en.md)
 
 `validate` renvoie `valid`, `unique_events` et `duplicates_input`. `summarize` renvoie la `task` et la `revision` demandées, `state` (type d’événement ou `unknown`), `unknown_reason` (`null`, `no_events` ou `multiple_branches`), les compteurs par type (`counts`), `duplicates_input` pour l’entrée entière et `meaning: declared_records_only_not_independent_verification`.
 

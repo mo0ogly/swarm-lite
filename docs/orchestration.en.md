@@ -60,6 +60,8 @@ The first four boxes are structured claims, not authenticity attestations. Paren
 
 ## Demo (6 minutes, no account or LLM)
 
+This standalone walkthrough can fit into a talk or workshop. It assumes neither a confirmed presentation slot nor access to an operational Swarm environment.
+
 1. **0:00–1:00.** Ask: “The output says an action was observed. Did the catalogue change?” Use the synthetic file only.
 2. **1:00–2:30.** Run commands one and two. Show three unique events, then `state: action_observed` and `effect_confirmed: 0`. The structure is valid; the effect is not established.
 3. **2:30–3:30.** Run the third command. A different revision gives `unknown` for `no_events`. Absence of evidence is neither failure nor success.

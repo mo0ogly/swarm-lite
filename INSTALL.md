@@ -38,7 +38,7 @@ python3 -B -m swarm_lite summarize examples/catalogue.jsonl --task catalogue --r
 python3 -B -m unittest discover -s tests -v
 ```
 
-If `python3` is unavailable, use `python` only after confirming that it is Python 3.10 or newer. The first, second and third checks are not equivalent: the version command checks Python, the CLI commands check the bundled sample, and the final command runs the regression suite. `-B` prevents Python from writing bytecode caches.
+If `python3` is unavailable, use `python` only after confirming that it is Python 3.10 or newer. The first command checks Python, the next two check the CLI against the bundled sample, and the last runs the regression suite. `-B` prevents Python from writing bytecode caches.
 
 ## 3. Read the output
 

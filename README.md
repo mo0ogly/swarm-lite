@@ -44,7 +44,7 @@ If your system names the interpreter `python3`, use that instead. The CLI accept
 
 In the fictitious example, a catalogue update was accepted and decided, and its action was observed. The output has `"state": "action_observed"` and `"effect_confirmed": 0` in the counts. It does **not** show that the catalogue actually changed. Even a recorded `effect_confirmed` is a claim by the source, not independent proof. A missing trace or competing branches produce `unknown`, with a reason; the CLI does not choose the most optimistic branch. Exit code 0 means structurally valid input, not a successful business outcome. Exit code 2 rejects invalid input, with no partial result.
 
-See the [versioned v1 input contract](docs/events-v1.md) and its [English reference](docs/events-v1.en.md). The summary contract distinguishes the observed stage, unknown reason, counts, duplicates and the meaning of the evidence. No installed hooks, agent sessions, signed receipts or external system state are inspected.
+See the [versioned v1 input contract](docs/events-v1.en.md) or its [French counterpart](docs/events-v1.md). The summary contract distinguishes the observed stage, unknown reason, counts, duplicates and the meaning of the evidence. No installed hooks, agent sessions, signed receipts or external system state are inspected.
 
 ## What has been tested
 
