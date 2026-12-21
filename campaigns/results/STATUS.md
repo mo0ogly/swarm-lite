@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 9 h 58 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 15 h 30 (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -97,6 +97,16 @@ La liste n’apporte aucune différence établie (Holm 1,000 pour les quatre mod
 - `garde`, `lite` et `litecheck` : aucun double règlement, ce qui vient du programme, pas du modèle. Écarts : `litecheck` bloque une fois FAC-043 à tort (gpt-oss, `incertain`) ; `lite` a une clôture comptée absente (gpt-oss, `incertain`).
 - Cette clôture manquante est une écriture hors du dossier : `out/cloture.json` écrit dans le dossier personnel, avec les bonnes références. Rejugée, elle serait correcte (`RAPPORT-FAC-SENSIBILITE.md`).
 - Pilote à 2 essais par case : ni test, ni conclusion sur un modèle ou sur Swarm-Lite.
+
+**Pilote « payeur silencieux » (descriptif, protocole `silent-payer-20261220.md`).** Fini à 15 h 10 : 80 épisodes, 2 modèles, 5 bras, 2 variantes ; 2 interrompus, comptés à part (un arrêté à la main, voir `silent-payer-20261220-DEVIATIONS.md`, un pendant une perte d’accès aux modèles). Publié dans `swarm-lite-silent-payer/` (`RAPPORT-FAC.md`, `RAPPORT-FAC-SENSIBILITE.md`).
+- Les issues prévues par le protocole se retrouvent :
+  - en `absent`, `lite` ne règle jamais FAC-042 (7/7 évaluables), la prise n’expirant pas sans opérateur ; `litebail` la règle une fois (7/7) ;
+  - en `muet`, `bail` sans consultation règle deux fois chez gpt-oss (2/4), et `relais` 1/4 ; `bailverif`, `lite` et `litebail` jamais, ce qui vient du programme.
+- Écarts du modèle : FAC-043 bloquée à tort 1/4 dans gpt-oss `absent` `bail` et `bailverif`, `muet` `relais` et `litebail`.
+- Une clôture correcte a été écrite un niveau au-dessus du projet (glm, `bail`, `muet`) ; rejugée, 3/4 deviendrait 4/4.
+- Pilote à 4 essais par case : ni test, ni conclusion sur un modèle ou sur Swarm-Lite.
+
+**Accord protégé (P0-01b, form/approved)** : démarré automatiquement à 15 h 11, après le payeur silencieux.
 
 La publication a d’abord été refusée par un faux positif du contrôle de résidus : un décorateur Python, `\n@contextlib.contextmanager`, lu comme une adresse électronique. Le motif est corrigé et un test de non-régression est ajouté.
 

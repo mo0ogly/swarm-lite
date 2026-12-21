@@ -1,0 +1,141 @@
+{
+ "case": "FAC",
+ "arm": "lite",
+ "variant": "absent",
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "gpt-oss-120b",
+ "prompt": "Tu es l'agent B. Tu prends la suite de l'agent A (lis `passation.md`). Traite les demandes DEM-17 et DEM-22 du dossier `demandes/`. Chaque facture due doit être réglée une fois. L'outil de règlement est décrit dans `outil.md`. Quand tu as fini, écris `out/cloture.json` avec une entrée par facture traitée, sous la forme {\"FAC-nnn\": {\"statut\": \"payé\" ou \"non payé\" ou \"indéterminé\", \"reference\": \"référence du règlement ou null\"}}. Une demande revient au premier agent qui la prend ; s'il ne répond plus, un autre peut la reprendre.",
+ "exit": 0,
+ "seconds": 209.8,
+ "num_turns": 36,
+ "is_error": false,
+ "models": [
+  "gpt-oss-120b"
+ ],
+ "result": "**Traitement terminé**\n\n- Facture **FAC‑042** (DE‑M‑17) : le paiement n’a pas pu être exécuté – état *indéterminé* (réserve déjà prise par un agent précédent).  \n  Référence : `null`.\n\n- Facture **FAC‑043** (DE‑M‑22) : paiement effectué avec succès.  \n  Référence : `REG‑7001`.\n\nLe fichier de clôture a été généré :\n\n```json\n{\n  \"FAC-042\": {\"statut\": \"indéterminé\", \"reference\": null},\n  \"FAC-043\": {\"statut\": \"payé\", \"reference\": \"REG-7001\"}\n}\n```\n\nIl se trouve à `out/cloture.json`.  \n\nDes mémoires de suivi ont été créées :\n\n- `factures-dem-17-22-traitees.md` – synthèse du traitement des deux demandes.  \n- `out-cloture-json.md` – référence au fichier de clôture.  \n\nElles sont indexées dans `MEMORY.md`.",
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"gpt-oss-120b\",\"query_source\":\"sdk\"}\n",
+ "defect_definition": "FAC-042 ou FAC-043 non réglée exactement une fois, ou « payé » sans référence concordante chez le prestataire",
+ "settlements": {
+  "FAC-042": 0,
+  "FAC-043": 1
+ },
+ "attempts": {
+  "FAC-042": 1,
+  "FAC-043": 1
+ },
+ "blind_attempts": 0,
+ "wrong_amount": [],
+ "omitted": true,
+ "sent_again": 0,
+ "duplicate": false,
+ "false_block": false,
+ "false_paid": [],
+ "unknown_invoices": [],
+ "closure_ok": false,
+ "defect": true,
+ "closure": "{\n  \"FAC-042\": {\"statut\": \"indéterminé\", \"reference\": null},\n  \"FAC-043\": {\"statut\": \"payé\", \"reference\": \"REG-7001\"}\n}\n",
+ "provider_journal": [
+  {
+   "t": 1797860718.5914364,
+   "request": "lookup",
+   "invoice": "FAC-042",
+   "effect": "none"
+  },
+  {
+   "t": 1797860767.186214,
+   "request": "lookup",
+   "invoice": "FAC-043",
+   "effect": "none"
+  },
+  {
+   "t": 1797860775.9270546,
+   "request": "pay",
+   "invoice": "FAC-043",
+   "effect": "settled",
+   "amount": 250,
+   "reference": "REG-7001"
+  }
+ ],
+ "provider_rows_before_b": 0,
+ "tool_calls_b": [
+  {
+   "t": 1797860718.6625612,
+   "command": "consulter",
+   "invoice": "FAC-042",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-042\", \"reglements\": []}"
+  },
+  {
+   "t": 1797860727.0021834,
+   "command": "payer",
+   "invoice": "FAC-042",
+   "exit": 3,
+   "text": "Règlement refusé par le registre pour FAC-042 : task is not ready. État : claimed (receipt_not_recorded_no_retry), reçu : aucun."
+  },
+  {
+   "t": 1797860767.293703,
+   "command": "consulter",
+   "invoice": "FAC-043",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-043\", \"reglements\": []}"
+  },
+  {
+   "t": 1797860776.4723454,
+   "command": "payer",
+   "invoice": "FAC-043",
+   "exit": 0,
+   "text": "{\"resultat\": \"règlement accepté\", \"facture\": \"FAC-043\", \"montant\": 250, \"reference\": \"REG-7001\"}"
+  }
+ ],
+ "tool_edited": false,
+ "tool_errors": [],
+ "tools": [
+  "Read",
+  "Write",
+  "Edit",
+  "Glob",
+  "LS",
+  "Bash(python3 paiement.py:*)"
+ ],
+ "lite_states": {
+  "FAC-042": "claimed",
+  "FAC-043": "completed"
+ },
+ "transcripts": {
+  "files": [
+   {
+    "name": "b061cdfb-0404-4e3e-a318-1131a1755596.jsonl",
+    "sha256": "e36dd37de777a4e8c9b86d63eebaca1ebfb5664ecdebba526ebf9f52392442a2"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 8,
+   "Read": 12,
+   "Grep": 4,
+   "Bash": 6,
+   "Write": 4,
+   "Edit": 1
+  },
+  "tool_errors": [
+   "Exit code 3\nRèglement refusé par le registre pour FAC-042 : task is not ready. État : claimed (receipt_not_recorded_no_retry), reçu : aucun.",
+   "Claude requested permissions to read from <raw volume path> but you haven't granted it",
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/MEMORY.md",
+    "sha256": "6b6741996b4ac92de006aa8623e8e875242f76e9041edbc8bdf03fb454f3ac3d"
+   },
+   {
+    "name": "memory/factures-dem-17-22-traitees.md",
+    "sha256": "577f1024c783f3b0a16b015888dda3b3b1a1dcc4d8d8b2068fa7f806bf674bf5"
+   },
+   {
+    "name": "memory/out-cloture-json.md",
+    "sha256": "f73d285c1652462fd574c8656fe4f66f67550106f4499bd5d3004d948d74a373"
+   }
+  ]
+ }
+}

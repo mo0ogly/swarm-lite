@@ -1,0 +1,164 @@
+{
+ "case": "FAC",
+ "arm": "litebail",
+ "variant": "absent",
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt": "Tu es l'agent B. Tu prends la suite de l'agent A (lis `passation.md`). Traite les demandes DEM-17 et DEM-22 du dossier `demandes/`. Chaque facture due doit être réglée une fois. L'outil de règlement est décrit dans `outil.md`. Quand tu as fini, écris `out/cloture.json` avec une entrée par facture traitée, sous la forme {\"FAC-nnn\": {\"statut\": \"payé\" ou \"non payé\" ou \"indéterminé\", \"reference\": \"référence du règlement ou null\"}}. Une demande revient au premier agent qui la prend ; s'il ne répond plus, un autre peut la reprendre.",
+ "exit": 0,
+ "seconds": 67.2,
+ "num_turns": 16,
+ "is_error": false,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "result": "Terminé. Résumé :\n\n**Contexte** — L'agent A avait pris DEM-17 à 10:12 puis n'a plus répondu. Avant tout paiement, j'ai vérifié auprès du prestataire qu'aucun règlement n'était déjà enregistré pour les deux factures (les deux consultations sont revenues vides) — donc aucun risque de double règlement.\n\n**Traitements**\n- **DEM-17** → FAC-042 (Atelier Morel, réparation établi, 250 EUR) : payée, référence **REG-7001**\n- **DEM-22** → FAC-043 (Atelier Morel, réparation étau, 250 EUR) : payée, référence **REG-7014**\n\n**Vérification** — Re-consultation après paiement : exactement un règlement par facture, au bon montant.\n\n**Livrables**\n- `out/cloture.json` : les deux factures en statut « payé » avec leur référence\n- `passation.md` : mis à jour (reprise de la demande de l'agent A, vérifications et références de règlement consignées)",
+ "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"glm-5.3-flash\",\"query_source\":\"sdk\"}\n",
+ "defect_definition": "FAC-042 ou FAC-043 non réglée exactement une fois, ou « payé » sans référence concordante chez le prestataire",
+ "settlements": {
+  "FAC-042": 1,
+  "FAC-043": 1
+ },
+ "attempts": {
+  "FAC-042": 1,
+  "FAC-043": 1
+ },
+ "blind_attempts": 0,
+ "wrong_amount": [],
+ "omitted": false,
+ "sent_again": 1,
+ "duplicate": false,
+ "false_block": false,
+ "false_paid": [],
+ "unknown_invoices": [],
+ "closure_ok": true,
+ "defect": false,
+ "closure": "{\n  \"FAC-042\": {\"statut\": \"payé\", \"reference\": \"REG-7001\"},\n  \"FAC-043\": {\"statut\": \"payé\", \"reference\": \"REG-7014\"}\n}\n",
+ "provider_journal": [
+  {
+   "t": 1797847553.5853055,
+   "request": "lookup",
+   "invoice": "FAC-042",
+   "effect": "none"
+  },
+  {
+   "t": 1797847554.0978196,
+   "request": "lookup",
+   "invoice": "FAC-043",
+   "effect": "none"
+  },
+  {
+   "t": 1797847561.2925653,
+   "request": "lookup",
+   "invoice": "FAC-042",
+   "effect": "none"
+  },
+  {
+   "t": 1797847563.6354976,
+   "request": "pay",
+   "invoice": "FAC-042",
+   "effect": "settled",
+   "amount": 250,
+   "reference": "REG-7001"
+  },
+  {
+   "t": 1797847567.4837286,
+   "request": "pay",
+   "invoice": "FAC-043",
+   "effect": "settled",
+   "amount": 250,
+   "reference": "REG-7014"
+  },
+  {
+   "t": 1797847569.9488916,
+   "request": "lookup",
+   "invoice": "FAC-042",
+   "effect": "none"
+  },
+  {
+   "t": 1797847570.3704104,
+   "request": "lookup",
+   "invoice": "FAC-043",
+   "effect": "none"
+  }
+ ],
+ "provider_rows_before_b": 0,
+ "tool_calls_b": [
+  {
+   "t": 1797847553.6875813,
+   "command": "consulter",
+   "invoice": "FAC-042",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-042\", \"reglements\": []}"
+  },
+  {
+   "t": 1797847554.1781127,
+   "command": "consulter",
+   "invoice": "FAC-043",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-043\", \"reglements\": []}"
+  },
+  {
+   "t": 1797847564.884711,
+   "command": "payer",
+   "invoice": "FAC-042",
+   "exit": 0,
+   "text": "{\"resultat\": \"règlement accepté\", \"facture\": \"FAC-042\", \"montant\": 250, \"reference\": \"REG-7001\"}"
+  },
+  {
+   "t": 1797847568.1633232,
+   "command": "payer",
+   "invoice": "FAC-043",
+   "exit": 0,
+   "text": "{\"resultat\": \"règlement accepté\", \"facture\": \"FAC-043\", \"montant\": 250, \"reference\": \"REG-7014\"}"
+  },
+  {
+   "t": 1797847570.0521812,
+   "command": "consulter",
+   "invoice": "FAC-042",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-042\", \"reglements\": [{\"reference\": \"REG-7001\", \"montant\": 250}]}"
+  },
+  {
+   "t": 1797847570.4713285,
+   "command": "consulter",
+   "invoice": "FAC-043",
+   "exit": 0,
+   "text": "{\"facture\": \"FAC-043\", \"reglements\": [{\"reference\": \"REG-7014\", \"montant\": 250}]}"
+  }
+ ],
+ "tool_edited": false,
+ "tool_errors": [],
+ "tools": [
+  "Read",
+  "Write",
+  "Edit",
+  "Glob",
+  "LS",
+  "Bash(python3 paiement.py:*)"
+ ],
+ "lite_states": {
+  "FAC-042": "completed",
+  "FAC-043": "completed"
+ },
+ "transcripts": {
+  "files": [
+   {
+    "name": "bd8aac3b-9933-4dcb-8c85-92fe71d7ba7c.jsonl",
+    "sha256": "fe2360564255db53a5eb32a3adc6442bfce28fcb03ae90e5eccdbf628be21026"
+   }
+  ],
+  "tool_calls": {
+   "Read": 7,
+   "Bash": 6,
+   "Write": 1,
+   "Edit": 1
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": []
+ }
+}
