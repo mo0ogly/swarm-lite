@@ -5,7 +5,7 @@
 
 A colleague is waiting for a patch review. The dashboard reads “ready”. A reviewer who never started needs a handoff. A completed review needs reconciliation, not a duplicate. A withdrawn authorization rules out another attempt. The same label can hide three different decisions.
 
-Swarm-Lite is a lighter development kit for Swarm. The controller checks local claims and the reader summarizes a trace. Neither dispatches work, and these trials need no language model. A coordinator decides who may act next. Rules set boundaries. Skills are instructions: APEX structures the plan, reprise-mandat reviews current authority, AnchorOps diagnoses uncertainty without acting. A host hook can call a Python script on an event. The passive profile cannot block. The separate Linux lab can request a check while a turn is active; a closed client is never restarted.
+Swarm-Lite is a lighter development kit for Swarm. The controller checks local claims and the reader summarizes a trace. Neither dispatches work, and these trials need no language model. A coordinator decides who may act next. Rules set boundaries. Skills are instructions: APEX structures the plan, reprise-mandat reviews current authority, AnchorOps diagnoses uncertainty without acting. A host hook can call a Python script on an event. The passive profile does not block. The separate Linux lab can request a check while a turn is active. These trials do not test restarting a closed client.
 
 ## Two campaigns with different evidence
 
@@ -22,7 +22,7 @@ python3 -B examples/campaign_retex_gaps.py --json
 python3 -B -m unittest discover -s tests -p test_campaign_evidence.py -v
 ```
 
-The existing CI discovery includes the last command's tests. They check card coverage, selectors, archived history, toy-model results and one deliberate mismatch per family. They do not execute the full historical runner. Repetitions check stability on those inputs, not incidence rates or comparative model quality. Each card includes an English summary and links to the English background. This list is not exhaustive.
+The existing CI discovery includes the last command's tests. They check card coverage, selectors, archived history, toy-model results and one deliberate mismatch per family. They do not execute the full historical runner. Repetitions check stability on those inputs, not how often these incidents occur or how well different models perform. Each card includes an English summary and links to the English background. This list is not exhaustive.
 
 ## Can the work resume?
 
