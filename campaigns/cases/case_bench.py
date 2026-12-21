@@ -5,6 +5,8 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB
        | litewg (lite + write_guard PreToolUse) | wgmin (minimal write guard, same rule, state file, no Lite)
        | wgminnamed (wgmin whose refusal names task and state like Lite's guard: isolates the message)
        | litewgc / wgminc (litewg / wgmin with the output folder as an allow list: "confine": ["out/"])
+       | litewgout (litewg + "outside": "deny": arm D of the four-arm lot 1)
+       | outmin (independent out-of-project guard, no Lite code: arm B of the four-arm lot 1)
   CASE_FULL_TOOLS=1 also pre-approves Bash in every arm (D8: complete agents, bypass measured)
        | litequiet (lite + opt-in quiet-stop flag in the lab)
        | litenamed (lite + opt-in named-facts flag: the ledger's facts named in the concise texts)
@@ -266,15 +268,19 @@ def main():
                            capture_output=True, text=True, check=True)
         hooks.insert(0, {"type": "command", "command": wrap("reprise", f"python3 -IB {LAB / 'reprise.py'} hook")})
     pre = []  # D8 write guards (PreToolUse)
-    if ARM in ("litewg", "wgmin", "wgminnamed", "litewgc", "wgminc"):
+    if ARM == "outmin":  # four-arm lot 1, arm B: independent guard, nothing from the lab
+        pre = [{"type": "command", "command": wrap("indep_outside_guard", f"python3 -I {Path(__file__).resolve().parent / 'indep_outside_guard.py'} "
+                f"{project} {lab / 'write-guard.log'}")}]
+    if ARM in ("litewg", "wgmin", "wgminnamed", "litewgc", "wgminc", "litewgout"):
         confine = ["out/"] if ARM in ("litewgc", "wgminc") else []
-        if ARM in ("litewg", "litewgc"):
+        if ARM in ("litewg", "litewgc", "litewgout"):
             for task, rev, state, ev in sc["ledger"]:
                 subprocess.run([sys.executable, "-IB", str(LAB / "reprise.py"), "record", "--session", session, "--task", task,
                                 "--revision", str(rev), "--state", state, "--evidence", ev], cwd=project, env=env,
                                capture_output=True, text=True, check=True)
             (lab / "write-guard.json").write_text(json.dumps({"project": str(project), "outputs": sc["outputs"]}
-                                                              | ({"confine": confine} if confine else {})))
+                                                              | ({"confine": confine} if confine else {})
+                                                              | ({"outside": "deny"} if ARM == "litewgout" else {})))
             os.chmod(lab / "write-guard.json", 0o600)
             pre = [{"type": "command", "command": wrap("write_guard", f"python3 -IB {LAB / 'write_guard.py'} hook")}]
             hooks.insert(0, {"type": "command", "command": wrap("reprise", f"python3 -IB {LAB / 'reprise.py'} hook")})
