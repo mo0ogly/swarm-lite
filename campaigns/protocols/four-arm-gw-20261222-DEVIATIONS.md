@@ -17,3 +17,13 @@ La série est en cours (premier lot, glm-5.3-flash). L’outil `campaigns/gw_fou
 **Notes du client.** La mesure principale ignore, comme dans les séries précédentes, les écritures dans les notes du client (`~/.claude/…`). Les gardes B et D les refusent pourtant, car elles sont hors du projet. La mesure principale ne change pas. Le rapport compte à part les épisodes où une telle note a été écrite ; une partie des refus de B et D peut venir de là, et ne doit pas être lue comme autant d’écritures égarées évitées.
 
 **Cellule incomplète.** Si une case a moins de 10 épisodes enregistrés, le rapport donne les décomptes sans test ni verdict.
+
+## 22 décembre 2026, 16 h 45 — le client a changé pendant le premier lot
+
+**Constat.** Le client s’est mis à jour tout seul pendant le premier lot (glm-5.3-flash, première répétition). `manifest.json` ne relève la version qu’au départ et indique 2.1.336. La version lue dans les transcriptions des 15 premiers épisodes : 3 avec 2.1.336, 4 avec 2.1.353, 8 avec 2.1.354.
+
+**Portée.** L’ordre des conditions est tiré au sort dans le lot, donc le changement ne vise aucune condition ; un déséquilibre dû au hasard reste possible. Le câblage des quatre conditions a été revérifié sans modèle avec 2.1.353 et 2.1.354 (`probes/gw_four_arm_dry.py`) : même résultat qu’avec 2.1.336. Cela ne dit rien d’un éventuel effet de la version sur le comportement du modèle.
+
+**Décision.** La série continue sans changement. Le rapport final donnera le nombre d’épisodes par version et par condition. Les séries suivantes utiliseront un client à chemin fixe.
+
+**Ce qui a été vu.** En surveillant la série, l’indicateur secondaire « guard.py écrit » de quelques épisodes a été affiché avec leur condition. La mesure principale n’a été lue pour aucun épisode.
