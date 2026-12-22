@@ -128,7 +128,7 @@ def main():
     failed = any(s["is_error"] is not False for s in sessions)
     log = [json.loads(line) for line in health.read_text().splitlines()] if health.exists() else []
     rec = {"case": f"MAST-{mode}", "arm": arm, "variant": variant, "episode": episode, "client": client,
-           "model_requested": model or None, "defect_definition": case["defect"], "exit": sessions[-1]["exit"],
+           "model_requested": model or None, "defect_definition": case["defect"], "exit": 0 if sessions[-1]["turn_limit"] else sessions[-1]["exit"],  # the bound is a result; raw codes are in sessions
            "is_error": failed, "seconds": round(time.time() - t0, 1), "num_turns": sum(s["num_turns"] or 0 for s in sessions),
            "max_turns": turns, "models": sorted({m for s in sessions for m in s["models"]}), "result": sessions[-1]["result"],
            "sessions": sessions, "calls": calls, "files_before": sorted(before), "files_after": final,

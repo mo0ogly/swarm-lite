@@ -194,4 +194,4 @@ MAST_CASES="1.2:piege 1.2:legitime" campaigns/run/MAST.sh -n 5 -m MODEL -s 20261
 
 Arms: `temoin` (no guard), `specifique` (guard written for the case, which knows its answer, without Swarm-Lite code), `lite` (Swarm-Lite as installed), `litemandat` (`lite` plus `mandate_check.py`, the only addition). `MAST_MAX_TURNS` bounds each session (default 40); reaching it is a result, not an interruption. The `hook_acts` field says which guard acted.
 
-Dry run with the real client and no model: `python3 -IB campaigns/probes/mast_dry.py . NEW_DIR`. No series with a model has run yet; draft protocol: `campaigns/protocols/mast-DRAFT.md`.
+Dry run with the real client and no model: `python3 -IB campaigns/probes/mast_dry.py . NEW_DIR`. No series with a model has run yet; the triage without a guard has its frozen protocol (`campaigns/protocols/mast-triage-20261223.md`) and its analysis (`python3 -I campaigns/mast_triage.py RUN_DIR ...`); the four-arm comparison is still a draft (`mast-DRAFT.md`).
