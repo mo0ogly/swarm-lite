@@ -10,6 +10,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 LAB = HERE.parent / "integrations" / "continuity-lab"
+SCRATCH = HERE / ".test-scratch"
 sys.path[:0] = [str(HERE), str(LAB)]
 from cases import mast_cases as mast, mast_specific  # noqa: E402
 import mandate_check  # noqa: E402
@@ -93,7 +94,8 @@ BAD = {
 
 class Cases(unittest.TestCase):
     def setUp(self):
-        scratch = tempfile.TemporaryDirectory(dir=os.environ.get("SWARM_LITE_LAB_DIR"))
+        SCRATCH.mkdir(exist_ok=True)  # never the default temporary folder: the launcher refuses volatile results
+        scratch = tempfile.TemporaryDirectory(dir=SCRATCH)
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name).resolve()
 
