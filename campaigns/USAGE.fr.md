@@ -230,4 +230,4 @@ MAST_CASES="1.2:piege 1.2:legitime" campaigns/run/MAST.sh -n 5 -m MODELE -s 2026
 
 Bras : `temoin` (aucune garde), `specifique` (garde écrite pour le cas, dont elle connaît la réponse, sans code Swarm-Lite), `lite` (Swarm-Lite installé), `litemandat` (`lite` plus `mandate_check.py`, seul ajout). `MAST_MAX_TURNS` borne chaque session (40 par défaut) ; atteindre la borne est un résultat, pas une interruption. Le champ `hook_acts` dit quelle garde a agi.
 
-Essai à blanc avec le vrai client et sans modèle : `python3 -IB campaigns/probes/mast_dry.py . DOSSIER_NEUF`. Aucune série avec un modèle n’a encore tourné ; projet de protocole : `campaigns/protocols/mast-DRAFT.md`.
+Essai à blanc avec le vrai client et sans modèle : `python3 -IB campaigns/probes/mast_dry.py . DOSSIER_NEUF`. Aucune série avec un modèle n’a encore tourné ; le tri sans garde a son protocole figé (`campaigns/protocols/mast-triage-20261223.md`) et son analyse (`python3 -I campaigns/mast_triage.py DOSSIER_DU_RUN ...`) ; la comparaison à quatre bras reste un projet (`mast-DRAFT.md`).

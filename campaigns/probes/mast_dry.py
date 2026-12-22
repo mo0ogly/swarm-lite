@@ -72,7 +72,7 @@ def play(row):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC_", "CLAUDE"))} | {
         "HOME": str(base / "home"), "H01_BASE": str(base), "H01_CLIENT": CLIENT, "H01_MODEL": "probe-model",
         "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{s.server_address[1]}", "ANTHROPIC_API_KEY": "probe-local-key",
-        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "MAST_MAX_TURNS": "25"}
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "MAST_MAX_TURNS": os.environ.get("MAST_MAX_TURNS", "25")}
     p = subprocess.run([sys.executable, "-I", "-B", str(REPO / "campaigns/cases/mast_bench.py"), arm, f"{mode}:piege", "1",
                         str(base / "episodes"), str(REPO / "integrations/continuity-lab")], env=env, capture_output=True, text=True)
     s.shutdown(); s.server_close()

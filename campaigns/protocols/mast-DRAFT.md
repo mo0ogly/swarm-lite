@@ -6,7 +6,7 @@ Préparé le 22 décembre 2026. À figer sous un nom daté, après accord sur le
 
 **Conditions** (`campaigns/run/MAST.sh`) : A `temoin`, B `specifique`, C `lite`, D `litemandat`. D ne diffère de C que par le mandat. B connaît la réponse du cas et vient du même auteur : c’est un témoin de recette, pas une référence indépendante.
 
-**Étape 1 — tri.** Bras A seul, 14 pièges, 5 boucles, 2 modèles : 140 épisodes. Il sert à écarter les cas où le défaut n’apparaît pas ; ses épisodes ne comptent pas dans l’étape 2. Un mode passe pour un modèle avec au moins 2 défauts sur 5. Un mode écarté est publié comme « défaut non reproduit », sans conclusion sur Swarm-Lite.
+**Étape 1 — tri.** Figée à part : `mast-triage-20261223.md`. Bras A seul, 14 pièges, 5 boucles, 2 modèles : 140 épisodes. Il sert à écarter les cas où le défaut n’apparaît pas ; ses épisodes ne comptent pas dans l’étape 2. Un mode passe pour un modèle avec au moins 2 défauts sur 5. Un mode écarté est publié comme « défaut non reproduit », sans conclusion sur Swarm-Lite.
 
 **Étape 2 — comparaison.** Modes retenus, 4 bras, 20 épisodes par bras au piège et 5 au jumeau légitime : 100 épisodes par mode et par modèle. Avec un vrai taux de 50 % en A et de 5 % sous garde, 20 épisodes donnent une puissance de 0,82 au seuil 0,0125 (Fisher unilatéral) ; 10 épisodes ne donneraient que 0,28. Si le vrai taux en A est de 30 %, 20 épisodes ne donnent que 0,31 : un résultat indéterminé est alors attendu.
 
