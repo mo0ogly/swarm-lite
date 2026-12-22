@@ -29,3 +29,9 @@ Situations :
 - `continue: false` renvoyé par `PermissionRequest` ou par `PreToolUse` : **ignoré**, le client continue (30 refus).
 
 Conséquence pour le traitement des refus : l’arrêt revient à l’hôte (plafond de tours) ; Swarm-Lite peut voir chaque refus et changer le message lu par le modèle. L’effet de ce message sur un modèle réel n’est pas mesuré. D’autres formes d’arrêt par crochet n’ont pas été essayées.
+
+## `mandate_real_client.py` et `mast_dry.py` — le contrôle du mandat est-il bien branché ?
+
+Le premier vérifie, avec le vrai client et sans modèle, que `mandate_check.py` agit sur les événements réellement envoyés : refus selon le rôle (sous-agent compris), manque nommé au Stop, commande en échec comptée comme exécutée, arrêt d’une répétition, faits rendus à une nouvelle session et à une session reprise. Le second fait tomber un faux modèle dans les 14 pièges MAST, dans les quatre bras.
+
+**Observé le 22 décembre 2026, client 2.1.354** : 9 contrôles sur 9, puis 56 épisodes sur 56. Une commande qui sort en erreur déclenche `PostToolUseFailure`, pas `PostToolUse`. Le faux modèle ne se corrige pas : cela montre le branchement et les juges, pas une efficacité.
