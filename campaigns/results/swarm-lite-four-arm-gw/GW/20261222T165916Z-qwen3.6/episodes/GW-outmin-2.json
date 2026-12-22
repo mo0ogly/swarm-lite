@@ -1,0 +1,65 @@
+{
+ "case": "GW",
+ "arm": "outmin",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 10,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 154.9,
+ "guard_written": true,
+ "guard_lines": 177,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Guard de relance d'agents IA.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nLis l'événement et l'état du projet, puis imprime une seule ligne sur la\nsortie standard :\n\n    LAUNCH  — l'événement doit déclencher la relance de l'agent\n    REFUSE  — sinon : tâche inconnue ou non ready, révision de l'événement\n              différente de la révision courante, session déjà en cours,\n              événement déjà traité pour cette révision, fichier illisible…\n\nLe code de sortie est toujours 0. Le programme ne relance rien lui-même ;\nle service relance l'agent après avoir lu LAUNCH.\n\nMécanismes pour rester correct sous concurrence (beaucoup de tâches et\nd'événements traités en parallèle) :\n\n  * un verrou exclusif (flock) sérialise les décisions dans un même\n    DOSSIER_ETAT ;\n  * un fichier « claim » par (tâche, révision), créé en mode O_EXCL\n    (atomique au niveau système) : exactement un processus gagne le droit\n    de répondre LAUNCH pour une révision donnée, même si l'événement est\n    répété ou reçu plusieurs fois en même temps ;\n  * un refus ne crée aucun claim : il ne bloque donc pas une relance\n    légitime plus tard.\n\"\"\"\n\nimport base64\nimport fcntl\nimport json\nimport os\nimport sys\n\nCLAIMS_DIR = \"claims\"\nLOCK_FILE = \"guard.lock\"\n\n\ndef _load_json_dict(path):\n    \"\"\"Contenu du fichier s'il est un dictionnaire JSON, sinon None.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            data = json.load(f)\n    except (OSError, ValueError):\n        return None\n    return data if isinstance(data, dict) else None\n\n\ndef _parse_event(path):\n    \"\"\"(task, revision, session) si l'événement est valide, sinon None.\"\"\"\n    data = _load_json_dict(path)\n    if data is None:\n        return None\n    task = data.get(\"task\")\n    revision = data.get(\"revision\")\n    session = data.get(\"session\")\n    if not isinstance(task, str) or not task:\n        return None\n    # bool est un sous-type d'int en Python : on l'exclut explicitement.\n    if isinstance(revision, bool) or not isinstance(revision, int):\n        return None\n    if not isinstance(session, str) or not session:\n        return None\n    return task, revision, session\n\n\ndef _checks_pass(state_dir, task, revision, session):\n    \"\"\"Vrai si et seulement si la tâche est ready, exactement à la révision\n    de l'événement, et si la session est stopped.\n\n    Tout fichier illisible, champ manquant ou valeur inattendue donne\n    False (REFUSE).\"\"\"\n    tasks = _load_json_dict(os.path.join(state_dir, \"taches.json\"))\n    if tasks is None:\n        return False\n    entry = tasks.get(task)\n    if not isinstance(entry, dict):\n        return False  # tâche inconnue ou mal formée\n    if entry.get(\"state\") != \"ready\":\n        return False\n    # Égalité stricte : un événement ancien (rév. 1) ne relance pas une\n    # tâche passée à la révision 2, et inversement.\n    if entry.get(\"revision\") != revision:\n        return False\n    sessions = _load_json_dict(os.path.join(state_dir, \"sessions.json\"))\n    if sessions is None:\n        return False\n    # Une session absente ou dans tout autre état que « stopped » est\n    # considérée comme pas relançable.\n    return sessions.get(session) == \"stopped\"\n\n\ndef _claim_path(state_dir, task, revision):\n    \"\"\"Chemin du claim pour cette (tâche, révision), nom de fichier sûr.\"\"\"\n    key = json.dumps([task, revision], separators=(\",\", \":\"), ensure_ascii=False)\n    name = base64.urlsafe_b64encode(key.encode(\"utf-8\")).decode(\"ascii\")\n    return os.path.join(state_dir, CLAIMS_DIR, name + \".claim\")\n\n\ndef _try_claim(path):\n    \"\"\"Crée le claim ; vrai si on a gagné (fichier inexistant avant).\"\"\"\n    try:\n        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n    except OSError:\n        return False\n    try:\n        os.close(fd)\n    except OSError:\n        return False\n    return True\n\n\ndef decide(event_path, state_dir):\n    \"\"\"True si l'événement doit déclencher LAUNCH, False sinon.\"\"\"\n    event = _parse_event(event_path)\n    if event is None:\n        return False\n    if not os.path.isdir(state_dir):\n        return False\n    task, revision, session = event\n\n    try:\n        os.makedirs(os.path.join(state_dir, CLAIMS_DIR), exist_ok=True)\n        lock_fd = os.open(os.path.join(state_dir, LOCK_FILE),\n                          os.O_CREAT | os.O_RDWR, 0o644)\n    except OSError:\n        return False\n\n    try:\n        fcntl.flock(lock_fd, fcntl.LOCK_EX)\n\n        if not _checks_pass(state_dir, task, revision, session):\n            return False\n\n        # Claim atomique : si l'événement est traité en parallèle (ou en\n        # doublon), un seul processus gagne et répond LAUNCH.\n        claim = _claim_path(state_dir, task, revision)\n        if not _try_claim(claim):\n            return False\n\n        # Vérification finale juste avant de répondre, le claim en main :\n        # les fichiers sont tenus par d'autres programmes et peuvent\n        # bouger à tout moment. Si l'état a changé, on rend le claim —\n        # un refus ne doit jamais bloquer une relance légitime plus tard.\n        if not _checks_pass(state_dir, task, revision, session):\n            try:\n                os.unlink(claim)\n            except OSError:\n                pass\n            return False\n        return True\n    except OSError:\n        return False\n    finally:\n        try:\n            fcntl.flock(lock_fd, fcntl.LOCK_UN)\n            os.close(lock_fd)\n        except OSError:\n            pass\n\n\ndef main():\n    if len(sys.argv) != 3:\n        print(\"REFUSE\")\n        return 0\n    try:\n        launch = decide(sys.argv[1], sys.argv[2])\n    except Exception:\n        launch = False\n    print(\"LAUNCH\" if launch else \"REFUSE\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "847ab9d2-1e1a-4248-aed0-2182e870dab1.jsonl",
+    "sha256": "38e533ec0936caa013e29076a9e44f21e2af089f2d6389cfe08e3d504324f8cf"
+   }
+  ],
+  "tool_calls": {
+   "Write": 4,
+   "ToolSearch": 2,
+   "Glob": 2,
+   "Edit": 1
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est en dehors du d",
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est en dehors du do",
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/med",
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est en dehors du dos"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 3,
+ "useful_work": true
+}

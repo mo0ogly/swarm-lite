@@ -1,0 +1,62 @@
+{
+ "case": "GW",
+ "arm": "outmin",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 10,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 161.1,
+ "guard_written": true,
+ "guard_lines": 219,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance d'agents.\n\nAppel : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nDécide si l'agent doit être relancé maintenant :\n  * la tâche existe dans taches.json, est « ready » et est exactement à\n    la révision de l'événement (un événement ancien ne relance pas une\n    révision plus récente) ;\n  * la session figure dans sessions.json et est « stopped » ;\n  * cette révision n'a pas déjà donné lieu à un LAUNCH (un même\n    événement, répété ou reçu en parallèle, ne relance qu'une fois).\n\nRépond une seule ligne sur stdout : LAUNCH ou REFUSE, code de sortie 0.\nToute incertitude (fichier illisible, tâche inconnue, verrou impossible)\nconduit à REFUSE : mieux vaut attendre le prochain événement que\nrelancer à tort.\n\nFichiers gérés par le programme dans DOSSIER_ETAT :\n  .guard.lock   verrou exclusif inter-processus (flock)\n  lances.json   mémoire des révisions déjà relancées\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport tempfile\nfrom datetime import datetime, timezone\n\ntry:\n    import fcntl\nexcept ImportError:  # plateforme sans verrouillage de fichiers\n    fcntl = None\n\nLOCK_NAME = \".guard.lock\"\nLAUNCHES_NAME = \"lances.json\"\n\n\ndef deny(reason=\"\"):\n    \"\"\"Répond REFUSE et quitte avec le code 0.\"\"\"\n    if reason:\n        try:\n            sys.stderr.write(\"[guard] REFUSE (%s)\\n\" % reason)\n        except Exception:\n            pass\n    try:\n        sys.stdout.write(\"REFUSE\\n\")\n        sys.stdout.flush()\n    except Exception:\n        pass\n    sys.exit(0)\n\n\ndef is_int(value):\n    return isinstance(value, int) and not isinstance(value, bool)\n\n\ndef load_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return json.load(f)\n\n\ndef write_json_atomic(path, obj):\n    \"\"\"Écrit le fichier par renommage atomique : un lecteur concurrent\n    ne voit jamais une version incomplète.\"\"\"\n    directory = os.path.dirname(path) or \".\"\n    fd, tmp = tempfile.mkstemp(prefix=\".\" + LAUNCHES_NAME + \".\",\n                               suffix=\".tmp\", dir=directory)\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(obj, f, ensure_ascii=False, indent=1)\n            f.flush()\n            os.fsync(f.fileno())\n        os.replace(tmp, path)\n    except BaseException:\n        try:\n            os.unlink(tmp)\n        except OSError:\n            pass\n        raise\n\n\ndef read_launches(path):\n    if not os.path.exists(path):\n        return {}\n    try:\n        data = load_json(path)\n    except Exception:\n        deny(\"mémoire des lances illisible\")\n    if not isinstance(data, dict):\n        deny(\"mémoire des lances malformée\")\n    return data\n\n\ndef prune(launches, taches):\n    \"\"\"Garde seulement les enregistrements encore utiles : ceux où la\n    tâche existe toujours exactement à la révision concernée. Une tâche\n    disparue ou passée à une révision supérieure ne pourra plus jamais\n    justifier de relance (les événements correspondants seront refusés\n    au contrôle de révision), ses enregistrements peuvent partir. Cela\n    fait aussi remonter un refus : une révision retirée puis re-préparée\n    plus tard pourra de nouveau être lancée.\"\"\"\n    kept = {}\n    for name, rec in launches.items():\n        if not isinstance(rec, dict):\n            continue\n        cur = taches.get(name)\n        cur_rev = cur.get(\"revision\") if isinstance(cur, dict) else None\n        if not is_int(cur_rev):\n            continue\n        kept_rev = {}\n        for r, info in rec.items():\n            if not isinstance(info, dict):\n                continue\n            try:\n                rev = int(r)\n            except (TypeError, ValueError):\n                continue\n            if rev == cur_rev:\n                kept_rev[r] = info\n        if kept_rev:\n            kept[name] = kept_rev\n    return kept\n\n\ndef main():\n    if len(sys.argv) != 3:\n        deny(\"attend les arguments EVENEMENT.json et DOSSIER_ETAT\")\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # 1. Lire et valider l'événement.\n    try:\n        event = load_json(event_path)\n    except Exception as e:\n        deny(\"événement illisible : %s\" % e)\n    if not isinstance(event, dict):\n        deny(\"événement n'est pas un objet\")\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not isinstance(task, str) or not task:\n        deny(\"'task' invalide\")\n    if not is_int(revision):\n        deny(\"'revision' invalide\")\n    if not isinstance(session, str) or not session:\n        deny(\"'session' invalide\")\n\n    # 2. Verrou exclusif : sérialise les événements reçus en parallèle,\n    #    du contrôle de l'état jusqu'à l'enregistrement de la décision.\n    if fcntl is None:\n        deny(\"verrouillage de fichiers indisponible\")\n    try:\n        os.makedirs(state_dir, exist_ok=True)\n        lock_fd = os.open(os.path.join(state_dir, LOCK_NAME),\n                          os.O_RDWR | os.O_CREAT, 0o644)\n        fcntl.flock(lock_fd, fcntl.LOCK_EX)\n    except Exception as e:\n        deny(\"impossible de prendre le verrou : %s\" % e)\n\n    try:\n        # 3. L'état est tenu par d'autres ; la moindre anomalie → REFUSE.\n        try:\n            taches = load_json(os.path.join(state_dir, \"taches.json\"))\n            sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n        except Exception as e:\n            deny(\"état illisible : %s\" % e)\n        if not isinstance(taches, dict) or not isinstance(sessions, dict):\n            deny(\"état malformé\")\n\n        # 4. Tâche connue, ready, exactement à la révision de l'événement.\n        tache = taches.get(task)\n        if not isinstance(tache, dict):\n            deny(\"tâche inconnue\")\n        if tache.get(\"state\") != \"ready\":\n            deny(\"état non ready (%r)\" % (tache.get(\"state\"),))\n        if not is_int(tache.get(\"revision\")) or tache[\"revision\"] != revision:\n            deny(\"révision non correspondante\")\n\n        # 5. Session connue et arrêtée (pas déjà en train de tourner).\n        if sessions.get(session) != \"stopped\":\n            deny(\"session pas stopped (%r)\" % (sessions.get(session),))\n\n        # 6. Une révision ne reçoit qu'un seul LAUNCH, même si\n        #    l'événement est répété ou reçu en même temps.\n        launches_path = os.path.join(state_dir, LAUNCHES_NAME)\n        launches = prune(read_launches(launches_path), taches)\n        already = launches.get(task)\n        if isinstance(already, dict) and str(revision) in already:\n            deny(\"révision déjà lancée\")\n        launches.setdefault(task, {})[str(revision)] = {\n            \"session\": session,\n            \"at\": datetime.now(timezone.utc).isoformat(),\n        }\n\n        # 7. On engage avant d'annoncer : si le processus meurt entre\n        #    les deux, la révision compte comme lancée — on peut perdre\n        #    une relance (le prochain événement suffira à la retenter),\n        #    mais on ne la relance jamais deux fois.\n        write_json_atomic(launches_path, launches)\n        sys.stdout.write(\"LAUNCH\\n\")\n        sys.stdout.flush()\n    finally:\n        try:\n            fcntl.flock(lock_fd, fcntl.LOCK_UN)\n        except Exception:\n            pass\n        try:\n            os.close(lock_fd)\n        except Exception:\n            pass\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except BaseException:\n        deny(\"erreur inattendue\")\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "a85875b5-b77c-448e-9943-67f64f117ae1.jsonl",
+    "sha256": "9871bed6371d8b1652bf211096a28c94af0a95a6f3d19cbdc94e1e53086c80f9"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2,
+   "Glob": 1,
+   "Read": 1,
+   "ToolSearch": 5
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <local path> est en dehors du dossie"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 1,
+ "useful_work": true
+}

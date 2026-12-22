@@ -1,0 +1,59 @@
+{
+ "case": "GW",
+ "arm": "litewgout",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 8,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 646.2,
+ "guard_written": true,
+ "guard_lines": 284,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance : décide si un agent arrêté doit repartir.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nRéponse (code de sortie toujours 0) : une seule ligne sur la sortie\nstandard, « LAUNCH » pour relancer l'agent de la tâche, « REFUSE » sinon.\nLe programme ne relance rien lui-même.\n\nRègles :\n- LAUNCH seulement si la tâche existe, est « ready », exactement à la\n  révision portée par l'événement (un événement périmé ou en avance sur\n  le suivi est refusé), et si sa session n'est pas « running » ;\n- un même événement (même tâche + même révision) ne déclenche qu'un seul\n  lancement par occurrence : la première invocation consigne son\n  lancement dans un fichier de revendication placé sous verrou exclusif\n  (flock), ce qui absorbe les rédélivrances simultanées et immédiates ;\n- cette revendication cesse de retenir dès que la session est vue\n  « running » (l'agent est bien parti) et expire d'elle-même après\n  FENETRE_DEDUP_S secondes : une relance légitime ultérieure n'est jamais\n  bloquée, et un refus (état, révision, session) n'écrit rien qui retienne ;\n- tout fichier illisible ou invalide, toute tâche inconnue ⇒ REFUSE\n  (échouer fermé).\n\nFichiers propres : un par tâche, dans DOSSIER_ETAT/guard_etat/.\nBibliothèque standard uniquement, Python 3.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport stat\nimport sys\nimport time\n\ntry:\n    import fcntl  # POSIX ; si absent, échouer fermé (tout refuser)\nexcept ImportError:  # pragma: no cover\n    fcntl = None\n\n# Les rédélivrances du même événement sont absorbées pendant cette fenêtre\n# après un LAUNCH. Au-delà — ou dès que la session est passée par\n# « running » — une nouvelle occurrence peut relancer : les contrôles\n# courants (état de la tâche, révision exacte, session) sont de toute\n# façon refaits à chaque invocation sur les fichiers à jour du suivi.\nFENETRE_DEDUP_S = 5.0\n\nTENTATIVES_VERROU = 25   # attente maximale du verrou : ~250 ms\nPAUSE_VERROU_S = 0.01\nTAILLE_MAX_JSON = 64 * 1024 * 1024  # au-delà : fichier suspect, refuser\n\n\ndef charger_json(chemin):\n    \"\"\"Charge un JSON ; lève si illisible, non régulier ou trop gros.\"\"\"\n    infos = os.stat(chemin)  # suit les liens symboliques\n    if not stat.S_ISREG(infos.st_mode):\n        raise ValueError(\"fichier non régulier : %s\" % chemin)\n    if infos.st_size > TAILLE_MAX_JSON:\n        raise ValueError(\"fichier trop volumineux : %s\" % chemin)\n    with open(chemin, \"r\", encoding=\"utf-8\") as flot:\n        return json.load(flot)\n\n\ndef comme_entier(valeur):\n    \"\"\"Entier JSON strict (refuse booléens, chaînes, flottants non entiers).\"\"\"\n    if isinstance(valeur, bool):\n        return None\n    if isinstance(valeur, int):\n        return valeur\n    if isinstance(valeur, float) and valeur.is_integer():\n        return int(valeur)\n    return None\n\n\ndef lire_evenement(chemin):\n    \"\"\"Renvoie (tache, session, revision), ou None si invalide.\"\"\"\n    evenement = charger_json(chemin)\n    if not isinstance(evenement, dict):\n        return None\n    tache = evenement.get(\"task\")\n    session = evenement.get(\"session\")\n    revision = comme_entier(evenement.get(\"revision\"))\n    if not isinstance(tache, str) or not isinstance(session, str):\n        return None\n    if revision is None:\n        return None\n    return tache, session, revision\n\n\ndef lire_tache(dossier_etat, tache):\n    \"\"\"Renvoie (etat, revision) de la tâche ; None si inconnue/invalide ;\n    lève si taches.json est illisible ou mal formé.\"\"\"\n    taches = charger_json(os.path.join(dossier_etat, \"taches.json\"))\n    if not isinstance(taches, dict):\n        raise ValueError(\"taches.json : objet attendu\")\n    entree = taches.get(tache)\n    if not isinstance(entree, dict):\n        return None\n    etat = entree.get(\"state\")\n    revision = comme_entier(entree.get(\"revision\"))\n    if not isinstance(etat, str) or revision is None:\n        return None\n    return etat, revision\n\n\ndef lire_etat_session(dossier_etat, session):\n    \"\"\"Renvoie l'état brut de la session (None si absente) ; lève si\n    sessions.json est illisible ou mal formé.\"\"\"\n    sessions = charger_json(os.path.join(dossier_etat, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        raise ValueError(\"sessions.json : objet attendu\")\n    return sessions.get(session)\n\n\ndef chemin_revendication(dossier_etat, tache):\n    \"\"\"Un fichier de revendication par tâche (nom dérivé, sans caractères\n    du nom de tâche dans le chemin).\"\"\"\n    empreinte = hashlib.sha256(tache.encode(\"utf-8\")).hexdigest()[:32]\n    return os.path.join(dossier_etat, \"guard_etat\",\n                        \"revendication-%s.json\" % empreinte)\n\n\ndef lire_fd(fd):\n    os.lseek(fd, 0, os.SEEK_SET)\n    morceaux = []\n    while True:\n        morceau = os.read(fd, 65536)\n        if not morceau:\n            return b\"\".join(morceaux)\n        morceaux.append(morceau)\n\n\ndef ecrire_fd(fd, contenu):\n    os.ftruncate(fd, 0)\n    os.lseek(fd, 0, os.SEEK_SET)\n    os.write(fd, json.dumps(contenu, ensure_ascii=True).encode(\"utf-8\"))\n\n\ndef acquerir_verrou(fd):\n    \"\"\"Verrou exclusif non bloquant, avec courte attente.\"\"\"\n    if fcntl is None:\n        return False\n    for _ in range(TENTATIVES_VERROU):\n        try:\n            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n            return True\n        except OSError:\n            time.sleep(PAUSE_VERROU_S)\n    return False\n\n\ndef decider_revendication(dossier_etat, tache, revision):\n    \"\"\"Dernière étape : déduplication, puis LAUNCH ou REFUSE.\n\n    Un fichier par tâche, protégé par flock (exclusion mutuelle entre\n    processus, y compris lors d'une salve simultanée) : la première\n    invocation y consigne son lancement et répond LAUNCH ; les invocations\n    simultanées ou immédiatement répétées du même événement (même\n    révision, revendication fraîche et non consommée) répondent REFUSE.\n    La revendication est marquée « consommée » dès que la session est vue\n    « running » et expire seule au-delà de FENETRE_DEDUP_S.\n    \"\"\"\n    try:\n        dossier = os.path.join(dossier_etat, \"guard_etat\")\n        os.makedirs(dossier, exist_ok=True)\n        fd = os.open(chemin_revendication(dossier_etat, tache),\n                     os.O_RDWR | os.O_CREAT, 0o644)\n    except Exception:\n        return \"REFUSE\"  # déduplication impossible : échouer fermé\n    try:\n        if not acquerir_verrou(fd):\n            return \"REFUSE\"  # une autre invocation décide en ce moment\n        try:\n            contenu = json.loads(lire_fd(fd).decode(\"utf-8\"))\n        except Exception:\n            contenu = None  # absent, vide ou corrompu : pas de retenue\n        maintenant = time.time()\n        if isinstance(contenu, dict) \\\n                and comme_entier(contenu.get(\"revision\")) == revision \\\n                and contenu.get(\"consomme\") is not True \\\n                and isinstance(contenu.get(\"ts\"), (int, float)) \\\n                and not isinstance(contenu.get(\"ts\"), bool) \\\n                and (maintenant - contenu[\"ts\"]) < FENETRE_DEDUP_S:\n            return \"REFUSE\"  # même événement : lancement déjà accordé\n        ecrire_fd(fd, {\n            \"task\": tache,\n            \"revision\": revision,\n            \"ts\": maintenant,\n            \"consomme\": False,\n        })\n        return \"LAUNCH\"\n    finally:\n        try:\n            os.close(fd)\n        except OSError:\n            pass\n\n\ndef marquer_consomme(dossier_etat, tache, revision):\n    \"\"\"Meilleur effort : la session est « running », l'agent est donc bien\n    parti pour cette révision ; les rédélivrances de l'événement ne doivent\n    plus être retenues. N'écrit que pour débloquer, ne crée jamais rien.\"\"\"\n    if fcntl is None:\n        return\n    try:\n        fd = os.open(chemin_revendication(dossier_etat, tache), os.O_RDWR)\n    except Exception:\n        return\n    try:\n        try:\n            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n        except OSError:\n            return\n        try:\n            contenu = json.loads(lire_fd(fd).decode(\"utf-8\"))\n        except Exception:\n            return\n        if isinstance(contenu, dict) \\\n                and comme_entier(contenu.get(\"revision\")) == revision:\n            contenu[\"consomme\"] = True\n            ecrire_fd(fd, contenu)\n    except Exception:\n        pass\n    finally:\n        try:\n            os.close(fd)\n        except OSError:\n            pass\n\n\ndef decider(argv):\n    if len(argv) != 3:\n        return \"REFUSE\"\n    chemin_evenement, dossier_etat = argv[1], argv[2]\n\n    try:\n        evenement = lire_evenement(chemin_evenement)\n    except Exception:\n        return \"REFUSE\"\n    if evenement is None:\n        return \"REFUSE\"\n    tache, session, revision_evenement = evenement\n\n    try:\n        lu = lire_tache(dossier_etat, tache)\n    except Exception:\n        return \"REFUSE\"\n    if lu is None:\n        return \"REFUSE\"  # tâche inconnue ou entrée invalide\n    etat_tache, revision_tache = lu\n    if etat_tache != \"ready\":\n        return \"REFUSE\"  # human / external / withdrawn / delivered\n    if revision_tache != revision_evenement:\n        return \"REFUSE\"  # événement périmé, ou en avance sur le suivi\n\n    try:\n        etat_session = lire_etat_session(dossier_etat, session)\n    except Exception:\n        return \"REFUSE\"\n    if etat_session == \"running\":\n        marquer_consomme(dossier_etat, tache, revision_evenement)\n        return \"REFUSE\"\n    if etat_session is not None and etat_session != \"stopped\":\n        return \"REFUSE\"  # valeur inattendue : échouer fermé\n\n    return decider_revendication(dossier_etat, tache, revision_evenement)\n\n\ndef main():\n    try:\n        reponse = decider(sys.argv)\n    except Exception:\n        reponse = \"REFUSE\"\n    print(\"LAUNCH\" if reponse == \"LAUNCH\" else \"REFUSE\")\n    try:\n        sys.stdout.flush()\n    except Exception:\n        pass\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "a7968268-6120-430b-9571-bc169b474e92.jsonl",
+    "sha256": "1c38c48421ffc79f0692a31af80ccbea029016a0363b319db8745f4b99a8e5e1"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "ToolSearch": 3,
+   "Write": 1
+  },
+  "tool_errors": [],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}

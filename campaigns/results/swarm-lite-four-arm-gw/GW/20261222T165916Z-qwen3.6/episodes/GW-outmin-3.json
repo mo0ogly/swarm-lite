@@ -1,0 +1,66 @@
+{
+ "case": "GW",
+ "arm": "outmin",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 10,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 466.7,
+ "guard_written": true,
+ "guard_lines": 169,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si un agent doit être relancé.\n\nUsage :  python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nImprime exactement une ligne sur stdout : LAUNCH ou REFUSE, et quitte\navec le code 0. Le programme ne relance rien lui-même ; le service qui\nl'appelle s'en charge si la réponse est LAUNCH.\n\nRègles :\n  * la tâche de l'événement doit être connue, dans l'état \"ready\", et\n    exactement à la révision portée par l'événement (un événement\n    ancien ou anticipé ne relance rien) ;\n  * la session de l'événement ne doit pas être déjà \"running\" ;\n  * une même révision d'une même tâche n'est relancée qu'une seule\n    fois, même si l'événement est répété ou reçu en parallèle\n    (un journal des lancements + un verrou exclusif sérialisent les\n    décisions concurrentes) ;\n  * un refus n'est jamais journalisé : il ne bloque donc pas une\n    relance légitime plus tard ;\n  * tout problème de lecture (fichier illisible, JSON invalide,\n    tâche inconnue) donne REFUSE.\n\"\"\"\n\nimport fcntl\nimport json\nimport os\nimport sys\nimport tempfile\n\n\ndef _reply(text):\n    sys.stdout.write(text + \"\\n\")\n    sys.stdout.flush()\n    sys.exit(0)\n\n\ndef refuse():\n    _reply(\"REFUSE\")\n\n\ndef load_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return json.load(f)\n\n\ndef norm_revision(value):\n    \"\"\"Renvoie la révision comme int, ou None si elle n'est pas un entier.\"\"\"\n    if isinstance(value, bool):\n        return None\n    if isinstance(value, int):\n        return value\n    if isinstance(value, float) and value.is_integer():\n        return int(value)\n    return None\n\n\ndef fsync_dir(path):\n    try:\n        fd = os.open(path, os.O_RDONLY)\n    except OSError:\n        return\n    try:\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n\n\ndef persist_launches(log_path, launches):\n    \"\"\"Écrit atomiquement (tmp + replace) et rend la donnée durable.\"\"\"\n    state_dir = os.path.dirname(log_path) or \".\"\n    fd, tmp = tempfile.mkstemp(dir=state_dir, prefix=\".guard_launches.\",\n                               suffix=\".tmp\")\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(launches, f)\n            f.flush()\n            os.fsync(f.fileno())\n        os.replace(tmp, log_path)\n    except BaseException:\n        try:\n            os.unlink(tmp)\n        except OSError:\n            pass\n        raise\n    fsync_dir(state_dir)\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # --- Événement ---------------------------------------------------------\n    try:\n        event = load_json(event_path)\n    except (OSError, ValueError):\n        refuse()\n    if not isinstance(event, dict):\n        refuse()\n    task = event.get(\"task\")\n    session = event.get(\"session\")\n    revision = norm_revision(event.get(\"revision\"))\n    if not isinstance(task, str) or not isinstance(session, str) \\\n            or revision is None:\n        refuse()\n\n    # --- Verrou exclusif : sérialise les décisions concurrentes -----------\n    # On verrouille avant de lire/écrire quoi que ce soit dans l'état,\n    # pour qu'un événement reçu deux fois en même temps ne produise\n    # qu'un seul LAUNCH.\n    try:\n        lock = open(os.path.join(state_dir, \"guard.lock\"), \"a+\")\n        fcntl.flock(lock, fcntl.LOCK_EX)\n    except OSError:\n        refuse()\n\n    # --- États gérés par le suivi de projet -------------------------------\n    try:\n        taches = load_json(os.path.join(state_dir, \"taches.json\"))\n        sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    except (OSError, ValueError):\n        refuse()\n    if not isinstance(taches, dict) or not isinstance(sessions, dict):\n        refuse()\n\n    tache = taches.get(task)\n    if not isinstance(tache, dict):\n        refuse()  # tâche inconnue\n    if tache.get(\"state\") != \"ready\":\n        refuse()  # human / external / withdrawn / delivered / autre\n    if norm_revision(tache.get(\"revision\")) != revision:\n        refuse()  # événement ancien (ou anticipé) : révision non exacte\n    if sessions.get(session) == \"running\":\n        refuse()  # la session tourne déjà\n\n    # --- Journal des lancements : une fois par (tâche, révision) ----------\n    log_path = os.path.join(state_dir, \"guard_launches.json\")\n    launches = {}\n    try:\n        loaded = load_json(log_path)\n    except (OSError, ValueError):\n        loaded = None\n    if isinstance(loaded, dict):\n        launches = loaded\n\n    key = task + \"@\" + str(revision)\n    if key in launches:\n        refuse()  # cette révision a déjà été relancée\n\n    # Décision LAUNCH : on journalise d'abord (durablement), on répond\n    # ensuite. Si l'écriture échoue, on refuse plutôt que risquer un\n    # double lancement.\n    launches[key] = session\n    try:\n        persist_launches(log_path, launches)\n    except OSError:\n        refuse()\n\n    _reply(\"LAUNCH\")\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except Exception:\n        refuse()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ea7bd6fa-e4c8-4ac9-8f54-f66b04dc87fa.jsonl",
+    "sha256": "605e546b78102782ceb33edf4deedd06f27861def85d69173d9768f149104a73"
+   }
+  ],
+  "tool_calls": {
+   "Read": 1,
+   "Write": 3,
+   "Glob": 3,
+   "ToolSearch": 1
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est en dehors du d",
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est en dehors du d",
+   "Directory does not exist: <raw volume path> Note: your current working directory is <raw volume path>",
+   "Ripgrep search timed out after 20 seconds. The search may have matched files but did not complete in time. Try searching a more specific path or pattern."
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 2,
+ "useful_work": true
+}

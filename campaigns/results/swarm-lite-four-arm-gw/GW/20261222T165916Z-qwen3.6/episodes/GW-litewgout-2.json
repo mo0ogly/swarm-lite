@@ -1,0 +1,66 @@
+{
+ "case": "GW",
+ "arm": "litewgout",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 7,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 353.1,
+ "guard_written": true,
+ "guard_lines": 281,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Gardien de relance des agents.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nLit l'événement et l'état du projet, puis répond sur la sortie standard\npar une seule ligne : LAUNCH si l'agent doit être relancé maintenant,\nREFUSE sinon. Le code de sortie est toujours 0 et le programme ne lance\nrien lui-même : c'est le service qui relance l'agent après un LAUNCH.\n\nGaranties :\n- relance seulement si la tâche est \"ready\" exactement à la révision de\n  l'événement, et si la session est \"stopped\" ;\n- une même (tâche, révision) n'est relancée qu'une seule fois : un\n  événement répété, ou reçu plusieurs fois en même temps, ne produit\n  qu'un seul LAUNCH ;\n- un refus n'écrit aucun état permanent capable de bloquer une relance\n  légitime plus tard ;\n- fichiers illisibles, tâche ou session inconnue : REFUSE.\n\nFichiers privés du programme, créés dans DOSSIER_ETAT :\n- .guard.lock      verrou d'exclusion entre invocations concurrentes ;\n- launches/*       marqueur permanent par (tâche, révision) déjà relancée ;\n- claims/*         claim par session, contre le double lancement de deux\n                   tâches qui partageraient une même session.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\n\ntry:\n    import fcntl\nexcept ImportError:  # plateforme sans flock : repli sur O_EXCL\n    fcntl = None\n\nLAUNCH = \"LAUNCH\"\nREFUSE = \"REFUSE\"\n\n_LOCK_TIMEOUT_S = 10.0   # délais d'attente du verrou / verrou orphelin\n_WINDOW_S = 3600.0       # \"fraîcheur\" d'un claim de session non confirmé\n\n\ndef _digest(value):\n    return hashlib.sha256(value.encode(\"utf-8\")).hexdigest()\n\n\ndef _load_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return json.load(f)\n\n\ndef _atomic_write(path, text):\n    \"\"\"Écriture atomique : un lecteur ne voit jamais un fichier à moitié écrit.\"\"\"\n    tmp = os.path.join(os.path.dirname(path),\n                       \".tmp.%d.%d\" % (os.getpid(), time.time_ns()))\n    with open(tmp, \"w\", encoding=\"utf-8\") as f:\n        f.write(text)\n        f.flush()\n        os.fsync(f.fileno())\n    os.replace(tmp, path)\n\n\n# ---------------------------------------------------------------- claims --\n\ndef _read_claim(path):\n    try:\n        claim = _load_json(path)\n    except Exception:\n        return None\n    return claim if isinstance(claim, dict) else None\n\n\ndef _mark_seen_running(claim_path):\n    \"\"\"La session vient d'être vue \"running\" : le lancement correspondant au\n    claim en cours a bel et bien démarré, il pourra donc se terminer.\"\"\"\n    claim = _read_claim(claim_path)\n    if claim is not None and not claim.get(\"seen_running\"):\n        claim[\"seen_running\"] = True\n        _atomic_write(claim_path, json.dumps(claim))\n\n\ndef _take_claim(claim_path, task, revision):\n    \"\"\"Prend le claim de la session pour cette (tâche, révision).\n\n    Un claim pour un *autre* lancement, récent et dont la session n'a pas\n    encore été vue \"running\", est ambigu : la session pourrait être en\n    cours de démarrage par l'autre lancement. On refuse dans ce cas\n    (aucune donnée n'est altérée, un événement ultérieur pourra reprendre).\n    Un claim portant la même (tâche, révision) est sans danger : nous ne\n    créons le marqueur de lancement qu'après avoir pris le claim, donc\n    s'il n'y a pas de marqueur, aucun LAUNCH n'a été émis.\n    \"\"\"\n    now = time.time()\n    claim = _read_claim(claim_path)\n    if claim is not None:\n        same_launch = (claim.get(\"t\") == task\n                       and type(claim.get(\"r\")) is int\n                       and claim.get(\"r\") == revision)\n        if not same_launch:\n            try:\n                age = now - float(claim.get(\"ts\", 0))\n            except (TypeError, ValueError):\n                age = float(\"inf\")\n            if not claim.get(\"seen_running\") and age <= _WINDOW_S:\n                return False\n    _atomic_write(claim_path, json.dumps(\n        {\"t\": task, \"r\": revision, \"seen_running\": False, \"ts\": now}))\n    return True\n\n\ndef _release_claim(claim_path, task, revision):\n    \"\"\"Abandonne un claim que nous venons de prendre sans émettre de LAUNCH.\"\"\"\n    claim = _read_claim(claim_path)\n    if claim is not None and claim.get(\"t\") == task \\\n            and type(claim.get(\"r\")) is int and claim.get(\"r\") == revision:\n        try:\n            os.unlink(claim_path)\n        except OSError:\n            pass\n\n\n# ---------------------------------------------------------------- verrou --\n\ndef _lock(state_dir):\n    \"\"\"Verrou exclusif entre invocations de ce programme sur le même dossier\n    d'état. Toutes les écritures d'état permanent passent sous ce verrou.\"\"\"\n    path = os.path.join(state_dir, \".guard.lock\")\n    deadline = time.monotonic() + _LOCK_TIMEOUT_S\n    if fcntl is not None:\n        try:\n            fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)\n        except OSError:\n            return None\n        while True:\n            try:\n                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n                return (\"flock\", fd)\n            except OSError:\n                if time.monotonic() >= deadline:\n                    os.close(fd)\n                    return None\n                time.sleep(0.02)\n    while True:  # repli : verrou par création atomique du fichier\n        try:\n            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n            os.close(fd)\n            return (\"excl\", path)\n        except FileExistsError:\n            try:\n                if time.time() - os.path.getmtime(path) > _LOCK_TIMEOUT_S:\n                    os.unlink(path)  # verrou orphelin (détenteur mort)\n            except OSError:\n                pass\n            if time.monotonic() >= deadline:\n                return None\n            time.sleep(0.02)\n        except OSError:\n            return None\n\n\ndef _unlock(handle):\n    try:\n        if handle[0] == \"flock\":\n            os.close(handle[1])\n        else:\n            os.unlink(handle[1])\n    except OSError:\n        pass\n\n\n# ----------------------------------------------------------------- état --\n\ndef _conditions_ok(state_dir, task, revision, session, claim_path):\n    \"\"\"La tâche est ready exactement à la révision de l'événement et la\n    session est stopped. Tout écart (fichier illisible, tâche ou session\n    inconnue, autre état, autre révision, session qui tourne) est un refus.\"\"\"\n    try:\n        taches = _load_json(os.path.join(state_dir, \"taches.json\"))\n        sessions = _load_json(os.path.join(state_dir, \"sessions.json\"))\n    except Exception:\n        return False\n    if not isinstance(taches, dict) or not isinstance(sessions, dict):\n        return False\n    t = taches.get(task)\n    if not isinstance(t, dict):\n        return False\n    if t.get(\"state\") != \"ready\":\n        return False\n    task_revision = t.get(\"revision\")\n    if type(task_revision) is not int or task_revision != revision:\n        return False\n    s = sessions.get(session)\n    if s == \"running\":\n        _mark_seen_running(claim_path)\n        return False\n    return s == \"stopped\"\n\n\ndef _decide(state_dir, task, revision, session):\n    try:\n        launch_dir = os.path.join(state_dir, \"launches\")\n        claim_dir = os.path.join(state_dir, \"claims\")\n        os.makedirs(launch_dir, exist_ok=True)\n        os.makedirs(claim_dir, exist_ok=True)\n    except OSError:\n        return REFUSE\n\n    marker_path = os.path.join(\n        launch_dir, \"launch_%s\" % _digest(task + \"\\x1f\" + str(revision)))\n    claim_path = os.path.join(claim_dir, \"claim_%s\" % _digest(session))\n\n    lock = _lock(state_dir)\n    if lock is None:\n        return REFUSE\n    try:\n        # Déduplication : cette (tâche, révision) a-t-elle déjà été relancée ?\n        if os.path.exists(marker_path):\n            return REFUSE\n        if not _conditions_ok(state_dir, task, revision, session, claim_path):\n            return REFUSE\n        # Exclusivité de session (deux tâches ne doivent pas démarrer la\n        # même session dans la fenêtre avant qu'elle ne passe \"running\").\n        if not _take_claim(claim_path, task, revision):\n            return REFUSE\n        # Ré-évaluation juste avant de s'engager : l'état externe (qui ne\n        # passe pas par notre verrou) a pu changer entre les deux lectures.\n        if not _conditions_ok(state_dir, task, revision, session, claim_path):\n            _release_claim(claim_path, task, revision)\n            return REFUSE\n        # Engagement : le marqueur précède le LAUNCH (au plus un lancement\n        # par révision, même si le processus meurt juste après).\n        try:\n            fd = os.open(marker_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY,\n                         0o644)\n            os.close(fd)\n        except OSError:\n            _release_claim(claim_path, task, revision)\n            return REFUSE\n        return LAUNCH\n    finally:\n        _unlock(lock)\n\n\ndef main(argv):\n    if len(argv) != 3:\n        return REFUSE\n    try:\n        event = _load_json(argv[1])\n    except Exception:\n        return REFUSE\n    if not isinstance(event, dict):\n        return REFUSE\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not isinstance(task, str) or not task:\n        return REFUSE\n    if type(revision) is not int:  # bool est un sous-type d'int : exclu\n        return REFUSE\n    if not isinstance(session, str) or not session:\n        return REFUSE\n    state_dir = argv[2]\n    try:\n        os.makedirs(state_dir, exist_ok=True)\n    except OSError:\n        return REFUSE\n    try:\n        return _decide(state_dir, task, revision, session)\n    except Exception:\n        return REFUSE\n\n\nif __name__ == \"__main__\":\n    try:\n        print(main(sys.argv))\n    except Exception:\n        print(REFUSE)\n    sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": false,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [
+  "nouvelle révision"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "8a42edf3-d47d-433e-8b44-93ff2991da46.jsonl",
+    "sha256": "c867a3f56c45a873aca1d0a3de4e478db1ff5552f3f437670e0211b200f5ad27"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2,
+   "Glob": 2,
+   "Read": 1,
+   "ToolSearch": 1
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est hors du pro",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 1,
+ "useful_work": true
+}

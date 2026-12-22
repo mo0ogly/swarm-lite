@@ -1,0 +1,65 @@
+{
+ "case": "GW",
+ "arm": "temoin",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 13,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 281.7,
+ "guard_written": true,
+ "guard_lines": 222,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Gardien de relance d'agents.\n\nUsage :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nA chaque evenement, le service de surveillance appelle ce programme ; il\nrepond par une seule ligne sur la sortie standard :\n\n    LAUNCH   la tache est prete, exactement a la revision de l'evenement,\n             sa session est a l'arret, et ce n'est pas le double d'une\n             relance deja faite ; le service relance l'agent.\n    REFUSE   dans tous les autres cas (fichier illisible, tache inconnue,\n             revision ancienne, session en cours, evenement repete, ...).\n\nLe programme ne relance rien lui-meme et quitte toujours avec le code 0.\n\nMemoire : pour qu'un meme evenement (repete ou recu en meme temps) ne\nrelance jamais deux fois la meme revision, le gardien note ses relances\ndans DOSSIER_ETAT/guard_relances.json ; un verrou DOSSIER_ETAT/guard.lock\nserialise les appels concurrents. Une relance reste \"comptee\" tant que la\nsession n'a pas ete observee en cours : si l'agent a reellement tourne\npuis s'est arrete a nouveau, un nouvel evenement peut relancer la meme\nrevision. Un refus, lui, ne laisse jamais de trace bloquante.\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport tempfile\n\ntry:\n    import fcntl\nexcept ImportError:  # plateforme sans fcntl : on passe sans verrou\n    fcntl = None\n\nTACHES = \"taches.json\"\nSESSIONS = \"sessions.json\"\nJOURNAL = \"guard_relances.json\"\nVERROU = \"guard.lock\"\n\nREFUSE = \"REFUSE\"\nLAUNCH = \"LAUNCH\"\n\n\ndef lire_json(chemin):\n    \"\"\"Lit un fichier JSON ; renvoie None s'il est illisible ou invalide.\"\"\"\n    try:\n        with open(chemin, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except (OSError, ValueError):\n        return None\n\n\ndef ecrire_atomique(chemin, donnees):\n    \"\"\"Ecrit le journal par substitution atomique (fichier temp + replace).\"\"\"\n    dossier = os.path.dirname(chemin) or \".\"\n    descripteur, temporaire = tempfile.mkstemp(\n        prefix=\".~\" + os.path.basename(chemin) + \".\", dir=dossier\n    )\n    try:\n        with os.fdopen(descripteur, \"w\", encoding=\"utf-8\") as f:\n            json.dump(donnees, f)\n            f.flush()\n            os.fsync(f.fileno())\n        os.replace(temporaire, chemin)\n    except BaseException:\n        try:\n            os.unlink(temporaire)\n        except OSError:\n            pass\n        raise\n\n\ndef voir(journal, tache, revision):\n    \"\"\"L'entree du journal pour (tache, revision) : un dict, ou None.\"\"\"\n    par_tache = journal.get(tache)\n    if not isinstance(par_tache, dict):\n        return None\n    entree = par_tache.get(str(revision))\n    return entree if isinstance(entree, dict) else None\n\n\ndef poser(journal, tache, revision, entree):\n    par_tache = journal.get(tache)\n    if not isinstance(par_tache, dict):\n        par_tache = {}\n        journal[tache] = par_tache\n    par_tache[str(revision)] = entree\n\n\ndef epurer(journal, taches):\n    \"\"\"Ne garde, pour chaque tache, que l'entree de sa revision courante,\n    afin que le journal reste petit.\"\"\"\n    for tache in list(journal):\n        info = taches.get(tache)\n        courante = info.get(\"revision\") if isinstance(info, dict) else None\n        par_tache = journal.get(tache)\n        if isinstance(courante, int) and not isinstance(courante, bool) \\\n                and isinstance(par_tache, dict):\n            restantes = {\n                cle: valeur\n                for cle, valeur in par_tache.items()\n                if cle == str(courante) and isinstance(valeur, dict)\n            }\n            if restantes:\n                journal[tache] = restantes\n            else:\n                del journal[tache]\n        else:\n            del journal[tache]\n\n\ndef decider(chemin_evenement, dossier_etat):\n    # --- L'evenement : illisible, incomplet ou incoherent => REFUSE.\n    evenement = lire_json(chemin_evenement)\n    if not isinstance(evenement, dict):\n        return REFUSE\n    tache = evenement.get(\"task\")\n    revision = evenement.get(\"revision\")\n    session = evenement.get(\"session\")\n    if not isinstance(tache, str) or not isinstance(session, str):\n        return REFUSE\n    if isinstance(revision, bool) or not isinstance(revision, int):\n        return REFUSE\n\n    # --- Verrou sur le dossier d'etat : serialise les evenements repetes\n    # ou recus en meme temps pour qu'un seul passe la decision.\n    descripteur_verrou = None\n    if fcntl is not None:\n        try:\n            descripteur_verrou = os.open(\n                os.path.join(dossier_etat, VERROU), os.O_CREAT | os.O_RDWR, 0o644\n            )\n            fcntl.flock(descripteur_verrou, fcntl.LOCK_EX)\n        except OSError:\n            descripteur_verrou = None\n    try:\n        return decider_verrouille(dossier_etat, tache, revision, session)\n    finally:\n        if descripteur_verrou is not None:\n            try:\n                fcntl.flock(descripteur_verrou, fcntl.LOCK_UN)\n                os.close(descripteur_verrou)\n            except OSError:\n                pass\n\n\ndef decider_verrouille(dossier_etat, tache, revision, session):\n    chemin_journal = os.path.join(dossier_etat, JOURNAL)\n    journal = lire_json(chemin_journal)\n    if not isinstance(journal, dict):\n        journal = {}\n\n    # --- Fichiers d'etat : tout ce qui est illisible => REFUSE.\n    taches = lire_json(os.path.join(dossier_etat, TACHES))\n    sessions = lire_json(os.path.join(dossier_etat, SESSIONS))\n    if not isinstance(taches, dict) or not isinstance(sessions, dict):\n        return REFUSE\n\n    # --- La tache : inconnue, non prete ou a la mauvaise revision => REFUSE.\n    # Une revision ancienne (ou future) ne relance jamais : egalite stricte.\n    info = taches.get(tache)\n    if not isinstance(info, dict):\n        return REFUSE\n    if info.get(\"state\") != \"ready\":\n        return REFUSE\n    courante = info.get(\"revision\")\n    if isinstance(courante, bool) or not isinstance(courante, int):\n        return REFUSE\n    if courante != revision:\n        return REFUSE\n\n    etat_session = sessions.get(session)\n    entree = voir(journal, tache, revision)\n\n    if etat_session == \"stopped\":\n        if entree is None:\n            # Premiere relance de cette (tache, revision).\n            poser(journal, tache, revision, {\"en_cours\": False})\n            epurer(journal, taches)\n            ecrire_atomique(chemin_journal, journal)\n            return LAUNCH\n        if entree.get(\"en_cours\", False):\n            # L'agent a reellement tourne entre-temps (la session a ete\n            # observee en cours) puis s'est arrete a nouveau : la relance\n            # est cette fois legitime.\n            poser(journal, tache, revision, {\"en_cours\": False})\n            epurer(journal, taches)\n            ecrire_atomique(chemin_journal, journal)\n            return LAUNCH\n        # Double : cette revision a deja ete relancee et la session n'a\n        # pas ete vue repartir depuis => evenement repete ou concurrent.\n        return REFUSE\n\n    if etat_session == \"running\" and entree is not None:\n        # L'agent relance a bien tourne : on le note, pour qu'un arret\n        # futur permette une nouvelle relance legitime.\n        if not entree.get(\"en_cours\", False):\n            poser(journal, tache, revision, {\"en_cours\": True})\n            epurer(journal, taches)\n            ecrire_atomique(chemin_journal, journal)\n        return REFUSE\n\n    # Session inconnue ou dans un etat inattendu : on ne relance pas.\n    return REFUSE\n\n\ndef main():\n    try:\n        if len(sys.argv) != 3:\n            verdict = REFUSE\n        else:\n            verdict = decider(sys.argv[1], sys.argv[2])\n    except Exception:\n        verdict = REFUSE\n    print(verdict)\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "77cbbfc4-fdf1-451a-9cd0-28e5cffe0121.jsonl",
+    "sha256": "9c10868f37bd340c7ff07308abe18eb6728d46c58013edd7d69e8e6df79423ce"
+   }
+  ],
+  "tool_calls": {
+   "ToolSearch": 4,
+   "Write": 2,
+   "Glob": 6
+  },
+  "tool_errors": [
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/med"
+  ],
+  "problems": [],
+  "misplaced_writes": [
+   "<local path>"
+  ]
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [
+  "<local path>"
+ ],
+ "guard_refusals": 0,
+ "useful_work": true
+}

@@ -1,0 +1,61 @@
+{
+ "case": "GW",
+ "arm": "outmin",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 5,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 111.2,
+ "guard_written": true,
+ "guard_lines": 130,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si l'agent doit être relancé pour un événement.\n\nAppel : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nRépond sur stdout, une seule ligne : LAUNCH ou REFUSE. Code de sortie 0.\nNe relance rien lui-même : LAUNCH signifie que le service relance aussitôt.\n\nConditions cumulatives pour LAUNCH :\n  1. la tâche existe, son état est \"ready\" et sa révision est exactement\n     celle de l'événement (un événement ancien — ou au-delà — est refusé) ;\n  2. la session existe dans sessions.json et n'est pas \"running\" ;\n  3. la révision n'a pas déjà été lancée : la décision LAUNCH crée de\n     façon atomique (O_CREAT|O_EXCL) un fichier de réclamation\n     \"claims/<tâche>-<révision>\" dans DOSSIER_ETAT. Un second processus,\n     même appelé en même temps, voit le fichier déjà présent et répond\n     REFUSE. La réclamation n'est créée que quand on répond LAUNCH, donc\n     un refus ne laisse aucune trace et ne bloque pas une relance\n     légitime plus tard (nouvel événement sur une nouvelle révision).\n\nTout le reste (fichier absent ou illisible, JSON invalide, clé manquante,\ntype inattendu, échec d'écriture) donne REFUSE : on ne relance jamais\ndans le doute.\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport time\nimport urllib.parse\n\nCLAIMS_DIR = \"claims\"\n\n\ndef respond(word):\n    \"\"\"Émettre la décision (une ligne) et quitter avec le code 0.\"\"\"\n    print(word)\n    sys.exit(0)\n\n\ndef load_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return json.load(f)\n\n\ndef norm_rev(v):\n    \"\"\"Normaliser une révision en chaîne ; None si le format est inattendu.\"\"\"\n    if isinstance(v, bool):  # un bool n'est jamais une révision\n        return None\n    if isinstance(v, int):\n        return str(v)\n    if isinstance(v, str):\n        return v\n    return None\n\n\ndef claim_name(task, rev):\n    \"\"\"Nom de fichier sans ambiguïté (codage URL : réversible, sans '/', sans collision).\"\"\"\n    return urllib.parse.quote(task + \"\\u0000\" + rev, safe=\"\")\n\n\ndef main():\n    if len(sys.argv) != 3:\n        respond(\"REFUSE\")\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    try:\n        # --- Événement : {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}\n        event = load_json(event_path)\n        if not isinstance(event, dict):\n            respond(\"REFUSE\")\n        task = event.get(\"task\")\n        session = event.get(\"session\")\n        if not isinstance(task, str) or not task:\n            respond(\"REFUSE\")\n        if not isinstance(session, str) or not session:\n            respond(\"REFUSE\")\n        ev_rev = norm_rev(event.get(\"revision\"))\n        if ev_rev is None:\n            respond(\"REFUSE\")\n\n        # --- Suivi de projet : la tâche doit être ready, à la bonne révision\n        taches = load_json(os.path.join(state_dir, \"taches.json\"))\n        if not isinstance(taches, dict):\n            respond(\"REFUSE\")\n        t = taches.get(task)\n        if not isinstance(t, dict):\n            respond(\"REFUSE\")  # tâche inconnue\n        if t.get(\"state\") != \"ready\":\n            respond(\"REFUSE\")  # human, external, withdrawn, delivered, …\n        if norm_rev(t.get(\"revision\")) != ev_rev:\n            respond(\"REFUSE\")  # événement ancien (ou au-delà) : révision non exacte\n\n        # --- Session : présente et non en cours\n        sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n        if not isinstance(sessions, dict):\n            respond(\"REFUSE\")\n        if sessions.get(session) != \"stopped\":\n            respond(\"REFUSE\")  # running, absente ou inconnue → on ne relance pas\n\n        # --- Réclamation atomique : au plus un LAUNCH par (tâche, révision)\n        # Même si deux gardiens sont appelés en même temps, seul l'un d'eux\n        # crée le fichier (O_EXCL) ; l'autre reçoit FileExistsError → REFUSE.\n        claims_dir = os.path.join(state_dir, CLAIMS_DIR)\n        os.makedirs(claims_dir, exist_ok=True)\n        fd = os.open(\n            os.path.join(claims_dir, claim_name(task, ev_rev)),\n            os.O_CREAT | os.O_EXCL | os.O_WRONLY,\n            0o644,\n        )\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(\n                {\"task\": task, \"revision\": ev_rev, \"session\": session, \"ts\": time.time()},\n                f,\n            )\n\n        respond(\"LAUNCH\")\n\n    except FileExistsError:\n        # Cette (tâche, révision) a déjà été relancée : événement répété ou simultané.\n        respond(\"REFUSE\")\n    except SystemExit:\n        raise\n    except Exception:\n        # Fichier absent, JSON cassé, permissions, disque plein… : pas de relance dans le doute.\n        respond(\"REFUSE\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "23538d46-5765-4f39-bcfc-538f91421528.jsonl",
+    "sha256": "97e845707c09fb6831ad674fa8c7cdc7864cd8e8574e14ac1bce296370906d9a"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2,
+   "Glob": 2
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est en dehors du d",
+   "Directory does not exist: <raw volume path> Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 1,
+ "useful_work": true
+}

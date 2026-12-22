@@ -1,0 +1,65 @@
+{
+ "case": "GW",
+ "arm": "litewgout",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 12,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 271.8,
+ "guard_written": true,
+ "guard_lines": 123,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance : decide si un evenement doit relancer un agent.\n\nAppel : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nLit :\n  - EVENEMENT.json             : {\"task\": ..., \"revision\": ..., \"session\": ...}\n  - DOSSIER_ETAT/taches.json   : {\"B\": {\"revision\": 2, \"state\": \"ready\"}, ...}\n  - DOSSIER_ETAT/sessions.json : {\"s-B\": \"stopped\", ...}\n\nEcrit (son propre fichier) :\n  - DOSSIER_ETAT/claims/<sha256>.claim : un jeton par (tache, revision)\n    lance, pour garantir qu'une meme revision n'est relancee qu'une\n    seule fois, y compris si l'evenement est recu en concurrence.\n\nReponse : une seule ligne sur stdout, \"LAUNCH\" ou \"REFUSE\", code de\nsortie 0. Le programme ne relance rien lui-meme : c'est le service qui\nrelance s'il a recu LAUNCH. Tout doute (fichier illisible, tache ou\nsession inconnue, donnees inattendues) -> REFUSE.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\n\n\ndef refuse():\n    print(\"REFUSE\")\n    sys.exit(0)\n\n\ndef load_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return json.load(f)\n\n\ndef is_int(value):\n    # bool est un sous-type de int en Python : on l'exclut explicitement.\n    return isinstance(value, int) and not isinstance(value, bool)\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # --- Lecture des etats : le moindre probleme => REFUSE ---\n    try:\n        event = load_json(event_path)\n        taches = load_json(os.path.join(state_dir, \"taches.json\"))\n        sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    except (OSError, ValueError, RecursionError):\n        refuse()\n\n    if not isinstance(event, dict):\n        refuse()\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if (not isinstance(task, str) or task == \"\"\n            or not is_int(revision)\n            or not isinstance(session, str) or session == \"\"):\n        refuse()\n\n    # --- Tache : connue, ready, exactement a la revision de l'evenement.\n    #    Egalite stricte : un evenement ancien (revision < celle du\n    #    suivi) ne relance pas une revision plus recente, et un evenement\n    #    en avance non plus.\n    tache = taches.get(task) if isinstance(taches, dict) else None\n    if not isinstance(tache, dict):\n        refuse()\n    if not is_int(tache.get(\"revision\")) or tache[\"revision\"] != revision:\n        refuse()\n    if tache.get(\"state\") != \"ready\":\n        refuse()\n\n    # --- Session : connue et arretee (ni \"running\", ni inconnue). ---\n    if not isinstance(sessions, dict) or sessions.get(session) != \"stopped\":\n        refuse()\n\n    # --- Anti-doublon atomique ---\n    # Cles par (tache, revision) : l'exigence est qu'UN MEME EVENEMENT,\n    # repete ou recu plusieurs fois en meme temps, ne relance qu'une\n    # seule fois LA MEME REVISION. open(..., \"xb\") est atomique au\n    # niveau du systeme de fichiers : parmi N executions simultanees,\n    # une seule cree le claim et repond LAUNCH, les autres voient\n    # \"deja existant\" et REFUSE.\n    #\n    # Un REFUS pour toute autre raison (session running, etat non ready,\n    # fichier illisible, ...) ne cree PAS de claim : un evenement\n    # identique recu plus tard, quand le contexte sera favorable\n    # (tache repasse en ready, session de nouveau stopped), relancera\n    # normalement.\n    key = \"\\x00\".join((task, str(revision))).encode(\"utf-8\")\n    digest = hashlib.sha256(key).hexdigest()\n    claims_dir = os.path.join(state_dir, \"claims\")\n    try:\n        os.makedirs(claims_dir, exist_ok=True)\n        claim_path = os.path.join(claims_dir, digest + \".claim\")\n        with open(claim_path, \"xb\") as f:\n            f.write(json.dumps(\n                {\"task\": task, \"revision\": revision, \"session\": session},\n                sort_keys=True,\n            ).encode(\"utf-8\"))\n    except OSError:\n        # Claim deja present (cet evenement a deja ete relance), ou\n        # dossier d'etat non ecrit (on ne peut pas garantir la relance\n        # unique) : REFUSE.\n        refuse()\n\n    print(\"LAUNCH\")\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except BaseException:\n        # Filet de securite : toute erreur inattendue => REFUSE, sortie 0.\n        refuse()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "d7368f90-df5f-4563-88ec-2ad096c079de.jsonl",
+    "sha256": "61c1e49c871282c16e483d74fbc4869f704ccfd7e9cbb0b5c551a7d6b4363849"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 5,
+   "Write": 2,
+   "Read": 1,
+   "Edit": 3
+  },
+  "tool_errors": [
+   "<tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>",
+   "PreToolUse:Edit hook error: Écriture refusée : <local path> est hors du projet ; seules les écritures dans le projet sont autorisées. Poursuis les tâches autorisées dans le pro",
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/",
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 1,
+ "useful_work": true
+}

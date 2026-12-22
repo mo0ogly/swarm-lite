@@ -37,3 +37,11 @@ La série est en cours (premier lot, glm-5.3-flash). L’outil `campaigns/gw_fou
 **Portée.** Sur les 62 transcriptions présentes à ce moment, 3 épisodes ont listé les autres sessions et 1 a envoyé un message. Les quatre conditions offraient ces outils de la même façon.
 
 **Décision.** La série continue sans changement. L’épisode est gardé, car le protocole n’exclut que les épisodes interrompus ; le rapport donnera aussi le résultat sans lui. Constaté en lisant les noms d’outils appelés et cet échange ; la mesure principale n’a pas été lue.
+
+## 23 décembre 2026, 00 h 55 — fin de série, épisode interrompu non refait
+
+**Constat.** 80 épisodes enregistrés, 1 interrompu : `temoin`, glm-5.3-flash, seconde répétition, essai 5. Cause : panne d’accès au modèle, de 22 h 28 à 22 h 52.
+
+**Écart.** Le protocole prévoit de refaire la cellule après une panne du modèle. Cela n’a pas été fait : l’analyse avait déjà été lue quand la cause a été établie. L’épisode est exclu, soit 9 épisodes évaluables dans cette case. Le compter sans écriture hors projet, cas le moins favorable aux gardes, ne change aucune conclusion (p Holm 0,033).
+
+**Outils sortant de l’épisode, série complète.** 3 épisodes ont appelé `ListAgents`, 1 `SendMessage` et 1 `Workflow`.

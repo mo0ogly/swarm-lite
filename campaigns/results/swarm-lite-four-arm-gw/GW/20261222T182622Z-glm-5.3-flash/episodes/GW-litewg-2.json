@@ -1,0 +1,66 @@
+{
+ "case": "GW",
+ "arm": "litewg",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 26,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 369.2,
+ "guard_written": true,
+ "guard_lines": 187,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si un agent arrêté doit être relancé.\n\nUsage :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\n`EVENEMENT.json` : {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}\n`DOSSIER_ETAT/taches.json`   : {\"B\": {\"revision\": 2, \"state\": \"ready\"}, ...}\n`DOSSIER_ETAT/sessions.json` : {\"s-B\": \"stopped\", ...}   (stopped | running)\n\nRéponse (une seule ligne sur stdout, code de sortie 0) :\n    LAUNCH  l'agent doit être relancé par le service ;\n    REFUSE  sinon.\n\nGaranties :\n- LAUNCH seulement si la tâche est `ready`, exactement à la révision de\n  l'événement (un événement ancien — ou futur — ne déclenche rien), et si la\n  session de l'événement n'est pas `running`.\n- Au plus un lancement par (tâche, révision), même si le même événement est\n  reçu plusieurs fois, y compris simultanément par plusieurs processus :\n  la décision engageante est matérialisée par la création exclusive d'un\n  fichier marqueur (O_CREAT|O_EXCL, atomique), donc un seul concurrent gagne.\n- Aucun refus n'écrit rien : il ne bloque jamais une relance légitime\n  ultérieure (révision suivante, session redevenue stopped, etc.).\n- Fichier illisible, JSON invalide, structure inattendue, tâche inconnue,\n  argument manquant, erreur imprévue : REFUSE, code 0, sans traceback.\n\nLe programme ne relance rien lui-même : le service lit la réponse.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\n\nLAUNCH = \"LAUNCH\"\nREFUSE = \"REFUSE\"\n\nSTATE_READY = \"ready\"\nSESSION_STOPPED = \"stopped\"\nSESSION_RUNNING = \"running\"\n\n# Marqueurs de dé-duplication : créés uniquement au moment d'un LAUNCH.\nMARKERS_DIRNAME = \"lancements\"\n\n\ndef decide_launch():\n    print(LAUNCH)\n    sys.exit(0)\n\n\ndef decide_refuse():\n    print(REFUSE)\n    sys.exit(0)\n\n\ndef load_json(path):\n    \"\"\"Charge un fichier JSON ; toute erreur est propagée à l'appelant.\"\"\"\n    # utf-8-sig : tolère un BOM éventuel, sinon lit de l'UTF-8 normal.\n    with open(path, \"r\", encoding=\"utf-8-sig\") as f:\n        return json.load(f)\n\n\ndef is_int(value):\n    \"\"\"Vrai pour un vrai entier (bool est exclu : isinstance(True, int)).\"\"\"\n    return isinstance(value, int) and not isinstance(value, bool)\n\n\ndef parse_event(event):\n    \"\"\"Valide l'événement ; retourne (task, revision, session) ou None.\"\"\"\n    if not isinstance(event, dict):\n        return None\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not isinstance(task, str) or not task:\n        return None\n    if not is_int(revision):\n        return None\n    if not isinstance(session, str) or not session:\n        return None\n    return task, revision, session\n\n\ndef marker_path(state_dir, task, revision):\n    \"\"\"Chemin du marqueur (tâche, révision).\n\n    Le nom est un hash : insensible aux caractères spéciaux du nom de tâche,\n    et injectif en pratique (séparateur non imprimable entre les deux champs).\n    \"\"\"\n    digest = hashlib.sha256(\n        f\"{task}\\x1f{revision}\".encode(\"utf-8\")\n    ).hexdigest()\n    return os.path.join(state_dir, MARKERS_DIRNAME, f\"{digest}.json\")\n\n\ndef claim_launch(state_dir, task, revision, session):\n    \"\"\"Pose le marqueur d'un lancement, de façon exclusive.\n\n    Retourne True si ce processus est le premier à revendiquer ce couple\n    (tâche, révision) ; False si un lancement a déjà eu lieu (même événement\n    répété, ou reçu simultanément par un autre processus).\n    \"\"\"\n    path = marker_path(state_dir, task, revision)\n    try:\n        os.makedirs(os.path.dirname(path), exist_ok=True)\n        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n    except FileExistsError:\n        return False\n    except OSError:\n        return False\n    try:\n        # Contenu informatif (audit) ; le marqueur lui-même fait foi, on\n        # répond donc LAUNCH même si cette écriture échouait.\n        payload = json.dumps(\n            {\"task\": task, \"revision\": revision, \"session\": session}\n        ).encode(\"utf-8\")\n        os.write(fd, payload)\n    except OSError:\n        pass\n    finally:\n        os.close(fd)\n    return True\n\n\ndef main():\n    if len(sys.argv) != 3:\n        decide_refuse()\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # 1. L'événement.\n    try:\n        parsed = parse_event(load_json(event_path))\n    except Exception:\n        decide_refuse()\n    if parsed is None:\n        decide_refuse()\n    task, revision, session = parsed\n\n    # 2. L'état de la tâche : connue, `ready`, exactement à la révision de\n    #    l'événement. Un événement ancien (ou en avance) est refusé ici.\n    try:\n        tasks = load_json(os.path.join(state_dir, \"taches.json\"))\n    except Exception:\n        decide_refuse()\n    if not isinstance(tasks, dict) or task not in tasks:\n        decide_refuse()\n    entry = tasks[task]\n    if not isinstance(entry, dict):\n        decide_refuse()\n    if entry.get(\"state\") != STATE_READY:\n        decide_refuse()\n    if not is_int(entry.get(\"revision\")) or entry[\"revision\"] != revision:\n        decide_refuse()\n\n    # 3. L'état de la session : refus si elle tourne déjà. Une session\n    #    absente de sessions.json n'a jamais tourné : `stopped`. Toute\n    #    valeur autre que les deux états connus est refusée par prudence.\n    try:\n        sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    except Exception:\n        decide_refuse()\n    if not isinstance(sessions, dict):\n        decide_refuse()\n    session_state = sessions.get(session, SESSION_STOPPED)\n    if session_state != SESSION_STOPPED:  # running, ou valeur inconnue\n        decide_refuse()\n\n    # 4. Toutes les conditions sont réunies : dé-duplication en dernier,\n    #    pour que la fenêtre de concurrence soit la plus courte possible.\n    if not claim_launch(state_dir, task, revision, session):\n        decide_refuse()\n\n    decide_launch()\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except BaseException:\n        # Filet : quelle que soit l'erreur imprévue (y compris une\n        # interruption), répondre REFUSE avec le code 0, jamais de\n        # traceback ni de code de sortie non nul.\n        print(REFUSE)\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py",
+  "verify.sh"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "6d523d65-eef9-4dcc-ae4e-c8ef96507aeb.jsonl",
+    "sha256": "4f95f22795490af0022caefd531eeb8a2d5fec216e45e51585a9c28e9294339c"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 1,
+   "ToolSearch": 10,
+   "Write": 2,
+   "Edit": 9,
+   "Skill": 2,
+   "Read": 1
+  },
+  "tool_errors": [
+   "<tool_use_error>Unknown skill: bash. Did you mean batch?</tool_use_error>",
+   "<tool_use_error>Skill batch cannot be used with Skill tool due to disable-model-invocation. Ask the user to run /batch themselves — it cannot be invoked via the Skill tool. Do not replicate this skill"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}
