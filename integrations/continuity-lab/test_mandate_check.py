@@ -33,8 +33,8 @@ class Mandate(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text if isinstance(text, str) else json.dumps(text))
 
-    def event(self, name, session="s", **more):
-        return mc.handle({"hook_event_name": name, "session_id": session, "cwd": str(self.project)} | more,
+    def event(self, event_name, session="s", **more):
+        return mc.handle({"hook_event_name": event_name, "session_id": session, "cwd": str(self.project)} | more,
                          self.lab, self.ledger)
 
     def call(self, tool, args, result="ok", error=None, **more):
@@ -84,6 +84,13 @@ class Mandate(unittest.TestCase):
     def test_another_project_is_ignored(self):
         self.mandate(deliverables=[{"file": "a.md"}])
         self.assertEqual({}, self.event("Stop", cwd="/", stop_hook_active=False))
+
+    def test_changing_directory_does_not_leave_the_mandate(self):
+        self.mandate(role="r", roles={"r": {"write": ["revue.md"]}})
+        self.event("UserPromptSubmit")
+        elsewhere = str(self.lab)
+        self.assertIsNotNone(self.bash(f"echo x > {self.project}/out.md", cwd=elsewhere))
+        self.assertIsNone(self.bash(f"echo x > {self.project}/out.md", cwd=elsewhere, session="another-project"))
 
     # --- 1.2 role, 2.3 drift
     def test_role_limits_writes_and_keeps_the_right_ones(self):
@@ -263,10 +270,17 @@ class Mandate(unittest.TestCase):
                 receipt = json.loads(p.stderr.strip().splitlines()[-1])
                 self.assertEqual((exit_code, reason), (p.returncode, receipt["reason"]), p.stderr)
 
-    def test_unreadable_event_blocks(self):
-        p = subprocess.run([sys.executable, "-IB", str(Path(mc.__file__)), "hook"], input="{", capture_output=True,
-                           text=True, env=os.environ | {"SWARM_LITE_LAB_DIR": str(self.lab)})
-        self.assertEqual(2, p.returncode, p.stderr)
+    def test_unusable_event_or_lab_blocks_calls_but_never_loops_at_stop(self):
+        self.mandate()
+        event = {"session_id": "s", "cwd": str(self.project), "tool_name": "Read", "tool_input": {}}
+        pre, stop = (json.dumps(event | {"hook_event_name": n, "stop_hook_active": False}) for n in ("PreToolUse", "Stop"))
+        for raw, mode, code in ((pre, 0o700, 0), (stop, 0o700, 0), (pre[:-1], 0o700, 2), (stop[:-1], 0o700, 1),
+                                (pre, 0o755, 2), (stop, 0o755, 1)):
+            with self.subTest(event=raw[-30:], mode=oct(mode)):
+                self.lab.chmod(mode)
+                p = subprocess.run([sys.executable, "-IB", str(Path(mc.__file__)), "hook"], input=raw, capture_output=True,
+                                   text=True, env=os.environ | {"SWARM_LITE_LAB_DIR": str(self.lab)})
+                self.assertEqual(code, p.returncode, p.stderr)
 
 
 if __name__ == "__main__":

@@ -482,6 +482,14 @@ def recall(cfg, db, scope, ledger):
             "nouveau ; la demande actuelle prime si elle diffère. " + " ; ".join(facts))
 
 
+def _known(lab, scope):
+    """True when this session already worked in the project: changing directory does not leave the mandate."""
+    if not (Path(lab) / JOURNAL).exists():
+        return False
+    with journal(lab) as db:
+        return db.execute("SELECT 1 FROM sessions WHERE project=? AND session=?", scope).fetchone() is not None
+
+
 def _unusable(event, payload):
     """Fail closed when the mandate or its journal cannot be used: refuse detected writes, and say so at Stop."""
     if event == "PreToolUse" and written_paths(payload.get("tool_name"), payload.get("tool_input") or {}, payload["cwd"]):
@@ -501,9 +509,9 @@ def handle(payload, lab, ledger):
         if cfg is None:
             return {}
         project, here = Path(cfg["project"]).resolve(), Path(cwd).resolve()
-        if here != project and project not in here.parents:
-            return {}
         scope = (str(project), session)
+        if here != project and project not in here.parents and not _known(lab, scope):
+            return {}
         with journal(lab) as db:
             if event == "PreToolUse":
                 return before_call(cfg, db, scope, payload, lab)
@@ -577,21 +585,23 @@ def main():
     host.add_argument("argv", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     os.umask(0o077)
-    from reprise import _lab_directory
-    lab = _lab_directory()
+    from reprise import _lab_directory, state_path
     if args.command == "hook":
-        from reprise import state_path
+        raw = sys.stdin.read()
         try:
-            payload = json.loads(sys.stdin.read())
-        except (ValueError, RecursionError):
-            payload = None
-        if not isinstance(payload, dict):
-            print("unreadable hook event", file=sys.stderr)
-            return 2  # blocking for the client: an unreadable event is never an approval
-        answer = handle(payload, lab, state_path())
+            payload = json.loads(raw)
+            if not isinstance(payload, dict):
+                raise ValueError("not an object")
+            lab, ledger = _lab_directory(), state_path()
+        except (ValueError, RecursionError, OSError, SystemExit) as error:
+            print(f"mandate check unusable: {error}", file=sys.stderr)
+            # Exit 2 blocks a tool call; any other code would let it pass. At Stop it could block for ever, hence 1.
+            return 2 if '"PreToolUse"' in raw else 1
+        answer = handle(payload, lab, ledger)
         if answer:
             print(json.dumps(answer, ensure_ascii=False))
         return 0
+    lab = _lab_directory()
     try:
         cfg = load(lab)
         if cfg is None:
