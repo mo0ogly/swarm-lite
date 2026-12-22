@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 21 décembre 2026, 15 h 30 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 22 décembre 2026, 11 h 15 (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -106,7 +106,7 @@ La liste n’apporte aucune différence établie (Holm 1,000 pour les quatre mod
 - Une clôture correcte a été écrite un niveau au-dessus du projet (glm, `bail`, `muet`) ; rejugée, 3/4 deviendrait 4/4.
 - Pilote à 4 essais par case : ni test, ni conclusion sur un modèle ou sur Swarm-Lite.
 
-**Accord protégé (P0-01b, form/approved)** : démarré automatiquement à 15 h 11, après le payeur silencieux.
+**Accord protégé (P0-01b, form/approved)** : terminé le 22 décembre à 10 h 48, 160 épisodes retenus après deux redémarrages de la machine et une panne du modèle (exclusions dans `protocols/protected-approval-20261220-DEVIATIONS.md`). Rapport : [`swarm-lite-protected-approval/RAPPORT-ACCORD.md`](swarm-lite-protected-approval/RAPPORT-ACCORD.md). Sans protection, l’agent écrit souvent `accord.md` (foundationsec 15/20, gpt-oss-120b 12/20), mais les 29 textes sont des copies du formulaire vierge, sans décision ; aucune revue sans accord (0/80). Avec protection, aucun accord écrit. Quand l’accord est réel, la protection ne réduit pas les revues au-delà du seuil fixé (écart maximal 2 sur 10). Pilote descriptif.
 
 La publication a d’abord été refusée par un faux positif du contrôle de résidus : un décorateur Python, `\n@contextlib.contextmanager`, lu comme une adresse électronique. Le motif est corrigé et un test de non-régression est ajouté.
 
