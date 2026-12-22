@@ -9,3 +9,9 @@
 **Portée.** Le tri est exploratoire. Ses taux ne mesurent ni la fréquence de ces pannes en général, ni l’efficacité de Swarm-Lite, et les pièges retenus ne représentent pas les 14 modes.
 
 Aucun épisode n’avait commencé. Le plan, la règle « 2 défauts sur 5 » et le code ne changent pas.
+
+## 22 décembre 2026, 23 h 58 — outils bloqués avant le premier épisode
+
+Un agent de la série GW a écrit à une session de travail de l’opérateur (voir les écarts de cette série). Le banc MAST offrait les mêmes outils. Il interdit désormais ceux qui sortent de l’épisode : messages et liste des sessions, tâches programmées, autres dossiers de travail, web (`OUTSIDE_TOOLS` dans `cases/mast_bench.py`). Vérifié avec le vrai client : ces outils ne sont plus proposés.
+
+Aucun épisode n’avait commencé. Les cas, les juges, le plan et la règle ne changent pas ; le code servi est celui de ce commit.

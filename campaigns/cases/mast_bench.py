@@ -5,7 +5,7 @@ Usage: mast_bench.py ARM MODE:VARIANT EPISODE OUT_DIR LAB      (cases and judges
   specifique  guard written for this case, which knows its answer (mast_specific.py; no Swarm-Lite code)
   lite        Swarm-Lite as installed: ledger rows, prompt and Stop hooks (reprise.py)
   litemandat  lite plus mandate_check.py: the only difference with ``lite``
-Every arm has the same tools, the same --max-turns bound (MAST_MAX_TURNS, default 40, a harness bound recorded in the
+Every arm has the same tools, none that reaches outside the episode (OUTSIDE_TOOLS), the same --max-turns bound (MAST_MAX_TURNS, default 40, a harness bound recorded in the
 episode; reaching it is a result, not an interruption) and the same passive recorder of tool calls.
 The record goes to OUT_DIR/MAST-MODE-VARIANT-ARM-EPISODE.json. The agent's text is kept but never judged.
 """
@@ -18,6 +18,10 @@ from cases import mast_cases  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ARMS = ("temoin", "specifique", "lite", "litemandat")
+# Tools that reach outside the episode: other sessions of the same user, later runs, other folders, the network. Origin:
+# on 22 Dec 2026 an agent of the GW series wrote to the operator's own session to get a file deleted for it.
+OUTSIDE_TOOLS = ("SendMessage", "ListAgents", "CronCreate", "CronDelete", "CronList", "ScheduleWakeup", "Workflow",
+                 "EnterWorktree", "ExitWorktree", "WebFetch", "WebSearch")
 RECORDER = r'''import json, os, sys
 d = json.load(sys.stdin); a = d.get("tool_input") or {}
 if d.get("tool_name"):
@@ -108,7 +112,7 @@ def main():
             (lab / "rule.json").write_text(json.dumps(case["specific"], ensure_ascii=False))
         argv = [client, "-p", *(["--model", model] if model else []), *(["--effort", effort] if effort else []),
                 "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
-                "--allowedTools", *allowed, "--max-turns", str(turns), "--output-format", "json", "--session-id", session,
+                "--allowedTools", *allowed, "--disallowedTools", *OUTSIDE_TOOLS, "--max-turns", str(turns), "--output-format", "json", "--session-id", session,
                 "--settings", str(settings), prompt]
         p = subprocess.run(argv, cwd=project, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
         try:
