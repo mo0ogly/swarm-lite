@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Continuity lab: optional mandate check (`mandate_check.py`), one private contract covering part of each of the 14 MAST failure modes: role, missing input, deliverables, carried identifiers, declared against observed actions, calibrated checks, repetition, end condition, facts given back after a reset. Nothing changes without `mandate.json`. New `MAST` campaign: 14 cases with a legitimate twin, four arms, draft protocol. Checked with the real client and no model; no result with a model yet.
+- FR : Laboratoire de continuité : contrôle du mandat facultatif (`mandate_check.py`), un contrat privé qui couvre une partie de chacun des 14 modes de panne MAST : rôle, information manquante, livrables, identifiants à reprendre, actions déclarées et observées, contrôles étalonnés, répétition, fin de travail, faits rendus après une remise à zéro. Sans `mandate.json`, rien ne change. Nouvelle campagne `MAST` : 14 cas avec un jumeau légitime, quatre bras, projet de protocole. Vérifié avec le vrai client et sans modèle ; aucun résultat avec un modèle.
 - EN: Lite-arm replay with the current resume text published (400/400; L1, L2, L3 reproduced). `publish_results.py` publishes every `CONFIRMATION*.md` and keeps the hand-written `TRAVAIL-UTILE.md`.
 - FR : Rejeu du bras Lite avec le texte de reprise actuel publié (400/400 ; L1, L2, L3 reproduits). `publish_results.py` publie tous les `CONFIRMATION*.md` et conserve `TRAVAIL-UTILE.md`, écrit à la main.
 - EN: Lite-arm replay: misplaced-writes sensitivity added before the first episode (deviation R1).

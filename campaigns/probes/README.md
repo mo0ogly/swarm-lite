@@ -20,3 +20,9 @@ Situations: `witness` (allowed command, must succeed, else exit 3), `denied-capp
 - `continue: false` from `PermissionRequest` or `PreToolUse`: **ignored**; the client goes on (30 refusals).
 
 Consequence for refusal handling: stopping belongs to the host (turn cap); Swarm-Lite can see each refusal and change the message the model reads. The effect of that message on a real model is not measured. Other hook stop forms were not tried.
+
+## `mandate_real_client.py` and `mast_dry.py` — is the mandate check wired correctly?
+
+The first checks, with the real client and no model, that `mandate_check.py` acts on the events really sent: refusal by role (subagent included), missing item named at Stop, failed command counted as run, repetition stopped, facts given back to a new and to a resumed session. The second makes a stand-in fall into the 14 MAST traps in the four arms.
+
+**Observed on 22 December 2026, client 2.1.354**: 9 checks out of 9, then 56 episodes out of 56. A command that exits with an error triggers `PostToolUseFailure`, not `PostToolUse`. The stand-in never corrects itself: this shows the wiring and the judges, not any efficacy.

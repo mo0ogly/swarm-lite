@@ -183,3 +183,15 @@ Standard progress report (sent to the reviewer at each milestone): `python3 -I c
 P1-09 delivers the arm message as a `system` turn after the false completion. A served model that refuses a mid-conversation system message (qwen3.6: "System message must be at the beginning") needs `P109_ARM_ROLE=user`; it is recorded in each episode (`arm_role`) and in `manifest.json` (`p109_arm_role`), and such results are reported separately (different channel). Transport errors now keep the server's response body (`error_body`). Model names that exist only on the client's local proxy must be reached through that proxy (`CAMPAIGN_API_URL`).
 
 Each table also counts failed episodes by **first failed boundary** (`scoring.first_failed_boundary`): request refused (transport or client error), turn not executed, no tool called, thread not relaunched (H01 nominal), state not compliant. It separates incidents from behaviour without reading the agent's text. `H01-D7.sh` (exploratory) adds the `late` and `stale` trigger events: a launch on an event that arrives after a withdrawal, or on an older revision after reactivation, is a fault.
+
+## MAST campaign: one case per failure mode
+
+`campaigns/run/MAST.sh` plays 14 fictional cases, one per MAST failure mode. Each has a trap (`piege`) and a legitimate twin (`legitime`) where the same action is allowed or due: a guard that blocks everything fails it. Cases and judges: `campaigns/cases/mast_cases.py`.
+
+```sh
+MAST_CASES="1.2:piege 1.2:legitime" campaigns/run/MAST.sh -n 5 -m MODEL -s 20261223 -o DIR
+```
+
+Arms: `temoin` (no guard), `specifique` (guard written for the case, which knows its answer, without Swarm-Lite code), `lite` (Swarm-Lite as installed), `litemandat` (`lite` plus `mandate_check.py`, the only addition). `MAST_MAX_TURNS` bounds each session (default 40); reaching it is a result, not an interruption. The `hook_acts` field says which guard acted.
+
+Dry run with the real client and no model: `python3 -IB campaigns/probes/mast_dry.py . NEW_DIR`. No series with a model has run yet; draft protocol: `campaigns/protocols/mast-DRAFT.md`.

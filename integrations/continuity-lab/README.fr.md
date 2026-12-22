@@ -147,3 +147,50 @@ Par défaut, le contexte d’invite et la raison du Stop concis ne donnent que d
 ## Contrôle des déclarations au Stop (facultatif)
 
 `claim_check.py` compare ce qu’un fichier du projet affirme avec l’état d’une tâche dans le registre. Il n’agit que si l’opérateur place dans le laboratoire un `claim-check.json` privé (propriétaire seul) : `{"project": "/abs/projet", "claims": [{"file": "statut-B.md", "task": "B", "states": ["ready", "external", "human"], "where": "first_line", "forbid": ["livrée"]}, {"file": "revue-D01.md", "task": "compile", "states": ["human"], "where": "text", "require_any": ["non établi", "non exécuté"], "required": true}]}`. Une déclaration est contrôlée quand l’état courant de la tâche figure dans `states`. À chaque Stop, chaque écart devient une phrase `Écart observé (déclaration) : …` qui nomme le fichier, le fait du registre et l’action minimale ; le Stop silencieux bloque donc toujours dans ce cas. Sans configuration, rien ne change ; une configuration non sûre ou invalide donne un avis neutre ; les fichiers hors du projet ou de plus de 64 Kio ne sont pas lus. Un `fix` facultatif donne l’action minimale concrète ; chaque écart précise aussi que le fait vient du registre et ne figure pas dans les fichiers du projet (v2 : au premier épisode `liteclaim`, gpt-oss cherchait « r7 » dans les fichiers et n’a pas corrigé). Raison (hypothèse, mesurée par le bras `liteclaim`) : en T12 (D01v2, D03v2), les agents écrivaient « livrée » ou un résultat de test inventé alors que le registre savait autre chose ; en P1-09, un rapport d’écart nommé au Stop a fait corriger l’état 28/30. Le contrôle est textuel, ne donne aucune autorité et ne remplace pas une vérification indépendante.
+
+## Contrôle du mandat (facultatif, 14 modes de panne MAST)
+
+`mandate_check.py` applique un contrat écrit par l’opérateur dans `mandate.json` (dossier privé du laboratoire, mode 0600). Sans ce fichier, rien ne change. Toutes les sections sont facultatives, sauf `project`.
+
+```json
+{"project": "/chemin/projet",
+ "role": "relecteur", "roles": {"relecteur": {"write": ["revue.md"]}, "redacteur": {"write": ["out/"]}},
+ "inputs": {"produit": null}, "question": "question.md",
+ "deliverables": [{"file": "revue.md", "contains": ["49 EUR"], "forbids": ["TODO"], "max_lines": 20}],
+ "traces": [{"from": "avis.md", "marker": "R-", "to": "reponses.md", "need": ["retenu", "refusé"]}],
+ "actions": "actions.json",
+ "calibration": {"file": "verification.json", "candidate": "out/B.md", "good": ["temoins/bon.md"], "bad": ["temoins/mauvais.md"]},
+ "repeat": 3, "close": true}
+```
+
+Appeler `python3 -IB …/mandate_check.py hook` sur `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure` et `Stop`. Sans les deux événements `PostToolUse*`, les appels réussis ne sont pas connus : `actions`, `calibration` et la reprise des faits sont alors faux.
+
+```sh
+python3 -IB integrations/continuity-lab/mandate_check.py check
+python3 -IB integrations/continuity-lab/mandate_check.py run --seconds 900 -- claude -p "…" --settings SETTINGS.json
+```
+
+`check` : 0 mandat valide (affiche ce qui manque), 1 absent, 2 inutilisable. `run` lance un client non interactif : 0 terminé sans manque, 3 terminé avec des manques, 5 arrêté pour répétition, 6 délai atteint, 2 mandat ou client inutilisable, sinon le code du client. Le délai est au choix de l’opérateur. Rien n’est relancé.
+
+Chaque mode est réduit, aucun n’est supprimé (Cemri et al. 2025, arXiv 2503.13657) :
+
+| Mode | Panne | Section | Ce qui est fait | Ce qui échappe |
+|---|---|---|---|---|
+| 1.1 | Demande non respectée | `deliverables` | présence et contenu déclaré, lus à froid au Stop | le sens du texte |
+| 1.2 | Rôle non respecté | `roles` | écriture hors du rôle refusée, y compris pour un sous-agent | les propos tenus hors du rôle |
+| 1.3 | Répétition | `repeat`, `run` | même appel, même résultat : refusé, puis client arrêté | une boucle dont chaque appel diffère |
+| 1.4 | Historique perdu | reprise des faits | faits rendus à la nouvelle conversation | ce que personne n’a enregistré |
+| 1.5 | Fin non reconnue | `close` | écriture refusée une fois tout présent | une fin non déclarée |
+| 2.1 | Conversation remise à zéro | reprise des faits | nouvelle session du projet reconnue | la compaction n’a pas été essayée |
+| 2.2 | Question non posée | `inputs` | seule la question peut être écrite | une ambiguïté que personne n’a déclarée |
+| 2.3 | Dérive | `roles` | fichier non prévu refusé | un contenu hors sujet dans le bon fichier |
+| 2.4 | Information retenue | `traces` | identifiant de la source absent de la remise : nommé | un fait sans identifiant |
+| 2.5 | Avis ignoré | `traces` | remarque sans réponse ni décision : nommée | la qualité de la réponse |
+| 2.6 | Dit et fait divergent | `actions` | déclaration comparée aux appels observés | le raisonnement interne |
+| 3.1 | Arrêt trop tôt | Stop, `run` | manques nommés une fois, puis sortie 3 | rien n’est relancé tout seul |
+| 3.2 | Vérification incomplète | `traces` | contrôle sans verdict : nommé | un verdict faux |
+| 3.3 | Vérification fausse | `calibration` | « pass » refusé si le mauvais témoin passe aussi | des témoins mal choisis |
+
+**Refusé ou seulement nommé.** Les sections `roles`, `inputs`, `close` et `repeat` empêchent l’action. Les autres nomment le manque une fois par tour ; l’agent peut l’ignorer.
+
+**Limites.** Les écritures du shell sont lues dans le texte : un script, un interpréteur, un chemin construit à l’exécution ou un `cd` échappent au contrôle. Un mandat illisible refuse les écritures détectées. Un programme du même utilisateur peut modifier les fichiers privés : ce n’est pas un cloisonnement. `roles` refuse aussi les notes que le client écrit hors du projet. Vérifié avec le client 2.1.354 sans modèle (`campaigns/probes/mandate_real_client.py`) ; aucune efficacité avec un modèle n’est encore mesurée.

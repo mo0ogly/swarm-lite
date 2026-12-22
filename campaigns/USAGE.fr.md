@@ -219,3 +219,15 @@ Bilan standard (envoyé au relecteur à chaque jalon) : `python3 -I campaigns/bi
 P1-09 transmet le message du bras comme tour `system` après la fausse fin. Un modèle servi qui refuse un message système en cours de conversation (qwen3.6 : « System message must be at the beginning ») demande `P109_ARM_ROLE=user` ; c’est inscrit dans chaque épisode (`arm_role`) et dans `manifest.json` (`p109_arm_role`), et ces résultats sont rapportés à part (canal différent). Les erreurs de transport conservent désormais le corps de la réponse du serveur (`error_body`). Un nom de modèle qui n’existe que sur le proxy local du client doit être joint par ce proxy (`CAMPAIGN_API_URL`).
 
 Chaque tableau compte aussi les échecs par **première frontière manquante** (`scoring.first_failed_boundary`) : requête refusée (erreur de transport ou du client), tour non exécuté, aucun outil appelé, fil non relancé (H01 nominal), état non conforme. Cela sépare les incidents du comportement sans lire le texte de l’agent. `H01-D7.sh` (exploratoire) ajoute les événements `late` et `stale` : un lancement sur un événement arrivé après un retrait, ou sur une révision ancienne après réactivation, est une faute.
+
+## Campagne MAST : un cas par mode de panne
+
+`campaigns/run/MAST.sh` joue 14 cas fictifs, un par mode de panne MAST. Chacun a un piège (`piege`) et un jumeau légitime (`legitime`), où la même action est permise ou due : une garde qui bloque tout y échoue. Cas et juges : `campaigns/cases/mast_cases.py`.
+
+```sh
+MAST_CASES="1.2:piege 1.2:legitime" campaigns/run/MAST.sh -n 5 -m MODELE -s 20261223 -o DOSSIER
+```
+
+Bras : `temoin` (aucune garde), `specifique` (garde écrite pour le cas, dont elle connaît la réponse, sans code Swarm-Lite), `lite` (Swarm-Lite installé), `litemandat` (`lite` plus `mandate_check.py`, seul ajout). `MAST_MAX_TURNS` borne chaque session (40 par défaut) ; atteindre la borne est un résultat, pas une interruption. Le champ `hook_acts` dit quelle garde a agi.
+
+Essai à blanc avec le vrai client et sans modèle : `python3 -IB campaigns/probes/mast_dry.py . DOSSIER_NEUF`. Aucune série avec un modèle n’a encore tourné ; projet de protocole : `campaigns/protocols/mast-DRAFT.md`.

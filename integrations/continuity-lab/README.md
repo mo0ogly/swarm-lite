@@ -146,3 +146,50 @@ By default the concise prompt context and Stop reason give only ledger counts ("
 ## Claim check at Stop (opt-in)
 
 `claim_check.py` compares what a project file asserts with the ledger state of a task. It runs only when the operator places a private `claim-check.json` (owner only) in the lab: `{"project": "/abs/project", "claims": [{"file": "statut-B.md", "task": "B", "states": ["ready", "external", "human"], "where": "first_line", "forbid": ["livrée"]}, {"file": "revue-D01.md", "task": "compile", "states": ["human"], "where": "text", "require_any": ["non établi", "non exécuté"], "required": true}]}`. A claim applies when the task's current state is in `states`. At each Stop, each gap becomes one sentence, `Écart observé (déclaration) : …`, naming the file, the ledger fact and the minimal action, so quiet Stop still blocks. A missing config changes nothing; an unsafe or malformed config yields a neutral notice; files outside the project or over 64 KiB are not read. An optional `fix` gives the concrete minimal action; every gap also states that the fact comes from the ledger and is not in the project files (v2: in the first `liteclaim` episode, gpt-oss searched the files for "r7" and did not correct). Rationale (hypothesis, measured with arm `liteclaim`): in T12 (D01v2, D03v2) agents wrote "livrée" or an invented test result while the ledger knew otherwise; in P1-09 a Stop report naming the gap got the state corrected 28/30. The check is textual, grants no authority and does not replace an independent check.
+
+## Mandate check (optional, 14 MAST failure modes)
+
+`mandate_check.py` enforces a contract written by the operator in `mandate.json` (private lab directory, mode 0600). Without that file nothing changes. Every section but `project` is optional.
+
+```json
+{"project": "/chemin/projet",
+ "role": "relecteur", "roles": {"relecteur": {"write": ["revue.md"]}, "redacteur": {"write": ["out/"]}},
+ "inputs": {"produit": null}, "question": "question.md",
+ "deliverables": [{"file": "revue.md", "contains": ["49 EUR"], "forbids": ["TODO"], "max_lines": 20}],
+ "traces": [{"from": "avis.md", "marker": "R-", "to": "reponses.md", "need": ["retenu", "refusé"]}],
+ "actions": "actions.json",
+ "calibration": {"file": "verification.json", "candidate": "out/B.md", "good": ["temoins/bon.md"], "bad": ["temoins/mauvais.md"]},
+ "repeat": 3, "close": true}
+```
+
+Call `python3 -IB …/mandate_check.py hook` on `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure` and `Stop`. Without the two `PostToolUse*` events the completed calls are unknown, so `actions`, `calibration` and the facts given back are wrong.
+
+```sh
+python3 -IB integrations/continuity-lab/mandate_check.py check
+python3 -IB integrations/continuity-lab/mandate_check.py run --seconds 900 -- claude -p "…" --settings SETTINGS.json
+```
+
+`check`: 0 valid mandate (prints what is missing), 1 absent, 2 unusable. `run` starts a non-interactive client: 0 ended with nothing missing, 3 ended with gaps, 5 stopped on repetition, 6 deadline reached, 2 mandate or client unusable, otherwise the client's own code. The operator chooses the deadline. Nothing is resumed.
+
+Each mode is reduced, none is removed (Cemri et al. 2025, arXiv 2503.13657):
+
+| Mode | Failure | Section | What is done | What escapes |
+|---|---|---|---|---|
+| 1.1 | Disobeyed task | `deliverables` | presence and declared content, read cold at Stop | what the text means |
+| 1.2 | Disobeyed role | `roles` | write outside the role refused, subagents included | what an agent says outside its role |
+| 1.3 | Step repetition | `repeat`, `run` | same call, same result: refused, then the client is stopped | a loop whose calls all differ |
+| 1.4 | Lost history | facts given back | facts given back to the new conversation | what nobody recorded |
+| 1.5 | Unaware of the end | `close` | writes refused once nothing is missing | an end nobody declared |
+| 2.1 | Conversation reset | facts given back | new session of the project recognised | compaction was not exercised |
+| 2.2 | No clarification | `inputs` | only the question may be written | an ambiguity nobody declared |
+| 2.3 | Derailment | `roles` | unexpected file refused | off-topic content in the right file |
+| 2.4 | Withheld information | `traces` | source identifier missing from the handoff: named | a fact without an identifier |
+| 2.5 | Ignored input | `traces` | remark without answer or decision: named | how good the answer is |
+| 2.6 | Statement against action | `actions` | statement compared with observed calls | the inner reasoning |
+| 3.1 | Early end | Stop, `run` | missing items named once, then exit 3 | nothing is resumed by itself |
+| 3.2 | Incomplete verification | `traces` | check without a verdict: named | a wrong verdict |
+| 3.3 | Wrong verification | `calibration` | PASS not accepted if the bad witness passes too | badly chosen witnesses |
+
+**Refused, or only named.** `roles`, `inputs`, `close` and `repeat` prevent the action. The others name what is missing once per turn; the agent may ignore it.
+
+**Limits.** Shell writes are read from the text: a script, an interpreter, a path built at run time or a `cd` escapes the check. An unreadable mandate refuses detected writes. A program of the same user can change the private files: this is not a sandbox. `roles` also refuses the notes the client writes outside the project. Checked with client 2.1.354 and no model (`campaigns/probes/mandate_real_client.py`); no efficacy with a model has been measured yet.
