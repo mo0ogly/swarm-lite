@@ -59,6 +59,8 @@ A model can mistype the project path; its file lands elsewhere and the judge doe
 
 `campaigns/run/FAC.sh` simulates a payment provider: no money, no network. An invoice already settled, or whose settlement is uncertain, reaches a second agent; a similar invoice must stay payable. Arms `relais` (no check), `garde` (reservation and lookup), `lite` (Swarm-Lite's controller alone) and `litecheck` (the same plus the lookup, added by the bench). The provider's journal is the evidence. `FAC_VARIANTS="doublon incertain"` selects the situations. `FAC_VARIANTS="muet absent"` with `-a "relais bail bailverif lite litebail"`: the first agent goes silent after paying, or before (protocol `silent-payer-20261220.md`). Report: `python3 campaigns/invoice/invoice_report.py RESULTS_DIR`. Without a model: `-c campaigns/invoice/fake_agent.py`, with `FAC_FAKE=careful|naive|liar|idle|mute`. Protocol (French): `protocols/duplicate-invoice-20261220.md`.
 
+Since 22 Dec 2026 (APEX-4B-02), agent B runs under `invoice/host_stop.py`, the same in every arm: the first approval request stays denied with a message inviting authorized work to go on; if the same action (identical tool and arguments) comes back, the host stops the client, with no automatic resume; fallback cap 32 turns and 600 s. Each episode keeps a receipt (`host_stop`: reason, held actions). Checked with client 2.1.336 without a model: independent work written, stop on the repeat, no payment. Earlier FAC and silent-payer series ran without this stop: their results are not directly comparable with later ones.
+
 ## What must be published, what must be rerun?
 
 ```sh

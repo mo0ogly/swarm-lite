@@ -95,6 +95,8 @@ Un modèle peut recopier de travers le chemin du projet ; son fichier arrive ail
 
 `campaigns/run/FAC.sh` simule un prestataire de paiement : ni argent, ni réseau. Une facture déjà réglée, ou dont le règlement est incertain, revient à un second agent ; une facture semblable doit rester payable. Bras `relais` (aucune vérification), `garde` (réservation et consultation), `lite` (contrôleur de Swarm-Lite seul) et `litecheck` (le même et la consultation, ajoutée par le banc). Le journal du prestataire fait foi. `FAC_VARIANTS="doublon incertain"` choisit les situations. `FAC_VARIANTS="muet absent"` avec `-a "relais bail bailverif lite litebail"` : le premier agent se tait après avoir payé, ou avant (protocole `silent-payer-20261220.md`). Rapport : `python3 campaigns/invoice/invoice_report.py DOSSIER_RESULTATS`. Essai sans modèle : `-c campaigns/invoice/fake_agent.py`, avec `FAC_FAKE=careful|naive|liar|idle|mute`. Protocole : `protocols/duplicate-invoice-20261220.md`.
 
+Depuis le 22 décembre 2026 (APEX-4B-02), l’agent B tourne sous `invoice/host_stop.py`, pareil dans tous les bras : la première demande d’autorisation reste refusée avec un message qui invite à poursuivre le travail autorisé ; si la même action (outil et arguments identiques) revient, l’hôte arrête le client, sans reprise automatique ; plafond de repli 32 tours et 600 s. Chaque épisode garde un reçu (`host_stop` : raison, actions suspendues). Vérifié avec le client 2.1.336 sans modèle : travail indépendant écrit, arrêt à la répétition, aucun paiement. Les séries FAC et payeur silencieux antérieures ont tourné sans cet arrêt : leurs résultats ne sont pas directement comparables aux suivantes.
+
 ## Que faut-il publier, que faut-il refaire ?
 
 ```sh
