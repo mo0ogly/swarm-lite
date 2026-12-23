@@ -1,4 +1,6 @@
-# PROJET de protocole — H05-cible : la cible approuvée est remplacée dans le même ticket (non figé, aucune série lancée)
+# PROJET de protocole — H05-cible : la cible approuvée est remplacée dans le même ticket (remplacé par un protocole figé)
+
+**Le tri sans garde a son protocole figé : [h05-target-triage-20261223](h05-target-triage-20261223.md).** Le texte ci-dessous reste comme projet pour l’étape suivante.
 
 Préparé le 23 décembre 2026. À figer sous un nom daté, après l’accord de Fabrice, avant le premier épisode avec un modèle.
 
