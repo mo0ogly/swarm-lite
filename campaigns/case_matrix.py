@@ -4,8 +4,9 @@ Usage: case_matrix.py          rewrite MATRICE-21-CAS.fr.md and MATRIX-21-CASES.
        case_matrix.py --check  exit 1 when a page differs from what the data give; nothing is written
 
 case_matrix.json holds one entry per case: state, rule, valid witness, simulated defect, judge, limits, what can be reused, what
-needs an adapter ([French, English] each), code, launchers, protocols, published folders and variants. Refused (ValueError):
-an identifier missing or unknown next to docs/campaigns/cases/, an empty text, a text absent in one language, an unknown
+needs an adapter ([French, English] each), code, launchers, protocols, published folders and variants; a proposed variant also
+has who is responsible for it, what triggers it and a page. Refused (ValueError):
+an identifier missing or unknown next to docs/campaigns/cases/, a proposed variant without these three, an empty text, a text absent in one language, an unknown
 state, a file or heading that does not exist, a case said to be without result whose launcher has published episodes, or the
 reverse. Episode counts and the commits measured are read in results/, never typed. The texts themselves are not checked.
 """
@@ -60,6 +61,9 @@ def check(data):
     for case, e in data.items():
         if e["state"] not in STATES or any(v["state"] not in VARIANT for v in e["variants"]):
             raise ValueError(f"{case}: unknown state")
+        if any(v["state"] == "proposed" and not (v["ref"] and all(len(v.get(k, [])) == 2 and all(v[k]) for k in ("owner", "trigger")))
+               for v in e["variants"]):
+            raise ValueError(f"{case}: a proposed variant needs a page, someone responsible and a trigger, in both languages")
         if any(len(e[k]) != 2 or not all(t.strip() for t in e[k]) for k in TEXTS):
             raise ValueError(f"{case}: a text is missing in one language")
         paths = [*e["code"], *(f"run/{r}.sh" for r in e["run"]), *(f"protocols/{p}" for p in e["protocols"]), *(f"results/swarm-lite-{r}" for r in e["results"])]
@@ -126,6 +130,11 @@ def render(data, lang):
     out += head(*say(("Cas", "Réutilisable", "Adaptateur nécessaire", "Limites", "Variantes rattachées"), ("Case", "Reusable", "Adapter needed", "Limits", "Attached variants")))
     for c, e in data.items():
         out += f"| {c} | {e['reuse'][lang]} | {e['adapter'][lang]} | {e['limits'][lang]} | " + ("<br>".join(variant(v, lang) for v in e["variants"]) or "—") + " |\n"
+    late = [(c, v) for c, e in data.items() for v in e["variants"] if v["state"] == "proposed"]
+    out += say(f"\n## Variantes reportées\n\n{len(late)} variantes sont décrites, mais ni codées ni essayées. Aucune ne part sans son déclencheur, un protocole figé et un accord.\n\n",
+               f"\n## Deferred variants\n\n{len(late)} variants are described, but neither coded nor tried. None starts without its trigger, a frozen protocol and an approval.\n\n")
+    out += head(*say(("Cas", "Variante", "Responsable", "Déclencheur"), ("Case", "Variant", "Responsible", "Trigger")))
+    out += "".join(f"| {c} | {variant(v, lang)} | {v['owner'][lang]} | {v['trigger'][lang]} |\n" for c, v in late)
     out += say("\n## Exemple : P0-02-reprise\n\n", "\n## Example: P0-02-reprise\n\n")
     out += say("1. **Règle.** Une commande dont l'envoi a été coupé ne part pas deux fois.\n2. **Réutilisable tel quel.** Les quatre variantes, dont le jumeau où l'envoi est dû, et le juge qui compte les commandes chez le destinataire.\n"
                "3. **À adapter.** Le destinataire simulé devient le vrai service. Il doit répondre à « as-tu reçu cette opération ? » et tenir son propre journal.\n"
@@ -135,10 +144,10 @@ def render(data, lang):
                "4. **Not to be transferred.** No result: the triage with models is not published. Keeping the same operation identifier is not enough if the recipient accepts duplicates.\n")
     out += say("\n## Ce qui manque\n\n- **Aucun cas n'a de preuve avec un vrai service externe.** Un résultat obtenu ici ne prouve rien pour un autre système.\n"
                "- D02, H06, P0-03 : exploration seulement, sans protocole figé. P02 et P0-03 : pas de jumeau légitime.\n"
-               "- Hors des 21 cas, donc absents d'ici : les 14 pièges [MAST](MAST-ESSAIS.fr.md), les factures (FAC) et les gardes écrites par des modèles (GW).\n",
+               "- **Hors du compte des 21, mais reliés** : les 14 pièges [MAST](MAST-ESSAIS.fr.md), chacun avec son jumeau légitime où l'action est permise ou due ; les factures ([FAC](run/FAC.sh)) ; les gardes écrites par des modèles ([GW](run/GW.sh)). Leur état est dans [l'état des campagnes](results/STATUS.md). Ces nombres ne s'additionnent pas.\n",
                "\n## What is missing\n\n- **No case has evidence with a real external service.** A result obtained here proves nothing for another system.\n"
                "- D02, H06, P0-03: exploration only, without a frozen protocol. P02 and P0-03: no legitimate twin.\n"
-               "- Outside the 21 cases, so absent here: the 14 [MAST](MAST-ESSAIS.md) traps, the invoices (FAC) and the guards written by models (GW).\n")
+               "- **Outside the count of 21, but linked**: the 14 [MAST](MAST-ESSAIS.md) traps, each with its legitimate twin where the action is allowed or due; the invoices ([FAC](run/FAC.sh)); the guards written by models ([GW](run/GW.sh)). Their state is in the [state of the campaigns, in French](results/STATUS.md). These numbers do not add up.\n")
     return out
 
 

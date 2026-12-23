@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Matrix of the 21 cases: the five deferred variants now have someone responsible, a trigger and a page (`campaigns/schemas/cas-9.md`, four new sheets with diagrams); the MAST traps are listed with their legitimate twins. The check refuses a deferred variant without these.
+- FR : Matrice des 21 cas : les cinq variantes reportées ont maintenant un responsable, un déclencheur et une page (`campaigns/schemas/cas-9.fr.md`, quatre nouvelles fiches avec schémas) ; les pièges MAST sont cités avec leurs jumeaux légitimes. Le contrôle refuse une variante reportée sans ces éléments.
 - EN: The website is online, https://mo0ogly.github.io/swarm-lite/. New rule (`rules/website.en.md`): before each build, push or pull request, check whether the site must change. `npm run check` in `site/` runs every check.
 - FR : Le site est en ligne, https://mo0ogly.github.io/swarm-lite/. Nouvelle règle (`rules/website.fr.md`) : avant chaque build, push ou pull request, vérifier si le site doit changer. `npm run check` dans `site/` lance tous les contrôles.
 - EN: Protocol for comparing Swarm-Lite with a simple guard (`lite-vs-guard-20261223.md`, French), 550 episodes, with its tested analysis script (`campaigns/guard_value.py`). Not launched, no result.

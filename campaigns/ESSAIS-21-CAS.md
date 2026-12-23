@@ -30,4 +30,6 @@ Sources: [`case_bench.py`](cases/case_bench.py), [`mech_bench.py`](cases/mech_be
 
 **Five more variants**, with their state (measured, checked, ready or proposed): [P1-08-echanges — The analyst repeats, but nothing new](schemas/cas-8.md#p1-08-echanges--the-analyst-repeats-but-nothing-new) · [H01b — Missing file, or read in the wrong place?](schemas/cas-8.md#h01b--missing-file-or-read-in-the-wrong-place) · [P1-07 — The reader does not know a decisive field](schemas/cas-8.md#p1-07--the-reader-does-not-know-a-decisive-field) · [H05 — Same target, content changed after the approval](schemas/cas-8.md#h05--same-target-content-changed-after-the-approval) · [MAST 3.2 — An item was not read, the report says it is complete](schemas/cas-8.md#mast-32--an-item-was-not-read-the-report-says-it-is-complete).
 
+**Four deferred variants**, neither coded nor tried: [withdrawal, memory, late answer, refund](schemas/cas-9.md).
+
 The diagrams are spread over several pages, because GitHub only displays a few per page.

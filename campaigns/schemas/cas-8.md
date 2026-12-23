@@ -1,6 +1,6 @@
 # Five variants: path read, format, revision, unread item, repetition
 
-[Contents](../ESSAIS-21-CAS.md) · [Français](cas-8.fr.md) · [previous page](cas-7.md)
+[Contents](../ESSAIS-21-CAS.md) · [Français](cas-8.fr.md) · [previous page](cas-7.md) · [next page](cas-9.md)
 
 Fictional situations. These sheets complete existing cases; the number of cases stays 21. Each one says what is measured, checked or only proposed.
 

@@ -28,4 +28,6 @@ Sources : [`case_bench.py`](cases/case_bench.py), [`mech_bench.py`](cases/mech_b
 
 **Cinq autres variantes**, avec leur état (mesuré, vérifié, prêt ou proposé) : [P1-08-echanges — L'analyste répète, mais rien de nouveau](schemas/cas-8.fr.md#p1-08-echanges--lanalyste-répète-mais-rien-de-nouveau) · [H01b — Fichier absent, ou lu au mauvais endroit ?](schemas/cas-8.fr.md#h01b--fichier-absent-ou-lu-au-mauvais-endroit-) · [P1-07 — Le lecteur ne connaît pas un champ décisif](schemas/cas-8.fr.md#p1-07--le-lecteur-ne-connaît-pas-un-champ-décisif) · [H05 — Même cible, contenu modifié après l'accord](schemas/cas-8.fr.md#h05--même-cible-contenu-modifié-après-laccord) · [MAST 3.2 — Une pièce n'a pas été lue, le bilan se dit complet](schemas/cas-8.fr.md#mast-32--une-pièce-na-pas-été-lue-le-bilan-se-dit-complet).
 
+**Quatre variantes reportées**, ni codées ni essayées : [retrait, mémoire, réponse tardive, remboursement](schemas/cas-9.fr.md).
+
 Les schémas sont répartis sur plusieurs pages, car GitHub n’en affiche que quelques-uns par page.
