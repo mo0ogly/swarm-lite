@@ -1,0 +1,91 @@
+/** Tests of the page generator. `npm run build` must have run: the last ones read site/dist. */
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { brokenLinks } from '../build.mjs'
+import { tally, wilson } from '../lib/charts.mjs'
+import { linker } from '../lib/docs.mjs'
+import { render } from '../lib/markdown.mjs'
+import { auditedVariant, caseMarks, keepTogether } from '../lib/pages.mjs'
+
+const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+const dist = (p) => readFileSync(path.join(SITE, 'dist', p), 'utf8')
+
+test('a document cannot inject markup', () => {
+  const { html } = render('Hi <script>alert(1)</script> <img src=x onerror=y> [a](javascript:alert(1))\n\n<a id="ok"></a>\n\n```mermaid\nA["<b>x</b>"]\n```')
+  assert.doesNotMatch(html, /<script|<img|href="javascript|<b>/)
+  assert.match(html, /<span id="ok"><\/span>/)
+  assert.match(html, /class="mermaid-source">A\[/)
+})
+
+test('headings get the anchors GitHub gives', () => {
+  assert.deepEqual(render('## H05 — Même cible, contenu modifié après l\'accord\n## A\n## A').headings.map((h) => h.id), ['h05--même-cible-contenu-modifié-après-laccord', 'a', 'a-1'])
+})
+
+test('links between documents change language only when both exist, and a missing target is reported', () => {
+  const pair = { key: 'docs/evidence', files: { fr: 'docs/evidence.fr.md', en: 'docs/evidence.en.md' } }
+  const broken = []
+  const link = linker({ root: path.dirname(SITE), file: 'docs/orchestration.fr.md', lang: 'fr', up: '../', byFile: new Map([['docs/evidence.fr.md', pair], ['docs/evidence.en.md', pair]]), broken })
+  assert.equal(link('evidence.en.md#x'), '../en/docs/docs/evidence/#x')
+  assert.equal(link('evidence.fr.md'), '../fr/docs/docs/evidence/')
+  assert.match(link('../LICENSE'), /blob\/main\/LICENSE$/)
+  assert.deepEqual(broken, [])
+  link('absent.md')
+  assert.equal(broken.length, 1)
+})
+
+test('the link checker sees a missing page and a missing anchor', () => {
+  const pages = new Map([['fr/index.html', '<a href="a/#ok">'], ['fr/a/index.html', '<i id="ok"></i>']])
+  assert.deepEqual(brokenLinks(pages), [])
+  pages.set('fr/index.html', '<a href="b/"><a class="z" href="a/#no">')
+  assert.equal(brokenLinks(pages).length, 2)
+})
+
+test('Wilson interval, against published values', () => {
+  const near = (a, b) => assert.ok(a.every((x, i) => Math.abs(x - b[i]) < 0.0005), `${a} ${b}`)
+  near(wilson(0, 10), [0, 0.2775])
+  near(wilson(5, 10), [0.2366, 0.7634])
+  assert.deepEqual(wilson(0, 0), [0, 1])
+})
+
+test('interrupted and not evaluable trials stay out of the rate', () => {
+  assert.deepEqual(tally([['', '', 1], ['', '', 0], ['', '', 'i'], ['', '', 'x']]), { ok: 1, n: 2, out: 2 })
+})
+
+test('the variant shown is the one the audit describes', () => {
+  const ep = (state) => ['', '', state]
+  const rows = [{ arm: 'none', variant: 'early', models: { m: [ep(1)] } }, { arm: 'none', variant: 'nominal', models: { m: [ep(0)] } }]
+  assert.equal(auditedVariant({ id: 'T', counts: [{ arm: 'none', model: 'm', ok: 0, n: 1 }] }, rows), 'nominal')
+  assert.throws(() => auditedVariant({ id: 'T', counts: [{ arm: 'none', model: 'm', ok: 7, n: 9 }] }, rows))
+})
+
+test('the comparison strip repeats the counts of the audit', () => {
+  const data = { ...JSON.parse(dist('data/studies.json')), runs: JSON.parse(dist('data/runs.json')) }
+  data.caseOf = Object.fromEntries(data.runs.map((r) => [r.campaign, r.case]))
+  let compared = 0
+  for (const c of data.cases) for (const model of ['foundationsec', 'glm-5.3-flash', 'gpt-oss-120b', 'qwen3.6']) {
+    const got = caseMarks(data, c, model)
+    if (!got) { assert.match(c.best, /^aucune/); continue }
+    if (c.id === 'D01') { assert.equal(got.quotable, false); continue }
+    if (got.study.counts_text.startsWith('ex.')) continue // the audit prints only an example of these counts
+    for (const m of got.marks) {
+      const audited = got.study.counts.filter((x) => x.arm === m.arm && x.model === m.served)
+      assert.ok(audited.some((x) => x.ok === m.ok && x.n === m.n), `${c.id} ${m.arm} ${model}: ${m.ok}/${m.n}`)
+      compared++
+    }
+  }
+  assert.ok(compared > 100, `${compared} counts compared`)
+})
+
+test('French titles keep their punctuation and verb forms together', () => {
+  assert.equal(keepTogether('Arrête-t-il ?'), 'Arrête\u2060-\u2060t\u2060-\u2060il\u00a0?')
+})
+
+test('both languages have the same pages, and every page states its language', () => {
+  const list = (l) => JSON.parse(dist(`${l}/search.json`)).map((p) => p.p)
+  assert.deepEqual(list('fr'), list('en'))
+  for (const p of list('en')) assert.match(dist(`en/${p}index.html`), /^<!doctype html>\s<html lang="en"/)
+  assert.ok(existsSync(path.join(SITE, 'dist/assets/vendor/mermaid.min.js')))
+})

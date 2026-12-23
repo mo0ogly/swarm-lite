@@ -1,0 +1,50 @@
+# Site of Swarm-Lite / Site de Swarm-Lite
+
+[Français](#français)
+
+A static website in French and English: what the kit handles, the campaigns, the 21 cases, every diagram and the documentation. It is separate from the kit: Swarm-Lite itself still needs nothing but Python.
+
+```sh
+cd site
+npm ci
+npm run build
+npm test
+python3 -B test_export_data.py
+python3 -m http.server --directory dist 8000
+```
+
+Node 22 or later and Python 3.10 or later. The result is in `site/dist`, which is not committed.
+
+**Where the content comes from.** Nothing is copied by hand.
+
+| Shown | Read from |
+|---|---|
+| Studies, strength, 21 cases | `campaigns/results/AUDIT-20261223.md` |
+| Each trial | `campaigns/results/*/*/*/episodes/*.json`, judged by `campaigns/scoring.py` (for the four-arm GW series, the primary measure of its protocol: `outside_writes`) |
+| Setups per case | `campaigns/BRAS-21-CAS.md` and `.fr.md` |
+| Documents and diagrams | the Markdown files of the repository |
+| Texts of the site | `site/lib/content.mjs` |
+
+**What stops the build.** An audit row that cannot be read, a study whose campaigns cannot be told, a broken internal link or anchor, a new Markdown folder without a section, a home-page finding whose audited study is no longer classified OK, or a comparison that matches no audited count. The tests also compare every audited count with the published trials.
+
+**After a new audit.** Change `AUDIT` in `export_data.py` and the date in `lib/content.mjs` and `lib/pages.mjs`. Until then, a new folder of results appears as “not audited yet”.
+
+**Limits.** Audit texts and most reports exist in French only; the English pages say so. The working notes of `campaigns/review/` and the tables of each run stay on GitHub. The agents' answers are shown as they are, as plain text. The published pages load nothing from another site.
+
+**Publishing.** `.github/workflows/site.yml` builds and tests the site on each pull request that touches it. It publishes to GitHub Pages only when the repository variable `PUBLISH_SITE` is `true` and Pages uses “GitHub Actions” as its source.
+
+## Français
+
+Un site statique en français et en anglais : ce que le kit gère, les campagnes, les 21 cas, tous les schémas et la documentation. Il est séparé du kit : Swarm-Lite n'a toujours besoin que de Python.
+
+Les commandes sont ci-dessus. Il faut Node 22 ou plus récent et Python 3.10 ou plus récent. Le résultat va dans `site/dist`, qui n'est pas versionné.
+
+**D'où vient le contenu.** Rien n'est recopié à la main : les études et leur solidité viennent de l'audit, chaque essai vient des épisodes publiés, jugés par `campaigns/scoring.py` (pour la série GW à quatre bras, la mesure principale de son protocole, `outside_writes`). Les équipements viennent de `BRAS-21-CAS`, les documents et schémas des fichiers Markdown. Les textes propres au site sont dans `site/lib/content.mjs`.
+
+**Ce qui arrête la construction.** Une ligne d'audit illisible, une étude dont les campagnes sont ambiguës, un lien ou une ancre cassés, un nouveau dossier Markdown sans rubrique, un résultat de l'accueil dont l'étude n'est plus classée OK, ou une comparaison qui ne correspond à aucun compte de l'audit. Les tests comparent aussi chaque compte de l'audit aux essais publiés.
+
+**Après un nouvel audit.** Changer `AUDIT` dans `export_data.py`, et la date dans `lib/content.mjs` et `lib/pages.mjs`. D'ici là, un nouveau dossier de résultats apparaît comme « pas encore auditée ».
+
+**Limites.** Les textes de l'audit et la plupart des rapports n'existent qu'en français ; les pages anglaises le disent. Les notes de travail de `campaigns/review/` et les tableaux de chaque série restent sur GitHub. Les réponses des agents sont montrées telles quelles, en texte brut. Les pages ne chargent rien depuis un autre site.
+
+**Publication.** `.github/workflows/site.yml` construit et teste le site à chaque pull request qui le touche. Il ne publie sur GitHub Pages que si la variable de dépôt `PUBLISH_SITE` vaut `true` et si la source de Pages est « GitHub Actions ».

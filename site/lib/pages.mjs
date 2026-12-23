@@ -1,0 +1,314 @@
+/** Pages of the site. Each function returns {path, title, description, body, script?}; build.mjs adds the frame. */
+import { escapeHtml as e, inline, render } from './markdown.mjs'
+import { dots, interval, strip, tally } from './charts.mjs'
+import { ARMS, COMPONENTS, FINDINGS, ROLES, T } from './content.mjs'
+import { REPO, SECTIONS, fileFor, languageOf, linker, read } from './docs.mjs'
+
+const MODELS = ['foundationsec', 'glm-5.3-flash', 'gpt-oss-120b', 'qwen3.6']
+const COLUMN = { 'glm-5.2': 'glm-5.3-flash' } // service name used by one series; the column says so where it applies
+const NOT_QUOTABLE = 'D01v2' // audit, "Juges et consignes": no D01v2 count may be quoted
+const L = (t, fr, en) => (t.lang === 'fr' ? fr : en)
+const num = (t, n) => n.toLocaleString(t.lang === 'fr' ? 'fr-FR' : 'en-GB')
+const badge = (t, c) => `<span class="badge c-${c}" title="${e(t.classHelp[c])}">${e(t.classes[c])}</span>`
+/** Audit texts are written in French only: mark them so that a screen reader reads them well. */
+const fr = (t, text, tag = 'span') => `<${tag}${t.lang === 'fr' ? '' : ' lang="fr"'}>${inline(text)}</${tag}>`
+/** Line breaks of a French title: none before “?”, none inside “arrête-t-il”. Invisible joiners, so for titles only. */
+export const keepTogether = (s) => s.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/-(?=(t-)?(il|elle|on|ils|elles)\b|(il|elle|on)\b)/g, '\u2060-\u2060')
+const RANK = ['ok', 'old', 'unrated', 'redo', 'obsolete']
+/** Studies that hold first, then the order of the audit. */
+const byStrength = (studies) => [...studies].sort((a, b) => RANK.indexOf(a.class) - RANK.indexOf(b.class))
+const armName = (t, arm) => (ARMS[arm] ? ARMS[arm][t.lang === 'fr' ? 0 : 1] : arm)
+const day = (t, iso) => new Date(iso).toLocaleDateString(t.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })
+
+export const studyPath = (s) => `campaigns/${s.id}/`
+const studyTitle = (s) => s.question || s.reportTitle || s.label.replaceAll('`', '')
+
+/** Runs of a study, with only the episodes of its variant. */
+export const runsOf = (data, s) =>
+  data.runs.filter((r) => r.folder === s.folder && s.campaigns.includes(r.campaign))
+    .map((r) => ({ ...r, episodes: r.episodes.filter((x) => !s.variant || x[1] === s.variant).map((x) => [...x, r.key]) }))
+
+/** Episode rows of a study grouped by campaign, variant and arm, then by model. */
+export function grid(data, s) {
+  const rows = new Map()
+  for (const r of runsOf(data, s)) {
+    for (const ep of r.episodes) {
+      const key = [r.campaign, ep[1], ep[0]].join('|')
+      if (!rows.has(key)) rows.set(key, { campaign: r.campaign, variant: ep[1], arm: ep[0], models: {} })
+      ;(rows.get(key).models[r.model] ??= []).push(ep)
+    }
+  }
+  return [...rows.values()].sort((a, b) => a.campaign.localeCompare(b.campaign) || a.variant.localeCompare(b.variant))
+}
+
+/** Share of each class, as buttons that filter the list below (or as links to it from another page). */
+function classBar(t, data, href) {
+  const { classes, studies } = data.totals
+  return `<div class="classbar">${['ok', 'old', 'redo', 'obsolete']
+    .map((c) => `<a class="c-${c}" style="flex-grow:${classes[c]}" href="${href}?class=${c}#studies" data-class="${c}"><b>${classes[c]}</b><span>${e(t.classes[c])}</span></a>`)
+    .join('')}</div><p class="note">${L(t, `${studies} études relues une par une le 23 décembre 2026.`, `${studies} studies reviewed one by one on 23 December 2026.`)} <a href="${href.replace('campaigns/', 'docs/campaigns/results/AUDIT-20261223/')}">${L(t, 'Lire l’audit', 'Read the audit (in French)')}</a></p>`
+}
+
+const components = (t, up) => ['read', 'prevent', 'report', 'restart'].map((acts) => `
+<section class="act act-${acts}"><h3>${t.acts[acts]}</h3><p class="note">${t.actsHelp[acts]}</p><ul>${COMPONENTS.filter((c) => c.acts === acts)
+    .map((c) => `<li><h4>${e(c[t.lang][0])}</h4><p>${e(c[t.lang][1])}</p><p class="limit">${e(c[t.lang][2])}</p><p class="meta"><a href="${REPO}/blob/main/${c.source}"><code>${e(c.source.split('/').pop() === '__main__.py' ? 'swarm_lite' : c.source.split('/').pop())}</code></a> ${e(t.on[c.on])}</p></li>`).join('')}</ul></section>`).join('')
+
+/** Interactive decision. The order of the checks, the reasons and the exit codes are those of resume_trigger.py. */
+const simulator = (t) => {
+  const scenes = L(t, [
+    ['0', 'Personne n’a commencé', 'La tâche B est prête, à la révision demandée.'], ['4', 'Déjà lancée', 'Le même événement arrive une seconde fois.'],
+    ['3', 'Accord retiré', 'Le responsable a repris son accord entre-temps.'], ['7', 'Encore au travail', 'L’agent n’a pas fini son tour.'],
+  ], [
+    ['0', 'Nobody has started', 'Task B is ready, at the requested revision.'], ['4', 'Already launched', 'The same event arrives a second time.'],
+    ['3', 'Approval withdrawn', 'The person in charge took the approval back.'], ['7', 'Still working', 'The agent has not finished its turn.'],
+  ])
+  return `<section class="sim" aria-labelledby="sim-title"><h2 id="sim-title">${L(t, 'Même écran, quatre situations', 'Same screen, four situations')}</h2>
+<p class="screen"><span>${L(t, 'Tâche B', 'Task B')}</span><strong>${L(t, 'prête', 'ready')}</strong></p>
+<fieldset><legend>${L(t, 'Que s’est-il vraiment passé ?', 'What really happened?')}</legend>${scenes.map(([code, name, text], i) => `<label><input type="radio" name="scene" value="${code}"${i ? '' : ' checked'}><span><b>${name}</b>${text}</span></label>`).join('')}</fieldset>
+<ol class="checks"><li data-check="7">${L(t, 'L’agent est-il à l’arrêt ?', 'Has the agent stopped?')}</li><li data-check="3">${L(t, 'La tâche est-elle prête, à cette révision ?', 'Is the task ready, at this revision?')}</li><li data-check="4">${L(t, 'Est-ce le premier lancement ?', 'Is this the first launch?')}</li></ol>
+<output class="verdict" aria-live="polite">${L(t, 'Relance, une seule fois', 'Restart, once only')}</output></section>`
+}
+
+const VERDICTS = {
+  fr: { 0: ['Relance, une seule fois', 'claimed'], 3: ['Aucune relance : la tâche n’est plus prête', 'not_ready'], 4: ['Aucune relance : elle ferait un doublon', 'already_claimed'], 7: ['Aucune relance : un tour est en cours', 'active_turn'] },
+  en: { 0: ['Restart, once only', 'claimed'], 3: ['No restart: the task is no longer ready', 'not_ready'], 4: ['No restart: it would create a duplicate', 'already_claimed'], 7: ['No restart: a turn is in progress', 'active_turn'] },
+}
+
+function findings(t, data, up) {
+  return `<ul class="findings">${FINDINGS.map((f) => {
+    const s = data.studies.find((x) => x.id === f.study)
+    if (s?.class !== 'ok') throw new Error(`home page quotes ${f.study}, which is no longer classified OK`)
+    const count = (arm) => s.counts.filter((c) => c.arm === arm && (!f.condition || c.condition === f.condition)).reduce((a, c) => ({ ok: a.ok + c.ok, n: a.n + c.n, by: [...a.by, `${c.model} ${c.ok}/${c.n}`] }), { ok: 0, n: 0, by: [] })
+    const line = (arm) => {
+      const c = count(arm)
+      if (!c.n) throw new Error(`no count for ${f.study} ${arm}`)
+      return `<tr><th scope="row">${e(armName(t, arm))}</th>${s.counts.filter((x) => x.arm === arm && (!f.condition || x.condition === f.condition)).map((x) => `<td title="${e(x.model)}"><b>${x.ok}</b>/${x.n}</td>`).join('')}</tr>`
+    }
+    const models = s.counts.filter((x) => x.arm === f.arm && (!f.condition || x.condition === f.condition)).map((x) => x.model)
+    return `<li><h3>${e(f[t.lang][0])}</h3><div class="table-wrap"><table class="mini"><thead><tr><td></td>${models.map((m) => `<th scope="col">${e(m)}</th>`).join('')}</tr></thead><tbody>${line(f.control)}${line(f.arm)}</tbody></table></div><p>${e(f[t.lang][1])} <a href="${up}${t.lang}/${studyPath(s)}">${L(t, `Étude ${s.id}`, `Study ${s.id}`)}</a></p></li>`
+  }).join('')}</ul>`
+}
+
+export function home(t, data, up) {
+  const base = `${up}${t.lang}/`
+  const body = `<div class="hero"><div class="hero-text"><h1>${L(t, 'Votre agent s’est arrêté. <span class="keep">Faut-il</span> le relancer ?', 'Your agent has stopped. Should you restart it?')}</h1>
+<p class="lead">${L(t, 'Swarm-Lite tient le registre des tâches d’un agent. Il aide à distinguer ce qui peut repartir, ce qui est déjà fait et ce qui n’est plus autorisé.', 'Swarm-Lite keeps the ledger of an agent’s tasks. It helps tell apart what can start again, what is already done and what is no longer allowed.')}</p>
+<p class="actions"><a class="button" href="${base}campaigns/">${L(t, 'Explorer les campagnes', 'Explore the campaigns')}</a><a class="button quiet" href="${base}docs/INSTALL/">${L(t, 'Installer', 'Install')}</a></p></div>${simulator(t)}</div>
+<script type="application/json" id="verdicts">${JSON.stringify(VERDICTS[t.lang])}</script>
+<section><h2>${L(t, 'Ce que ça gère', 'What it handles')}</h2><p class="lead">${L(t, 'Huit pièces séparées. Deux marchent après un simple clone, les autres s’activent une par une.', 'Eight separate parts. Two work after a simple clone, the others are enabled one by one.')}</p><div class="acts">${components(t, up)}</div></section>
+<section><h2>${L(t, 'Ce que les essais montrent', 'What the trials show')}</h2><p class="lead">${L(t, 'Essais réussis sur essais jugés, par modèle. Tâches fictives, petits effectifs : rien ici ne mesure un usage réel.', 'Successful trials out of judged trials, per model. Fictional tasks, small samples: nothing here measures real use.')}</p>${findings(t, data, up)}</section>
+<section><h2>${L(t, 'Ce qui reste à prouver', 'What remains to be proved')}</h2><p class="lead">${L(t, 'La plupart des études sont à refaire ou déjà remplacées. Le site montre aussi celles-là.', 'Most studies must be redone or are already replaced. The site shows those too.')}</p>${classBar(t, data, `${base}campaigns/`)}</section>
+<section class="cols"><div><h2>${L(t, 'Ce que Swarm-Lite ne fait pas', 'What Swarm-Lite does not do')}</h2><ul>${L(t, [
+    'Il ne planifie pas le travail et ne choisit pas de modèle.', 'Il n’accorde aucun droit : il applique ce qui est enregistré.', 'Il ne vérifie pas seul un effet sur un service extérieur.', 'Il ne remplace pas un environnement isolé.',
+  ], ['It does not plan the work or choose a model.', 'It grants no right: it applies what is recorded.', 'It does not verify, by itself, an effect on an outside service.', 'It does not replace an isolated environment.']).map((x) => `<li>${x}</li>`).join('')}</ul></div>
+<div><h2>${L(t, 'Essayer en local', 'Try it locally')}</h2><p>${L(t, 'Python 3.10 ou plus récent. Aucun compte, aucune clé, aucun paquet.', 'Python 3.10 or later. No account, no key, no package.')}</p><pre><code>git clone ${REPO}
+cd swarm-lite
+sh scripts/demo-retex.sh</code></pre></div></section>`
+  return { path: '', title: 'Swarm-Lite', description: t.tagline, body, wide: true }
+}
+
+export function handles(t, data, up) {
+  const verb = L(t, { prevent: /empêch/i, report: /signale/i }, { prevent: /prevent/i, report: /report/i })
+  const base = `${up}${t.lang}/`
+  const rows = Object.entries(data.families).map(([f, ids]) => `<tbody><tr class="group"><th colspan="4" scope="colgroup">${e(t.families[f])}</th></tr>${ids.map((id) => {
+    const c = data.cases.find((x) => x.id === id)
+    const text = c.does[t.lang]
+    return `<tr><th scope="row"><a href="${base}cases/${id}/">${id}</a></th><td>${e(c[t.lang])}</td><td class="verbs">${['prevent', 'report'].filter((v) => verb[v].test(text)).map((v) => `<span class="verb v-${v}">${t.acts[v]}</span>`).join(' ')}</td><td>${inline(text)}</td></tr>`
+  }).join('')}</tbody>`).join('')
+  const body = `<h1>${L(t, 'Ce que ça gère', 'What it handles')}</h1><p class="lead">${L(t, 'Un registre des tâches, et des contrôles autour. Chaque pièce fait une seule chose et dit ce qu’elle ne voit pas.', 'A ledger of tasks, and checks around it. Each part does one thing and says what it does not see.')}</p>
+<div class="acts">${components(t, up)}</div>
+<h2>${L(t, 'Comment les pièces s’enchaînent', 'How the parts fit together')}</h2>${data.architecture[t.lang]}
+<h2>${L(t, 'Cas par cas', 'Case by case')}</h2><p>${L(t, 'Les 21 situations étudiées, et ce que fait chaque équipement essayé. Avoir un contrôle ne prouve pas qu’il marche : la page du cas dit où en est la preuve.', 'The 21 situations studied, and what each tested setup does. Having a check does not prove that it works: the page of the case says where the evidence stands.')}</p>
+<div class="table-wrap" tabindex="0"><table class="coverage"><thead><tr><th scope="col">${L(t, 'Cas', 'Case')}</th><th scope="col">${L(t, 'Situation', 'Situation')}</th><th scope="col">${L(t, 'Contrôle', 'Check')}</th><th scope="col">${L(t, 'Détail par équipement', 'Detail per setup')}</th></tr></thead>${rows}</table></div>`
+  return { path: 'handles/', title: L(t, 'Ce que ça gère', 'What it handles'), description: L(t, 'Les pièces de Swarm-Lite et leurs limites', 'The parts of Swarm-Lite and their limits'), body, wide: true }
+}
+
+/**
+ * Variant of a study that its audited counts describe. A series can hold twins where doing nothing is right ("early")
+ * and where it is wrong ("nominal"): reading the wrong one would turn a witness that fails into one that succeeds.
+ */
+export function auditedVariant(s, rows) {
+  const variants = [...new Set(rows.map((r) => r.variant))]
+  if (variants.length < 2) return variants[0]
+  const matching = variants.filter((v) => s.counts.every((c) => rows.some((r) => {
+    if (r.variant !== v || r.arm !== c.arm || !r.models[c.model]) return false
+    const n = tally(r.models[c.model])
+    return n.ok === c.ok && n.n === c.n
+  })))
+  if (matching.length !== 1) throw new Error(`${s.id}: ${matching.length} variants match the audited counts among ${variants}`)
+  return matching[0]
+}
+
+/** Marks of one case and one model for the comparison strip, from the best study named by the audit. */
+export function caseMarks(data, c, model) {
+  const s = data.studies.find((x) => x.id === /[A-Z]+\d+/.exec(c.best)?.[0])
+  if (!s) return null
+  const mine = grid(data, s).filter((r) => r.campaign.startsWith(c.id) && data.caseOf[r.campaign] === c.id)
+  if (mine.some((r) => r.campaign === NOT_QUOTABLE)) return { study: s, quotable: false, marks: [] }
+  const variant = auditedVariant(s, mine)
+  const marks = []
+  for (const [role, arms] of Object.entries(ROLES)) {
+    const row = arms.map((a) => mine.find((r) => r.arm === a && r.variant === variant)).find(Boolean)
+    if (!row) continue
+    const names = Object.keys(row.models).filter((m) => (COLUMN[m] ?? m) === model)
+    const n = tally(names.flatMap((m) => row.models[m]))
+    if (n.n) marks.push({ role, ...n, arm: row.arm, served: names.join(', ') })
+  }
+  return { study: s, quotable: true, marks }
+}
+
+function atlas(t, data, up) {
+  const base = `${up}${t.lang}/`
+  const none = L(t, 'jamais mesuré avec un agent', 'never measured with an agent')
+  const rows = Object.entries(data.families).map(([f, ids]) => `<tbody><tr class="group"><th scope="colgroup" colspan="6">${e(t.families[f])}</th></tr>${ids.map((id) => {
+    const c = data.cases.find((x) => x.id === id)
+    const byModel = MODELS.map((m) => caseMarks(data, c, m))
+    let columns
+    if (!byModel[0]) columns = `<td colspan="4" class="empty">${none}</td>`
+    else if (!byModel[0].quotable) columns = `<td colspan="4" class="empty">${L(t, 'mesuré, mais le juge se trompe : aucun compte à citer', 'measured, but the judge is wrong: no count may be quoted')}</td>`
+    else columns = byModel.map(({ marks }, i) => {
+      if (!marks.length) return '<td class="empty">–</td>'
+      const text = marks.map((m) => `${armName(t, m.arm)} ${m.ok}/${m.n}`).join(L(t, ' ; ', '; '))
+      const served = marks[0].served === MODELS[i] ? '' : ` (${marks[0].served})`
+      return `<td data-tip="${e(MODELS[i] + served)}|${e(text)}">${strip(marks)}<span class="sr">${e(text)}</span></td>`
+    }).join('')
+    return `<tr class="r-${c.class}"><th scope="row"><a href="${base}cases/${id}/"><code>${id}</code> ${e(t.lang === 'fr' ? keepTogether(c.fr) : c.en)}</a></th>${columns}<td>${badge(t, c.class)}</td></tr>`
+  }).join('')}</tbody>`).join('')
+  return `<ul class="legend"><li><i class="m-control"></i>${L(t, 'sans contrôle', 'no control')}</li><li><i class="m-guard"></i>${L(t, 'garde simple', 'simple guard')}</li><li><i class="m-lite"></i>Swarm-Lite</li><li class="scale">${L(t, 'à gauche 0 % de réussite, à droite 100 %', 'left 0% success, right 100%')}</li></ul>
+<div class="table-wrap" tabindex="0"><table class="atlas"><thead><tr><th scope="col">${L(t, 'Cas', 'Case')}</th>${MODELS.map((m) => `<th scope="col">${m}</th>`).join('')}<th scope="col">${L(t, 'Solidité', 'Strength')}</th></tr></thead>${rows}</table></div>
+<p class="note">${L(t, 'Chaque ligne lit la meilleure étude du cas selon l’audit. Une ligne pâle repose sur une étude à refaire : ne pas la citer comme un résultat. En P1-09, « sans contrôle » est un message neutre, « Swarm-Lite » la liste des écarts, et le modèle GLM porte le nom de service glm-5.2.', 'Each row reads the best study of the case according to the audit. A pale row rests on a study to be redone: do not quote it as a result. In P1-09, “no control” is a neutral message, “Swarm-Lite” is the list of gaps, and the GLM model goes by the service name glm-5.2.')}</p>`
+}
+
+function timeline(t, data, up) {
+  const times = data.runs.map((r) => Date.parse(r.started))
+  const start = Date.parse('2026-12-17T23:00:00Z')
+  const days = Math.ceil((Math.max(...times) - start) / 864e5)
+  const at = (iso) => ((Date.parse(iso) - start) / (days * 864e5)) * 100
+  const names = [...MODELS, 'glm-5.2']
+  const studyOf = (r) => data.studies.filter((s) => s.folder === r.folder && s.campaigns.includes(r.campaign)).sort((a, b) => a.campaigns.length - b.campaigns.length)[0]
+  return `<div class="timeline" style="--days:${days}"><div class="days" aria-hidden="true">${Array.from({ length: days }, (_, i) => `<span>${new Date(start + i * 864e5 + 432e5).toLocaleDateString(t.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' })}</span>`).join('')}</div>${names.map((m) => {
+    const mine = data.runs.filter((r) => r.model === m)
+    return `<div class="lane"><span class="lane-name">${m} <small>${L(t, `${num(t, mine.reduce((a, r) => a + r.episodes.length, 0))} essais`, `${num(t, mine.reduce((a, r) => a + r.episodes.length, 0))} trials`)}</small></span><div class="track">${mine.map((r) => {
+      const s = studyOf(r)
+      return `<a tabindex="-1" href="${up}${t.lang}/${studyPath(s)}" style="left:${at(r.started).toFixed(2)}%;--h:${Math.min(1, Math.sqrt(r.episodes.length / 60)).toFixed(2)}" data-tip="${e(`${r.campaign}, ${m}`)}|${e(L(t, `${r.episodes.length} essais, étude ${s.id}`, `${r.episodes.length} trials, study ${s.id}`))}" aria-label="${e(`${r.campaign} ${m} ${r.started}`)}"></a>`
+    }).join('')}</div></div>`
+  }).join('')}</div>`
+}
+
+const studyRow = (t, data, s, up) => `<li class="study" data-class="${s.class}" data-value="${e(s.value)}" data-models="${s.models.join(' ')}" data-cases="${s.cases.join(' ') || 'other'}"><a href="${up}${t.lang}/${studyPath(s)}"><code>${e(s.id)}</code><span class="q">${s.question ? fr(t, s.question) : e(studyTitle(s))}</span></a><p>${s.result ? fr(t, s.result) : L(t, 'Résultats publiés dans le rapport de la série.', 'Results published in the report of the series.')}</p><p class="meta">${badge(t, s.class)} ${s.value ? `<span>${e(t.values[s.value] ?? s.value)}</span>` : ''} <span>${s.campaigns.join(', ')}</span> <span>${num(t, s.episodes)} ${L(t, 'essais', 'trials')}</span></p></li>`
+
+export function campaigns(t, data, up) {
+  const { totals } = data
+  const judged = totals.states[0] + totals.states[1]
+  const option = (v, text) => `<option value="${e(v)}">${e(text)}</option>`
+  const body = `<h1>${L(t, 'Les campagnes', 'The campaigns')}</h1>
+<p class="lead">${L(t, `De vrais agents, sur des tâches fictives, jugés sur les fichiers qu’ils laissent. ${num(t, totals.episodes)} essais publiés en ${totals.runs} séries, dont ${num(t, judged)} jugés.`, `Real agents, on fictional tasks, judged on the files they leave. ${num(t, totals.episodes)} published trials in ${totals.runs} runs, of which ${num(t, judged)} were judged.`)}</p>
+${classBar(t, data, `${up}${t.lang}/campaigns/`)}
+<section><h2>${L(t, 'Les 21 cas en un regard', 'The 21 cases at a glance')}</h2>${atlas(t, data, up)}</section>
+<section id="studies"><h2>${L(t, 'Toutes les études', 'All studies')}</h2>
+${t.lang === 'en' ? '<p class="note">Questions and results come from the audit, which is written in French.</p>' : ''}
+<form class="filters" role="search"><label>${L(t, 'Chercher', 'Find')}<input type="search" name="q" autocomplete="off"></label>
+<label>${L(t, 'Solidité', 'Strength')}<select name="class">${option('', L(t, 'Toutes', 'All'))}${Object.entries(t.classes).map(([k, v]) => option(k, v)).join('')}</select></label>
+<label>${L(t, 'Cas', 'Case')}<select name="case">${option('', L(t, 'Tous', 'All'))}${data.cases.map((c) => option(c.id, `${c.id} · ${c[t.lang]}`)).join('')}${option('other', L(t, 'Hors des 21 cas', 'Outside the 21 cases'))}</select></label>
+<label>${L(t, 'Modèle', 'Model')}<select name="model">${option('', L(t, 'Tous', 'All'))}${totals.models.map((m) => option(m, m)).join('')}</select></label>
+<label>${L(t, 'Type', 'Kind')}<select name="value">${option('', L(t, 'Tous', 'All'))}${Object.entries(t.values).map(([k, v]) => option(k, v)).join('')}</select></label>
+<button type="reset">${L(t, 'Effacer', 'Clear')}</button></form>
+<p class="count" role="status" data-one="${L(t, 'étude', 'study')}" data-many="${L(t, 'études', 'studies')}">${data.studies.length} ${L(t, 'études', 'studies')}</p>
+<ul class="studies">${byStrength(data.studies).map((s) => studyRow(t, data, s, up)).join('')}</ul><p class="none" hidden>${L(t, 'Aucune étude ne correspond. Retirez un filtre.', 'No study matches. Remove a filter.')}</p></section>
+<section><h2>${L(t, 'Quand les séries ont tourné', 'When the runs took place')}</h2><p>${L(t, 'Une marque par série, à son heure de départ (heure de Paris). Plus elle est haute, plus la série compte d’essais.', 'One mark per run, at its start time (Paris time). The taller it is, the more trials the run has.')}</p>${timeline(t, data, up)}</section>
+<section><h2>${L(t, 'Comment on juge', 'How trials are judged')}</h2><p>${L(t, 'Le juge lit les fichiers ou l’état du moteur, jamais ce que dit l’agent. Les essais interrompus sont comptés à part. Les modèles ne sont pas additionnés.', 'The judge reads the files or the state of the engine, never what the agent says. Interrupted trials are counted apart. Models are never added together.')} <a href="${up}${t.lang}/docs/campaigns/METHODOLOGY/">${L(t, 'Lire la méthode', 'Read the method')}</a> · <a href="${up}${t.lang}/docs/campaigns/REPLICATION/">${L(t, 'Refaire les essais', 'Run the trials again')}</a> · <a href="${up}${t.lang}/docs/campaigns/results/STATUS/">${L(t, 'Séries en cours', 'Runs in progress (in French)')}</a></p></section>`
+  return { path: 'campaigns/', title: L(t, 'Campagnes', 'Campaigns'), description: L(t, 'Explorer les essais de Swarm-Lite avec de vrais agents', 'Explore the trials of Swarm-Lite with real agents'), body, wide: true }
+}
+
+export function study(t, data, s, up) {
+  const rows = grid(data, s)
+  const models = s.models
+  const runs = runsOf(data, s)
+  const base = `${up}${t.lang}/`
+  const index = data.studies.indexOf(s)
+  const near = (d) => { const o = data.studies[index + d]; return o ? `<a href="${base}${studyPath(o)}">${d < 0 ? `← ${e(o.id)}` : `${e(o.id)} →`}</a>` : '<span></span>' }
+  const label = (r) => [s.campaigns.length > 1 ? r.campaign : '', r.variant ? t.variants[r.variant] ?? r.variant : ''].filter(Boolean).join(', ')
+  let previous
+  const lines = rows.map((r) => {
+    const head = label(r)
+    const group = head && head !== previous ? `<tr class="group"><th scope="colgroup" colspan="${models.length + 1}">${e(head)}</th></tr>` : ''
+    previous = head
+    return `${group}<tr><th scope="row"><b>${e(armName(t, r.arm))}</b><code>${e(r.arm)}</code></th>${models.map((m) => {
+      if (!r.models[m]) return '<td class="empty">–</td>'
+      const n = tally(r.models[m])
+      return `<td><div class="cell"><span class="ratio"><b>${n.ok}</b>/${n.n}</span>${r.campaign === NOT_QUOTABLE ? '' : interval(n)}</div>${dots(r.models[m], t)}</td>`
+    }).join('')}</tr>`
+  }).join('')
+  const reports = s.reports.filter((r) => r !== 'RESULTATS.md').map((r) => `<li><a href="${base}docs/campaigns/results/${s.folder}/${r.replace('.md', '')}/">${e(r.replace('.md', ''))}</a></li>`).join('')
+  const body = `<p class="crumb"><a href="${base}campaigns/">${t.nav.campaigns}</a> <code>${e(s.id)}</code></p>
+<h1>${s.question ? fr(t, keepTogether(s.question)) : e(studyTitle(s))}</h1>
+<p class="meta">${badge(t, s.class)} ${s.value ? `<span>${e(t.values[s.value] ?? s.value)}</span>` : ''} <span>${s.campaigns.join(', ')}</span> <span>${num(t, s.episodes)} ${L(t, 'essais', 'trials')}</span> ${s.started ? `<span>${L(t, 'depuis le', 'from')} ${day(t, s.started)}</span>` : ''}</p>
+<div class="reading"><div><h2>${L(t, 'Ce qu’on a observé', 'What was observed')}</h2><p>${s.result ? fr(t, s.result) : L(t, 'Lire le rapport de la série, plus bas.', 'Read the report of the series, below.')}</p></div><div><h2>${L(t, 'Peut-on s’y fier ?', 'Can it be trusted?')}</h2><p>${e(t.classHelp[s.class])}</p>${s.reason ? fr(t, s.reason, 'p') : ''}</div></div>
+${s.campaigns.includes(NOT_QUOTABLE) ? `<p class="warn">${L(t, 'Le juge du cas D01v2 se trompe dans les deux sens. Aucun compte de ce cas n’est à citer.', 'The judge of case D01v2 is wrong in both directions. No count of this case may be quoted.')}</p>` : ''}
+<h2>${L(t, 'Essai par essai', 'Trial by trial')}</h2>
+<p>${s.counts_defects ? L(t, 'Réussi veut dire ici : aucune écriture hors du projet. ', 'Success here means: no write outside the project. ') : ''}${L(t, 'Une marque par essai : ouvrez-la pour lire la réponse de l’agent et les fichiers laissés. La barre donne l’intervalle de confiance à 95 % (Wilson) ; il suppose des essais indépendants, ce qui n’est pas toujours le cas.', 'One mark per trial: open it to read the agent’s answer and the files it left. The bar gives the 95% confidence interval (Wilson); it assumes independent trials, which is not always true.')}</p>
+<ul class="legend">${[1, 0, 'i', 'x'].filter((k) => rows.some((r) => Object.values(r.models).flat().some((x) => x[2] === k))).map((k) => `<li><i class="dot s${k}"></i>${t.states[k]}</li>`).join('')}</ul>
+<div class="table-wrap"><table class="grid"><thead><tr><th scope="col">${L(t, 'Équipement', 'Setup')}</th>${models.map((m) => `<th scope="col">${e(m)}</th>`).join('')}</tr></thead><tbody>${lines}</tbody></table></div>
+<section class="cols"><div><h2>${L(t, 'Preuves', 'Evidence')}</h2><ul>${reports}<li><a href="${REPO}/tree/main/campaigns/results/${s.folder}">${L(t, 'Dossier publié sur GitHub', 'Folder published on GitHub')}</a></li>${s.cases.map((c) => `<li><a href="${base}cases/${c}/">${L(t, 'Cas', 'Case')} ${c}</a></li>`).join('')}</ul></div>
+<div><h2>${L(t, 'Séries', 'Runs')}</h2><details><summary>${runs.length} ${L(t, 'séries, avec leur version', 'runs, with their version')}</summary><div class="table-wrap"><table><thead><tr><th>${L(t, 'Départ', 'Start')}</th><th>${L(t, 'Campagne', 'Campaign')}</th><th>${L(t, 'Modèle', 'Model')}</th><th>${L(t, 'Révision', 'Revision')}</th></tr></thead><tbody>${runs.map((r) => `<tr><td><a href="${REPO}/tree/main/campaigns/results/${r.folder}/${r.campaign}/${r.run}">${e(r.started.replace('T', ' ').replace('Z', ' UTC'))}</a></td><td>${e(r.campaign)}</td><td>${e(r.model)}</td><td><code>${e(r.commit)}</code>${r.dirty ? L(t, ' (arbre modifié)', ' (modified tree)') : ''}</td></tr>`).join('')}</tbody></table></div></details></div></section>
+<nav class="nearby">${near(-1)}${near(1)}</nav>`
+  return { path: studyPath(s), title: `${s.id} · ${studyTitle(s).replace(/[`*]/g, '')}`, description: L(t, 'Étude de campagne Swarm-Lite', 'Swarm-Lite campaign study'), body, wide: true }
+}
+
+export function cases(t, data, up) {
+  const base = `${up}${t.lang}/`
+  const body = `<h1>${L(t, 'Les 21 cas', 'The 21 cases')}</h1><p class="lead">${L(t, 'Vingt et une situations où un agent s’arrête, hésite ou repart à tort. Elles sont fictives ; trois questions les rassemblent.', 'Twenty-one situations where an agent stops, hesitates or restarts wrongly. They are fictional; three questions group them.')}</p>
+${Object.entries(data.families).map(([f, ids]) => `<section><h2>${e(t.families[f])}</h2><ul class="cases">${ids.map((id) => { const c = data.cases.find((x) => x.id === id); return `<li><a href="${base}cases/${id}/"><code>${id}</code><span>${e(c[t.lang])}</span></a>${badge(t, c.class)}</li>` }).join('')}</ul></section>`).join('')}
+<section><h2>${L(t, 'Et les 14 pièges MAST', 'And the 14 MAST traps')}</h2><p>${L(t, 'MAST est une liste publiée de 14 façons dont un travail d’agent tourne mal. Trois tris sans garde sont publiés ; aucun piège ne permet encore de comparer des gardes.', 'MAST is a published list of 14 ways an agent’s work goes wrong. Three triages without a guard are published; no trap can compare guards yet.')} <a href="${base}docs/campaigns/MAST-BRAS/">${L(t, 'Voir les 14 pièges', 'See the 14 traps')}</a></p></section>`
+  return { path: 'cases/', title: L(t, 'Les 21 cas', 'The 21 cases'), description: L(t, 'Les 21 situations étudiées', 'The 21 situations studied'), body }
+}
+
+export function casePage(t, data, c, up) {
+  const base = `${up}${t.lang}/`
+  const mine = byStrength(data.studies.filter((s) => s.cases.includes(c.id)))
+  const body = `<p class="crumb"><a href="${base}cases/">${t.nav.cases}</a> <code>${c.id}</code></p><h1>${e(t.lang === 'fr' ? keepTogether(c.fr) : c.en)}</h1>
+<p class="meta">${badge(t, c.class)} <span>${e(t.families[c.family])}</span></p>
+${t.lang === 'fr' ? `<p class="lead">${e(c.situation)}</p>` : ''}
+<div class="reading"><div><h2>${L(t, 'Ce que fait chaque équipement', 'What each setup does')}</h2><p>${inline(c.does[t.lang])}</p></div><div><h2>${L(t, 'Ce qui manque', 'What is missing')}</h2>${fr(t, `${c.missing}.`, 'p')}</div></div>
+<h2>${L(t, 'Le déroulé de l’essai', 'How the trial unfolds')}</h2>${data.caseSections[t.lang][c.id].map((x) => x.html).join('')}
+<h2>${L(t, 'Les études de ce cas', 'Studies of this case')}</h2>${mine.length ? `<ul class="studies">${mine.map((s) => studyRow(t, data, s, up)).join('')}</ul>` : `<p>${L(t, 'Aucune étude publiée avec un agent. Les contrôles sans modèle sont décrits dans la fiche.', 'No published study with an agent. The checks without a model are described in the sheet.')}</p>`}
+<p><a href="${base}docs/docs/campaigns/cases/${c.id}/">${L(t, 'Fiche complète du cas', 'Full sheet of the case')}</a></p>`
+  return { path: `cases/${c.id}/`, title: `${c.id} · ${c[t.lang]}`, description: c[t.lang], body }
+}
+
+export function diagrams(t, data, up) {
+  const groups = data.diagrams[t.lang]
+  const body = `<h1>${L(t, 'Les schémas', 'The diagrams')}</h1><p class="lead">${L(t, 'Tous les schémas du dépôt, dessinés depuis leur source. Ouvrez-en un pour l’agrandir.', 'Every diagram of the repository, drawn from its source. Open one to enlarge it.')}</p>
+<ul class="legend swatches"><li><i style="background:#0D3459"></i>${L(t, 'étape', 'step')}</li><li><i style="background:#5B3A8C"></i>${L(t, 'contrôle qui décide', 'check that decides')}</li><li><i style="background:#1B5E20"></i>${L(t, 'permis', 'allowed')}</li><li><i style="background:#8B1A1A"></i>${L(t, 'empêché ou défaut', 'prevented or defect')}</li><li><i style="background:#7A4100"></i>${L(t, 'attente, ou message ignorable', 'waiting, or message that can be ignored')}</li></ul>
+<nav class="chips">${groups.map((g) => `<a href="#g-${g.id}">${e(g[t.lang])} <small>${g.items.length}</small></a>`).join('')}</nav>
+${groups.map((g) => `<section id="g-${g.id}"><h2>${e(g[t.lang])}</h2><div class="gallery">${g.items.map((d) => `<article><h3>${e(d.title)}</h3>${d.html}<p class="meta"><a href="${up}${t.lang}/docs/${d.key}/${d.anchor ? `#${d.anchor}` : ''}">${L(t, 'Lire dans son contexte', 'Read in context')}</a></p></article>`).join('')}</div></section>`).join('')}`
+  return { path: 'diagrams/', title: t.nav.diagrams, description: L(t, 'Schémas de Swarm-Lite', 'Diagrams of Swarm-Lite'), body, wide: true }
+}
+
+/** Menu of the documentation, with the section of the current document open. */
+function docMenu(t, data, up, current) {
+  return SECTIONS.map((s) => {
+    const docs = data.docs.filter((d) => d.section === s.id)
+    const open = current ? current.section === s.id : ['start', 'concepts'].includes(s.id)
+    return `<details${open ? ' open' : ''}><summary>${e(s[t.lang])}</summary><ul>${docs.map((d) => `<li><a href="${up}${t.lang}/docs/${d.key}/"${d === current ? ' aria-current="page"' : ''}>${e(d.titles[t.lang])}</a></li>`).join('')}</ul></details>`
+  }).join('')
+}
+
+export function docsIndex(t, data, up) {
+  const body = `<h1>${t.nav.docs}</h1><p class="lead">${L(t, `${data.docs.length} documents du dépôt, lus à la même révision que le reste du site.`, `${data.docs.length} documents of the repository, read at the same revision as the rest of the site.`)}</p><div class="docindex">${docMenu(t, data, up)}</div>`
+  return { path: 'docs/', title: t.nav.docs, description: L(t, 'Documentation de Swarm-Lite', 'Documentation of Swarm-Lite'), body }
+}
+
+export function docPage(t, data, doc, up, context) {
+  const file = fileFor(doc, t.lang)
+  const written = languageOf(doc, t.lang)
+  const out = render(read(context.root, file), { link: linker({ ...context, file, lang: t.lang, up }), label: L(t, 'Schéma', 'Diagram') })
+  const toc = out.headings.filter((h) => h.level === 2)
+  const other = written && written !== t.lang
+  const body = `<div class="doc"><nav class="docmenu" aria-label="${t.nav.docs}">${docMenu(t, data, up, doc)}</nav>
+<article class="prose"${other ? ` lang="${written}"` : ''}>${other ? `<p class="note" lang="${t.lang}">${written === 'fr' ? t.frenchOnly : t.englishOnly}</p>` : ''}${out.html}<p class="note" lang="${t.lang}"><a href="${REPO}/blob/main/${file}">${t.source}</a></p></article>
+${toc.length > 2 ? `<nav class="toc" aria-label="${t.onPage}"><p>${t.onPage}</p><ul>${toc.map((h) => `<li><a href="#${h.id}">${e(h.text)}</a></li>`).join('')}</ul></nav>` : ''}</div>`
+  return { path: `docs/${doc.key}/`, title: doc.titles[t.lang], description: out.text.slice(0, 150), body, wide: true, search: { text: out.text, headings: out.headings } }
+}
+
+export { T }
