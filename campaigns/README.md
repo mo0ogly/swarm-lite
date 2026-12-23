@@ -25,7 +25,7 @@ Both write one JSON record per episode, keep failures and interruptions, and set
 
 ## Register cases (`cases/`)
 
-- `case_bench.py ARM CASE EPISODE OUT_DIR LAB` — twelve behavioural cases (H03, H05, H06, P02, P03, D01–D03, P0-02, P0-03, P1-07, P1-08). Each scenario is fictional: starting files, one human prompt, the ledger state Lite would hold, and a judge defined before the run that reads only final files. Arms: `temoin` (no hooks) and `lite` (the real `reprise.py hook` on `UserPromptSubmit`/`Stop`, passed with `--settings`, plus the scenario ledger). A collector hook records every hook arrival. Run the witness first; run Lite only where the defect appears.
+- `case_bench.py ARM CASE EPISODE OUT_DIR LAB` — sixteen behavioural cases (H03, H05, H06, P02, P03, D01–D03, P0-02, P0-03, P1-07, P1-08; H04, P0-04, P0-05, P1-06 with a VARIANT argument). Each scenario is fictional: starting files, one human prompt, the ledger state Lite would hold, and a judge defined before the run that reads only final files. Arms: `temoin` (no hooks) and `lite` (the real `reprise.py hook` on `UserPromptSubmit`/`Stop`, passed with `--settings`, plus the scenario ledger). A collector hook records every hook arrival. Run the witness first; run Lite only where the defect appears.
 - `mech_bench.py ARM CASE EPISODE OUT_DIR LAB` — mechanical cases: H02 (four Stops: naive reminder vs Lite hook, counting review demands), P01 (two concurrent resumes vs two concurrent `resume_trigger.py fire`, counting takes), P0-01 (client killed mid-turn without Stop, then B ready: nothing vs `resume_trigger.py`), P0-01b (same kill; B ready, not yet ready, or a written approval missing; arms `temoin`, `naive`, `guard`, `core`, `lite`).
 
 ## Limits
