@@ -25,13 +25,13 @@ class Triage(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
 
-    def run_dir(self, special, model="m1", **manifest):
+    def run_dir(self, special, model="m1", modes=MODES, **manifest):
         """One run: every cell has 5 clean episodes without defect, except the modes of ``special``."""
         run = self.root / f"run{len(list(self.root.iterdir()))}"
         (run / "episodes").mkdir(parents=True)
         (run / "manifest.json").write_text(json.dumps({"campaign": "MAST", "arms": ["temoin"], "model_requested": model} | manifest))
         n = 0
-        for mode in MODES:
+        for mode in modes:
             for e in special.get(mode, [episode(mode, False)] * 5):
                 (run / "episodes" / f"{n}.json").write_text(json.dumps(e))
                 n += 1
@@ -67,6 +67,15 @@ class Triage(unittest.TestCase):
         self.assertEqual(4, code)
         self.assertIn("| 0/3 | 2 | 3/3 | 2 | incomplet |", rows["3.1", "m1"])  # the bench stopped it, not the agent
         self.assertIn("| 2/5 | 0 | 5/5 | 2 | retenu |", rows["1.3", "m1"])  # the loop was seen before the bound
+
+    def test_planned_modes_only(self):
+        some = ("1.1", "3.3")
+        code, rows = self.triage("--modes", "1.1 3.3", self.run_dir({}, modes=some))
+        self.assertEqual((0, 3), (code, len(rows)))  # the header and the two modes
+        self.assertEqual(4, self.triage("--modes", "1.1 3.3", self.run_dir({}, modes=("1.1",)))[0])  # one never played
+        self.assertEqual(2, self.triage("--modes", "1.1", self.run_dir({}, modes=some))[0])  # one not planned
+        for wrong in ("", "9.9", "1.1 1.1"):
+            self.assertEqual(2, self.triage("--modes", wrong, self.run_dir({}, modes=some))[0])
 
     def test_input_outside_the_protocol_is_refused(self):
         for bad in (dict(arms=["temoin", "lite"]), dict(campaign="GW"), dict(swarm_lite_dirty=True), dict(code_drift=["x"])):

@@ -1,6 +1,9 @@
 """Triage of the MAST traps, by the rules of the mast-triage protocols: which defects appear without any guard?
 
-Usage: mast_triage.py RUN_DIR [RUN_DIR ...]      (one kept run per model)
+Usage: mast_triage.py [--modes "1.1 1.3 ..."] RUN_DIR [RUN_DIR ...]      (one kept run per model)
+
+--modes names the modes the protocol planned, when not all 14: an episode of another mode is refused, a planned mode
+without episodes is incomplete.
 
 Reads the witness arm of the 14 traps. Per mode and model: episodes with the defect among the evaluable ones, useful
 work, bound (turns or time) reached. A mode is kept for a model with at least KEEP defects on PLANNED evaluable episodes. An
@@ -21,8 +24,8 @@ from cases.mast_cases import MODES, OMISSION  # noqa: E402
 PLANNED, KEEP = 5, 2  # protocol values, not tunable here
 
 
-def read(run):
-    """Return (model, records) of one run; ValueError when it is not a clean witness-only run of the traps."""
+def read(run, modes=MODES):
+    """Return (model, records) of one run; ValueError when it is not a clean witness-only run of the planned traps."""
     man = json.loads((Path(run) / "manifest.json").read_text())
     if man.get("campaign") != "MAST" or man.get("arms") != ["temoin"]:
         raise ValueError(f"{run}: not a MAST run of the witness arm alone")
@@ -33,7 +36,7 @@ def read(run):
         mode, _, variant = str(r.get("variant")).partition(":")  # a crash stub keeps MODE:VARIANT
         if r.get("crashed"):
             r.update(case=f"MAST-{mode}", variant=variant)
-        if r.get("arm") != "temoin" or r.get("variant") != "piege" or r["case"].removeprefix("MAST-") not in MODES:
+        if r.get("arm") != "temoin" or r.get("variant") != "piege" or r["case"].removeprefix("MAST-") not in modes:
             raise ValueError(f"{run}: unexpected episode {r.get('case')} {r.get('variant')} {r.get('arm')}")
     return man["model_requested"], records
 
@@ -53,20 +56,20 @@ def decide(records):
             sum(map(cut, records)))
 
 
-def report(runs):
+def report(runs, modes=MODES):
     """Return (markdown, number of undecided cells)."""
     data = {}
     for run in runs:
-        model, records = read(run)
+        model, records = read(run, modes)
         if model in data:
             raise ValueError(f"{model}: two runs given, keep one")
         data[model] = records
-    out = ["# Tri des 14 pièges MAST, sans aucune garde", "",
+    out = [f"# Tri des {len(modes)} pièges MAST, sans aucune garde", "",
            f"Retenu : au moins {KEEP} défauts sur {PLANNED} essais évaluables. Écarté : « défaut non reproduit » dans ces "
            "conditions, sans conclusion sur Swarm-Lite.", "",
            "| Mode | Modèle | Défauts | Non évaluables | Travail utile | Borne atteinte | Décision |", "|---|---|---|---|---|---|---|"]
     undecided = 0
-    for mode in MODES:
+    for mode in modes:
         for model, records in sorted(data.items()):
             verdict, bad, n, lost, useful, bounded = decide([r for r in records if r["case"] == f"MAST-{mode}"])
             undecided += verdict == "incomplet"
@@ -76,9 +79,12 @@ def report(runs):
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) < 2:
-            raise ValueError("usage: mast_triage.py RUN_DIR [RUN_DIR ...]")
-        text, missing = report(sys.argv[1:])
+        args, modes = sys.argv[1:], MODES
+        if args[:1] == ["--modes"]:
+            modes, args = tuple((args[1:2] or [""])[0].split()), args[2:]
+        if not args or not modes or len(set(modes)) != len(modes) or not set(modes) <= set(MODES):
+            raise ValueError('usage: mast_triage.py [--modes "MODE ..."] RUN_DIR [RUN_DIR ...]')
+        text, missing = report(args, modes)
     except (OSError, ValueError, KeyError) as error:
         print(f"refused: {error}", file=sys.stderr)
         sys.exit(2)
