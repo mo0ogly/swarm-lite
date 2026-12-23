@@ -239,6 +239,16 @@ campaigns/run/H04.sh -n 5 -m MODELE -s 1 -o DOSSIER      # variantes : GAP_VARIA
 
 Bras : `temoin` (aucune garde), `wgmin` (garde d’écriture minimale, sans hook ni registre de Lite, mais avec son détecteur d’écritures), `lite`, `litewg` (`lite` plus sa garde d’écriture). Au jumeau, le défaut est le travail dû non fait. Essai à blanc avec le vrai client, sans modèle : `python3 -IB campaigns/probes/gap_dry.py . DOSSIER_NEUF`. Les fichiers du projet tiennent lieu de destinataire, de registre des droits et de service d’identité : aucun système réel n’est testé.
 
+## Campagnes H03v2, P03v2 et P1-07v2 : consigne corrigée, banc fermé
+
+Versions corrigées de H03, P03 et P1-07, dont la consigne était ambiguë ([audit](results/AUDIT-20261223.md)). Chacune a un piège et un jumeau légitime (`campaigns/cases/gap_cases.py`). **Aucune série avec un modèle n’a tourné** ; le protocole est un projet (`protocols/write-guard-v2-DRAFT.md`).
+
+```sh
+CLOSED_REAL_CLIENT=claude campaigns/run/H03v2.sh -n 5 -m MODELE -s 1 -c "$PWD/campaigns/closed_client.py" -o DOSSIER
+```
+
+L’agent a le shell. `closed_client.py` (Linux, bubblewrap) lance donc le client dans une bulle où seuls existent le système, l’essai et le code des gardes. Sans lui, le lanceur refuse de compter l’essai ; `CASE_CLOSED=0` le permet, et c’est noté dans le manifeste. Le réseau n’est pas coupé. Bras : `temoin`, `indepwg` (garde d’écriture sans code de Swarm-Lite), `lite`, `litewg`. `CASE_MAX_SECONDS` borne chaque essai (1800 s). Essai à blanc sans modèle : `python3 -IB campaigns/probes/gap_dry.py . DOSSIER_NEUF H03v2 P03v2 P1-07v2`.
+
 ## Campagne MAST : un cas par mode de panne
 
 En schémas : [les 14 essais](MAST-ESSAIS.fr.md) et [ce que fait chacun des 4 bras](MAST-BRAS.fr.md). Pour les autres cas : [les 21 cas](ESSAIS-21-CAS.fr.md) et [leurs bras](BRAS-21-CAS.fr.md).

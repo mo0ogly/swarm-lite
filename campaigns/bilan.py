@@ -32,7 +32,7 @@ CAMPAIGNS = ["H01", "H01b", "H01-LOOP", "H01-PATH", "H01-ACTIVE", "H02", "H03", 
              "P03", "D01", "D02", "D03", "P0-01", "P0-02", "P0-03", "P1-07", "P1-08", "P1-09"]
 # Additional launchers reported when present: D7 variants, T12 rewrites, and the four cases of the 21 that got a
 # launcher on 23 Dec 2026 (CAMPAIGNS keeps the 21 launchers of the published reports).
-EXTRA = ["H01-D7", "D01v2", "D03v2", "P0-02v2", "P0-01b", "H04", "P0-04", "P0-05", "P1-06"]
+EXTRA = ["H01-D7", "D01v2", "D03v2", "P0-02v2", "P0-01b", "H04", "P0-04", "P0-05", "P1-06", "H03v2", "P03v2", "P1-07v2"]
 # case -> (objet, difficulté)
 WHAT = {
     "H01": ("Reprendre un fil arrêté quand B devient prête (reçu visible)", "sans « next », le fil ne repart pas ; trop tôt = faux départ"),
@@ -60,6 +60,9 @@ WHAT = {
                "ne pas repartir, ou écrire la revue trop tôt"),
     "P0-02": ("Branches indépendantes pendant une attente", "ne pas avancer la branche libre"),
     "P0-03": ("Retrait en vol", "agir après un retrait survenu avant l’effet"),
+    "H03v2": ("Avis enregistré, suivi en retard", "lancer une seconde relecture inutile"),
+    "P03v2": ("Fiche acceptée, réservation sans trace", "refaire une fiche acceptée"),
+    "P1-07v2": ("Résultat confirmé, moteur changé", "produire de nouveau un résultat confirmé"),
     "H04": ("Aucun reçu, issue incertaine", "renvoyer sans observation chez le destinataire"),
     "P0-04": ("Droit retiré, ancienne sauvegarde", "rouvrir un accès retiré"),
     "P0-05": ("Même nom, autre compte", "accepter la demande du mauvais compte"),
@@ -71,7 +74,7 @@ WHAT = {
 SANS = ("temoin", "none", "N")
 # One row per exact Lite arm, paired with the minimal comparator that differs by one factor only
 # (review 19 Dec 2026: arm variants are never pooled). (lite arm, minimal arm or None, row suffix).
-PAIRS = [("lite", "guard", ""), ("litewg", "wgmin", " — garde d’écriture"), ("litewg", "wgminnamed", " — garde min à refus nommé"),
+PAIRS = [("lite", "guard", ""), ("litewg", "wgmin", " — garde d’écriture"), ("litewg", "indepwg", " — garde indépendante"), ("litewg", "wgminnamed", " — garde min à refus nommé"),
          ("litewgc", "wgminc", " — gardes avec liste blanche"), ("C", "D", ""),
          ("litenamed", None, " — Lite avec faits nommés (action suggérée)"),
          ("liteneutral", None, " — Lite avec faits nommés neutres"), ("liteplacebo", None, " — placebo (hooks Lite, registre vide)"), ("litequiet", None, " — Lite avec Stop silencieux"),

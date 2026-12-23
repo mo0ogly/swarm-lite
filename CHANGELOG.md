@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Corrected cases `H03v2`, `P03v2` and `P1-07v2` with a legitimate twin, an independent write guard as comparator (`indepwg`), and a closed bench (`closed_client.py`): the agent keeps the shell but no longer finds the bench's code, other episodes or the home folder. Draft protocol; checked with the real client and no model.
+- FR : Cas corrigés `H03v2`, `P03v2` et `P1-07v2` avec un jumeau légitime, une garde d'écriture indépendante comme comparateur (`indepwg`) et un banc fermé (`closed_client.py`) : l'agent garde le shell mais ne trouve plus le code du banc, les autres essais ni le dossier personnel. Projet de protocole ; vérifié avec le vrai client et sans modèle.
 - EN: **Write guard fix.** A change of directory (`cd out`) switched every rule of the guard off, because it only acted when the session stood exactly at the project root. It now follows the session, and reads relative paths from its current folder.
 - FR : **Correction de la garde d'écriture.** Un changement de dossier (`cd out`) désactivait toutes ses règles, car elle n'agissait que si la session était exactement à la racine du projet. Elle suit maintenant la session et lit les chemins relatifs depuis son dossier courant.
 - EN: Audit of the 78 published studies (`campaigns/results/AUDIT-20261223.md`, French): 10 can be cited as they are, 7 for an older version, 26 to run again, 35 superseded. Two case instructions and three judges are in doubt (H03, P1-07; D01v2, P01, MAST 1.3). Frozen verdicts and published counts are unchanged; dated notes were added to the hand-written pages.
