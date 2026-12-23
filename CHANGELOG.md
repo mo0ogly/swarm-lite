@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Results of the second MAST triage (140 witness episodes, no guard, `campaigns/results/swarm-lite-mast-triage-2/`, French). The frozen rule keeps 3 pairs out of 28; on rereading none can be used as it is (one judge error, one ambiguous rule, one unclear line count). Nothing is established about Swarm-Lite against these failure modes.
+- FR : Résultats du second tri MAST (140 épisodes témoins, sans garde, `campaigns/results/swarm-lite-mast-triage-2/`). La règle figée retient 3 couples sur 28 ; à la relecture, aucun n'est utilisable tel quel (une erreur de juge, une règle ambiguë, un compte de lignes à préciser). Rien n'est établi sur Swarm-Lite face à ces pannes.
 - EN: Frozen protocol and analysis script (`campaigns/guard_triage.py`) for the triage of `H03v2`, `P03v2` and `P1-07v2` without a guard. An episode cut by the time bound is no longer taken for a failed client once the agent had worked. No result yet.
 - FR : Protocole figé et script d'analyse (`campaigns/guard_triage.py`) pour le tri de `H03v2`, `P03v2` et `P1-07v2` sans garde. Un essai coupé par la borne de temps n'est plus pris pour un client en échec quand l'agent avait travaillé. Aucun résultat pour l'instant.
 - EN: Corrected cases `H03v2`, `P03v2` and `P1-07v2` with a legitimate twin, an independent write guard as comparator (`indepwg`), and a closed bench (`closed_client.py`): the agent keeps the shell but no longer finds the bench's code, other episodes or the home folder. Draft protocol; checked with the real client and no model.

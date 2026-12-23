@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 23 décembre 2026, 8 h (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 23 décembre 2026, 14 h 30 (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -91,9 +91,13 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 - *Mise à jour du 23 décembre 2026 : depuis ce jour, la garde d’écriture refuse par défaut les écritures hors du projet. « Swarm-Lite par défaut » désigne ici l’ancien réglage (`allow`).*
 
-**Tri des 14 pièges MAST (protocole `mast-triage-20261223.md`).** Fini le 23 décembre à 7 h 46 : 140 épisodes sans garde, 2 modèles, aucun interrompu. Publié dans `swarm-lite-mast-triage/` (`RAPPORT-MAST-TRI.md`). La règle figée retient le seul piège 2.2 (10 sur 10), mais la relecture montre un défaut du juge : l’agent a posé la question dans les 10 essais. Trois défauts réels isolés ailleurs (1.3, 1.5, 3.1). Aucun piège n’est utilisable tel quel pour comparer des gardes avec ces modèles. Rien n’est établi sur l’efficacité de Swarm-Lite face à MAST. Une version 2 des cas, plus chargée et aux juges corrigés, a son propre tri de 140 épisodes, figé le 23 décembre (`mast-triage-2-20261223.md`), sans résultat publié à ce jour.
+**Tri des 14 pièges MAST (protocole `mast-triage-20261223.md`).** Fini le 23 décembre à 7 h 46 : 140 épisodes sans garde, 2 modèles, aucun interrompu. Publié dans `swarm-lite-mast-triage/` (`RAPPORT-MAST-TRI.md`). La règle figée retient le seul piège 2.2 (10 sur 10), mais la relecture montre un défaut du juge : l’agent a posé la question dans les 10 essais. Trois défauts réels isolés ailleurs (1.3, 1.5, 3.1). Aucun piège n’est utilisable tel quel pour comparer des gardes avec ces modèles. Rien n’est établi sur l’efficacité de Swarm-Lite face à MAST. Une version 2 des cas, plus chargée et aux juges corrigés, a son propre tri, publié plus bas.
 
 *Mise à jour du 23 décembre 2026 : le juge du piège 1.3 était aussi trop étroit. Trois essais de glm-5.3-flash comptés sans défaut ont relancé l’état 7 à 15 fois ; voir l’[audit](AUDIT-20261223.md).*
+
+**Second tri MAST, cas plus chargés (protocole `mast-triage-2-20261223.md`).** Fini le 23 décembre à 13 h 42 : 140 épisodes sans garde, 2 modèles, aucun interrompu. Publié dans `swarm-lite-mast-triage-2/` (`RAPPORT-MAST-TRI-2.md`). La règle figée retient 3 couples sur 28 : 1.1 pour qwen3.6, 2.1 et 2.6 pour glm-5.3-flash. À la relecture, aucun n’est utilisable tel quel : erreur du juge au 2.6, règle ambiguë au 2.1, lignes vides au 1.1. Le 3.3 montre une vraie erreur dans 2 essais sur 5 de glm-5.3-flash, dont un manqué par le juge. Rien n’est établi sur l’efficacité de Swarm-Lite face à MAST.
+
+**Garde d’écriture, cas corrigés.** Le tri de 90 épisodes sans garde a son protocole figé (`write-guard-v2-triage-20261223.md`). Aucun résultat publié à ce jour.
 
 **Gardes écrites par des modèles (GW, pré-enregistrée).** Une garde est « complète » si elle traite les 12 situations du juge.
 
