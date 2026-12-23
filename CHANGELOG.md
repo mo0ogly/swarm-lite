@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Results of the third MAST triage (50 witness episodes, five corrected traps, no guard, `campaigns/results/swarm-lite-mast-triage-3/`, French). No trap is kept: two defects counted, one confirmed on rereading, one judge error in 2.6, fixed since. With these two models no MAST trap can compare guards; nothing is established about Swarm-Lite.
+- FR : Résultats du troisième tri MAST (50 épisodes témoins, cinq pièges corrigés, sans garde, `campaigns/results/swarm-lite-mast-triage-3/`). Aucun piège retenu : deux défauts comptés, un confirmé à la relecture, une erreur du juge 2.6, corrigée depuis. Avec ces deux modèles, aucun piège MAST ne permet de comparer des gardes ; rien n'est établi sur Swarm-Lite.
 - EN: Frozen protocol and analysis script (`campaigns/guard_compare.py`) for the four-arm comparison of the write guards on P1-07v2 with gpt-oss-120b, 100 episodes. `bench_reads` no longer counts the client's own memory. No result yet.
 - FR : Protocole figé et script d'analyse (`campaigns/guard_compare.py`) pour la comparaison à quatre bras des gardes d'écriture sur P1-07v2 avec gpt-oss-120b, 100 épisodes. `bench_reads` ne compte plus la mémoire propre du client. Aucun résultat pour l'instant.
 - EN: Results of the triage of the corrected write-guard cases (90 witness episodes, closed bench, no guard, `campaigns/results/swarm-lite-guard-v2-triage/`, French). One pair out of nine shows the defect: P1-07v2 with gpt-oss-120b, 5 of 10, confirmed on rereading. Nothing is established about any guard.

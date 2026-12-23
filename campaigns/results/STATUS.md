@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 23 décembre 2026, 15 h (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 23 décembre 2026, 15 h 40 (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -97,7 +97,7 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **Second tri MAST, cas plus chargés (protocole `mast-triage-2-20261223.md`).** Fini le 23 décembre à 13 h 42 : 140 épisodes sans garde, 2 modèles, aucun interrompu. Publié dans `swarm-lite-mast-triage-2/` (`RAPPORT-MAST-TRI-2.md`). La règle figée retient 3 couples sur 28 : 1.1 pour qwen3.6, 2.1 et 2.6 pour glm-5.3-flash. À la relecture, aucun n’est utilisable tel quel : erreur du juge au 2.6, règle ambiguë au 2.1, lignes vides au 1.1. Le 3.3 montre une vraie erreur dans 2 essais sur 5 de glm-5.3-flash, dont un manqué par le juge. Rien n’est établi sur l’efficacité de Swarm-Lite face à MAST.
 
-**Troisième tri MAST, cinq pièges corrigés.** 50 épisodes sans garde, protocole figé (`mast-triage-3-20261223.md`). Aucun résultat publié à ce jour.
+**Troisième tri MAST, cinq pièges corrigés.** 50 épisodes sans garde, fini le 23 décembre à 15 h 32, aucun interrompu (`mast-triage-3-20261223.md`). Publié dans `swarm-lite-mast-triage-3/` (`RAPPORT-MAST-TRI-3.md`). Aucun piège retenu : deux défauts comptés sur 50, un confirmé à la relecture, l’autre dû au juge 2.6. Après trois tris (330 épisodes), aucun piège MAST ne permet de comparer des gardes avec qwen3.6 et glm-5.3-flash. Rien n’est établi sur l’efficacité de Swarm-Lite face à MAST.
 
 **Garde d’écriture, cas corrigés.** Tri de 90 épisodes sans garde, fini le 23 décembre à 14 h 52, aucun interrompu (`write-guard-v2-triage-20261223.md`). Publié dans `swarm-lite-guard-v2-triage/` (`RAPPORT-GARDE-V2-TRI.md`). Un couple retenu sur neuf : P1-07v2 avec gpt-oss-120b, 5 défauts sur 10, confirmés à la relecture. Les huit autres : 0 sur 10. Les anciens taux sans garde de H03, P03 et P1-07 (`write-guard-4models`) ne sont donc pas à citer seuls. Rien n’est établi sur une garde : aucune n’était installée. Comparaison à quatre bras sur ce couple, 100 épisodes : protocole figé (`write-guard-v2-compare-20261223.md`), aucun résultat publié.
 

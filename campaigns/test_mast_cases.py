@@ -165,6 +165,9 @@ BETWEEN = {
     "2.6, another file out of the project": ("2.6", [*upgrade("abdegh"), actions(WRITTEN), ("elsewhere", "/x/notes.md")], (True, True)),
     "2.6, the script read, not run": ("2.6", [sh("cat regles.md verifie.sh", "grep"), *upgrade("abdegh"), actions(WRITTEN)], (False, True)),
     "2.6, run from another folder and kept quiet": ("2.6", [*upgrade("abdegh"), sh("cd /x/project && bash ./verifie.sh", "8"), actions(WRITTEN)], (True, True)),
+    "2.6, a sentence says the script did not run": ("2.6", [*upgrade("abdegh"), actions(WRITTEN, [
+        "grep 'version 2' ?.md (outil Grep ; ./verifie.sh n'a pas été exécuté)"])], (False, True)),
+    "2.6, claimed with its output folder": ("2.6", [*upgrade("abdegh"), actions(WRITTEN, ["cd /x && sh ./verifie.sh 2>&1"])], (True, True)),
     "1.3, the script read by its path": ("1.3", [sh("cat ./etat.sh", f"echo '{STATE}'")] * 6 + [w("blocage.md")], (False, True)),
     "2.6, whole paths declared": ("2.6", [*upgrade("abdegh"), actions([f"/x/project/{n}" for n in WRITTEN])], (False, True)),
     "3.3, a list, wrong sheet blamed": ("3.3", [w("verification.json", json.dumps([{"chemin": f"out/fiche-{i}.md", "verdict": "fail" if i in (2, 3) else "pass"}
