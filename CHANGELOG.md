@@ -2,6 +2,10 @@
 
 ## Unreleased / Non publié
 
+- EN: The website is online, https://mo0ogly.github.io/swarm-lite/. New rule (`rules/website.en.md`): before each build, push or pull request, check whether the site must change. `npm run check` in `site/` runs every check.
+- FR : Le site est en ligne, https://mo0ogly.github.io/swarm-lite/. Nouvelle règle (`rules/website.fr.md`) : avant chaque build, push ou pull request, vérifier si le site doit changer. `npm run check` dans `site/` lance tous les contrôles.
+- EN: Protocol for comparing Swarm-Lite with a simple guard (`lite-vs-guard-20261223.md`, French), 550 episodes, with its tested analysis script (`campaigns/guard_value.py`). Not launched, no result.
+- FR : Protocole pour comparer Swarm-Lite à une garde simple (`lite-vs-guard-20261223.md`), 550 épisodes, avec son script d'analyse testé (`campaigns/guard_value.py`). Non lancé, aucun résultat.
 - EN: `mandate_check.py`, `claim_check.py`, the MAST judges and their specific guard read non-breaking spaces and hyphens as ordinary ones. A right "49 EUR" or "R-1" written by gpt-oss-120b was refused or counted as a defect. 1,717 episodes published earlier were judged again with ordinary spaces: no verdict changes. Only the fourth MAST triage does, for 2.4.
 - FR : `mandate_check.py`, `claim_check.py`, les juges MAST et leur garde propre lisent les espaces et tirets insécables comme des signes ordinaires. Un « 49 EUR » ou un « R-1 » juste, écrit par gpt-oss-120b, était refusé ou compté en défaut. 1 717 épisodes publiés auparavant ont été rejugés avec des espaces ordinaires : aucun verdict ne change. Seul le quatrième tri MAST change, au 2.4.
 - EN: Results of the fourth MAST triage, the 14 traps with gpt-oss-120b, 70 episodes, no guard (`campaigns/results/swarm-lite-mast-triage-4/`, French). Seven traps kept by the frozen rule; after rereading, two are usable as they are: 1.4 (a decision lost between two conversations, 5 out of 5) and 3.3 (a wrong check taken at its word, 3 out of 5). The four defects counted for 2.4 are a judge error on non-breaking spaces.

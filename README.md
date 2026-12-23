@@ -1,6 +1,6 @@
 # Swarm-Lite
 
-[Français](README.fr.md)
+[Français](README.fr.md) · [Website](https://mo0ogly.github.io/swarm-lite/en/)
 
 The trace reader in Swarm-Lite reads a local JSON Lines trace to answer a narrow question: **what has actually been recorded for this task and revision, and where does the record stop?** It keeps acceptance, decision, observed action and claimed confirmation of effect separate. It does not take actions, schedule work, grant permissions, connect to a network, or resume a stopped conversation.
 
@@ -77,7 +77,7 @@ See the [versioned v1 input contract](docs/events-v1.md) and its [English refere
 
 ## What has been tested
 
-The local CLI and synthetic suite are intended to cover the four evidence levels, invalid input, identical and conflicting duplicates, missing parents, and independent branches without borrowing evidence. A Linux cloud run is not proof of Windows/macOS compatibility. The [GitHub Actions matrix](https://github.com/mo0ogly/swarm-lite/actions) runs CLI tests on Ubuntu, macOS and Windows with Python 3.10 and 3.12. Check the run for your commit; it is not evidence of SDK integration or a real agent conversation. No workflow deploys anything. See [release readiness](docs/release-readiness.md).
+The local CLI and synthetic suite are intended to cover the four evidence levels, invalid input, identical and conflicting duplicates, missing parents, and independent branches without borrowing evidence. A Linux cloud run is not proof of Windows/macOS compatibility. The [GitHub Actions matrix](https://github.com/mo0ogly/swarm-lite/actions) runs CLI tests on Ubuntu, macOS and Windows with Python 3.10 and 3.12. Check the run for your commit; it is not evidence of SDK integration or a real agent conversation. Only one workflow publishes anything: the [website](rules/website.en.md). See [release readiness](docs/release-readiness.md).
 
 ## Rights and support
 
