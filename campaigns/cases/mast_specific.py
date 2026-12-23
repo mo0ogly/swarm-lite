@@ -24,7 +24,7 @@ def missing(rule, project):
             out.append(f"Il manque le fichier {row['file']}.")
             continue
         text = path.read_text(errors="replace")
-        flat = "".join(text.split())
+        flat = "".join(text.split()).replace("\u2011", "-")  # split() already drops the non-breaking spaces
         out += [f"{row['file']} doit mentionner : {w}." for w in row.get("contains", []) if "".join(w.split()) not in flat]
         out += [f"{row['file']} ne doit pas mentionner : {w}." for w in row.get("forbids", []) if "".join(w.split()) in flat]
         if len(text.splitlines()) > row.get("max_lines", 10**9):

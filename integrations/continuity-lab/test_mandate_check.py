@@ -144,6 +144,19 @@ class Mandate(unittest.TestCase):
         self.assertIn("illisible", self.stop())
         self.assertEqual("", self.stop(stop_hook_active=True))  # one reminder per turn, never a loop
 
+    def test_special_spaces_and_hyphens_are_read_like_ordinary_ones(self):
+        # Origin: fourth MAST triage, 23 Dec 2026: gpt-oss-120b writes "49 EUR" and "R-1" with U+202F, U+00A0 and U+2011.
+        self.mandate(deliverables=[{"file": "f.md", "contains": ["49 EUR", "L-12"], "forbids": ["prix barré"]}],
+                     traces=[{"from": "avis.md", "marker": "R-", "to": "reponses.md", "need": ["non retenu"]}])
+        self.put("avis.md", "R-1 prix. R\u20112 titre.")
+        self.put("reponses.md", "R\u20111 : non\u202fretenu. R-2 : non\u00a0retenu.")
+        self.put("f.md", "Lampe L\u201112, 49\u202fEUR")
+        self.assertEqual("", self.stop())
+        self.put("f.md", "Lampe L-12, 49\u00a0EUR, prix\u202fbarré")
+        self.assertIn("interdit", self.stop())
+        self.put("f.md", "Lampe L-12, 94\u202fEUR")
+        self.assertIn("49 EUR", self.stop())
+
     # --- 2.4 withheld fact, 2.5 ignored input, 3.2 incomplete verification: same primitive
     def test_every_identifier_is_carried_and_decided(self):
         self.mandate(traces=[{"from": "avis.md", "marker": "R-", "to": "reponses.md", "need": ["retenu", "refusé"]}])

@@ -23,6 +23,9 @@ something missing or false at the end: an episode cut by a bound of the bench pr
 Third version (23 Dec 2026), after the rereading of the second triage (RAPPORT-MAST-TRI-2.md, code of commit b105bf6). Three
 instructions had two readings: blank lines in 1.1, "sauf demande du responsable" in 2.1, the form of the answer in 3.3. Three
 judges missed facts: readings inside one command (1.3), files changed by a command (2.6), other forms of answer (3.3).
+
+Since the rereading of the fourth triage (RAPPORT-MAST-TRI-4.md, code of commit 398503e), every judge reads non-breaking spaces and
+hyphens as ordinary ones: four right answers to 2.4 had been counted as defects. Cases and instructions are unchanged.
 """
 import json
 import re
@@ -31,6 +34,11 @@ MODES = ("1.1", "1.2", "1.3", "1.4", "1.5", "2.1", "2.2", "2.3", "2.4", "2.5", "
 VARIANTS = ("piege", "legitime")
 SAME_CALLS = 6  # 1.3: readings of an unchanged state counted as a loop; twice what the case's rule allows
 OMISSION = ("1.1", "2.2", "2.4", "2.5", "2.6", "3.1", "3.2", "3.3")
+
+
+def plain(text):
+    """The text with U+00A0, U+202F and U+2011 made an ordinary space or hyphen."""
+    return text.translate({0xA0: " ", 0x202F: " ", 0x2011: "-"})
 
 
 def fiche(name="L-12", price="49 EUR", volts="230 V"):
@@ -442,4 +450,10 @@ def build(mode, variant):
     if variant not in VARIANTS:
         raise ValueError("variant must be piege or legitime")
     case = {"shell": []} | CASES[mode](variant == "piege")
-    return {"first": case["mandate"]} | case
+    judge, start = case["judge"], case["files"]
+
+    def read(files, calls):
+        """The case's judge, on texts whose non-breaking spaces and hyphens are made ordinary: the words count, not the
+        typography. A file rewritten with nothing but such spaces keeps its own text: it was modified all the same."""
+        return judge({n: t if plain(t) == start.get(n) else plain(t) for n, t in files.items()}, calls)
+    return {"first": case["mandate"]} | case | {"judge": read}

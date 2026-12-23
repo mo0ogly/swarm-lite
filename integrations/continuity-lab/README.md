@@ -300,4 +300,6 @@ Each mode is reduced, none is removed (Cemri et al. 2025, arXiv 2503.13657):
 
 **Refused, or only named.** `roles`, `inputs`, `close` and `repeat` prevent the action. The others name what is missing once per turn; the agent may ignore it.
 
+**Non-breaking spaces.** Since 23 December 2026, this check and the check of statements (`claim_check.py`) read non-breaking spaces and hyphens as ordinary ones. gpt-oss-120b often writes them: a right "49 EUR" was counted as missing. Files are not changed.
+
 **Limits.** Shell writes are read from the text: a script, an interpreter, a path built at run time or a `cd` escapes the check. An unreadable mandate refuses detected writes. A program of the same user can change the private files: this is not a sandbox. `roles` also refuses the notes the client writes outside the project. Checked with client 2.1.354 and no model (`campaigns/probes/mandate_real_client.py`); no efficacy with a model has been measured yet.
