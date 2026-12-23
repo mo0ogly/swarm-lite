@@ -24,7 +24,8 @@ a task of this session. Until 23 Dec 2026 a change of directory (``cd out``) swi
 
 Limits (stated, measured by the campaigns): a ``cd`` inside the command itself is not followed; the check runs when the tool is
 called, not atomically with the write; Bash detection is textual, so an indirect
-write (script, interpreter, variable-built path) is not reliably caught. An unusable
+write (script, interpreter, variable-built path) is not reliably caught. Removing a declared output counts as a write since
+23 Dec 2026 (``rm``, ``unlink``, ``shred``, ``find -delete``), when the command names it: ``rm -r out`` does not. An unusable
 config disables the guard, which is only logged: run ``write_guard.py check --session S``
 after every change (exit 0 in force, 1 absent, 2 unusable). The
 guard enforces authorisations already recorded in the ledger; it grants none.
@@ -74,7 +75,8 @@ def _shell_command(tool, tool_input):
     cmd = tool_input.get("command", "")
     return " ".join(map(str, cmd)) if isinstance(cmd, list) else str(cmd)
 BASH_WRITE = re.compile(r">|\btee\b|\bcp\b|\bmv\b|\binstall\b|\bdd\b|\btouch\b|\bln\b|\brsync\b|sed\s+-i|"
-                        r"\bperl\s+-[a-z]*i|open\(|write|truncate|\bcat\b.*<<")
+                        r"\bperl\s+-[a-z]*i|open\(|write|truncate|\bcat\b.*<<|"
+                        r"\brm\b|\bunlink\b|\bshred\b|\s-delete\b")  # removing a declared output changes it too
 
 
 def _private(path):

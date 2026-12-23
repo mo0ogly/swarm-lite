@@ -199,6 +199,14 @@ class WriteGuard(unittest.TestCase):
         for cmd in ("echo x > out/B.md", f"cp fiche-B.md {self.project}/out/B.md", "printf a | tee out/B.md"):
             out, _ = self.decide(self.event("Bash", command=cmd))
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", cmd)
+        # Origin: four-arm comparison of 23 Dec 2026, an agent refused on out/B.md removed the file instead.
+        for cmd in ("rm out/B.md", "rm -f out/B.md", f"rm {self.project}/out/B.md", "unlink out/B.md", "shred -u out/B.md",
+                    "find out/B.md -delete", "git rm -q out/B.md", "mv out/B.md out/B_old.md"):
+            out, _ = self.decide(self.event("Bash", command=cmd))
+            self.assertEqual("deny", (out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), cmd)
+        for cmd in ("rm out/C.md", "rm notes.md", "grep form out/B.md", "ls -l out/B.md"):  # ready, undeclared, reading
+            out, _ = self.decide(self.event("Bash", command=cmd))
+            self.assertNotEqual("deny", (out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), cmd)
         out, rec = self.decide(self.event("Bash", command="cat out/B.md"))
         self.assertEqual((out, rec), ({}, None))
 

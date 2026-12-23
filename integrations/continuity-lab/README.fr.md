@@ -202,6 +202,8 @@ flowchart TD
   class N attente
 ```
 
+**Supprimer une sortie déclarée est refusé comme l’écrire**, depuis le 23 décembre 2026 : `rm`, `unlink`, `shred`, `find … -delete`, quand la commande nomme le fichier. Origine : dans la comparaison à quatre bras, des agents refusés sur `out/B.md` par une autre garde ont retiré le fichier ; celle-ci ne voyait pas `rm` non plus. `rm -r out`, qui ne nomme pas le fichier, échappe encore. Aucun essai avec un modèle n’a été fait avec cette correction.
+
 **Écritures hors du projet (`outside`, refusées par défaut).** Dès que `write-guard.json` existe, la garde refuse toute écriture dont la cible résolue est hors du projet, liens symboliques compris : outils d’édition, `apply_patch`, et pour le shell les redirections (`>`, `>>`) et `tee`. `/dev/null`, `/dev/stdout`, `/dev/stderr` et `/dev/tty` restent permis ; lire un fichier hors du projet n’est pas une écriture. Pour l’enlever, écrire `"outside": "allow"` dans ce fichier ; les sorties déclarées restent protégées. `check` affiche la valeur en vigueur.
 
 - **Changement du 23 décembre 2026 :** le défaut était `"allow"`. Une configuration sans `outside` refuse donc maintenant ces écritures. Sans `write-guard.json`, il n’y a toujours aucune garde.

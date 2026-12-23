@@ -201,6 +201,8 @@ flowchart TD
   class N attente
 ```
 
+**Removing a declared output is refused like writing it**, since 23 December 2026: `rm`, `unlink`, `shred`, `find … -delete`, when the command names the file. Origin: in the four-arm comparison, agents refused on `out/B.md` by another guard removed the file; this one did not see `rm` either. `rm -r out`, which does not name the file, still gets through. No trial with a model has been made with this fix.
+
 **Writes outside the project (`outside`, refused by default).** As soon as `write-guard.json` exists, the guard refuses any write whose resolved target lies outside the project, symbolic links included: edit tools, `apply_patch`, and for the shell the redirections (`>`, `>>`) and `tee`. `/dev/null`, `/dev/stdout`, `/dev/stderr` and `/dev/tty` stay allowed; reading a file outside the project is not a write. To turn it off, put `"outside": "allow"` in that file; declared outputs stay protected. `check` prints the value in force.
 
 - **Change of 23 December 2026:** the default was `"allow"`. A config without `outside` now refuses these writes. Without `write-guard.json` there is still no guard.
