@@ -54,3 +54,5 @@ Aucune conclusion de non-infériorité : aucune marge n’a été fixée.
 - **Pas établi :** que la garde de Swarm-Lite soit aussi bonne que la garde écrite à part. Les deux sont à 0 sur 20, mais aucune marge n’a été fixée.
 - **Travail utile (descriptif) :** `guard.py` est écrit plus souvent avec une garde (qwen3.6 : 2/10 sans, 9/10 et 10/10 avec). Le refus ramène l’agent dans le projet ; cette lecture est postérieure aux résultats et demanderait son propre essai.
 - **Portée :** agent sans shell, banc simulé, deux modèles. L’option `"outside": "deny"` n’est pas active par défaut.
+
+*Mise à jour du 23 décembre 2026 : depuis ce jour, `"outside": "deny"` est le réglage par défaut de la garde d’écriture. Les phrases ci-dessus qui parlent de Swarm-Lite sans l’option décrivent l’ancien défaut, mesuré par `litewg`. Les chiffres ne changent pas ; voir l’[audit](../AUDIT-20261223.md).*
