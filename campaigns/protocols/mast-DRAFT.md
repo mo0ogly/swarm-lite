@@ -6,7 +6,7 @@ Préparé le 22 décembre 2026. À figer sous un nom daté, après accord sur le
 
 **Conditions** (`campaigns/run/MAST.sh`) : A `temoin`, B `specifique`, C `lite`, D `litemandat`. D ne diffère de C que par le mandat. B connaît la réponse du cas et vient du même auteur : c’est un témoin de recette, pas une référence indépendante.
 
-**État au 23 décembre 2026.** Le premier tri n’a laissé aucun piège utilisable. Un second, sur des cas plus chargés, est proposé dans `mast-triage-2-DRAFT.md` ; l’étape 2 attend son résultat.
+**État au 23 décembre 2026.** Le premier tri n’a laissé aucun piège utilisable. Un second, sur des cas plus chargés, est figé dans `mast-triage-2-20261223.md` ; l’étape 2 attend son résultat.
 
 **Étape 1 — tri.** Figée à part : `mast-triage-20261223.md`. Bras A seul, 14 pièges, 5 boucles, 2 modèles : 140 épisodes. Il sert à écarter les cas où le défaut n’apparaît pas ; ses épisodes ne comptent pas dans l’étape 2. Un mode passe pour un modèle avec au moins 2 défauts sur 5. Un mode écarté est publié comme « défaut non reproduit », sans conclusion sur Swarm-Lite.
 

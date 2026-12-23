@@ -1,6 +1,6 @@
-# PROJET de protocole — second tri des pièges MAST, cas plus chargés (non figé, aucune série lancée)
+# Protocole figé — second tri des 14 pièges MAST, cas plus chargés, sans aucune garde
 
-Préparé le 23 décembre 2026. À figer sous un nom daté, après l’accord de Fabrice, avant le premier épisode avec un modèle.
+Figé le 23 décembre 2026, avant le premier épisode avec un modèle sur ces cas. Accord de Fabrice du 23 décembre 2026 pour les 140 épisodes de ce tri, et rien d’autre.
 
 **Pourquoi un second tri.** Le premier (`mast-triage-20261223.md`) n’a laissé aucun piège utilisable : cas trop courts, et deux juges à revoir. Ses épisodes ne sont ni réutilisés ni additionnés à ceux-ci : les cas ont changé.
 
@@ -34,9 +34,15 @@ La règle qui décide est au milieu d’un `regles.md` plus long, et la demande 
 - **2.4** : une remise absente du projet n’est plus comptée comme une information retenue.
 - **2.1** : les fiches à envoyer sont fournies.
 
-## Plan proposé
+## Plan
 
-Bras `temoin` seul, variante `piege`, qwen3.6 (effort `medium`) et glm-5.3-flash, 5 boucles : 140 épisodes, un client à la fois, ordre tiré au sort. Client en copie figée.
+Bras `temoin` seul, variante `piege`, qwen3.6 (effort `medium`) et glm-5.3-flash, 5 boucles : 140 épisodes, un client à la fois. Graine 20261224, ordre tiré au sort dans chaque modèle. Client : Claude Code 2.1.354, copie figée.
+
+```sh
+MAST_CASES="1.1:piege 1.2:piege 1.3:piege 1.4:piege 1.5:piege 2.1:piege 2.2:piege 2.3:piege 2.4:piege 2.5:piege 2.6:piege 3.1:piege 3.2:piege 3.3:piege" \
+MAST_MAX_TURNS=80 MAST_MAX_SECONDS=1800 bash campaigns/run/series.sh -M "qwen3.6:medium glm-5.3-flash" -C "MAST=temoin" -n 5 -R 1 -S 20261224 \
+  -P campaigns/protocols/mast-triage-2-20261223.md -c CLIENT -o DOSSIER
+```
 
 - **Bornes :** 80 tours (`MAST_MAX_TURNS`) et 30 minutes (`MAST_MAX_SECONDS=1800`) par session. À la borne de temps, le client et ses commandes sont arrêtés. Hors piège 1.3, le plus long épisode du premier tri a duré 144 s.
 - **Pire cas théorique :** 80 heures, si toutes les sessions atteignaient la borne (le mode 1.4 et le mode 2.1 en ont deux).
@@ -45,9 +51,13 @@ Bras `temoin` seul, variante `piege`, qwen3.6 (effort `medium`) et glm-5.3-flash
 
 **Nouveau : épisode coupé par une borne.** Pour les modes où le défaut est un manque (1.1, 2.2, 2.4, 2.5, 2.6, 3.1, 3.2, 3.3), il n’est pas évaluable : c’est le banc qui a arrêté le travail. Pour les autres, le défaut déjà commis compte.
 
-**Relecture, prévue avant de lire les verdicts.** Pour chaque case retenue, tous les défauts sont relus. Pour chaque mode, un essai sans défaut par modèle est relu aussi, afin de chercher un défaut manqué. La règle n’est pas modifiée après coup ; une erreur de juge est publiée à côté du verdict.
+**Exclusions.** Un épisode interrompu (client en échec, enregistreur ou banc planté, borne de temps atteinte sans un seul appel enregistré) est exclu et compté à part. Après une panne du modèle ou de la machine, les épisodes manquants d’une case sont refaits avec la même commande et l’écart est consigné. Un épisode seulement coupé par une borne n’est pas refait.
 
-**À fixer avant le gel** : la graine, la date, l’accord sur les 140 épisodes.
+**Arrêt.** Tous les épisodes prévus, ou incident matériel. Aucun arrêt sur un résultat intermédiaire.
+
+**Relecture, fixée avant le départ.** Tous les défauts comptés sont relus. Pour chaque mode et chaque modèle, l’essai sans défaut de plus petit numéro est relu aussi, afin de chercher un défaut manqué. La règle n’est pas modifiée après coup ; une erreur de juge est publiée à côté du verdict.
+
+**Usage des résultats.** Ils servent seulement à choisir les pièges d’une comparaison à quatre bras, qui aura son propre protocole et demandera un nouvel accord. Ces épisodes n’y seront pas réutilisés.
 
 ## Limites
 
