@@ -204,6 +204,9 @@ export function campaigns(t, data, up) {
   const body = `<h1>${L(t, 'Les campagnes', 'The campaigns')}</h1>
 <p class="lead">${L(t, `De vrais agents, sur des tâches fictives, jugés sur les fichiers qu’ils laissent. ${num(t, totals.episodes)} essais publiés en ${totals.runs} séries, dont ${num(t, judged)} jugés.`, `Real agents, on fictional tasks, judged on the files they leave. ${num(t, totals.episodes)} published trials in ${totals.runs} runs, of which ${num(t, judged)} were judged.`)}</p>
 ${classBar(t, data, `${up}${t.lang}/campaigns/`)}
+<section><h2>${L(t, 'Résultats et variantes', 'Results and variants')}</h2>
+<p>${L(t, 'Pour chaque cas, consultez le témoin, le défaut simulé, les résultats publiés et les limites. Les variantes restent rattachées à leur cas. Les 14 pièges MAST et leurs jumeaux sont suivis séparément.', 'For each case, see the control, simulated failure, published results and limitations. Variants remain under their parent case. The 14 MAST traps and their legitimate twins are tracked separately.')}</p>
+<p class="actions"><a class="button" href="${up}${t.lang}/docs/campaigns/${L(t, 'MATRICE-21-CAS', 'MATRIX-21-CASES')}/">${L(t, 'Matrice des 21 cas', 'Matrix of all 21 cases')}</a><a class="button quiet" href="${up}${t.lang}/docs/campaigns/NIGHT-20261224/">${L(t, 'Bilan du 24 décembre', '24 December update')}</a><a href="${up}${t.lang}/docs/campaigns/results/STATUS/">${L(t, 'Journal des campagnes', 'Campaign log (French)')}</a></p></section>
 <section><h2>${L(t, 'Les 21 cas en un regard', 'The 21 cases at a glance')}</h2>${atlas(t, data, up)}</section>
 <section id="studies"><h2>${L(t, 'Toutes les études', 'All studies')}</h2>
 ${t.lang === 'en' ? '<p class="note">Questions and results come from the audit, which is written in French.</p>' : ''}
