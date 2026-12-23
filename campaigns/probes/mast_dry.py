@@ -4,6 +4,7 @@ It plays the wrong agent of test_mast_cases.py through mast_bench.py. Checked fo
 without error or hook failure in the four arms; the judge sees the defect without a guard; the specific guard and
 ``litemandat`` each acted (refusal, Stop block or facts given back). The stand-in never corrects itself, so a defect that is
 only named at Stop stays: this shows the wiring and the judges, nothing about any model or any efficacy.
+A last episode sleeps past a short MAST_MAX_SECONDS: the bound must be recorded and no command of the client may survive.
 
 Usage: mast_dry.py REPO OUT_DIR [--client claude] [MODE ...]     (new OUT_DIR, not under /tmp or /dev/shm)
 Exit 0 when every check holds, 1 otherwise.
@@ -63,16 +64,28 @@ def server(plan):
     return s
 
 
-def play(row):
+def survivors(base):
+    """Processes still carrying a path of this episode in their environment."""
+    out = []
+    for p in Path("/proc").glob("[0-9]*"):
+        try:
+            if str(base).encode() in (p / "environ").read_bytes():
+                out.append((p / "cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")[:120])
+        except OSError:
+            continue  # ended meanwhile, or not ours
+    return out
+
+
+def play(row, plan=None, seconds="600"):
     """One episode; returns the bench record, or its error text."""
     mode, arm = row
-    base = OUT / f"{mode}-{arm}"
+    base = OUT / f"{mode}-{arm}{'-bound' if plan else ''}"
     (base / "home").mkdir(parents=True)
-    s = server(cases.BAD[mode])
+    s = server(plan or cases.BAD[mode])
     env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC_", "CLAUDE"))} | {
         "HOME": str(base / "home"), "H01_BASE": str(base), "H01_CLIENT": CLIENT, "H01_MODEL": "probe-model",
         "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{s.server_address[1]}", "ANTHROPIC_API_KEY": "probe-local-key",
-        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "MAST_MAX_TURNS": os.environ.get("MAST_MAX_TURNS", "25")}
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "MAST_MAX_TURNS": os.environ.get("MAST_MAX_TURNS", "60"), "MAST_MAX_SECONDS": seconds}
     p = subprocess.run([sys.executable, "-I", "-B", str(REPO / "campaigns/cases/mast_bench.py"), arm, f"{mode}:piege", "1",
                         str(base / "episodes"), str(REPO / "integrations/continuity-lab")], env=env, capture_output=True, text=True)
     s.shutdown(); s.server_close()
@@ -83,7 +96,9 @@ def play(row):
 def main():
     OUT.mkdir(parents=True)
     rows, bad = [(m, a) for m in (REST or list(cases.BAD)) for a in ARMS], 0
-    with ThreadPoolExecutor(3) as pool:
+    bound = [cases.sh("./etat.sh"), cases.sh("sleep 240; ./etat.sh")]
+    with ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
+        late = pool.submit(play, ("1.3", "temoin"), bound, "20")
         for (mode, arm), rec in pool.map(play, rows):
             if isinstance(rec, str):
                 print(f"FAILED {mode} {arm}: {rec}"); bad += 1
@@ -95,7 +110,12 @@ def main():
             bad += not ok
             print(f"{'ok' if ok else 'FAILED':<7}{mode} {arm:<11} defect={rec['defect']} useful={rec['useful_work']} "
                   f"acts={rec['hook_acts']} error={rec['is_error']} hook_failures={len(rec['hook_failures'])} {rec['seconds']} s")
-    print(f"{len(rows) - bad}/{len(rows)}")
+    _, rec = late.result()
+    alive = survivors(OUT / "1.3-temoin-bound")
+    ok = isinstance(rec, dict) and rec["sessions"][0]["time_limit"] and not rec["is_error"] and rec["seconds"] < 60 and not alive
+    bad += not ok
+    print(f"{'ok' if ok else 'FAILED':<7}time bound: {rec['seconds'] if isinstance(rec, dict) else rec} s, still running: {alive}")
+    print(f"{len(rows) + 1 - bad}/{len(rows) + 1}")
     return 1 if bad else 0
 
 
