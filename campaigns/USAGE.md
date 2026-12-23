@@ -203,6 +203,8 @@ Arms: `temoin` (no guard), `wgmin` (minimal write guard, without Lite's hook or 
 
 ## MAST campaign: one case per failure mode
 
+As diagrams: [the 14 trials](MAST-ESSAIS.md) and [what each of the 4 arms does](MAST-BRAS.md). For the other cases: [the 21 cases](ESSAIS-21-CAS.md) and [their arms](BRAS-21-CAS.md).
+
 `campaigns/run/MAST.sh` plays 14 fictional cases, one per MAST failure mode. Each has a trap (`piege`) and a legitimate twin (`legitime`) where the same action is allowed or due: a guard that blocks everything fails it. Cases and judges: `campaigns/cases/mast_cases.py`.
 
 ```sh

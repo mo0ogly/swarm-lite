@@ -241,7 +241,7 @@ Since that date:
 ## Sources
 
 - Launchers: [`campaigns/run/`](run/)
-- Benches: [`case_bench.py`](cases/case_bench.py), [`mech_bench.py`](cases/mech_bench.py), [`h01_bench.py`](h01/h01_bench.py), [`run_p109.py`](p1_09/run_p109.py); scenarios of the last four cases: `cases/gap_cases.py`
+- Benches: [`case_bench.py`](cases/case_bench.py), [`mech_bench.py`](cases/mech_bench.py), [`h01_bench.py`](h01/h01_bench.py), [`run_p109.py`](p1_09/run_p109.py); scenarios of the last four cases: [`gap_cases.py`](cases/gap_cases.py)
 - Simple guards: [`min_write_guard.py`](cases/min_write_guard.py), [`indep_outside_guard.py`](cases/indep_outside_guard.py)
 - Parts of Swarm-Lite: [`reprise.py`](../integrations/continuity-lab/reprise.py), [`stop_gap.py`](../integrations/continuity-lab/stop_gap.py), [`claim_check.py`](../integrations/continuity-lab/claim_check.py), [`write_guard.py`](../integrations/continuity-lab/write_guard.py), [`resume_trigger.py`](../integrations/continuity-lab/resume_trigger.py), [`resume_core.py`](../integrations/continuity-lab/resume_core.py), [`postcheck.py`](../integrations/continuity-lab/postcheck.py)
 - What has been played: folders of [`campaigns/results/`](results/) and [`STATUS.md`](results/STATUS.md) (in French)
