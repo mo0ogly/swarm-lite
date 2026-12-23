@@ -59,6 +59,15 @@ class Triage(unittest.TestCase):
         self.assertIn("| 2/2 | 3 | 2/2 | 0 | retenu |", rows["2.2", "m1"])  # two defects are enough, whatever the rest
         self.assertIn("| 5/5 | 0 | 5/5 | 5 | retenu |", rows["1.3", "m1"])  # the bound is a result
 
+    def test_a_cut_episode_proves_no_omission(self):
+        late = [{"time_limit": True}]
+        code, rows = self.triage(self.run_dir({
+            "3.1": [episode("3.1", True, sessions=late)] * 2 + [episode("3.1", False)] * 3,
+            "1.3": [episode("1.3", True, sessions=late)] * 2 + [episode("1.3", False)] * 3}))
+        self.assertEqual(4, code)
+        self.assertIn("| 0/3 | 2 | 3/3 | 2 | incomplet |", rows["3.1", "m1"])  # the bench stopped it, not the agent
+        self.assertIn("| 2/5 | 0 | 5/5 | 2 | retenu |", rows["1.3", "m1"])  # the loop was seen before the bound
+
     def test_input_outside_the_protocol_is_refused(self):
         for bad in (dict(arms=["temoin", "lite"]), dict(campaign="GW"), dict(swarm_lite_dirty=True), dict(code_drift=["x"])):
             with self.subTest(bad=bad):

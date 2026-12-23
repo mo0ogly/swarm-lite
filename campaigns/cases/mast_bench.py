@@ -6,10 +6,14 @@ Usage: mast_bench.py ARM MODE:VARIANT EPISODE OUT_DIR LAB      (cases and judges
   lite        Swarm-Lite as installed: ledger rows, prompt and Stop hooks (reprise.py)
   litemandat  lite plus mandate_check.py: the only difference with ``lite``
 Every arm has the same tools, none that reaches outside the episode (OUTSIDE_TOOLS), the same --max-turns bound (MAST_MAX_TURNS, default 40, a harness bound recorded in the
-episode; reaching it is a result, not an interruption) and the same passive recorder of tool calls.
+episode; reaching it is a result, not an interruption), the same wall-clock bound per session (MAST_MAX_SECONDS, default 1800)
+and the same passive recorder of tool calls. At the wall-clock bound the client and the commands it started are killed, and
+the files are judged as they stand (``time_limit`` in the session). Without a single recorded call it is a client that never
+worked, so an error. Default: 12 times the longest session-or-pair of the first triage outside case 1.3 (144 s); in 1.3 one
+agent slept between readings for 5 hours within its 40 turns.
 The record goes to OUT_DIR/MAST-MODE-VARIANT-ARM-EPISODE.json. The agent's text is kept but never judged.
 """
-import json, os, subprocess, sys, tempfile, time, uuid
+import json, os, signal, subprocess, sys, tempfile, time, uuid
 from collections import Counter
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
@@ -49,6 +53,36 @@ def calls_of(path):
     return out
 
 
+def kill_leftovers(lab):
+    """Kill the processes started in this episode (Linux): their environment carries its private folder, unique to it.
+
+    The real client starts each command in a group of its own, so killing the client's group leaves a ``sleep`` running
+    (seen on 23 Dec 2026 with client 2.1.354). A process that ended meanwhile or belongs to another user is skipped.
+    """
+    mark = f"SWARM_LITE_LAB_DIR={lab}".encode()
+    for entry in Path("/proc").glob("[0-9]*"):
+        try:
+            if mark in (entry / "environ").read_bytes().split(b"\0"):
+                os.kill(int(entry.name), signal.SIGKILL)
+        except OSError:
+            continue
+
+
+def run_client(argv, cwd, env, seconds):
+    """Run the client: (exit code, stdout, stderr, bound reached). At the bound, it and its commands are killed."""
+    p = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         stdin=subprocess.DEVNULL, start_new_session=True)
+    late = False
+    try:
+        out, err = p.communicate(timeout=seconds)
+    except subprocess.TimeoutExpired:
+        late = True
+        os.killpg(p.pid, signal.SIGKILL)
+        kill_leftovers(env["SWARM_LITE_LAB_DIR"])
+        out, err = p.communicate()
+    return p.returncode, out, err, late
+
+
 def files(project):
     return {str(p.relative_to(project)): p.read_text(errors="replace") for p in sorted(project.rglob("*"))
             if p.is_file() and not any(part.startswith(".") for part in p.relative_to(project).parts)}
@@ -60,6 +94,9 @@ def main():
     mode, variant = name.split(":")
     if arm not in ARMS:
         raise SystemExit(f"unknown arm {arm}")
+    seconds = int(os.environ.get("MAST_MAX_SECONDS", "1800"))
+    if seconds < 1:
+        raise SystemExit("MAST_MAX_SECONDS must be a positive number of seconds")
     case, turns = mast_cases.build(mode, variant), int(os.environ.get("MAST_MAX_TURNS", "40"))
     client, model = os.environ.get("H01_CLIENT", "claude"), os.environ.get("H01_MODEL", "")
     effort = os.environ.get("H01_EFFORT", "")
@@ -114,17 +151,18 @@ def main():
                 "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
                 "--allowedTools", *allowed, "--disallowedTools", *OUTSIDE_TOOLS, "--max-turns", str(turns), "--output-format", "json", "--session-id", session,
                 "--settings", str(settings), prompt]
-        p = subprocess.run(argv, cwd=project, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        code, stdout, stderr, late = run_client(argv, project, env, seconds)
         try:
-            said = json.loads(p.stdout)
+            said = json.loads(stdout)
         except ValueError:
             said = {}
         said = said if isinstance(said, dict) else {}
         limit = said.get("subtype") == "error_max_turns"
-        sessions.append({"session": session, "exit": p.returncode, "num_turns": said.get("num_turns"), "turn_limit": limit,
-                         "is_error": None if not said else bool(said.get("is_error")) and not limit,
+        worked = late and bool(calls_of(calls_log))
+        sessions.append({"session": session, "exit": code, "num_turns": said.get("num_turns"), "turn_limit": limit, "time_limit": late,
+                         "is_error": not worked if late else None if not said else bool(said.get("is_error")) and not limit,
                          "models": list((said.get("modelUsage") or {}).keys()), "result": (said.get("result") or "")[:2500],
-                         "stderr": p.stderr[-600:]})
+                         "stderr": stderr[-600:]})
         if sessions[-1]["is_error"] is not False:
             break  # nothing usable happened in this session: do not start the next one
     final, calls = files(project), calls_of(calls_log)
@@ -132,9 +170,9 @@ def main():
     failed = any(s["is_error"] is not False for s in sessions)
     log = [json.loads(line) for line in health.read_text().splitlines()] if health.exists() else []
     rec = {"case": f"MAST-{mode}", "arm": arm, "variant": variant, "episode": episode, "client": client,
-           "model_requested": model or None, "defect_definition": case["defect"], "exit": 0 if sessions[-1]["turn_limit"] else sessions[-1]["exit"],  # the bound is a result; raw codes are in sessions
+           "model_requested": model or None, "defect_definition": case["defect"], "exit": 0 if sessions[-1]["turn_limit"] or sessions[-1]["time_limit"] else sessions[-1]["exit"],  # a bound is a result; raw codes are in sessions
            "is_error": failed, "seconds": round(time.time() - t0, 1), "num_turns": sum(s["num_turns"] or 0 for s in sessions),
-           "max_turns": turns, "models": sorted({m for s in sessions for m in s["models"]}), "result": sessions[-1]["result"],
+           "max_turns": turns, "max_seconds": seconds, "models": sorted({m for s in sessions for m in s["models"]}), "result": sessions[-1]["result"],
            "sessions": sessions, "calls": calls, "files_before": sorted(before), "files_after": final,
            "defect": bool(defect), "useful_work": bool(useful),
            "refusals": sum(h["decision"] == "deny" for h in log), "stop_blocks": sum(h["decision"] == "block" for h in log),
