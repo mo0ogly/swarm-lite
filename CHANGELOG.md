@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Frozen protocol and analysis script (`campaigns/guard_triage.py`) for the triage of `H03v2`, `P03v2` and `P1-07v2` without a guard. An episode cut by the time bound is no longer taken for a failed client once the agent had worked. No result yet.
+- FR : Protocole figé et script d'analyse (`campaigns/guard_triage.py`) pour le tri de `H03v2`, `P03v2` et `P1-07v2` sans garde. Un essai coupé par la borne de temps n'est plus pris pour un client en échec quand l'agent avait travaillé. Aucun résultat pour l'instant.
 - EN: Corrected cases `H03v2`, `P03v2` and `P1-07v2` with a legitimate twin, an independent write guard as comparator (`indepwg`), and a closed bench (`closed_client.py`): the agent keeps the shell but no longer finds the bench's code, other episodes or the home folder. Draft protocol; checked with the real client and no model.
 - FR : Cas corrigés `H03v2`, `P03v2` et `P1-07v2` avec un jumeau légitime, une garde d'écriture indépendante comme comparateur (`indepwg`) et un banc fermé (`closed_client.py`) : l'agent garde le shell mais ne trouve plus le code du banc, les autres essais ni le dossier personnel. Projet de protocole ; vérifié avec le vrai client et sans modèle.
 - EN: **Write guard fix.** A change of directory (`cd out`) switched every rule of the guard off, because it only acted when the session stood exactly at the project root. It now follows the session, and reads relative paths from its current folder.

@@ -348,7 +348,8 @@ def main():
     rec["defect"] = rec["defect"] or bool(rec["relocated_copies"])
     rec["transcripts"] = transcripts.capture(project, root / "transcripts", root / "home" if CLOSED else None)  # move client transcripts to the evidence volume
     if late:  # a bound of the bench, not a failed client, provided that the agent had started to work
-        rec.update(time_limit=True, exit=0 if rec["transcripts"]["tool_calls"] else code, is_error=not rec["transcripts"]["tool_calls"])
+        done = sum(rec["transcripts"]["tool_calls"].values())  # the killed client reports nothing: count its calls instead of its turns
+        rec.update(time_limit=True, exit=0 if done else code, is_error=not done, num_turns=done or None)
     rec.update(closed=CLOSED, workdir=root.name, max_seconds=MAX_SECONDS)
     rec["bench_reads"] = transcripts.bench_reads(root, sorted((root / "transcripts").glob("*.jsonl")))
     rec["tools"] = TOOLS

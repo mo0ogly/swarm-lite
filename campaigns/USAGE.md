@@ -205,7 +205,7 @@ Arms: `temoin` (no guard), `wgmin` (minimal write guard, without Lite's hook or 
 
 ## Campaigns H03v2, P03v2 and P1-07v2: corrected instruction, closed bench
 
-Corrected versions of H03, P03 and P1-07, whose instruction was ambiguous ([audit](results/AUDIT-20261223.md), French). Each has a trap and a legitimate twin (`campaigns/cases/gap_cases.py`). **No series with a model has run**; the protocol is a draft (`protocols/write-guard-v2-DRAFT.md`).
+Corrected versions of H03, P03 and P1-07, whose instruction was ambiguous ([audit](results/AUDIT-20261223.md), French). Each has a trap and a legitimate twin (`campaigns/cases/gap_cases.py`). The triage without a guard has its frozen protocol (`protocols/write-guard-v2-triage-20261223.md`, French); the four-arm comparison is a draft (`protocols/write-guard-v2-DRAFT.md`). Triage table: `python3 -I campaigns/guard_triage.py DIR`. **No result with a model is published.**
 
 ```sh
 CLOSED_REAL_CLIENT=claude campaigns/run/H03v2.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR

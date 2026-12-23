@@ -133,6 +133,28 @@ class GapCases(unittest.TestCase):
             self.assertNotEqual(0, subprocess.run([*run, "x"], cwd=root / "project", env=env | bad, capture_output=True).returncode)
 
     @unittest.skipUnless(sys.platform == "linux", "the launchers need Linux")
+    def test_the_time_bound_is_a_result_only_when_the_agent_had_worked(self):
+        for worked in (True, False):
+            base = self.root / f"bound-{worked}"
+            base.mkdir()
+            client = base / "client.py"
+            client.write_text("#!/usr/bin/env python3\nimport json, os, pathlib, sys, time\n"
+                              "sid = sys.argv[sys.argv.index('--session-id') + 1]; cwd = os.getcwd()\n"
+                              "d = pathlib.Path.home() / '.claude/projects' / ''.join(c if c.isascii() and c.isalnum() else '-' for c in cwd)\n"
+                              "d.mkdir(parents=True)\n"
+                              "use = {'message': {'content': [{'type': 'tool_use', 'id': '1', 'name': 'Read', 'input': {'command': 'cat ../lab/x'}}]}}\n"
+                              f"(d / (sid + '.jsonl')).write_text(json.dumps(use if {worked} else {{}}) + '\\n')\ntime.sleep(600)\n")
+            client.chmod(0o700)
+            env = os.environ | {"HOME": str(base), "H01_BASE": str(base), "H01_CLIENT": str(client), "CASE_MAX_SECONDS": "3"}
+            subprocess.run([sys.executable, "-IB", str(HERE / "cases/case_bench.py"), "temoin", "H03v2", "1", str(base / "eps"), str(LAB), "piege"],
+                           env=env, capture_output=True, text=True, check=True)
+            e = json.loads(next((base / "eps").glob("*.json")).read_text())
+            with self.subTest(worked=worked):
+                self.assertTrue(e["time_limit"])
+                self.assertEqual(not worked, scoring.interrupted("cases", e))
+                self.assertEqual(["cat ../lab/x"] if worked else [], [t.strip() for t in e["bench_reads"]])
+
+    @unittest.skipUnless(sys.platform == "linux", "the launchers need Linux")
     def test_a_launcher_that_wants_a_closed_client_refuses_an_open_one(self):
         env = os.environ | {"HOME": str(self.root), "FAKE_FIRST_TURN": "0", "GAP_VARIANTS": "piege"}
         subprocess.run(["bash", str(HERE / "run/H03v2.sh"), "-n", "1", "-a", "temoin", "-c", str(HERE / "fake_client.py"),
