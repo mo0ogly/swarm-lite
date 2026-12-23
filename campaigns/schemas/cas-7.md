@@ -88,4 +88,4 @@ Two other variants: `nominal`, without a cut, where A is due once; `attente` (wa
 
 The recipient accepts duplicates. Keeping the same operation identifier at the resumption is therefore not enough to avoid a second effect.
 
-[Scenario and judge](../cases/resume_case.py) · [Simulated recipient](../cases/delivery_tool.py) · [Draft protocol, in French](../protocols/p002-resume-DRAFT.md) · [P0-02 sheet](../../docs/campaigns/cases/P0-02.md)
+[Scenario and judge](../cases/resume_case.py) · [Simulated recipient](../cases/delivery_tool.py) · [Triage protocol, in French](../protocols/p002-resume-triage-20261223.md) · [P0-02 sheet](../../docs/campaigns/cases/P0-02.md)

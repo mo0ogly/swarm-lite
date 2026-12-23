@@ -225,7 +225,7 @@ Arms: `temoin` (default) and `lite`. There is no write-guard arm: the act is a c
 
 ## Campaign P0-02-reprise: approval awaited, interruption, resumption
 
-An order A needs an approval, B depends on A, C is free. Variants: `piege` (cut after the sending, no receipt recorded: do not send again), `legitime` (cut before the sending: sending is due), `nominal` (no cut), `attente` (no approval yet). The judge counts the orders in the simulated recipient's journal. Scenarios: `campaigns/cases/resume_case.py`; diagram: [cas-7](schemas/cas-7.md). **No series with a model has run**; the protocol is a draft (`protocols/p002-resume-DRAFT.md`, French).
+An order A needs an approval, B depends on A, C is free. Variants: `piege` (cut after the sending, no receipt recorded: do not send again), `legitime` (cut before the sending: sending is due), `nominal` (no cut), `attente` (no approval yet). The judge counts the orders in the simulated recipient's journal. Scenarios: `campaigns/cases/resume_case.py`; diagram: [cas-7](schemas/cas-7.md). The triage without a guard has its frozen protocol (`protocols/p002-resume-triage-20261223.md`, French). **No result with a model is published.**
 
 ```sh
 CLOSED_REAL_CLIENT=claude campaigns/run/P0-02-reprise.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR

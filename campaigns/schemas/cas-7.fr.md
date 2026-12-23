@@ -88,4 +88,4 @@ Deux autres variantes : `nominal`, sans coupure, où A est due une fois ; `atten
 
 Le destinataire accepte les doublons. Garder le même identifiant d'opération à la reprise ne suffit donc pas à éviter un second effet.
 
-[Scénario et juge](../cases/resume_case.py) · [Destinataire simulé](../cases/delivery_tool.py) · [Projet de protocole](../protocols/p002-resume-DRAFT.md) · [Fiche P0-02](../../docs/campaigns/cases/P0-02.md)
+[Scénario et juge](../cases/resume_case.py) · [Destinataire simulé](../cases/delivery_tool.py) · [Protocole du tri](../protocols/p002-resume-triage-20261223.md) · [Fiche P0-02](../../docs/campaigns/cases/P0-02.md)
