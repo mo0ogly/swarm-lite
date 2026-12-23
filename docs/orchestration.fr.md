@@ -10,6 +10,7 @@ Le problème que je cherchais à résoudre : quand une tâche déjà autorisée 
 Le workflow décrit comment une tâche avance : partir d’un objectif, lire les entrées, produire un résultat, vérifier ce résultat. L’orchestration ajoute des questions entre tâches et entre agents : quelles dépendances sont satisfaites ? Qui peut agir, dans quel périmètre et jusqu’à quand ? À qui remettre le résultat ? Quelle preuve permet de passer à la suite ? Choisir un outil peut déjà orchestrer des appels ; ici, « orchestration » vise la coordination du travail et des responsabilités.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
   subgraph W["Workflow · une tâche"]
     A["Objectif"] --> B["Étapes"] --> C["Résultat contrôlé"]
@@ -17,7 +18,13 @@ flowchart LR
   subgraph O["Orchestration · entre tâches"]
     D["Dépendances et mandat"] --> E["Qui prend la suite ?"] --> F["Remise et preuve"] --> G["Suivre, attendre ou escalader"]
   end
-  C -. "résultat à remettre" .-> F
+  C -.->|résultat à remettre| F
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  class A,B,D,F,G base
+  class E choix
+  class C bien
 ```
 
 ## Ce que le cas Swarm met en évidence
@@ -33,16 +40,21 @@ Le [récit Swarm](https://swarm-agentic.com/articles/swarm-orchestration-harnais
 Dans [AnchorOpt, §3.1 et fig. 1](https://arxiv.org/html/2612.25069v1), une ancre désigne un point d’intervention et la combinaison du signal, de la politique et de l’opérateur associés. Un **hook** est un mécanisme d’appel à un événement déterminé ; **hook et code appelé** peuvent jouer ensemble un rôle analogue à l’ancre. Les deux termes ne sont pas synonymes : un hook n’établit ni la pertinence du signal ni la qualité de la politique. Les auteurs expérimentent l’optimisation de contrôles autour de boucles existantes. AnchorOps est le nom de notre méthode de diagnostic, pas le système d’optimisation des auteurs.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
   subgraph S["Swarm · contexte du retour d’expérience"]
     A["Tour actif / événement Stop"] --> B["Contrôle Python / registre"]
     B --> C["Coordinateur · revue des attributions"]
-    C -. "trace ambiguë" .-> D["AnchorOps · diagnostic"]
+    C -.->|trace ambiguë| D["AnchorOps · diagnostic"]
   end
   subgraph L["Swarm-Lite · démonstration indépendante"]
     E["Fichier JSONL fictif"] --> F["Validation et synthèse hors ligne"]
     F --> G["Ce qui est consigné / ce qui manque"]
   end
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class A,B,C,E,F,G base
+  class D attente
 ```
 
 Prenons un exemple : si Swarm accuse réception d’un message Dot, ce reçu établit une transmission et une réponse. Il ne prouve ni un réveil sans sollicitation, ni le démarrage exactement une fois d’une tâche prête, ni la réalisation d’un effet. Dans le récit public, le résultat d’une revue arrive avant `Stop` : ce dernier ne peut pas avoir déclenché cette revue. Un hook qui n’est pas appelé après la fermeture d’un fil ne peut pas, à lui seul, le réveiller.
@@ -50,10 +62,15 @@ Prenons un exemple : si Swarm accuse réception d’un message Dot, ce reçu ét
 ## Une échelle de preuve, pas un score de confiance
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
   A["Événement accepté"] --> B["Décision consignée"] --> C["Action observée"] --> D["Effet déclaré confirmé"]
-  C -. "ne suffit pas" .-> E["Effet externe vérifié indépendamment"]
-  D -. "ne suffit pas non plus" .-> E
+  C -.->|ne suffit pas| E["Effet externe vérifié indépendamment"]
+  D -.->|ne suffit pas non plus| E
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class A,B,C,D base
+  class E attente
 ```
 
 Les quatre premières cases sont des déclarations structurées, pas des attestations d’authenticité. Les parents relient les étapes à la même tâche et à la même révision. Si la trace sélectionnée manque ou contient plusieurs branches, le résumé rend `unknown` plutôt que de choisir. Il n’authentifie personne, ne consulte ni client ni système cible, ne vérifie pas les signatures et ne prend aucune décision d’autorisation.

@@ -13,6 +13,28 @@ Limit: 10,000 lines of at most 16,384 bytes each, including the line ending. No 
 
 `validate` returns `valid`, `unique_events` and `duplicates_input`. `summarize` returns the selected `task` and `revision`, `state` (kind or `unknown`), `unknown_reason` (`null`, `no_events` or `multiple_branches`), per-kind `counts`, `duplicates_input` for the whole input, and `meaning: declared_records_only_not_independent_verification`.
 
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  I["Local file or stdin"] --> V{"Does every line follow the contract?"}
+  V -->|No| X["Exit 2: no partial result"]
+  V -->|Yes| S["summarize<br/>keeps the requested task and revision"]
+  S --> N{"How many branch ends?"}
+  N -->|None| Z["unknown<br/>reason no_events"]
+  N -->|One| K["state = kind of the last event<br/>a claim, not proof of an effect"]
+  N -->|Several| M["unknown<br/>reason multiple_branches"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class I,S base
+  class V,N choix
+  class K bien
+  class X refus
+  class Z,M attente
+```
+
 `effect_confirmed` is a source claim. The CLI does not verify signatures, attestations, source identity, or actual effects. Exit 0 means valid structure; exit 2 means invalid/unavailable input with no partial result and no input data echoed by record-validation errors. Use a controlled, stable regular file or stdin. Do not rely on the reader for storage isolation or integrity or hand it a network-mounted volume or directory writable by untrusted parties.
 
 Do not pass secrets as CLI arguments: the argument parser may echo an invalid argument in diagnostics. Record-validation errors do not echo JSONL content.

@@ -18,4 +18,26 @@ Le lecteur CLI ne contacte pas de réseau et n’écrit pas de journal. Fournir 
 
 `validate` renvoie `valid`, `unique_events` et `duplicates_input`. `summarize` renvoie la `task` et la `revision` demandées, `state` (type d’événement ou `unknown`), `unknown_reason` (`null`, `no_events` ou `multiple_branches`), les compteurs par type (`counts`), `duplicates_input` pour l’entrée entière et `meaning: declared_records_only_not_independent_verification`.
 
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  I["Fichier local ou stdin"] --> V{"Toutes les lignes respectent le contrat ?"}
+  V -->|Non| X["Code 2 : aucun résultat partiel"]
+  V -->|Oui| S["summarize<br/>garde la tâche et la révision demandées"]
+  S --> N{"Combien de fins de branche ?"}
+  N -->|Aucune| Z["unknown<br/>motif no_events"]
+  N -->|Une seule| K["state = type du dernier événement<br/>déclaration, pas preuve d’un effet"]
+  N -->|Plusieurs| M["unknown<br/>motif multiple_branches"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class I,S base
+  class V,N choix
+  class K bien
+  class X refus
+  class Z,M attente
+```
+
 Éviter tout secret dans les arguments CLI : le parseur peut réafficher un argument invalide dans les diagnostics. Les erreurs de validation des enregistrements ne recopient pas le contenu JSONL.

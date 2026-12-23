@@ -10,6 +10,35 @@ The trace reader in Swarm-Lite reads a local JSON Lines trace to answer a narrow
 
 **Swarm-Lite** packages two parts you can run offline: a trace reader and a local SQLite controller for checking dependencies, authorization for an exact revision, and whether a task can be claimed once. The demo runs manually on fictitious data. It does not run Swarm's original harness, start agents, resume stopped threads, or independently verify external effects.
 
+The diagram shows the [continuity lab](integrations/continuity-lab/README.md), a separate and optional module: nothing in it is active after a clone. Its ledger is distinct from the controller's. The trace reader and the controller use no hooks.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  A["Agent in an active turn"] --> H["Optional hooks<br/>off by default"]
+  O["Operator or event source<br/>records a decision"] --> L["Lab SQLite ledger<br/>task, revision, state"]
+  L --> H
+  H -->|end of turn| S["Stop reminder<br/>within the same turn"]
+  S --> A
+  H -->|write| G{"Optional write guard<br/>is this output’s task ready?"}
+  G -->|Yes| W["Write allowed"]
+  G -->|No| N["Write refused"]
+  L --> R{"Optional resume trigger<br/>ready, exact revision, never claimed?"}
+  R -->|Yes| F["Same stopped thread resumed<br/>once per claim"]
+  R -->|No| X["No launch"]
+  F --> A
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class O,L,A,S base
+  class G,R choix
+  class W,F bien
+  class N,X refus
+  class H attente
+```
+
 [Architecture: Swarm and Swarm-Lite](docs/orchestration.en.md) · [12 documented cases](docs/retex-lab.en.md) · [9 scenario families still to qualify](docs/retex-gaps.en.md)
 
 ## Run the RETEX campaign

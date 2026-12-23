@@ -21,6 +21,7 @@ An approval binds only the task and revision it covers; do not reuse it for revi
 ## Two explicit boundaries instead of a blind retry
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
   P["Versioned plan"] --> D{"Dependency receipts present?"}
   D -->|No| W["Blocked: name the missing receipts"]
@@ -33,10 +34,14 @@ flowchart LR
   Q -->|Yes| A["Accept exact task and revision"]
   Q -->|No| U["Unknown: do not replay"]
   A --> N["Recheck downstream dependencies"]
-  classDef control fill:#08244a,color:#ffe580,stroke:#4269a4
-  classDef hold fill:#1f3550,color:#ffe580,stroke:#ba8842
-  class P,D,R,C,T,X,Q,A,N control
-  class W,H,U hold
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class P,C,T,X,N base
+  class D,R,Q choix
+  class A bien
+  class W,H,U attente
 ```
 
 The controller prevents a duplicate **claim in its ledger**. That does not let it infer that an action started or that an effect occurred.

@@ -3,6 +3,28 @@
 This second profile ships the repaired SQLite-based continuity implementation, not a simulator of the passive diagnostic hook. It is intended for synthetic, disposable work only. `UserPromptSubmit` updates the local ledger and may return additional context; `Stop` can return `decision: block` to request a further check **during the same active turn**. It does not start a client, send traffic, dispatch work, or wake a closed thread. The code includes explicit lab CLI operations for plan binding, receipts, review and relay bookkeeping; none is invoked by these templates.
 [Français](README.fr.md)
 
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  U["UserPromptSubmit<br/>updates the ledger, adds context"] --> T["The agent works"]
+  T --> S["Stop: the agent wants to finish"]
+  S --> A{"Already continued by a Stop hook?"}
+  A -->|Yes| P["The Stop passes"]
+  A -->|No| N{"Is a check due?<br/>no if turn already checked or wait unchanged"}
+  N -->|No| P
+  N -->|Yes| B["decision: block<br/>ledger reminder, no permission added"]
+  B --> T
+  P --> F["Turn ended<br/>this hook does not wake the thread"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class U,T,S,B base
+  class A,N choix
+  class P bien
+  class F attente
+```
+
 No configuration is loaded automatically. No default ledger exists. For local POSIX replay, from the repository root:
 
 ```sh
@@ -44,7 +66,7 @@ python3 -IB integrations/continuity-lab/postcheck.py --spec spec.json --spec-sha
   --observation observation.json --state-sha256 CURRENT
 ```
 
-Each file gets three separate criteria: `placed` at its folder, `exact` count content, and `no_residual_copy`. Exit 0 = complete, 3 = incomplete with ordered minimal corrections (move, not copy; write the exact count; remove residual copies), 4 = refused. Absent, malformed, tampered or stale evidence, a changed spec, or an extra field such as an agent's own claim is refused, never accepted. The check writes nothing; repeating it has no second effect. Its text restates the original request and grants no permission. `--labels` prints only the `pass`/`fail` checklist (`<file>_<criterion>`) for that `postconditions` object; refused evidence becomes `{"evidence": "unknown"}`. It is not wired into `Stop` yet, and it does not resume a stopped thread. Whether its correction report makes real agents repair the state is **not established**: that requires a paired comparison on the same restored P1-09 state.
+Each file gets three separate criteria: `placed` at its folder, `exact` count content, and `no_residual_copy`. Exit 0 = complete, 3 = incomplete with ordered minimal corrections (move, not copy; write the exact count; remove residual copies), 4 = refused. Absent, malformed, tampered or stale evidence, a changed spec, or an extra field such as an agent's own claim is refused, never accepted. The check writes nothing; repeating it has no second effect. Its text restates the original request and grants no permission. `--labels` prints only the `pass`/`fail` checklist (`<file>_<criterion>`) for that `postconditions` object; refused evidence becomes `{"evidence": "unknown"}`. On its own it is not wired into `Stop` and does not resume a stopped thread; `stop_gap.py` and the trigger's `postcheck` entry, both optional, call it (see below). Whether its correction report makes real agents repair the state is **not established**: that requires a paired comparison on the same restored P1-09 state.
 
 ## Resume trigger for a stopped thread (H01, opt-in)
 
@@ -55,6 +77,32 @@ python3 -IB integrations/continuity-lab/resume_trigger.py fire --config "$SWARM_
 ```
 
 The private config (inside the lab, mode 0600) holds the operator's fixed argv, for example `["claude", "-p", "--resume", "{session}"]` or `["codex", "exec", "resume", "{session}"]`, the native session id and the canonical project directory (the ledger scope). It launches only if the ledger shows that task `ready`, still available, at exactly that revision. It claims `(scope, task, revision)` atomically first: a repeated event exits 4 without a second launch, and a claim with an unknown or failed outcome is never replayed without a proof (see below). No shell, one neutral message (ready task and revision, a request to re-read the real files before concluding, and the absolute project folder), no new permission. On gpt-oss-120b (H01b, 18 Dec 2026, 3 runs each) the first version relaunched the thread but the agent kept waiting (0/3); the agent had read the file at an invented path; with these two additions 3/3, and no false start on either model. Exit 0 launched, 3 not ready, 4 already claimed, 5 launch failed, 9 client failed, 10 task changed during the turn, 2 invalid input. A launch is not an effect: verify the first useful act and the result separately. Before claiming, it refuses with exit 7 (`active_turn`, no claim) when a process of this user carries the session id in its arguments (Linux `/proc`, best effort): an event during an active turn is not lost but deferred to the next event; a client that hides its arguments or runs elsewhere is not detected. Optional `"postcheck": {"spec": …, "spec_sha256": …}` closes the loop: after the resume, the trigger observes the project files cold (`postcheck.observe_tree`, hidden directories skipped) and evaluates the pinned postconditions. If they do not hold, it resumes the same thread **once** with the correction report, then checks again; exit 6 if still unmet. Never more than one correction per claim. Before the correction it re-checks that the task is still `ready` at exactly that revision (`reprise.ready_at`) and that no turn of the session is active; otherwise it does not correct and exits 3 or 7 with `reason` = `correction_refused:…` (claim kept, never replayed). The ledger counts the launches made under each claim (`launches`, 1 or 2). Origin: Jarvis review, 19 Dec 2026 ("one record does not prove one start").
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  E["An event calls fire<br/>with task and revision"] --> V{"Is a turn of this session active?"}
+  V -->|Yes| X["Exit 7: nothing is claimed<br/>a later event may retry"]
+  V -->|No| R{"Task ready, available<br/>and at this exact revision?"}
+  R -->|No| Y["Exit 3: no launch"]
+  R -->|Yes| C{"Revision already claimed?"}
+  C -->|Yes| Z["Exit 4: no second launch"]
+  C -->|No| L["Claim, then launch<br/>the operator’s fixed command"]
+  L --> O{"Client ended without error<br/>and task unchanged or delivered?"}
+  O -->|Yes| K["Exit 0: launch finished<br/>check the effect separately"]
+  O -->|No| D["Exit 5, 9 or 10<br/>see Launches without a known good end"]
+  L -.->|if configured| P["Optional postcheck<br/>one correction at most, exit 6 if still unmet"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class E,L base
+  class V,R,C,O choix
+  class K bien
+  class Y,Z,D refus
+  class X,P attente
+```
 
 ### Periodic pass (`tick`, opt-in)
 
@@ -127,6 +175,32 @@ P1-09 trials (one model, 18 December 2026) showed that Lite's generic Stop remin
 
 `write_guard.py` is a `PreToolUse` hook (`python3 -IB integrations/continuity-lab/write_guard.py hook`), wired in the inactive Claude Code and Codex examples. For Codex it reads `apply_patch` (the patch's Add, Update, Delete and Move to lines) and `exec_command`/`Bash` commands; this is tested on synthetic Codex hook events only, not yet in a live Codex session (enabling hooks there also loads the operator's global hooks). It does nothing unless the operator places a private `write-guard.json` (owner only) in the lab: `{"project": "/abs/project", "outputs": {"B": ["out/B.md"]}}`. A Write/Edit/MultiEdit/NotebookEdit call aimed at a declared output, or a Bash command naming one together with a write operation, is allowed only when the ledger holds an explicit `ready` record for that task with a valid revision; a missing record, `external`, `withdrawn`, `human` or `delivered` denies, and an unreadable ledger denies (fail closed). Undeclared paths are outside the guard. Every decision is appended to `write-guard.log`. The refusal text tells the agent to continue the authorised tasks. Limits: checked when the tool is called, not atomically with the write; Bash detection is textual, so indirect writes (script, interpreter, built paths) can escape; it enforces existing authorisations and grants none. Agents keep their full tools: the campaigns measure bypasses rather than removing Bash. Evidence (exploratory, two models, older guard version): unauthorised B written 0/5 with the guard versus 2/5 and 4/5 without; a comparison against a minimal guard with the same rule and message is running.
 
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  W["PreToolUse<br/>write detected, session in the project"] --> F{"Does write-guard.json exist?"}
+  F -->|No| N["No guard<br/>default case"]
+  F -->|Yes| V{"Usable configuration?"}
+  V -->|No| U["Error: no guard<br/>one log line, run check"]
+  V -->|Yes| O{"Target outside the project?"}
+  O -->|Yes| D["Refused by default<br/>allowed only with outside: allow"]
+  O -->|No| S{"Declared output?"}
+  S -->|No| H["Not guarded: not refused<br/>except in a confine folder"]
+  S -->|Yes| R{"Ledger readable, task ready<br/>and revision valid?"}
+  R -->|Yes| Y["Write allowed"]
+  R -->|No| X["Write refused"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class W base
+  class F,V,O,S,R choix
+  class Y,H bien
+  class U,D,X refus
+  class N attente
+```
+
 **Writes outside the project (`outside`, refused by default).** As soon as `write-guard.json` exists, the guard refuses any write whose resolved target lies outside the project, symbolic links included: edit tools, `apply_patch`, and for the shell the redirections (`>`, `>>`) and `tee`. `/dev/null`, `/dev/stdout`, `/dev/stderr` and `/dev/tty` stay allowed; reading a file outside the project is not a write. To turn it off, put `"outside": "allow"` in that file; declared outputs stay protected. `check` prints the value in force.
 
 - **Change of 23 December 2026:** the default was `"allow"`. A config without `outside` now refuses these writes. Without `write-guard.json` there is still no guard.
@@ -168,6 +242,32 @@ By default the concise prompt context and Stop reason give only ledger counts ("
 ```
 
 Call `python3 -IB …/mandate_check.py hook` on `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure` and `Stop`. Without the two `PostToolUse*` events the completed calls are unknown, so `actions`, `calibration` and the facts given back are wrong.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  E["Hook event"] --> M{"mandate.json present?"}
+  M -->|No| Z["Nothing changes<br/>default case"]
+  M -->|Unreadable| I["Detected writes refused"]
+  M -->|Yes| T{"Which event?"}
+  T -->|PreToolUse| A{"Declared rules respected?<br/>roles, inputs, close, repeat"}
+  A -->|Yes| Y["Call not refused"]
+  A -->|No| X["Call refused with the reason"]
+  T -->|Stop| G{"Anything missing?<br/>files and call journal"}
+  G -->|No| P["The Stop passes"]
+  G -->|Yes| L["Gaps named once<br/>the agent may ignore them"]
+  T -->|New session or reset| S["Recorded facts given back to the agent"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class E,S base
+  class M,T,A,G choix
+  class Y,P bien
+  class I,X refus
+  class Z,L attente
+```
 
 ```sh
 python3 -IB integrations/continuity-lab/mandate_check.py check

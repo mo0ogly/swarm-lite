@@ -4,6 +4,31 @@
 
 Swarm-Lite s’exécute directement depuis son dossier source. Il faut **Python 3.10 ou plus récent**. Pas de `pip install`, de droits administrateur, d’environnement virtuel, de clé API, de compte ni de paquet Python tiers. Git est facultatif si tu télécharges le ZIP. Seuls le téléchargement et le clonage nécessitent Internet.
 
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  P{"Python 3.10 ou plus récent ?"} -->|Oui| C["Cloner ou décompresser le ZIP<br/>puis ouvrir la racine du dépôt"]
+  P -->|Non| D["Voir Dépannage et précautions"]
+  C --> V["validate<br/>attendu : valid true, 3 événements"]
+  V --> S["summarize<br/>attendu : action_observed, 0 effet confirmé"]
+  S --> T["unittest<br/>attendu : OK, nombre de tests non nul"]
+  T --> Q{"Résultats conformes ?"}
+  Q -->|Oui| K["CLI vérifiée sur ce poste<br/>aucun effet réel prouvé"]
+  Q -->|Non| D
+  K -.-> R["Facultatif : campagne RETEX fictive"]
+  K -.-> H["Facultatif : hooks<br/>inactifs après un clone ou un ZIP"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class C,V,S,T base
+  class P,Q choix
+  class K bien
+  class D refus
+  class R,H attente
+```
+
 ## 1. Récupérer le code
 
 Depuis un dossier parent où tu peux écrire, utilise Git :
