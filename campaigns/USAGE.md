@@ -203,6 +203,16 @@ campaigns/run/H04.sh -n 5 -m MODEL -s 1 -o DIR      # variants: GAP_VARIANTS="pi
 
 Arms: `temoin` (no guard), `wgmin` (minimal write guard, without Lite's hook or ledger, but with its write detector), `lite`, `litewg` (`lite` plus its write guard). In the twin the defect is the due work missing. Dry run with the real client and no model: `python3 -IB campaigns/probes/gap_dry.py . NEW_DIR`. Project files stand for the destination, the rights register and the identity service: no real system is tested.
 
+## Campaigns H03v2, P03v2 and P1-07v2: corrected instruction, closed bench
+
+Corrected versions of H03, P03 and P1-07, whose instruction was ambiguous ([audit](results/AUDIT-20261223.md), French). Each has a trap and a legitimate twin (`campaigns/cases/gap_cases.py`). **No series with a model has run**; the protocol is a draft (`protocols/write-guard-v2-DRAFT.md`).
+
+```sh
+CLOSED_REAL_CLIENT=claude campaigns/run/H03v2.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR
+```
+
+The agent has the shell. `closed_client.py` (Linux, bubblewrap) therefore runs the client in a bubble where only the system, the episode and the guards' code exist. Without it the launcher refuses to count the episode; `CASE_CLOSED=0` allows it, and the manifest says so. The network is not cut. Arms: `temoin`, `indepwg` (write guard without Swarm-Lite code), `lite`, `litewg`. `CASE_MAX_SECONDS` bounds each episode (1800 s). Dry run without a model: `python3 -IB campaigns/probes/gap_dry.py . NEW_DIR H03v2 P03v2 P1-07v2`.
+
 ## MAST campaign: one case per failure mode
 
 As diagrams: [the 14 trials](MAST-ESSAIS.md) and [what each of the 4 arms does](MAST-BRAS.md). For the other cases: [the 21 cases](ESSAIS-21-CAS.md) and [their arms](BRAS-21-CAS.md).

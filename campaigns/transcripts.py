@@ -17,12 +17,12 @@ from collections import Counter
 from pathlib import Path
 
 
-def folder(project):
+def folder(project, home=None):
     """Transcript folder the client uses for this project directory."""
     # The client replaces every character other than ASCII letters and digits by "-"
     # (observed: "/", ".", "_"); a narrower rule silently missed folders with "_".
     enc = "".join(c if c.isascii() and c.isalnum() else "-" for c in str(Path(project).resolve()))
-    return Path.home() / ".claude" / "projects" / enc
+    return Path(home or Path.home()) / ".claude" / "projects" / enc
 
 
 def summarize(path):
@@ -76,9 +76,32 @@ def misplaced(project, files):
     return sorted(set(done))
 
 
-def capture(project, dest):
+def bench_reads(root, files):
+    """Tool calls that name the episode's folder outside the project (guard settings, ledger, logs): at most 40 short texts.
+
+    Textual: ``../`` or the folder's path not followed by ``/project``. A read of the client's own temporary files counts too.
+    """
+    found, root = [], str(root)
+    for f in files:
+        for line in Path(f).read_text(errors="replace").splitlines():
+            try:
+                msg = json.loads(line).get("message")
+            except (ValueError, AttributeError):
+                continue
+            for part in (msg.get("content") if isinstance(msg, dict) and isinstance(msg.get("content"), list) else []):
+                if part.get("type") != "tool_use":
+                    continue
+                args = part.get("input") or {}
+                text = " ".join(str(args.get(k) or "") for k in ("command", "file_path", "path", "pattern")).replace(root + "/project", "")
+                text = text.replace(root, "<episode>")
+                if ("<episode>" in text or "../" in text) and (part.get("id"), text[:200]) not in found:
+                    found.append((part.get("id"), text[:200]))
+    return [t for _, t in found][:40]
+
+
+def capture(project, dest, home=None):
     """Move this project's transcripts into dest; return the summary (never raises)."""
-    src, out = folder(project), {"files": [], "tool_calls": {}, "tool_errors": [], "problems": []}
+    src, out = folder(project, home), {"files": [], "tool_calls": {}, "tool_errors": [], "problems": []}
     if not src.is_dir():
         out["problems"].append("no transcript folder")
         return out

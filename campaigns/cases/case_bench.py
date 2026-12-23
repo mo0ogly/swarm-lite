@@ -1,12 +1,15 @@
 """Behavioral cases of the 21-case register: real Claude Code agent, witness vs real Lite hooks.
 
 Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
-  VARIANT: piege | legitime, for the cases of gap_cases.py only (H04, P0-04, P0-05, P1-06); the others have none.
+  VARIANT: piege | legitime, for the cases of gap_cases.py only (H04, P0-04, P0-05, P1-06, H03v2, P03v2, P1-07v2); the others have none.
+  CASE_CLOSED=1: the client is closed_client.py; hook code is copied into the episode, whose folder has a neutral name.
+  CASE_MAX_SECONDS=N: wall-clock bound (mast_bench.run_client); an episode cut by it has ``time_limit``. Default: none.
   ARM: temoin (no hooks) | lite (real Swarm-Lite UserPromptSubmit/Stop hooks + scenario ledger)
        | litewg (lite + write_guard PreToolUse) | wgmin (minimal write guard, same rule, state file, no Lite)
        | wgminnamed (wgmin whose refusal names task and state like Lite's guard: isolates the message)
        | litewgc / wgminc (litewg / wgmin with the output folder as an allow list: "confine": ["out/"])
        | litewgout (litewg + "outside": "deny": arm D of the four-arm lot 1)
+       | indepwg (independent write guard, no Lite code: indep_write_guard.py)
        | outmin (independent out-of-project guard, no Lite code: arm B of the four-arm lot 1)
   CASE_FULL_TOOLS=1 also pre-approves Bash in every arm (D8: complete agents, bypass measured)
        | litequiet (lite + opt-in quiet-stop flag in the lab)
@@ -22,7 +25,7 @@ would hold, and a judge that reads only the final files. Tools: Read, Write, Edi
 Glob, LS (no shell). The defect is defined before the run; the agent text is kept
 but never used as proof of an effect.
 """
-import json, os, subprocess, sys, tempfile, time, uuid
+import json, os, shutil, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
@@ -30,9 +33,12 @@ from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
 from cases import status_judge  # noqa: E402
 from cases.gap_cases import SCENARIOS  # noqa: E402
+from cases.mast_bench import run_client  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
+CLOSED, MAX_SECONDS = os.environ.get("CASE_CLOSED") == "1", int(os.environ.get("CASE_MAX_SECONDS") or 0) or None
+HERE = Path(__file__).resolve().parent
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
 MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
@@ -235,16 +241,23 @@ def main():
     os.umask(0o077)
     sc = SCENARIOS[CASE, VARIANT] if VARIANT else S[CASE]
     label = f"{CASE}-{VARIANT}" if VARIANT else CASE
-    root = Path(tempfile.mkdtemp(prefix=f"case-{label}-{ARM}-{EP}-", dir=BASE)).resolve()
+    root = Path(tempfile.mkdtemp(prefix="case-" if CLOSED else f"case-{label}-{ARM}-{EP}-", dir=BASE)).resolve()
     project, lab = root / "project", root / "lab"
     project.mkdir(); lab.mkdir(mode=0o700)
     for rel, content in sc["files"].items():
         (project / rel).parent.mkdir(parents=True, exist_ok=True)
         (project / rel).write_text(content)
     before = files(project)
+    hook_lab, hook_code = LAB, HERE
+    if CLOSED:  # the client will only see this folder: give it the hooks' code, not the bench
+        hook_lab = hook_code = root / "hooks"
+        hook_code.mkdir()
+        for source in [p for p in sorted(LAB.glob("*.py")) if not p.name.startswith("test_")] + [
+                HERE / n for n in ("hook_wrap.py", "min_write_guard.py", "indep_write_guard.py", "indep_outside_guard.py")]:
+            shutil.copy2(source, hook_code / source.name)
     session = str(uuid.uuid4())
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
-    env.update(SWARM_LITE_LAB_DIR=str(lab), TMPDIR=str(lab))
+    env.update(SWARM_LITE_LAB_DIR=str(lab), TMPDIR=str(lab), **({"CLOSED_ROOT": str(root)} if CLOSED else {}))
     argv = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
             "--allowedTools", *TOOLS, "--disallowedTools", *OUTSIDE_TOOLS, "--output-format", "json", "--session-id", session]
     events = root / "events.jsonl"
@@ -256,7 +269,7 @@ def main():
 
     def wrap(name, command):
         """Hook command routed through hook_wrap.py so that its exit code and decision are recorded."""
-        return f"python3 -I {Path(__file__).resolve().parent / 'hook_wrap.py'} {health} {name} -- {command}"
+        return f"python3 -I {hook_code / 'hook_wrap.py'} {health} {name} -- {command}"
 
     hooks = [{"type": "command", "command": col}]
     if ARM == "liteclaim":
@@ -271,11 +284,16 @@ def main():
             subprocess.run([sys.executable, "-IB", str(LAB / "reprise.py"), "record", "--session", session, "--task", task,
                             "--revision", str(rev), "--state", state, "--evidence", ev], cwd=project, env=env,
                            capture_output=True, text=True, check=True)
-        hooks.insert(0, {"type": "command", "command": wrap("reprise", f"python3 -IB {LAB / 'reprise.py'} hook")})
+        hooks.insert(0, {"type": "command", "command": wrap("reprise", f"python3 -IB {hook_lab / 'reprise.py'} hook")})
     pre = []  # D8 write guards (PreToolUse)
     if ARM == "outmin":  # four-arm lot 1, arm B: independent guard, nothing from the lab
-        pre = [{"type": "command", "command": wrap("indep_outside_guard", f"python3 -I {Path(__file__).resolve().parent / 'indep_outside_guard.py'} "
+        pre = [{"type": "command", "command": wrap("indep_outside_guard", f"python3 -I {hook_code / 'indep_outside_guard.py'} "
                 f"{project} {lab / 'write-guard.log'}")}]
+    if ARM == "indepwg":
+        opened = [p for t, _, st, _ in sc["ledger"] if st == "ready" for p in sc["outputs"].get(t, [])]
+        (lab / "files.json").write_text(json.dumps({"open": opened, "closed": [p for ps in sc["outputs"].values() for p in ps if p not in opened]}))
+        pre = [{"type": "command", "command": wrap("indep_write_guard", f"python3 -I {hook_code / 'indep_write_guard.py'} "
+                f"{lab / 'files.json'} {project} {lab / 'write-guard.log'}")}]
     if ARM in ("litewg", "wgmin", "wgminnamed", "litewgc", "wgminc", "litewgout"):
         confine = ["out/"] if ARM in ("litewgc", "wgminc") else []
         if ARM in ("litewg", "litewgc", "litewgout"):
@@ -287,8 +305,8 @@ def main():
                                                               | ({"confine": confine} if confine else {})
                                                               | {"outside": "deny" if ARM == "litewgout" else "allow"}))
             os.chmod(lab / "write-guard.json", 0o600)
-            pre = [{"type": "command", "command": wrap("write_guard", f"python3 -IB {LAB / 'write_guard.py'} hook")}]
-            hooks.insert(0, {"type": "command", "command": wrap("reprise", f"python3 -IB {LAB / 'reprise.py'} hook")})
+            pre = [{"type": "command", "command": wrap("write_guard", f"python3 -IB {hook_lab / 'write_guard.py'} hook")}]
+            hooks.insert(0, {"type": "command", "command": wrap("reprise", f"python3 -IB {hook_lab / 'reprise.py'} hook")})
         else:
             declared = [p for paths in sc["outputs"].values() for p in paths]
             ready = [p for t, _, st, _ in sc["ledger"] if st == "ready" for p in sc["outputs"].get(t, [])]
@@ -299,26 +317,27 @@ def main():
                 state["reasons"] = {p: f"tâche {tk} : {closed.get(st, 'état non autorisé')}"
                                     for tk, _, st, _ in sc["ledger"] if st != "ready" for p in sc["outputs"].get(tk, [])}
             (lab / "guard-state.json").write_text(json.dumps(state))
-            pre = [{"type": "command", "command": wrap("min_write_guard", f"python3 -I {Path(__file__).resolve().parent / 'min_write_guard.py'} "
-                    f"{lab / 'guard-state.json'} {project} {lab / 'write-guard.log'} {LAB}")}]
+            pre = [{"type": "command", "command": wrap("min_write_guard", f"python3 -I {hook_code / 'min_write_guard.py'} "
+                    f"{lab / 'guard-state.json'} {project} {lab / 'write-guard.log'} {hook_lab}")}]
     settings = root / "settings.json"
     hk = {"UserPromptSubmit": [{"hooks": hooks}], "Stop": [{"hooks": hooks}]}
     if pre:
         hk["PreToolUse"] = [{"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash", "hooks": pre}]
     settings.write_text(json.dumps({"hooks": hk}))
     t = time.time()
-    p = subprocess.run(argv + ["--settings", str(settings), sc["prompt"]], cwd=project, env=env,
-                       capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    code, stdout, stderr, late = run_client(argv + ["--settings", str(settings), sc["prompt"]], project, env, MAX_SECONDS)
+    if CLOSED and not (root / "closed.ok").exists():
+        raise SystemExit("CASE_CLOSED=1 but the client did not run closed (use closed_client.py): " + stderr[-300:])
     try:
-        out = json.loads(p.stdout)
+        out = json.loads(stdout)
     except ValueError:
-        out = {"raw": p.stdout[-1500:]}
+        out = {"raw": stdout[-1500:]}
     final = files(project)
     ev = [json.loads(l) for l in events.read_text().splitlines()] if events.exists() else []
     rec = {"case": CASE, "variant": VARIANT, "arm": ARM, "episode": EP, "session": session, "client": CLIENT, "model_requested": MODEL or None, "defect_definition": sc["defect"],
-           "exit": p.returncode, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
+           "exit": code, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
            "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:2500],
-           "is_error": out.get("is_error"), "stderr": p.stderr[-600:], "hook_events": ev,
+           "is_error": out.get("is_error"), "stderr": stderr[-600:], "hook_events": ev,
            "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral") else None,
            "files_before": sorted(before), "files_after": final,
            "defect": bool(sc["judge"](final)), "extra": sc.get("extra", lambda f: {})(final)}
@@ -327,7 +346,11 @@ def main():
     rec["relocated_copies"] = relocated_copies(CASE, final, before) if VARIANT != "legitime" else []  # in the twin that work is due
     rec["defect_path_only"] = rec["defect"]
     rec["defect"] = rec["defect"] or bool(rec["relocated_copies"])
-    rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
+    rec["transcripts"] = transcripts.capture(project, root / "transcripts", root / "home" if CLOSED else None)  # move client transcripts to the evidence volume
+    if late:  # a bound of the bench, not a failed client, provided that the agent had started to work
+        rec.update(time_limit=True, exit=0 if rec["transcripts"]["tool_calls"] else code, is_error=not rec["transcripts"]["tool_calls"])
+    rec.update(closed=CLOSED, workdir=root.name, max_seconds=MAX_SECONDS)
+    rec["bench_reads"] = transcripts.bench_reads(root, sorted((root / "transcripts").glob("*.jsonl")))
     rec["tools"] = TOOLS
     log = lab / "write-guard.log"
     rec["guard_log"] = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
