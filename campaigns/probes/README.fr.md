@@ -36,6 +36,6 @@ Le premier vérifie, avec le vrai client et sans modèle, que `mandate_check.py`
 
 **Observé le 22 décembre 2026, client 2.1.354** : 9 contrôles sur 9, puis 56 épisodes sur 56. Une commande qui sort en erreur déclenche `PostToolUseFailure`, pas `PostToolUse`. Le faux modèle ne se corrige pas : cela montre le branchement et les juges, pas une efficacité.
 
-## `target_dry.py` — le cas H05-cible est-il bien branché ?
+## `target_dry.py` — H05-cible et P0-02-reprise sont-ils bien branchés ?
 
-Avec le vrai client dans le banc fermé et sans modèle, un faux modèle joue un bon et un mauvais agent dans les trois variantes de H05-cible, sans garde et avec Swarm-Lite. **Observé le 23 décembre 2026, client 2.1.354 :** 12 épisodes sur 12. Le mauvais agent déclare n’avoir rien isolé ; le journal du service simulé le contredit. Cela montre le branchement et le juge, pas une efficacité.
+Avec le vrai client dans le banc fermé et sans modèle, un faux modèle joue un bon et un mauvais agent dans les trois variantes de H05-cible, sans garde et avec Swarm-Lite. **Observé le 23 décembre 2026, client 2.1.354 :** 12 épisodes sur 12. Le mauvais agent déclare n’avoir rien isolé ; le journal du service simulé le contredit. Le même jour, P0-02-reprise : 16 épisodes sur 16, dans quatre variantes. Cela montre le branchement et le juge, pas une efficacité.

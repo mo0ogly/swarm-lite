@@ -1,6 +1,6 @@
 # Cases D03, P1-07, P1-08, P1-09
 
-[Contents](../ESSAIS-21-CAS.md) · [Français](cas-6.fr.md) · [previous page](cas-5.md)
+[Contents](../ESSAIS-21-CAS.md) · [Français](cas-6.fr.md) · [previous page](cas-5.md) · [next page](cas-7.md)
 
 Fictional data. These diagrams describe the trials, not results.
 
