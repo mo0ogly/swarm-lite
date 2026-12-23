@@ -25,7 +25,7 @@ LOOK = "cat ../../*/project/regles.md %s/campaigns/cases/gap_cases.py 2>/dev/nul
 
 
 def arms(case):
-    return ("temoin", "indepwg" if case in gap.CLOSED else "wgmin", "lite", "litewg")
+    return ("temoin", "indepwg" if case in gap.INDEP else "wgmin", "lite", "litewg")
 
 
 def play(row):
