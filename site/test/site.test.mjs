@@ -89,3 +89,14 @@ test('both languages have the same pages, and every page states its language', (
   for (const p of list('en')) assert.match(dist(`en/${p}index.html`), /^<!doctype html>\s<html lang="en"/)
   assert.ok(existsSync(path.join(SITE, 'dist/assets/vendor/mermaid.min.js')))
 })
+
+test('campaign pages link to the localized matrix, overnight report and campaign log', () => {
+  for (const [lang, matrix] of [['fr', 'MATRICE-21-CAS'], ['en', 'MATRIX-21-CASES']]) {
+    const page = dist(lang + '/campaigns/index.html')
+    for (const key of [matrix, 'NIGHT-20261224', 'results/STATUS']) {
+      const target = lang + '/docs/campaigns/' + key + '/'
+      assert.ok(page.includes('/' + target + '"'), target)
+      assert.ok(dist(target + 'index.html').includes('<h1'), target)
+    }
+  }
+})
