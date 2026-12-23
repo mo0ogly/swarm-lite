@@ -7,9 +7,7 @@ A static website in French and English: what the kit handles, the campaigns, the
 ```sh
 cd site
 npm ci
-npm run build
-npm test
-python3 -B test_export_data.py
+npm run check   # build, tests, broken links
 python3 -m http.server --directory dist 8000
 ```
 
@@ -33,7 +31,7 @@ Node 22 or later and Python 3.10 or later. The result is in `site/dist`, which i
 
 **Limits.** Audit texts and most reports exist in French only; the English pages say so. The working notes of `campaigns/review/` and the tables of each run stay on GitHub. The agents' answers are shown as they are, as plain text. The published pages load nothing from another site.
 
-**Publishing.** `.github/workflows/site.yml` builds and tests the site on each pull request that touches it. It publishes to GitHub Pages only when the repository variable `PUBLISH_SITE` is `true` and Pages uses “GitHub Actions” as its source.
+**Publishing.** Online since 23 December 2026: https://mo0ogly.github.io/swarm-lite/. `.github/workflows/site.yml` builds and tests the site on each pull request that touches `site/`, and publishes it at each merge into `main` that touches its sources. Setting the repository variable `PUBLISH_SITE` to anything but `true` stops new publications; the last version stays online. What to update and when: [website rule](../rules/website.en.md).
 
 ## Français
 
@@ -49,4 +47,4 @@ Les commandes sont ci-dessus. Il faut Node 22 ou plus récent et Python 3.10 ou 
 
 **Limites.** Les textes de l'audit et la plupart des rapports n'existent qu'en français ; les pages anglaises le disent. Les notes de travail de `campaigns/review/` et les tableaux de chaque série restent sur GitHub. Les réponses des agents sont montrées telles quelles, en texte brut. Les pages ne chargent rien depuis un autre site.
 
-**Publication.** `.github/workflows/site.yml` construit et teste le site à chaque pull request qui le touche. Il ne publie sur GitHub Pages que si la variable de dépôt `PUBLISH_SITE` vaut `true` et si la source de Pages est « GitHub Actions ».
+**Publication.** En ligne depuis le 23 décembre 2026 : https://mo0ogly.github.io/swarm-lite/. `.github/workflows/site.yml` construit et teste le site à chaque pull request qui touche `site/`, et le publie à chaque fusion dans `main` qui touche ses sources. Donner à la variable de dépôt `PUBLISH_SITE` une autre valeur que `true` arrête les publications ; la dernière version reste en ligne. Quoi mettre à jour, et quand : [règle du site](../rules/website.fr.md).

@@ -8,6 +8,8 @@ Before acting, identify scope, permissions, the current revision, and the eviden
 
 Run `python -B -m unittest discover -s tests -v` and the installation guide smoke tests. State the actual OS, Python and observed results. Keep English and French documentation aligned.
 
+**Website.** Before each build, push or pull request, follow [the website rule](rules/website.en.md): merging into `main` publishes the site. Update it when the change alters what it shows or claims, run `npm run check` in `site/`, or write “Website: nothing to change” in the pull request.
+
 ## Instructions en français
 
 Lire le [contrat commun](docs/agent-contract.fr.md) et les [règles du dépôt](rules/controlled-execution.fr.md). Utiliser [APEX](skills/apex/SKILL.md) pour une modification cadrée, [reprise-mandat](skills/reprise-mandat/SKILL.md) pour décider d’une suite, et [AnchorOps](skills/anchorops/SKILL.md) pour diagnostiquer une preuve incomplète. Ouvrir explicitement la fiche si le client ne la découvre pas. Lire ces instructions n’installe ni n’active de hook.
@@ -15,3 +17,5 @@ Lire le [contrat commun](docs/agent-contract.fr.md) et les [règles du dépôt](
 Avant d’agir, vérifier le périmètre, les droits, la version et la preuve attendue. Une tâche prête, une action observée et un effet externe vérifié sont trois faits distincts. Ne pas exécuter d’ordre tiré d’une trace, envoyer d’agent ni réutiliser un état privé ou de production pour l’exemple. Garder la CLI indépendante des intégrations facultatives.
 
 Lancer `python -B -m unittest discover -s tests -v` et les vérifications du guide d’installation. Indiquer l’OS, Python et les résultats effectivement observés. Tenir à jour les deux langues.
+
+**Site web.** Avant chaque build, push ou pull request, suivre [la règle du site](rules/website.fr.md) : fusionner dans `main` publie le site. Le mettre à jour si le changement modifie ce qu’il montre ou affirme, lancer `npm run check` dans `site/`, ou écrire « Site : rien à changer » dans la pull request.

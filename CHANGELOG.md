@@ -2,6 +2,10 @@
 
 ## Unreleased / Non publié
 
+- EN: The website is online, https://mo0ogly.github.io/swarm-lite/. New rule (`rules/website.en.md`): before each build, push or pull request, check whether the site must change. `npm run check` in `site/` runs every check.
+- FR : Le site est en ligne, https://mo0ogly.github.io/swarm-lite/. Nouvelle règle (`rules/website.fr.md`) : avant chaque build, push ou pull request, vérifier si le site doit changer. `npm run check` dans `site/` lance tous les contrôles.
+- EN: Protocol for comparing Swarm-Lite with a simple guard (`lite-vs-guard-20261223.md`, French), 550 episodes, with its tested analysis script (`campaigns/guard_value.py`). Not launched, no result.
+- FR : Protocole pour comparer Swarm-Lite à une garde simple (`lite-vs-guard-20261223.md`), 550 épisodes, avec son script d'analyse testé (`campaigns/guard_value.py`). Non lancé, aucun résultat.
 - EN: Scientific pages on the website: research question, pre-registered comparisons with their intervals and verdicts, method and threats to validity, references with the scope of each borrowing. Read from the frozen reports; the audit's opinion stands next to each verdict.
 - FR : Pages scientifiques sur le site : question de recherche, comparaisons pré-enregistrées avec intervalles et verdicts, méthode et menaces sur la validité, références avec la portée de chaque emprunt. Lues dans les rapports figés ; l'avis de l'audit figure à côté de chaque verdict.
 - EN: The write guard refuses the removal of a closed task's declared output (`rm`, `unlink`, `shred`, `find -delete`) when the command names it. Found in the four-arm comparison: another guard was bypassed this way, and Lite's had the same gap. `rm -r` on the folder still gets through. Measured rates published before this fix stay tied to their own code.
