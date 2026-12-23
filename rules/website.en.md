@@ -17,6 +17,7 @@ Documents, diagrams, protocols, campaign results, comparisons of the `CONFIRMATI
 | Part added, removed, or whose behaviour changes | `COMPONENTS` in `site/lib/content.mjs` |
 | New campaign arm | `ARMS`, and `ROLES` if it is used to compare |
 | First measurement of a part announced as unmeasured | the sentence of that part; a test fails as long as it stays |
+| New MAST series | the sentence on the MAST traps, function `cases` of `site/lib/pages.mjs`; a test fails |
 | New audit | `AUDIT` in `site/export_data.py`, and its date in the pages |
 | Study quoted on the home page reclassified | `FINDINGS`; the build stops |
 | Verdict on Swarm-Lite against a simple guard | the text of the “Hypotheses and verdicts” page in `site/lib/science.mjs` |

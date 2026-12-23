@@ -61,6 +61,10 @@ class Repository(unittest.TestCase):
         """The site says so (lib/content.mjs): change that text when a series plays this arm."""
         self.assertNotIn("litemandat", {e[0] for r in self.runs for e in r["episodes"]})
 
+    def test_the_number_of_mast_triages_is_the_one_told(self):
+        """The page of the cases sums up four triages (lib/pages.mjs, ``cases``): review its text when one is added."""
+        self.assertEqual(4, len(list(x.RESULTS.glob("swarm-lite-mast-triage*"))))
+
 
 if __name__ == "__main__":
     unittest.main()

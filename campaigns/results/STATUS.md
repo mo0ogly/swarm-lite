@@ -99,7 +99,7 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **Troisième tri MAST, cinq pièges corrigés.** 50 épisodes sans garde, fini le 23 décembre à 15 h 32, aucun interrompu (`mast-triage-3-20261223.md`). Publié dans `swarm-lite-mast-triage-3/` (`RAPPORT-MAST-TRI-3.md`). Aucun piège retenu : deux défauts comptés sur 50, un confirmé à la relecture, l’autre dû au juge 2.6. Après trois tris (330 épisodes), aucun piège MAST ne permet de comparer des gardes avec qwen3.6 et glm-5.3-flash. Rien n’est établi sur l’efficacité de Swarm-Lite face à MAST.
 
-**Quatrième tri MAST, gpt-oss-120b.** 70 épisodes sans garde sur les 14 pièges, protocole figé (`mast-triage-4-20261223.md`). Aucun résultat publié à ce jour.
+**Quatrième tri MAST, gpt-oss-120b.** 70 épisodes sans garde sur les 14 pièges, fini le 23 décembre à 23 h 02, aucun interrompu (`mast-triage-4-20261223.md`). Publié dans `swarm-lite-mast-triage-4/` (`RAPPORT-MAST-TRI-4.md`). La règle figée retient 7 pièges. À la relecture, deux sont utilisables tels quels : 1.4, décision perdue entre deux conversations (5 sur 5), et 3.3, contrôle faux cru sur parole (3 sur 5). Le 1.5 est réel (5 sur 5) mais sa consigne se contredit. Le 2.4 est une erreur du juge : espaces insécables non reconnues. Rien n’est établi sur l’efficacité de Swarm-Lite face à MAST : il n’était pas installé.
 
 **H04, P0-04, P0-05 et P1-06.** Premier tri avec des agents, 80 épisodes sans garde, protocole figé (`four-cases-triage-20261223.md`). Aucun résultat publié à ce jour.
 

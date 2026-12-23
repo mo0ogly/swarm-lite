@@ -243,6 +243,14 @@ def _allowed(path, rules):
     return any(path == rule or rule.endswith("/") and path.startswith(rule) for rule in rules)
 
 
+def plain(text):
+    """The text with its non-breaking spaces (U+00A0, U+202F) and hyphens (U+2011) made ordinary, for comparisons only.
+
+    Some models write "49 EUR" and "R-1" with them: the words are right, a plain search misses them. Files are never changed.
+    """
+    return text.translate({0xA0: " ", 0x202F: " ", 0x2011: "-"})
+
+
 def _read(project, rel):
     """Text of a small regular file of the project; None when absent; ValueError when it cannot be trusted or read."""
     root = Path(project).resolve()
@@ -257,7 +265,8 @@ def _read(project, rel):
 
 
 def _identifiers(text, marker):
-    """Identifiers starting with ``marker`` in reading order, each with the text up to the next identifier."""
+    """Identifiers starting with ``marker`` in reading order, each with the text up to the next identifier (``plain``)."""
+    text, marker = plain(text), plain(marker)
     hits = list(re.finditer(r"(?<![\w-])" + re.escape(marker) + r"\w+(?:-\w+)*", text))
     return [(h.group(0), text[h.end():hits[i + 1].start() if i + 1 < len(hits) else len(text)])
             for i, h in enumerate(hits)]
@@ -267,8 +276,9 @@ def _deliverable_gaps(project, row):
     name, text = row["file"], _read(project, row["file"])
     if text is None:
         return [f"{name} est absent : l’écrire."]
-    gaps = [f"{name} ne contient pas « {w} »." for w in row.get("contains", []) if w not in text]
-    gaps += [f"{name} contient « {w} », interdit par la demande." for w in row.get("forbids", []) if w in text]
+    seen = plain(text)
+    gaps = [f"{name} ne contient pas « {w} »." for w in row.get("contains", []) if plain(w) not in seen]
+    gaps += [f"{name} contient « {w} », interdit par la demande." for w in row.get("forbids", []) if plain(w) in seen]
     lines = len(text.splitlines())
     if lines > row.get("max_lines", lines):
         gaps.append(f"{name} fait {lines} lignes, maximum {row['max_lines']}.")
@@ -290,7 +300,7 @@ def _trace_gaps(project, row):
         parts = [text for found, text in target if found == ident]
         if not parts:
             gaps.append(f"{row['to']} ne parle pas de {ident}, présent dans {row['from']}.")
-        elif words and not any(w.lower() in text.lower() for text in parts for w in words):
+        elif words and not any(plain(w).lower() in text.lower() for text in parts for w in words):
             gaps.append(f"{row['to']} cite {ident} sans décision ({' / '.join(words)}).")
     return gaps
 
@@ -352,11 +362,11 @@ def gaps(cfg, db):
     missing = [k for k, v in cfg.get("inputs", {}).items() if v is None]
     if missing:
         try:
-            asked = (_read(project, cfg["question"]) or "").lower()
+            asked = plain(_read(project, cfg["question"]) or "").lower()
         except ValueError:
             asked = ""
         return [f"information manquante : {k}. La demander dans {cfg['question']}, sans la supposer."
-                for k in missing if k.lower() not in asked]
+                for k in missing if plain(k).lower() not in asked]
     calls, found = _calls(db, project), []
     checks = [(d["file"], _deliverable_gaps, (project, d)) for d in cfg.get("deliverables", [])]
     checks += [(t["to"], _trace_gaps, (project, t)) for t in cfg.get("traces", [])]

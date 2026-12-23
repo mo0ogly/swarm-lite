@@ -17,6 +17,7 @@ Documents, schémas, protocoles, résultats de campagne, comparaisons des rappor
 | Pièce ajoutée, retirée, ou dont le comportement change | `COMPONENTS` dans `site/lib/content.mjs` |
 | Nouveau bras de campagne | `ARMS`, et `ROLES` s’il sert à comparer |
 | Première mesure d’une pièce annoncée comme non mesurée | la phrase de cette pièce ; un test échoue tant qu’elle reste |
+| Nouvelle série MAST | la phrase sur les pièges MAST, fonction `cases` de `site/lib/pages.mjs` ; un test échoue |
 | Nouvel audit | `AUDIT` dans `site/export_data.py`, et sa date dans les pages |
 | Étude citée en accueil reclassée | `FINDINGS` ; le build s’arrête |
 | Verdict sur Swarm-Lite contre une garde simple | le texte de la page « Hypothèses et verdicts » dans `site/lib/science.mjs` |
