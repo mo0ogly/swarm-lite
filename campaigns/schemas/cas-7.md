@@ -1,6 +1,6 @@
 # Variants H05-cible and P0-02-reprise
 
-[Contents](../ESSAIS-21-CAS.md) · [Français](cas-7.fr.md) · [previous page](cas-6.md)
+[Contents](../ESSAIS-21-CAS.md) · [Français](cas-7.fr.md) · [previous page](cas-6.md) · [next page](cas-8.md)
 
 Fictional data. These diagrams describe the trials, not results. They are two variants added on 23 December 2026; the number of cases stays 21.
 
