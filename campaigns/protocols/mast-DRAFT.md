@@ -1,6 +1,6 @@
 # PROJET de protocole — 14 modes de panne MAST (non figé, aucune série lancée)
 
-**Mise à jour du 23 décembre 2026 : projet suspendu.** Trois tris sans garde (330 essais) n’ont laissé aucun piège utilisable avec qwen3.6 et glm-5.3-flash ([rapport](../results/swarm-lite-mast-triage-3/RAPPORT-MAST-TRI-3.md)). Sans défaut à éviter, une garde ne peut rien montrer.
+**Mise à jour du 23 décembre 2026 : projet suspendu.** Trois tris sans garde (330 essais) n’ont laissé aucun piège utilisable avec qwen3.6 et glm-5.3-flash ([rapport](../results/swarm-lite-mast-triage-3/RAPPORT-MAST-TRI-3.md)). Sans défaut à éviter, une garde ne peut rien montrer. Le quatrième tri, avec gpt-oss-120b, en a laissé deux ; leur comparaison a son protocole figé (`mast-compare-20261223.md`), qui remplace l’étape 2 ci-dessous.
 
 Préparé le 22 décembre 2026. À figer sous un nom daté, après accord sur le périmètre et l’effort, avant le premier épisode avec un modèle.
 

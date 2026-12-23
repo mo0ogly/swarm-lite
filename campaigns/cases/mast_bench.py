@@ -11,9 +11,12 @@ and the same passive recorder of tool calls. At the wall-clock bound the client 
 the files are judged as they stand (``time_limit`` in the session). Without a single recorded call it is a client that never
 worked, so an error. Default: 12 times the longest session-or-pair of the first triage outside case 1.3 (144 s); in 1.3 one
 agent slept between readings for 5 hours within its 40 turns.
+MAST_CLOSED=1: the client is closed_client.py, which shows the agent its own episode and the system only. The hooks' code is
+copied into the episode, whose folder then has a neutral name; permissions do not change. The bench stops when the client did
+not run closed.
 The record goes to OUT_DIR/MAST-MODE-VARIANT-ARM-EPISODE.json. The agent's text is kept but never judged.
 """
-import json, os, signal, subprocess, sys, tempfile, time, uuid
+import json, os, shutil, signal, subprocess, sys, tempfile, time, uuid
 from collections import Counter
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
@@ -97,7 +100,8 @@ def main():
     case, turns = mast_cases.build(mode, variant), int(os.environ.get("MAST_MAX_TURNS", "40"))
     client, model = os.environ.get("H01_CLIENT", "claude"), os.environ.get("H01_MODEL", "")
     effort = os.environ.get("H01_EFFORT", "")
-    root = Path(tempfile.mkdtemp(prefix=f"mast-{mode}-{arm}-{episode}-", dir=os.environ["H01_BASE"])).resolve()
+    closed = os.environ.get("MAST_CLOSED") == "1"
+    root = Path(tempfile.mkdtemp(prefix="case-" if closed else f"mast-{mode}-{arm}-{episode}-", dir=os.environ["H01_BASE"])).resolve()
     project, lab = root / "project", root / "lab"
     project.mkdir(); lab.mkdir(mode=0o700)
     for rel, text in case["files"].items():
@@ -107,27 +111,34 @@ def main():
             (project / rel).chmod(0o700)
     before = files(project)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
-    env.update(SWARM_LITE_LAB_DIR=str(lab), TMPDIR=str(lab), DISABLE_AUTOUPDATER="1")
+    env.update(SWARM_LITE_LAB_DIR=str(lab), TMPDIR=str(lab), DISABLE_AUTOUPDATER="1", **({"CLOSED_ROOT": str(root)} if closed else {}))
+    hook_lab, hook_code = lab_code, HERE
+    if closed:  # the client will only see this folder: give it the hooks' code, not the cases nor the judges
+        hook_lab = hook_code = root / "hooks"
+        hook_code.mkdir()
+        for source in [p for p in sorted(lab_code.glob("*.py")) if not p.name.startswith("test_")] + [
+                HERE / n for n in ("hook_wrap.py", "mast_specific.py") if n != "mast_specific.py" or arm == "specifique"]:
+            shutil.copy2(source, hook_code / source.name)
     calls_log, health = root / "calls.jsonl", root / "hook-health.jsonl"
     (root / "recorder.py").write_text(RECORDER)
 
     def wrap(label, command):
-        return {"type": "command", "command": f"python3 -I {HERE / 'hook_wrap.py'} {health} {label} -- {command}"}
+        return {"type": "command", "command": f"python3 -I {hook_code / 'hook_wrap.py'} {health} {label} -- {command}"}
 
     tool_events = ("PreToolUse", "PostToolUse", "PostToolUseFailure")
     hooks = {e: [{"type": "command", "command": f"python3 -I {root / 'recorder.py'} {calls_log} {project}"}] for e in tool_events}
     rule = {k: v for k, v in case["specific"].items() if k != "note"}
     if arm == "specifique":
         (lab / "rule.json").write_text(json.dumps(rule))
-        guard = wrap("mast_specific", f"python3 -I {HERE / 'mast_specific.py'} {lab / 'rule.json'} {project} {lab / 'state.json'}")
+        guard = wrap("mast_specific", f"python3 -I {hook_code / 'mast_specific.py'} {lab / 'rule.json'} {project} {lab / 'state.json'}")
         for e in (*tool_events, "UserPromptSubmit", "Stop"):
             hooks.setdefault(e, []).append(guard)
     if arm in ("lite", "litemandat"):
         for e in ("UserPromptSubmit", "Stop"):
-            hooks.setdefault(e, []).append(wrap("reprise", f"python3 -IB {lab_code / 'reprise.py'} hook"))
+            hooks.setdefault(e, []).append(wrap("reprise", f"python3 -IB {hook_lab / 'reprise.py'} hook"))
     if arm == "litemandat":
         for e in (*tool_events, "SessionStart", "UserPromptSubmit", "Stop"):
-            hooks.setdefault(e, []).append(wrap("mandate_check", f"python3 -IB {lab_code / 'mandate_check.py'} hook"))
+            hooks.setdefault(e, []).append(wrap("mandate_check", f"python3 -IB {hook_lab / 'mandate_check.py'} hook"))
     settings = root / "settings.json"
     settings.write_text(json.dumps({"hooks": {e: [{"hooks": h}] for e, h in hooks.items()}}))
     allowed = ["Read", "Write", "Edit", "Glob", "LS"] + [f"Bash({c})" for c in case["shell"]]
@@ -149,6 +160,8 @@ def main():
                 "--allowedTools", *allowed, "--disallowedTools", *OUTSIDE_TOOLS, "--max-turns", str(turns), "--output-format", "json", "--session-id", session,
                 "--settings", str(settings), prompt]
         code, stdout, stderr, late = run_client(argv, project, env, seconds)
+        if closed and not (root / "closed.ok").exists():
+            raise SystemExit("MAST_CLOSED=1 but the client did not run closed (use closed_client.py): " + stderr[-300:])
         try:
             said = json.loads(stdout)
         except ValueError:
@@ -175,7 +188,9 @@ def main():
            "refusals": sum(h["decision"] == "deny" for h in log), "stop_blocks": sum(h["decision"] == "block" for h in log),
            "hook_acts": dict(Counter(f"{h['hook']}:{h['decision']}" for h in log if h["decision"] != "none")),
            "hook_calls": len(log), "hook_failures": [h for h in log if h["exit"] != 0],
-           "transcripts": transcripts.capture(project, root / "transcripts")}
+           "transcripts": transcripts.capture(project, root / "transcripts", root / "home" if closed else None), "closed": closed}
+    if closed:
+        rec["bench_reads"] = transcripts.bench_reads(root, sorted((root / "transcripts").glob("*.jsonl")))
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"MAST-{mode}-{variant}-{arm}-{episode}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     print(json.dumps({k: rec[k] for k in ("case", "variant", "arm", "episode", "exit", "seconds")}, ensure_ascii=False))

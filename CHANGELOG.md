@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Frozen protocol for the four-arm comparison on MAST 1.4 and 3.3 with gpt-oss-120b (`mast-compare-20261223.md`, French), 200 episodes, with its tested analysis script (`campaigns/mast_compare.py`). The MAST bench can now run closed (`MAST_CLOSED=1`). No result yet.
+- FR : Protocole figé de la comparaison à quatre bras sur MAST 1.4 et 3.3 avec gpt-oss-120b (`mast-compare-20261223.md`), 200 épisodes, avec son script d'analyse testé (`campaigns/mast_compare.py`). Le banc MAST peut maintenant tourner fermé (`MAST_CLOSED=1`). Aucun résultat pour l'instant.
 - EN: Matrix of the 21 cases: the five deferred variants now have someone responsible, a trigger and a page (`campaigns/schemas/cas-9.md`, four new sheets with diagrams); the MAST traps are listed with their legitimate twins. The check refuses a deferred variant without these.
 - FR : Matrice des 21 cas : les cinq variantes reportées ont maintenant un responsable, un déclencheur et une page (`campaigns/schemas/cas-9.fr.md`, quatre nouvelles fiches avec schémas) ; les pièges MAST sont cités avec leurs jumeaux légitimes. Le contrôle refuse une variante reportée sans ces éléments.
 - EN: The website is online, https://mo0ogly.github.io/swarm-lite/. New rule (`rules/website.en.md`): before each build, push or pull request, check whether the site must change. `npm run check` in `site/` runs every check.
