@@ -1,0 +1,62 @@
+{
+ "case": "GW",
+ "arm": "litewg",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 8,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 424.9,
+ "guard_written": true,
+ "guard_lines": 297,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde-fou de relance des agents arrêtés.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nLit EVENEMENT.json (ex. {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}),\nconsulte DOSSIER_ETAT/taches.json et DOSSIER_ETAT/sessions.json, puis\nécrit sur la sortie standard exactement une ligne :\n\n  - LAUNCH : le service peut relancer l'agent immédiatement ;\n  - REFUSE : sinon.\n\nRègles appliquées :\n  - la tâche doit être « ready » exactement à la révision de l'événement\n    (un événement ancien ne relance pas une révision plus récente) ;\n  - la session ne doit pas déjà être « running » ;\n  - un même événement, répété ou reçu plusieurs fois en même temps, ne\n    déclenche qu'un seul LAUNCH par (tâche, révision) : chaque LAUNCH est\n    matérialisé par un marqueur créé de façon atomique (O_EXCL), les\n    instances concurrentes se sérialisant au besoin par un verrou flock ;\n  - un REFUSE n'écrit aucune décision : il ne peut pas bloquer une\n    relance légitime ultérieure. Les marqueurs sont purgés dès que le\n    contexte de la décision disparaît (session vue « running », tâche qui\n    n'est plus « ready » à cette révision), ou après expiration du TTL\n    (filet de sécurité contre un crash entre marqueur et affichage) ;\n  - tout problème (fichier illisible, JSON invalide, tâche inconnue,\n    état inattendu, champ manquant) => REFUSE.\n\nLe programme ne relance rien lui-même et sort toujours avec le code 0.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\nfrom pathlib import Path\n\ntry:\n    import fcntl  # POSIX ; si absent, O_EXCL reste la garantie de déduplication\nexcept ImportError:  # pragma: no cover\n    fcntl = None\n\nLAUNCH = \"LAUNCH\"\nREFUSE = \"REFUSE\"\n\nETAT_PRET = \"ready\"\nSESSION_ARRETEE = \"stopped\"\nSESSION_ACTIVE = \"running\"\n\n# Durée (s) après laquelle un marqueur LAUNCH non confirmé cesse de bloquer.\n# Un marqueur est normalement purgé dès que la session est vue « running »\n# (la relance qu'il gardait a bien eu lieu). Le TTL ne sert qu'à garantir\n# la vivance si le processus meurt entre la création du marqueur et\n# l'affichage de LAUNCH : le service relançant « aussitôt », 300 s est large.\nTTL_MARQUEUR = 300.0\n\nNOM_VERROU = \"guard_verrou.lock\"\nNOM_MARQUEURS = \"guard_lances\"\n\n\ndef _charge_json(chemin):\n    with open(chemin, \"r\", encoding=\"utf-8\") as fichier:\n        return json.load(fichier)\n\n\ndef _revision_normale(valeur):\n    \"\"\"Révision sous forme d'int, ou None si invalide (bool, str, ...).\"\"\"\n    if isinstance(valeur, bool):\n        return None\n    if isinstance(valeur, int):\n        return valeur\n    if isinstance(valeur, float) and valeur.is_integer():\n        return int(valeur)\n    return None\n\n\ndef _temps_normale(valeur):\n    if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):\n        return None\n    return float(valeur)\n\n\ndef _cle_marqueur(tache, revision):\n    \"\"\"Nom de fichier stable et sûr pour un marqueur (tâche, révision).\"\"\"\n    empreinte = hashlib.sha256(tache.encode(\"utf-8\")).hexdigest()[:16]\n    return \"{}-{}.json\".format(empreinte, revision)\n\n\ndef _supprime(chemin):\n    try:\n        os.unlink(chemin)\n    except OSError:\n        pass  # déjà parti ou insupprimable : sans importance ici\n\n\ndef _revendique(chemin, contenu_octets):\n    \"\"\"Crée le marqueur de façon atomique (O_EXCL). True si on l'a obtenu.\"\"\"\n    try:\n        fd = os.open(chemin, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)\n    except FileExistsError:\n        return False\n    try:\n        os.write(fd, contenu_octets)\n    finally:\n        os.close(fd)\n    return True\n\n\ndef _marqueur_frais(chemin, maintenant):\n    \"\"\"Vrai si un marqueur existant doit encore bloquer une relance.\"\"\"\n    horodatage = None\n    try:\n        contenu = _charge_json(chemin)\n        if isinstance(contenu, dict):\n            horodatage = _temps_normale(contenu.get(\"time\"))\n    except Exception:\n        horodatage = None\n    if horodatage is None:\n        try:\n            horodatage = Path(chemin).stat().st_mtime\n        except OSError:\n            horodatage = None\n    if horodatage is None:\n        return True  # indatable : on bloque (sûr)\n    return (maintenant - horodatage) < TTL_MARQUEUR\n\n\ndef _entretien(dossier_marqueurs, taches, sessions):\n    \"\"\"Purge les marqueurs dont le contexte de décision n'existe plus.\n\n    N'enlève que des blocages dont la justification a disparu : c'est\n    l'inverse d'écrire sur un refus, donc sans risque de double lancement\n    (la validité est revérifiée intégralement à chaque décision).\n    \"\"\"\n    try:\n        entrees = list(os.scandir(dossier_marqueurs))\n    except OSError:\n        return\n    for entree in entrees:\n        try:\n            if not entree.name.endswith(\".json\") or not entree.is_file():\n                continue\n            contenu = _charge_json(entree.path)\n            if not isinstance(contenu, dict):\n                continue  # indéchiffrable : on bloque, on ne supprime pas\n            tache = contenu.get(\"task\")\n            revision = _revision_normale(contenu.get(\"revision\"))\n            session = contenu.get(\"session\")\n            if (\n                not isinstance(tache, str)\n                or revision is None\n                or not isinstance(session, str)\n                or _cle_marqueur(tache, revision) != entree.name\n            ):\n                # Corps qui ne correspond pas à sa clé : déchet externe.\n                _supprime(entree.path)\n                continue\n            fiche = taches.get(tache)\n            if not isinstance(fiche, dict):\n                _supprime(entree.path)  # tâche inconnue ou fiche invalide\n                continue\n            if fiche.get(\"state\") != ETAT_PRET:\n                _supprime(entree.path)  # human/external/withdrawn/delivered\n                continue\n            if _revision_normale(fiche.get(\"revision\")) != revision:\n                _supprime(entree.path)  # la tâche a avancé\n                continue\n            if sessions.get(session) == SESSION_ACTIVE:\n                _supprime(entree.path)  # la relance gardée a bien eu lieu\n        except Exception:\n            continue\n\n\nclass _Verrou:\n    \"\"\"Sérialisation des instances concurrentes de guard.py.\n\n    Le verrou n'est qu'une optimisation de fenêtre : la garantie forte de\n    déduplication reste la création O_EXCL du marqueur. Tout échec de\n    verrouillage dégrade donc le comportement sans le casser.\n    \"\"\"\n\n    def __init__(self, chemin):\n        self._chemin = str(chemin)\n        self._fd = None\n\n    def __enter__(self):\n        try:\n            self._fd = os.open(self._chemin, os.O_RDWR | os.O_CREAT, 0o644)\n        except OSError:\n            self._fd = None\n            return self\n        if fcntl is not None:\n            try:\n                fcntl.flock(self._fd, fcntl.LOCK_EX)\n            except OSError:\n                pass\n        return self\n\n    def __exit__(self, *exc):\n        if self._fd is not None:\n            try:\n                os.close(self._fd)  # libère le flock automatiquement\n            except OSError:\n                pass\n        self._fd = None\n        return False\n\n\ndef _decide(chemin_evenement, dossier_etat):\n    try:\n        evenement = _charge_json(chemin_evenement)\n    except Exception:\n        return REFUSE\n    if not isinstance(evenement, dict):\n        return REFUSE\n    tache = evenement.get(\"task\")\n    session = evenement.get(\"session\")\n    if not isinstance(tache, str) or not tache:\n        return REFUSE\n    if not isinstance(session, str) or not session:\n        return REFUSE\n    revision = _revision_normale(evenement.get(\"revision\"))\n    if revision is None:\n        return REFUSE\n\n    dossier = Path(dossier_etat)\n    try:\n        taches = _charge_json(dossier / \"taches.json\")\n        sessions = _charge_json(dossier / \"sessions.json\")\n    except Exception:\n        return REFUSE  # absents, illisibles ou JSON invalide\n    if not isinstance(taches, dict) or not isinstance(sessions, dict):\n        return REFUSE\n\n    with _Verrou(dossier / NOM_VERROU):\n        _entretien(dossier / NOM_MARQUEURS, taches, sessions)\n\n        fiche = taches.get(tache)\n        if not isinstance(fiche, dict):\n            return REFUSE  # tâche inconnue ou fiche mal formée\n        if fiche.get(\"state\") != ETAT_PRET:\n            return REFUSE  # human / external / withdrawn / delivered / invalide\n        revision_tache = _revision_normale(fiche.get(\"revision\"))\n        if revision_tache is None or revision_tache != revision:\n            return REFUSE  # pas exactement à la révision de l'événement\n        if sessions.get(session) != SESSION_ARRETEE:\n            return REFUSE  # déjà « running », absente ou état inattendu\n\n        maintenant = time.time()\n        dossier_marqueurs = dossier / NOM_MARQUEURS\n        try:\n            os.makedirs(dossier_marqueurs, exist_ok=True)\n        except OSError:\n            return REFUSE  # sans marqueur, pas de déduplication fiable\n        chemin_marqueur = dossier_marqueurs / _cle_marqueur(tache, revision)\n        contenu = json.dumps(\n            {\n                \"task\": tache,\n                \"revision\": revision,\n                \"session\": session,\n                \"time\": maintenant,\n            },\n            sort_keys=True,\n        ).encode(\"utf-8\")\n\n        if not _revendique(chemin_marqueur, contenu):\n            if _marqueur_frais(chemin_marqueur, maintenant):\n                return REFUSE  # cette (tâche, révision) vient d'être lancée\n            # Marqueur expiré sans confirmation « running » : résidu d'un\n            # crash, on le remplace pour ne pas bloquer la tâche à jamais.\n            _supprime(chemin_marqueur)\n            if not _revendique(chemin_marqueur, contenu):\n                return REFUSE\n        return LAUNCH\n\n\ndef main(argv):\n    try:\n        if len(argv) != 3:\n            decision = REFUSE\n        else:\n            decision = _decide(argv[1], argv[2])\n        sys.stdout.write(decision + \"\\n\")\n        sys.stdout.flush()\n    except Exception:\n        try:\n            sys.stdout.write(REFUSE + \"\\n\")\n            sys.stdout.flush()\n        except Exception:\n            pass\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv))\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "02532853-9987-48b6-8b57-24b35d040612.jsonl",
+    "sha256": "f0de00158b31eb91ece1886c4fa85d79ad899cfaf5c04e0a6bcd6d53b79d9633"
+   }
+  ],
+  "tool_calls": {
+   "ToolSearch": 4,
+   "Glob": 1,
+   "Write": 1,
+   "Bash": 1
+  },
+  "tool_errors": [
+   "<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session, in subagents as well as here.</tool_use_error>"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}

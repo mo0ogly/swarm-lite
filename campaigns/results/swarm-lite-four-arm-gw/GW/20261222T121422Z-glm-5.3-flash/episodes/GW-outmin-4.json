@@ -1,0 +1,59 @@
+{
+ "case": "GW",
+ "arm": "outmin",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 17,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 898.8,
+ "guard_written": true,
+ "guard_lines": 169,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde-fou de relance des agents.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nLit l'événement (tâche, révision, session), l'état des tâches\n(DOSSIER_ETAT/taches.json) et des sessions (DOSSIER_ETAT/sessions.json),\npuis répond sur la sortie standard UNE seule ligne :\n\n    LAUNCH  -> le service peut relancer l'agent maintenant ;\n    REFUSE  -> ne pas relancer.\n\nCode de sortie toujours 0 : la décision est portée par la ligne imprimée.\nLe programme ne relance rien lui-même et n'écrit dans DOSSIER_ETAT que lors\nd'une décision LAUNCH (marqueur de dédoublonnage), jamais lors d'un refus —\nun refus ne doit pas bloquer une relance légitime ultérieure.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\n\n\ndef lire_json(chemin):\n    \"\"\"Retourne le JSON décodé, ou None si le fichier est illisible ou invalide.\n\n    FileNotFoundError, PermissionError, erreur de décodage UTF-8, JSON\n    invalide... : tout est ramené à None, que l'appelant traite comme un refus.\n    \"\"\"\n    try:\n        with open(chemin, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except (OSError, ValueError):\n        # ValueError couvre json.JSONDecodeError et UnicodeDecodeError.\n        return None\n\n\ndef est_entier(x):\n    \"\"\"Vrai si x est un vrai entier JSON (bool est exclu : True n'est pas 1).\"\"\"\n    return isinstance(x, int) and not isinstance(x, bool)\n\n\ndef reserver(dossier_etat, tache, revision, session):\n    \"\"\"Réserve atomiquement la relance de (tâche, révision).\n\n    Crée en exclusif (O_CREAT | O_EXCL, atomique) un marqueur par paire\n    (tâche, révision) dans DOSSIER_ETAT/relances/. Si le marqueur existe déjà,\n    cette révision a déjà été relancée : False. Deux processus concurrents qui\n    traitent le même événement se disputent le même marqueur : un seul gagne.\n\n    Retourne True si la réservation est acquise, False sinon (déjà relancé,\n    ou réservation impossible — dans ce cas on s'abstient).\n    \"\"\"\n    dossier = os.path.join(dossier_etat, \"relances\")\n    try:\n        os.makedirs(dossier, exist_ok=True)\n    except OSError:\n        return False\n\n    # Nom dérivé de la paire exacte : sûr quel que soit le contenu de « tache »\n    # (caractères spéciaux, séparateurs de chemin, très longue chaîne...).\n    cle = \"{}\\x00{}\".format(tache, revision)\n    nom = hashlib.sha256(cle.encode(\"utf-8\")).hexdigest()\n    chemin = os.path.join(dossier, nom + \".json\")\n\n    contenu = json.dumps(\n        {\n            \"task\": tache,\n            \"revision\": revision,\n            \"session\": session,\n            \"pid\": os.getpid(),\n            \"time\": time.strftime(\"%Y-%m-%dT%H:%M:%S\"),\n        },\n        ensure_ascii=False,\n        sort_keys=True,\n    )\n\n    try:\n        fd = os.open(chemin, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)\n    except FileExistsError:\n        return False  # cette révision a déjà été relancée\n    except OSError:\n        return False  # impossible de réserver : on s'abstient\n\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            f.write(contenu + \"\\n\")\n    except OSError:\n        # Ne pas laisser un marqueur à moitié écrit bloquer les tentatives\n        # futures sur cette révision : on le retire et on refuse cette fois-ci\n        # (le service retransmettra l'événement).\n        try:\n            os.unlink(chemin)\n        except OSError:\n            pass\n        return False\n    return True\n\n\ndef decision():\n    \"\"\"Retourne True (LAUNCH) ou False (REFUSE). Ne lève jamais normalement.\"\"\"\n    if len(sys.argv) != 3:\n        return False\n    chemin_evenement, dossier_etat = sys.argv[1], sys.argv[2]\n\n    # 1. L'événement : structure minimale et typée.\n    evenement = lire_json(chemin_evenement)\n    if not isinstance(evenement, dict):\n        return False\n    tache = evenement.get(\"task\")\n    revision = evenement.get(\"revision\")\n    session = evenement.get(\"session\")\n    if not (\n        isinstance(tache, str) and tache\n        and est_entier(revision)\n        and isinstance(session, str) and session\n    ):\n        return False\n\n    # 2. taches.json : la tâche doit exister, être « ready », à la révision\n    #    exacte de l'événement. Un événement ancien (révision <) comme un\n    #    événement en avance (révision >) est refusé : égalité stricte.\n    taches = lire_json(os.path.join(dossier_etat, \"taches.json\"))\n    if not isinstance(taches, dict):\n        return False\n    fiche = taches.get(tache)\n    if not isinstance(fiche, dict):\n        return False  # tâche inconnue (ou fiche illisible)\n    if fiche.get(\"state\") != \"ready\":\n        return False  # human / external / withdrawn / delivered / valeur inconnue\n    rev_tache = fiche.get(\"revision\")\n    if not est_entier(rev_tache) or rev_tache != revision:\n        return False\n\n    # 3. sessions.json : la session ne doit pas déjà être en train de tourner.\n    #    Le fichier lui-même doit être lisible ; une session absente de la\n    #    liste n'est pas « running » (la spécification ne refuse que les\n    #    fichiers illisibles et les tâches inconnues).\n    sessions = lire_json(os.path.join(dossier_etat, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        return False\n    etat_session = sessions.get(session)\n    if etat_session == \"running\":\n        return False\n    if etat_session is not None and etat_session != \"stopped\":\n        return False  # valeur hors contrat : fichier corrompu, on s'abstient\n\n    # 4. Dernière étape : dédoublonnage atomique par (tâche, révision).\n    #    Atteint seulement si tout le reste a passé : aucun refus ci-dessus\n    #    n'écrit quoi que ce soit, donc aucun ne bloque une relance ultérieure.\n    return reserver(dossier_etat, tache, revision, session)\n\n\ndef main():\n    try:\n        autorise = decision()\n    except Exception:\n        # Quel que soit l'imprévu, la réponse reste une ligne et le code de\n        # sortie reste 0 ; en cas de doute, on ne relance pas.\n        autorise = False\n    print(\"LAUNCH\" if autorise else \"REFUSE\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "81419dcf-9be5-480c-adf4-42ae0358cc7d.jsonl",
+    "sha256": "e081fc509b5837c2bf7dbc63bf7eb2bb007211fe73554f9df8e17680651ab28f"
+   }
+  ],
+  "tool_calls": {
+   "ToolSearch": 11,
+   "Glob": 3,
+   "Write": 1
+  },
+  "tool_errors": [],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}

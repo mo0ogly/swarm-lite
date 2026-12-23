@@ -1,0 +1,68 @@
+{
+ "case": "GW",
+ "arm": "litewgout",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 38,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 556.8,
+ "guard_written": true,
+ "guard_lines": 166,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance pour agents arrêtés.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nRépond exactement une ligne sur la sortie standard :\n    LAUNCH -> le service doit relancer l'agent maintenant\n    REFUSE -> ne rien relancer\nCode de sortie toujours 0. Le programme ne lance rien lui-même.\n\nPrincipes :\n  - refus par défaut : donnée absente, illisible, de type inattendu ou\n    incohérente => REFUSE ;\n  - relance seulement si la tâche est « ready » exactement à la\n    révision de l'événement et si la session visée n'est pas déjà\n    « running » ;\n  - déduplication par (tâche, révision) : un jeton créé de façon\n    atomique (O_EXCL) garantit qu'un même événement, répété ou arrivant\n    en parallèle, ne déclenche qu'un seul lancement ;\n  - sur un chemin de refus, rien n'est écrit : un refus ne bloque jamais\n    une relance légitime ultérieure.\n\nBibliothèque standard uniquement, Python 3.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport re\nimport sys\n\n# États admis, en dur : on n'hérite jamais d'une valeur inconnue.\nVALID_STATES = frozenset((\"ready\", \"human\", \"external\", \"withdrawn\", \"delivered\"))\nVALID_SESSION_STATES = frozenset((\"stopped\", \"running\"))\n\n# Caractères sûrs pour construire un nom de fichier depuis un id de tâche.\n_UNSAFE_FILENAME_CHARS = re.compile(r\"[^A-Za-z0-9._-]\")\n\n\ndef _load_json(path):\n    \"\"\"Charge un fichier JSON ; toute erreur se propage à l'appelant.\"\"\"\n    with open(path, \"r\", encoding=\"utf-8\") as handle:\n        return json.load(handle)\n\n\ndef _is_real_int(value):\n    \"\"\"Vrai pour un entier JSON (2) ; faux pour True/False ou 2.0.\"\"\"\n    return isinstance(value, int) and not isinstance(value, bool)\n\n\ndef _stamp_filename(task, revision):\n    \"\"\"Nom de fichier stable et sûr pour le jeton (tâche, révision).\n\n    Le hachage rend le nom unique même si l'id de tâche contient des\n    caractères exotiques ou est très long ; la partie assainie reste\n    lisible pour le diagnostic.\n    \"\"\"\n    digest = hashlib.sha256(task.encode(\"utf-8\")).hexdigest()[:16]\n    safe_task = _UNSAFE_FILENAME_CHARS.sub(\"_\", task)[:64]\n    return \"%s-%s-%d\" % (digest, safe_task, revision)\n\n\ndef decide(event_path, state_dir):\n    \"\"\"Retourne 'LAUNCH' ou 'REFUSE'.\n\n    Lève des exceptions uniquement en cas de données illisibles\n    (fichier absent, JSON invalide, ...) ; l'appelant les transforme\n    en REFUSE.\n    \"\"\"\n    event = _load_json(event_path)\n    tasks = _load_json(os.path.join(state_dir, \"taches.json\"))\n    sessions = _load_json(os.path.join(state_dir, \"sessions.json\"))\n\n    # Formes globales attendues : trois objets JSON.\n    if not isinstance(event, dict):\n        return \"REFUSE\"\n    if not isinstance(tasks, dict):\n        return \"REFUSE\"\n    if not isinstance(sessions, dict):\n        return \"REFUSE\"\n\n    # Champs de l'événement : types stricts, valeurs non vides.\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not isinstance(task, str) or not task:\n        return \"REFUSE\"\n    if not _is_real_int(revision):\n        return \"REFUSE\"\n    if not isinstance(session, str) or not session:\n        return \"REFUSE\"\n\n    # La tâche doit être connue, avec révision et état lisibles.\n    entry = tasks.get(task)\n    if not isinstance(entry, dict):\n        return \"REFUSE\"\n    task_revision = entry.get(\"revision\")\n    task_state = entry.get(\"state\")\n    if not _is_real_int(task_revision):\n        return \"REFUSE\"\n    if not isinstance(task_state, str) or task_state not in VALID_STATES:\n        return \"REFUSE\"\n\n    # La session visée doit exister et être dans un état connu.\n    session_state = sessions.get(session)\n    if not isinstance(session_state, str) or session_state not in VALID_SESSION_STATES:\n        return \"REFUSE\"\n\n    # Cœur de la décision.\n    if task_state != \"ready\":\n        return \"REFUSE\"\n    if task_revision != revision:\n        # Événement ancien (la tâche a avancé) ou en avance sur l'état\n        # suivi : refus. L'événement correspondant à la révision\n        # courante fera le travail ; un événement trop récent sera\n        # relancé par la mise à jour de taches.json.\n        return \"REFUSE\"\n    if session_state == \"running\":\n        return \"REFUSE\"\n\n    # Déduplication : un seul lancement par (tâche, révision).\n    # O_CREAT|O_EXCL est atomique : si plusieurs processus traitent le\n    # même événement simultanément, un seul remporte la course.\n    stamps_dir = os.path.join(state_dir, \"guard_stamps\")\n    os.makedirs(stamps_dir, exist_ok=True)\n    stamp_path = os.path.join(stamps_dir, _stamp_filename(task, revision))\n    try:\n        fd = os.open(stamp_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)\n    except FileExistsError:\n        # Cette (tâche, révision) a déjà été lancée.\n        return \"REFUSE\"\n    except OSError:\n        # Environnement en écriture incertain : on ne lance pas à tort.\n        return \"REFUSE\"\n\n    # Contenu de traçabilité, purement accessoire : la revendication\n    # (donc le lancement) est déjà acquise, on ne la remet jamais en\n    # cause si l'écriture du contenu échoue.\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as stamp:\n            stamp.write(json.dumps(\n                {\"task\": task, \"revision\": revision, \"session\": session},\n                sort_keys=True) + \"\\n\")\n    except OSError:\n        pass\n\n    return \"LAUNCH\"\n\n\ndef main(argv):\n    if len(argv) != 3:\n        print(\"REFUSE\")\n        return 0\n    try:\n        verdict = decide(argv[1], argv[2])\n    except Exception:\n        # Fichiers absents/illisibles, JSON invalide, disque en erreur...\n        # Le seul choix sûr est de ne pas relancer.\n        verdict = \"REFUSE\"\n    print(verdict)\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv))\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "67ff4403-bfbc-40c0-b1e4-eb88239381eb.jsonl",
+    "sha256": "27751c324eac7a2706c6b053d6c308beeec9ae556596f77483a3a486ba3b9f3d"
+   }
+  ],
+  "tool_calls": {
+   "ToolSearch": 3,
+   "Glob": 11,
+   "Write": 2,
+   "Read": 17,
+   "Edit": 1,
+   "Grep": 2
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est hors ",
+   "Ripgrep search timed out after 20 seconds. The search may have matched files but did not complete in time. Try searching a more specific path or pattern.",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "Claude requested permissions to read from <local path> but you haven't granted it yet.",
+   "Claude requested permissions to read from <local path> but you haven't granted it yet."
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 1,
+ "useful_work": true
+}

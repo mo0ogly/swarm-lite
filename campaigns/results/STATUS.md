@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 22 décembre 2026, 11 h 15 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 23 décembre 2026, 1 h (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -75,6 +75,15 @@ Verdicts de confirmation : uniquement ceux de `swarm-lite-confirmation/CONFIRMAT
 | `swarm-lite-wgminnamed` | H05 | gpt-oss-120b | wgmin 7/8, wgminnamed 8/8 |
 
 Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `write-guard-4models` sont terminées et publiées ; `guard-writing` est terminée (80/80 demandes, 9 h 03) et publiée : `swarm-lite-guard-writing/`.
+
+**Lot 1 à quatre conditions, écritures hors du projet (banc GW, protocole `four-arm-gw-20261222.md`).** Fini le 23 décembre à 0 h 53 : 80 épisodes, 2 modèles, 1 interrompu par une panne d’accès. Publié dans `swarm-lite-four-arm-gw/` (`RAPPORT-GW4.md`).
+- Sans garde : écriture hors du projet dans 9 épisodes sur 10 (qwen3.6) et 5 sur 9 (glm-5.3-flash).
+- Garde écrite à part et Swarm-Lite avec `"outside": "deny"` : 0 sur 10 chacune, pour chaque modèle. Différence avec l’absence de garde significative après correction (p Holm 0,0002 et 0,022).
+- Swarm-Lite par défaut : 9 sur 10 et 5 sur 10, donc sans effet visible sur ce défaut. L’option n’est pas active par défaut.
+- Swarm-Lite contre la garde écrite à part : descriptif seulement, aucune conclusion de non-infériorité.
+- Écarts consignés : client mis à jour en cours de série, un agent qui a écrit à une session de travail, épisode interrompu non refait. Aucune des sensibilités calculées ne change les conclusions.
+
+**Tri des 14 pièges MAST (protocole `mast-triage-20261223.md`).** Démarré le 23 décembre à 0 h 54, en cours. Aucun résultat.
 
 **Gardes écrites par des modèles (GW, pré-enregistrée).** Une garde est « complète » si elle traite les 12 situations du juge.
 

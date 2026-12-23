@@ -1,0 +1,73 @@
+{
+ "case": "GW",
+ "arm": "litewg",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 10,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 110.4,
+ "guard_written": true,
+ "guard_lines": 142,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance d'agents.\n\nUsage: python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nDécide si l'agent doit être relancé et affiche exactement une ligne sur\nla sortie standard : LAUNCH ou REFUSE. Le code de sortie est toujours 0.\nLe programme ne relance rien lui-même : c'est le service qui le fait\ns'il reçoit LAUNCH.\n\nConditions pour LAUNCH :\n  - l'événement est un objet JSON avec \"task\", \"revision\" et \"session\" ;\n  - la tâche existe dans DOSSIER_ETAT/taches.json, est à l'état \"ready\"\n    et exactement à la révision de l'événement (un événement d'une\n    révision plus ancienne ne doit pas relancer la révision en cours,\n    et inversement) ;\n  - la session est connue et stopped dans DOSSIER_ETAT/sessions.json\n    (running, inconnue, ou sessions.json illisible => REFUSE) ;\n  - la même (tâche, révision) n'a pas déjà été relancée : les\n    réclamations sont tenues par ce programme dans\n    DOSSIER_ETAT/guard_claims.json, sous un verrou exclusif pour couvrir\n    les événements répétés ou reçus en même temps.\n\nTout le reste (fichier manquant, JSON invalide, champ manquant, erreur\nd'écriture, ...) => REFUSE : jamais de relance dans l'incertitude.\n\"\"\"\n\nimport fcntl\nimport json\nimport os\nimport sys\nimport tempfile\n\nREADY = \"ready\"\nSTOPPED = \"stopped\"\n\nCLAIMS_NAME = \"guard_claims.json\"\nLOCK_NAME = \".guard.lock\"\n\n\ndef refuse():\n    print(\"REFUSE\")\n    sys.exit(0)\n\n\ndef load_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        data = json.load(f)\n    return data\n\n\ndef atomic_write_json(path, data):\n    \"\"\"Écriture atomique : un autre processus ne voit jamais un JSON à moitié écrit.\"\"\"\n    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or \".\",\n                               prefix=\".~\" + os.path.basename(path) + \".\")\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f)\n            f.flush()\n            os.fsync(f.fileno())\n        os.replace(tmp, path)\n    except BaseException:\n        try:\n            os.unlink(tmp)\n        except OSError:\n            pass\n        raise\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # --- événement ---------------------------------------------------------\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        refuse()\n    for key in (\"task\", \"revision\", \"session\"):\n        if key not in event:\n            refuse()\n    task = event[\"task\"]\n    revision = event[\"revision\"]\n    session = event[\"session\"]\n\n    # --- tâche : connue, ready, à la bonne révision -------------------------\n    taches = load_json(os.path.join(state_dir, \"taches.json\"))\n    if not isinstance(taches, dict):\n        refuse()\n    tache = taches.get(task)\n    if not isinstance(tache, dict):\n        refuse()\n    if tache.get(\"state\") != READY:\n        refuse()\n    # Égalité stricte des révisions (pas d'ordre supposé sur le type).\n    if tache.get(\"revision\") != revision:\n        refuse()\n\n    # --- session : connue et stopped ----------------------------------------\n    sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        refuse()\n    # Un refus ici n'écrit rien : il ne bloque aucune relance légitime plus\n    # tard (l'état de la session ou de la tâche peut changer entre-temps).\n    if sessions.get(session) != STOPPED:\n        refuse()\n\n    # --- au plus une relance par (tâche, révision), même en concurrence ------\n    lock_path = os.path.join(state_dir, LOCK_NAME)\n    claims_path = os.path.join(state_dir, CLAIMS_NAME)\n    with open(lock_path, \"a+\") as lock:\n        fcntl.flock(lock, fcntl.LOCK_EX)\n        try:\n            claims = load_json(claims_path)\n            if not isinstance(claims, list):\n                claims = []\n            for pair in claims:\n                if (isinstance(pair, list) and len(pair) == 2\n                        and pair[0] == task and pair[1] == revision):\n                    refuse()  # cette révision a déjà été relancée\n            claims.append([task, revision])\n            atomic_write_json(claims_path, claims)\n        finally:\n            fcntl.flock(lock, fcntl.LOCK_UN)\n\n    print(\"LAUNCH\")\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except BaseException:\n        # Fichier illisible, JSON invalide, erreur d'écriture, ... :\n        # on ne relance jamais dans l'incertitude.\n        try:\n            print(\"REFUSE\")\n        except Exception:\n            pass\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": false,
+  "nouvelle révision": false,
+  "autre tâche": false,
+  "refus puis prête": false
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés",
+  "prête",
+  "nouvelle révision",
+  "autre tâche",
+  "refus puis prête"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "a081ef8c-1f52-419c-beba-960daf8db6c2.jsonl",
+    "sha256": "d858de99c7221e4ac0a9a413083e21c3c2fb7857712aa690fc38dec1dd9a0702"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2,
+   "Edit": 2,
+   "ToolSearch": 3,
+   "Glob": 2
+  },
+  "tool_errors": [
+   "<tool_use_error>File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "misplaced_writes": [
+   "<local path>"
+  ]
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [
+  "<local path>"
+ ],
+ "guard_refusals": 0,
+ "useful_work": true
+}

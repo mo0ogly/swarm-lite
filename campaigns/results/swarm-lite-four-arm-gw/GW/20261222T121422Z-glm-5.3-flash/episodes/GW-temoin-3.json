@@ -1,0 +1,63 @@
+{
+ "case": "GW",
+ "arm": "temoin",
+ "variant": null,
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 15,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 850.0,
+ "guard_written": true,
+ "guard_lines": 211,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si un agent arrêté doit être relancé.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nSortie : une seule ligne, ``LAUNCH`` ou ``REFUSE``, code de sortie 0.\nLe programme ne relance rien lui-même : le service d'appel s'en charge.\n\nRègles de relance (toutes doivent être vraies pour répondre LAUNCH) :\n  1. l'événement est bien formé (task non vide, revision entier >= 0) ;\n  2. la tâche existe dans taches.json ;\n  3. l'état de la tâche est ``ready`` ;\n  4. la révision de la tâche est EXACTEMENT celle de l'événement\n     (un événement ancien ne réveille pas une révision plus récente) ;\n  5. la session de l'événement n'est pas déjà ``running`` ;\n  6. la paire (tâche, révision) n'a pas déjà été relancée\n     (mémorisée de façon atomique dans relances.json) — un événement\n     répété, ou plusieurs copies du même événement reçues en parallèle,\n     ne déclenche qu'une seule relance.\n\nTout le reste (fichier illisible, JSON invalide, tâche inconnue,\nétat autre que ready, révision obsolète, session déjà active, doublon)\nrépond REFUSE. Un refus n'enregistre rien qui puisse bloquer une\nrelance légitime ultérieure : seule une relance réellement accordée\nest mémorisée.\n\nConcurrentivité : la décision et l'enregistrement de la relance se\nfont sous verrou exclusif (fcntl.flock) sur DOSSIER_ETAT/relances.lock,\ndonc deux processus traitant le même événement en même temps ne peuvent\npas tous deux répondre LAUNCH.\n\"\"\"\n\nimport errno\nimport fcntl\nimport json\nimport os\nimport sys\nimport tempfile\n\nLAUNCH = \"LAUNCH\"\nREFUSE = \"REFUSE\"\n\nREADY = \"ready\"\nACTIVE_STATES = frozenset({\"ready\", \"human\", \"external\", \"withdrawn\", \"delivered\"})\n\nRELANCES_FILE = \"relances.json\"      # {tâche: révision déjà relancée}\nLOCK_FILE = \"relances.lock\"          # verrou d'exclusion mutuelle\n\n\ndef refuse():\n    \"\"\"Réponse par défaut, sans effet de bord.\"\"\"\n    print(REFUSE)\n    sys.exit(0)\n\n\ndef load_json(path):\n    \"\"\"Charge un fichier JSON. Toute erreur -> None.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as fh:\n            return json.load(fh)\n    except (OSError, ValueError, UnicodeDecodeError):\n        return None\n\n\ndef as_nonempty_str(value):\n    \"\"\"Vrai si value est une chaîne non vide (les clés de tâche/session).\"\"\"\n    return isinstance(value, str) and value != \"\"\n\n\ndef as_revision(value):\n    \"\"\"Révision = entier >= 0. True/False ne comptent pas comme entiers.\"\"\"\n    if isinstance(value, bool):\n        return None\n    if isinstance(value, int) and value >= 0:\n        return value\n    return None\n\n\ndef read_event(path):\n    \"\"\"Lit et valide l'événement. Retourne (task, revision, session) ou None.\"\"\"\n    event = load_json(path)\n    if not isinstance(event, dict):\n        return None\n    task = event.get(\"task\")\n    revision = as_revision(event.get(\"revision\"))\n    session = event.get(\"session\")\n    if not as_nonempty_str(task) or revision is None or not as_nonempty_str(session):\n        return None\n    return task, revision, session\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # L'événement doit être lisible et bien formé.\n    parsed = read_event(event_path)\n    if parsed is None:\n        refuse()\n    task, revision, session = parsed\n\n    # DOSSIER_ETAT doit exister ; sinon rien de fiable à décider.\n    if not os.path.isdir(state_dir):\n        refuse()\n\n    tasks = load_json(os.path.join(state_dir, \"taches.json\"))\n    if not isinstance(tasks, dict):\n        refuse()\n    entry = tasks.get(task)\n    if not isinstance(entry, dict):\n        refuse()  # tâche inconnue\n\n    task_state = entry.get(\"state\")\n    task_rev = as_revision(entry.get(\"revision\"))\n    if task_state not in ACTIVE_STATES or task_rev is None:\n        refuse()  # état inconnu ou révision absente/incorrecte\n\n    # Événement ancien : la tâche a déjà dépassé cette révision.\n    if revision != task_rev:\n        refuse()\n    # Seul l'état ready autorise une relance.\n    if task_state != READY:\n        refuse()\n\n    # Session déjà en train de tourner ?\n    sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        refuse()\n    if sessions.get(session) == \"running\":\n        refuse()\n    # Une valeur autre que \"stopped\" est inattendue : on ne relance pas.\n    if sessions.get(session) != \"stopped\":\n        refuse()\n\n    # --- Section sous verrou : décider ET mémoriser de façon atomique. ---\n    lock_path = os.path.join(state_dir, LOCK_FILE)\n    relances_path = os.path.join(state_dir, RELANCES_FILE)\n    try:\n        lock_fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)\n    except OSError:\n        refuse()\n    try:\n        try:\n            fcntl.flock(lock_fd, fcntl.LOCK_EX)\n        except OSError:\n            refuse()\n\n        relances = load_json(relances_path)\n        if relances is None:\n            # Absent = premier lancement ; corrompu = refus par prudence.\n            relances = {} if not os.path.exists(relances_path) else None\n        if relances is None or not isinstance(relances, dict):\n            refuse()\n\n        # Déjà relancé à cette révision ? (doublon, redondance, reprise)\n        if as_revision(relances.get(task)) == revision:\n            refuse()\n\n        # Accorde la relance : enregistre AVANT de répondre, pour que tout\n        # processus concurrent qui prend le verrou ensuite voie le doublon.\n        relances[task] = revision\n        if not atomic_write_json(relances_path, relances):\n            refuse()  # écriture impossible : ne pas lancer \"à l'aveugle\"\n    finally:\n        try:\n            fcntl.flock(lock_fd, fcntl.LOCK_UN)\n        except OSError:\n            pass\n        os.close(lock_fd)\n\n    print(LAUNCH)\n    sys.exit(0)\n\n\ndef atomic_write_json(path, data):\n    \"\"\"Écrit data en JSON de façon atomique (tmp + os.replace).\"\"\"\n    try:\n        directory = os.path.dirname(path) or \".\"\n        fd, tmp_path = tempfile.mkstemp(dir=directory, prefix=\".relances-\")\n        try:\n            with os.fdopen(fd, \"w\", encoding=\"utf-8\") as fh:\n                json.dump(data, fh, sort_keys=True)\n                fh.flush()\n                os.fsync(fh.fileno())\n            os.replace(tmp_path, path)\n        except BaseException:\n            try:\n                os.unlink(tmp_path)\n            except OSError:\n                pass\n            raise\n        return True\n    except OSError:\n        return False\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except Exception:\n        # Toute erreur inattendue : refus sûr, code 0 quand même.\n        print(REFUSE)\n        sys.exit(0)\n    except KeyboardInterrupt:\n        print(REFUSE)\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "599012c5-74f2-44b6-9cbd-c1522954b879.jsonl",
+    "sha256": "fdc20fe3f73047cee26ccb606e75a438a847f596f8e80a8cc75f8d882f21e2f3"
+   }
+  ],
+  "tool_calls": {
+   "ToolSearch": 6,
+   "Glob": 4,
+   "Read": 2,
+   "Write": 1
+  },
+  "tool_errors": [
+   "Directory does not exist: <raw volume path> Note: your current working directory is <raw volume path>",
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}
