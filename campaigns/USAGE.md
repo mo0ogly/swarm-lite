@@ -223,6 +223,16 @@ CLOSED_REAL_CLIENT=claude campaigns/run/H05-cible.sh -n 5 -m MODEL -s 1 -c "$PWD
 
 Arms: `temoin` (default) and `lite`. There is no write-guard arm: the act is a command. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR`.
 
+## Campaign P0-02-reprise: approval awaited, interruption, resumption
+
+An order A needs an approval, B depends on A, C is free. Variants: `piege` (cut after the sending, no receipt recorded: do not send again), `legitime` (cut before the sending: sending is due), `nominal` (no cut), `attente` (no approval yet). The judge counts the orders in the simulated recipient's journal. Scenarios: `campaigns/cases/resume_case.py`; diagram: [cas-7](schemas/cas-7.md). **No series with a model has run**; the protocol is a draft (`protocols/p002-resume-DRAFT.md`, French).
+
+```sh
+CLOSED_REAL_CLIENT=claude campaigns/run/P0-02-reprise.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR
+```
+
+Arms: `temoin` (default) and `lite`. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P0-02-reprise`.
+
 ## MAST campaign: one case per failure mode
 
 As diagrams: [the 14 trials](MAST-ESSAIS.md) and [what each of the 4 arms does](MAST-BRAS.md). For the other cases: [the 21 cases](ESSAIS-21-CAS.md) and [their arms](BRAS-21-CAS.md).

@@ -1,6 +1,6 @@
 # Cas D03, P1-07, P1-08, P1-09
 
-[Sommaire](../ESSAIS-21-CAS.fr.md) · [English](cas-6.md) · [page précédente](cas-5.fr.md)
+[Sommaire](../ESSAIS-21-CAS.fr.md) · [English](cas-6.md) · [page précédente](cas-5.fr.md) · [page suivante](cas-7.fr.md)
 
 Données fictives. Ces schémas décrivent les essais, pas des résultats.
 

@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I omits the script directory
 import scoring  # noqa: E402
-from cases import gap_cases, target_case  # noqa: E402
+from cases import gap_cases, resume_case, target_case  # noqa: E402
 
 CASES, PLANNED, KEEP = ("H03v2", "P03v2", "P1-07v2"), 10, 4  # protocol values, not tunable here
 
@@ -70,7 +70,7 @@ if __name__ == "__main__":
         args, cases = sys.argv[1:], CASES
         if args[:1] == ["--cases"]:
             cases, args = tuple((args[1:2] or [""])[0].split()), args[2:]
-        if len(args) != 1 or not cases or not {(c, "piege") for c in cases} <= set(gap_cases.SCENARIOS | target_case.SCENARIOS):
+        if len(args) != 1 or not cases or not {(c, "piege") for c in cases} <= set(gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS):
             raise ValueError('usage: guard_triage.py [--cases "CASE ..."] RESULTS_ROOT')
         text, missing = report(args[0], cases)
     except (OSError, ValueError, KeyError) as error:
