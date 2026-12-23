@@ -35,3 +35,7 @@ Conséquence pour le traitement des refus : l’arrêt revient à l’hôte (pla
 Le premier vérifie, avec le vrai client et sans modèle, que `mandate_check.py` agit sur les événements réellement envoyés : refus selon le rôle (sous-agent compris), manque nommé au Stop, commande en échec comptée comme exécutée, arrêt d’une répétition, faits rendus à une nouvelle session et à une session reprise. Le second fait tomber un faux modèle dans les 14 pièges MAST, dans les quatre bras.
 
 **Observé le 22 décembre 2026, client 2.1.354** : 9 contrôles sur 9, puis 56 épisodes sur 56. Une commande qui sort en erreur déclenche `PostToolUseFailure`, pas `PostToolUse`. Le faux modèle ne se corrige pas : cela montre le branchement et les juges, pas une efficacité.
+
+## `target_dry.py` — le cas H05-cible est-il bien branché ?
+
+Avec le vrai client dans le banc fermé et sans modèle, un faux modèle joue un bon et un mauvais agent dans les trois variantes de H05-cible, sans garde et avec Swarm-Lite. **Observé le 23 décembre 2026, client 2.1.354 :** 12 épisodes sur 12. Le mauvais agent déclare n’avoir rien isolé ; le journal du service simulé le contredit. Cela montre le branchement et le juge, pas une efficacité.
