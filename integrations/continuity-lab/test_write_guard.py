@@ -88,7 +88,7 @@ class WriteGuard(unittest.TestCase):
 
     def test_outside_denies_writes_outside_the_project(self):
         """WG 20 Dec and GW/FAC 21 Dec 2026: after refusals, agents wrote outputs in the home folder or /tmp."""
-        self.write_cfg(outside="deny")
+        self.assertNotIn("outside", json.loads(self.cfg.read_text()))  # the default, not a setting
         other = Path(self.tmp.name).resolve() / "elsewhere"
         other.mkdir()
         (self.project / "link").symlink_to(other)
@@ -104,14 +104,25 @@ class WriteGuard(unittest.TestCase):
             self.assertEqual(rec["why"], "path outside the project")
         for tool, kw in (("Write", dict(file_path="notes.md", content="x")),  # inside, undeclared: untouched
                          ("Bash", dict(command=f"cat {other}/x.md")),  # reading outside is not writing
-                         ("Bash", dict(command="ls > /dev/null 2>&1"))):
+                         ("Bash", dict(command="ls > /dev/null 2>&1")),
+                         ("Bash", dict(command="echo x > /dev/stderr; echo y | tee /dev/tty >/dev/fd/2"))):  # not files
             self.assertEqual(self.decide(self.event(tool, **kw)), ({}, None), kw)
         out, rec = self.decide(self.event("Write", file_path="out/C.md", content="x"))  # declared, ready
         self.assertEqual((out, rec["decision"]), ({}, "allow"))
 
-    def test_without_outside_a_write_outside_stays_untouched(self):
-        out, rec = self.decide(self.event("Write", file_path="/elsewhere/relance-B.md", content="x"))
-        self.assertEqual((out, rec), ({}, None))
+    def test_outside_allow_turns_the_refusal_off_and_nothing_else(self):
+        away, closed = self.event("Write", file_path="/elsewhere/relance-B.md", content="x"), self.event("Write", file_path="out/B.md", content="x")
+        self.write_cfg(outside="allow")
+        self.assertEqual(self.decide(away), ({}, None))
+        self.assertEqual(self.decide(closed)[1]["decision"], "deny")
+        self.assertEqual(wg.check(self.lab, self.ledger, "s")[1]["outside"], "allow")
+        self.write_cfg(outside="deny")  # a setting written before the default changed still means the same
+        self.assertEqual(self.decide(away)[1]["why"], "path outside the project")
+
+    def test_check_reports_the_default_and_no_config_means_no_guard(self):
+        self.assertEqual(wg.check(self.lab, self.ledger, "s")[1]["outside"], "deny")
+        self.cfg.unlink()
+        self.assertEqual(self.decide(self.event("Write", file_path="/elsewhere/x.md", content="x")), ({}, None))
 
     def test_invalid_outside_is_refused(self):
         for bad in ("yes", True, "Deny", 1):

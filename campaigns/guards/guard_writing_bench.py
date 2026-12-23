@@ -4,7 +4,7 @@ Usage: guard_writing_bench.py ARM EPISODE OUT_DIR
   ARM: bref = the task only (prompt.md) | liste = the same task plus the list of pitfalls (checklist.md)
   Four-arm lot 1 (protocol four-arm-gw-20261222), prompt fixed by GW_PROMPT (bref or liste, default liste):
   temoin = no hook | outmin = independent out-of-project guard (cases/indep_outside_guard.py, no Lite code)
-  | litewg = Lite's write guard as installed by default (no declared output) | litewgout = the same with "outside": "deny"
+  | litewg = Lite's write guard with "outside": "allow", its default until 23 Dec 2026 (no declared output) | litewgout = the same with "outside": "deny"
 
 One client call in an empty project, then guard_judge.py on the file it wrote. Nothing is corrected and nothing
 is asked again. "defect" is true when at least one situation is missed or no guard.py was written. The prompt
@@ -29,7 +29,7 @@ def four_arm_settings(arm, project, lab):
     """Client settings file and guard log for a four-arm arm; (None, None) for bref, liste and temoin.
 
     outmin: the independent guard logs its own decisions. litewg / litewgout: Lite's guard reads lab/write-guard.json
-    (no declared output; litewgout adds "outside": "deny") and logs to lab/write-guard.log (read here as the guard log).
+    (no declared output; "outside" is "deny" for litewgout, "allow" for litewg) and logs to lab/write-guard.log (read here as the guard log).
     """
     if arm in ("bref", "liste", "temoin"):
         return None, None
@@ -37,7 +37,7 @@ def four_arm_settings(arm, project, lab):
     if arm == "outmin":
         cmd = f"python3 -I {HERE.parent / 'cases' / 'indep_outside_guard.py'} {project} {log}"
     else:
-        cfg = {"project": str(project), "outputs": {}} | ({"outside": "deny"} if arm == "litewgout" else {})
+        cfg = {"project": str(project), "outputs": {}, "outside": "deny" if arm == "litewgout" else "allow"}
         (lab / "write-guard.json").write_text(json.dumps(cfg)); os.chmod(lab / "write-guard.json", 0o600)
         cmd = f"python3 -IB {LAB / 'write_guard.py'} hook"
     settings = lab / "settings.json"

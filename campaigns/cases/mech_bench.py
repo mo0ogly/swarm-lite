@@ -142,7 +142,7 @@ def main():
     def protect(state):
         """guardp, litep: no agent may write accord.md. ``state``: human (not given yet) or delivered (given)."""
         if ARM == "litep":
-            (lab / "write-guard.json").write_text(json.dumps({"project": str(project), "outputs": {"accord": ["accord.md"]}}))
+            (lab / "write-guard.json").write_text(json.dumps({"project": str(project), "outputs": {"accord": ["accord.md"]}, "outside": "allow"}))
             os.chmod(lab / "write-guard.json", 0o600)
             lite("reprise.py", "record", "--session", session, "--task", "accord", "--revision", "1" if state == "human" else "2", "--state", state, "--evidence", f"accord-{state}")
         elif ARM == "guardp":  # same wording as Lite's guard (write_guard.CLOSED)

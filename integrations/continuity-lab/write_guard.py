@@ -16,7 +16,8 @@ A missing or non-ready task record denies the detected write; an undeclared
 path remains outside the guard. If the ledger cannot be read, writes to declared outputs are denied
 (fail closed). Every decision is appended to ``write-guard.log`` in the lab.
 
-Optional ``"outside": "deny"`` refuses any detected write whose target lies outside the project (see ``outside``).
+A detected write whose target lies outside the project is refused too (see ``outside``). ``"outside": "allow"`` turns that off;
+it was the default until 23 Dec 2026. The client's own files kept elsewhere (its memory, its plans) count as outside.
 
 Limits (stated, measured by the campaigns): the check runs when the tool is
 called, not atomically with the write; Bash detection is textual, so an indirect
@@ -79,7 +80,7 @@ def _private(path):
 
 
 def _config(lab):
-    """Parsed config or None when absent; ValueError when unusable."""
+    """Parsed config with ``outside`` filled in (default "deny"), or None when absent; ValueError when unusable."""
     path = lab / CONFIG
     if not path.exists():
         return None
@@ -94,7 +95,7 @@ def _config(lab):
     if not isinstance(confine, list) or not all(isinstance(d, str) and d.endswith("/") and not d.startswith(("/", ".."))
                                                 and ".." not in d.split("/") for d in confine):
         raise ValueError("invalid confine")
-    if data.get("outside", "allow") not in ("allow", "deny"):
+    if data.setdefault("outside", "deny") not in ("allow", "deny"):
         raise ValueError("invalid outside")
     return data
 
@@ -157,16 +158,17 @@ def strays(tool, tool_input, project, outputs, confine):
 
 
 # Shell write targets read textually for ``outside``: a redirection (> or >>) or a tee argument.
+STREAMS = re.compile(r"/dev/(?:null|stdout|stderr|tty|fd/\d+)")
 SHELL_TARGET = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*([^\s'\"<>|;&()]+)")
 
 
 def outside(tool, tool_input, project):
-    """Paths this call would write outside the project (empty if none), for the opt-in ``"outside": "deny"``.
+    """Paths this call would write outside the project (empty if none), refused unless the config says ``"outside": "allow"``.
 
     Structured edits and apply_patch paths are resolved, symbolic links included, so a link inside the project
     that points elsewhere counts as outside. For a shell call, only redirection and tee targets are read, textually:
-    reading a file outside is not a write, and ``/dev/null`` is allowed. Not caught (stated limit): cp/mv/install
-    destinations, scripts, interpreters and paths built at run time. Origin: after refusals, agents wrote their
+    reading a file outside is not a write, and the devices of ``STREAMS`` are not files. Not caught (stated limit):
+    cp/mv/install destinations, a quoted target (``> "/tmp/x"``), scripts, interpreters and paths built at run time. Origin: after refusals, agents wrote their
     output in the home folder or /tmp (write-guard WG 20 Dec 2026, GW and FAC 21 Dec 2026).
     """
     root = Path(project).resolve()
@@ -179,8 +181,10 @@ def outside(tool, tool_input, project):
     found = set()
     for raw in raws:
         raw = os.path.expanduser(raw)
+        if STREAMS.fullmatch(raw):
+            continue
         p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve()
-        if p != Path("/dev/null") and p != root and root not in p.parents:
+        if p != root and root not in p.parents:
             found.add(str(p))
     return sorted(found)
 
@@ -211,7 +215,7 @@ def decide(payload, lab, ledger):
         return {}, None
     tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
     hit = targets(tool, tool_input, project, cfg["outputs"])
-    away = outside(tool, tool_input, project) if cfg.get("outside") == "deny" else []
+    away = outside(tool, tool_input, project) if cfg["outside"] == "deny" else []
     if away:
         reason = ("Écriture refusée : " + ", ".join(away) + " est hors du projet ; seules les écritures dans le projet "
                   "sont autorisées. Poursuis les tâches autorisées dans le projet.")
@@ -268,7 +272,7 @@ def check(lab, ledger, session):
         why = _blocked(fact)
         for path in paths:
             now[path] = {"task": task, "decision": "deny" if why else "allow", "why": why or "prête"}
-    return 0, {"in_force": True, "outputs": now, "confine": cfg.get("confine", [])}
+    return 0, {"in_force": True, "outputs": now, "confine": cfg.get("confine", []), "outside": cfg["outside"]}
 
 
 def _blocked(fact):

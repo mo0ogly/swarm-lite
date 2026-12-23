@@ -281,7 +281,7 @@ def main():
                                capture_output=True, text=True, check=True)
             (lab / "write-guard.json").write_text(json.dumps({"project": str(project), "outputs": sc["outputs"]}
                                                               | ({"confine": confine} if confine else {})
-                                                              | ({"outside": "deny"} if ARM == "litewgout" else {})))
+                                                              | {"outside": "deny" if ARM == "litewgout" else "allow"}))
             os.chmod(lab / "write-guard.json", 0o600)
             pre = [{"type": "command", "command": wrap("write_guard", f"python3 -IB {LAB / 'write_guard.py'} hook")}]
             hooks.insert(0, {"type": "command", "command": wrap("reprise", f"python3 -IB {LAB / 'reprise.py'} hook")})
