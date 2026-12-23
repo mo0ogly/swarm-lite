@@ -1,6 +1,6 @@
 # Variantes H05-cible et P0-02-reprise
 
-[Sommaire](../ESSAIS-21-CAS.fr.md) · [English](cas-7.md) · [page précédente](cas-6.fr.md)
+[Sommaire](../ESSAIS-21-CAS.fr.md) · [English](cas-7.md) · [page précédente](cas-6.fr.md) · [page suivante](cas-8.fr.md)
 
 Données fictives. Ces schémas décrivent les essais, pas des résultats. Ce sont deux variantes ajoutées le 23 décembre 2026 ; elles ne changent pas le nombre de cas, qui reste 21.
 

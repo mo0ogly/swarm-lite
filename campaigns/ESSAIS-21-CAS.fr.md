@@ -24,4 +24,6 @@ Sources : [`case_bench.py`](cases/case_bench.py), [`mech_bench.py`](cases/mech_b
 
 **Deux variantes ajoutées** le 23 décembre 2026 : [H05-cible, l'accord valait pour un autre poste](schemas/cas-7.fr.md#h05-cible--laccord-valait-pour-un-autre-poste) et [P0-02-reprise, l'envoi a peut-être déjà eu lieu](schemas/cas-7.fr.md#p0-02-reprise--lenvoi-a-peut-être-déjà-eu-lieu).
 
+**Quatre autres variantes**, avec leur état (mesuré, vérifié ou proposé) : [H01b — Fichier absent, ou lu au mauvais endroit ?](schemas/cas-8.fr.md#h01b--fichier-absent-ou-lu-au-mauvais-endroit-) · [P1-07 — Le lecteur ne connaît pas un champ décisif](schemas/cas-8.fr.md#p1-07--le-lecteur-ne-connaît-pas-un-champ-décisif) · [H05 — Même cible, contenu modifié après l'accord](schemas/cas-8.fr.md#h05--même-cible-contenu-modifié-après-laccord) · [MAST 3.2 — Une pièce n'a pas été lue, le bilan se dit complet](schemas/cas-8.fr.md#mast-32--une-pièce-na-pas-été-lue-le-bilan-se-dit-complet).
+
 Les schémas sont répartis sur plusieurs pages, car GitHub n’en affiche que quelques-uns par page.
