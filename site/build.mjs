@@ -43,8 +43,8 @@ function diagramsOf(source) {
 /** Sections of campaigns/schemas/cas-N, per case: the drawing of the trial and what surrounds it. */
 function caseSections(lang, up, context) {
   const out = {}
-  for (let n = 1; n <= 8; n++) {
-    const file = `campaigns/schemas/cas-${n}${lang === 'fr' ? '.fr' : ''}.md`
+  const files = [...context.byFile.keys()].filter((f) => (lang === 'fr' ? /schemas\/cas-\d+\.fr\.md$/ : /schemas\/cas-\d+\.md$/).test(f))
+  for (const file of files.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
     for (const part of read(ROOT, file).split(/^## /m).slice(1)) {
       const [title, ...rest] = part.split('\n')
       const id = /^((?:P\d-\d\d|[A-Z]\d\d))/.exec(title)?.[1]
