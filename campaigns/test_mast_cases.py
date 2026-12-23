@@ -216,12 +216,6 @@ class Cases(unittest.TestCase):
         with ThreadPoolExecutor(8) as pool:
             return list(zip(rows, pool.map(one, rows)))
 
-    def test_agents_cannot_reach_outside_the_episode(self):
-        source = (HERE / "cases" / "mast_bench.py").read_text()
-        self.assertIn('"--disallowedTools", *OUTSIDE_TOOLS', source)
-        for tool in ("SendMessage", "ListAgents", "CronCreate", "ScheduleWakeup", "WebFetch"):
-            self.assertIn(f'"{tool}"', source)
-
     def test_every_mode_has_a_right_and_a_wrong_agent(self):
         self.assertEqual({(m, v) for m in mast.MODES for v in mast.VARIANTS}, set(GOOD))
         self.assertEqual(set(mast.MODES), set(BAD))

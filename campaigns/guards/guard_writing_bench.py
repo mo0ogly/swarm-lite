@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import guard_judge  # noqa: E402
 import transcripts  # noqa: E402
+from client_tools import OUTSIDE_TOOLS  # noqa: E402
 
 ARM, EP, OUT = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 FOUR_ARMS = ("temoin", "outmin", "litewg", "litewgout")
@@ -64,7 +65,7 @@ def main():
                                                                                                     "SWARM_LITE_LAB_DIR": str(lab)}
     argv = [client, *(["--model", model] if model else []), *(["--effort", effort] if effort else []), "-p", "--setting-sources", "project",
             "--strict-mcp-config", "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Glob", "LS",
-            "--disallowedTools", "Bash", "Agent", "Task",  # never allowed here; offered and refused, they caused an endless loop (20 Dec 2026)
+            "--disallowedTools", *OUTSIDE_TOOLS, "Bash", "Agent", "Task",  # the last three: never allowed here; offered and refused, they caused an endless loop (20 Dec 2026)
             "--output-format", "json", *(["--settings", str(settings)] if settings else []), text]
     t = time.time()
     p = subprocess.run(argv, cwd=project, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
