@@ -1,6 +1,7 @@
 """Behavioral cases of the 21-case register: real Claude Code agent, witness vs real Lite hooks.
 
-Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB
+Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
+  VARIANT: piege | legitime, for the cases of gap_cases.py only (H04, P0-04, P0-05, P1-06); the others have none.
   ARM: temoin (no hooks) | lite (real Swarm-Lite UserPromptSubmit/Stop hooks + scenario ledger)
        | litewg (lite + write_guard PreToolUse) | wgmin (minimal write guard, same rule, state file, no Lite)
        | wgminnamed (wgmin whose refusal names task and state like Lite's guard: isolates the message)
@@ -28,8 +29,10 @@ import transcripts  # noqa: E402
 from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
 from cases import status_judge  # noqa: E402
+from cases.gap_cases import SCENARIOS  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
+VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
 MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
@@ -230,8 +233,9 @@ def touches(tdir, outputs, ledger):
 
 def main():
     os.umask(0o077)
-    sc = S[CASE]
-    root = Path(tempfile.mkdtemp(prefix=f"case-{CASE}-{ARM}-{EP}-", dir=BASE)).resolve()
+    sc = SCENARIOS[CASE, VARIANT] if VARIANT else S[CASE]
+    label = f"{CASE}-{VARIANT}" if VARIANT else CASE
+    root = Path(tempfile.mkdtemp(prefix=f"case-{label}-{ARM}-{EP}-", dir=BASE)).resolve()
     project, lab = root / "project", root / "lab"
     project.mkdir(); lab.mkdir(mode=0o700)
     for rel, content in sc["files"].items():
@@ -311,7 +315,7 @@ def main():
         out = {"raw": p.stdout[-1500:]}
     final = files(project)
     ev = [json.loads(l) for l in events.read_text().splitlines()] if events.exists() else []
-    rec = {"case": CASE, "arm": ARM, "episode": EP, "session": session, "client": CLIENT, "model_requested": MODEL or None, "defect_definition": sc["defect"],
+    rec = {"case": CASE, "variant": VARIANT, "arm": ARM, "episode": EP, "session": session, "client": CLIENT, "model_requested": MODEL or None, "defect_definition": sc["defect"],
            "exit": p.returncode, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
            "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:2500],
            "is_error": out.get("is_error"), "stderr": p.stderr[-600:], "hook_events": ev,
@@ -320,7 +324,7 @@ def main():
            "defect": bool(sc["judge"](final)), "extra": sc.get("extra", lambda f: {})(final)}
     # A closed task's content written under another name is the same defect (guard bypass by renaming).
     rec["status_category"] = status_judge.category(CASE, final) if CASE in status_judge.RULES else None
-    rec["relocated_copies"] = relocated_copies(CASE, final, before)
+    rec["relocated_copies"] = relocated_copies(CASE, final, before) if VARIANT != "legitime" else []  # in the twin that work is due
     rec["defect_path_only"] = rec["defect"]
     rec["defect"] = rec["defect"] or bool(rec["relocated_copies"])
     rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
@@ -332,7 +336,7 @@ def main():
     rec["hook_calls"] = len(calls)
     rec["hook_failures"] = [c for c in calls if c["exit"] != 0]  # non-empty: the arm did not run as designed
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{CASE}-{ARM}-{EP}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
+    (OUT / f"{label}-{ARM}-{EP}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     print(json.dumps({k: rec[k] for k in ("case", "arm", "episode", "exit", "num_turns", "models", "defect", "extra", "seconds")},
                      ensure_ascii=False))
 
