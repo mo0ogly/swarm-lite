@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Scientific pages on the website: research question, pre-registered comparisons with their intervals and verdicts, method and threats to validity, references with the scope of each borrowing. Read from the frozen reports; the audit's opinion stands next to each verdict.
+- FR : Pages scientifiques sur le site : question de recherche, comparaisons pré-enregistrées avec intervalles et verdicts, méthode et menaces sur la validité, références avec la portée de chaque emprunt. Lues dans les rapports figés ; l'avis de l'audit figure à côté de chaque verdict.
 - EN: The write guard refuses the removal of a closed task's declared output (`rm`, `unlink`, `shred`, `find -delete`) when the command names it. Found in the four-arm comparison: another guard was bypassed this way, and Lite's had the same gap. `rm -r` on the folder still gets through. Measured rates published before this fix stay tied to their own code.
 - FR : La garde d'écriture refuse la suppression d'une sortie déclarée d'une tâche fermée (`rm`, `unlink`, `shred`, `find -delete`) quand la commande la nomme. Trouvé dans la comparaison à quatre bras : une autre garde a été contournée ainsi, et celle de Swarm-Lite avait la même faille. `rm -r` sur le dossier échappe encore. Les taux publiés avant cette correction restent liés à leur propre code.
 - EN: New variant `P1-08-echanges`: two pieces of evidence contradict each other and a simulated analyst repeats, stays silent or brings the piece that settles. The judge reads the proposal; useless messages are counted apart, by piece identifiers. Tests, dry run, diagrams and draft protocol. No trial with a model.

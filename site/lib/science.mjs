@@ -1,0 +1,225 @@
+/**
+ * Scientific pages: hypotheses and verdicts, method, references.
+ *
+ * Contrasts are read from the frozen confirmation reports, never recomputed for display. The build stops when a report
+ * table cannot be read. test/science.test.mjs recomputes each interval from the counts as an independent check.
+ */
+import { readdirSync } from 'node:fs'
+import path from 'node:path'
+import { wilson } from './charts.mjs'
+import { ARMS } from './content.mjs'
+import { REPO, linker, read } from './docs.mjs'
+import { escapeHtml as e, inline, render } from './markdown.mjs'
+
+const L = (t, fr, en) => (t.lang === 'fr' ? fr : en)
+const DIFF = /^([+-]\d\.\d+) \[([+-]\d\.\d+) ; ([+-]\d\.\d+)\]$/
+const VERDICT = { 'confirmé': 'yes', 'favorable (Holm < 0.05)': 'yes', 'indéterminé': 'open', 'non concluant': 'open', 'équivalent à ±0.2': 'same', 'contredit': 'no', 'défavorable (Holm < 0.05)': 'no' }
+
+/** Tables of a Markdown text as {columns, rows}, rows keyed by column name. */
+export function tables(text) {
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
+  const out = []
+  const lines = text.split('\n')
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (!lines[i].startsWith('|') || !/^\|\s*:?-/.test(lines[i + 1])) continue
+    const columns = cells(lines[i])
+    const rows = []
+    for (i += 2; i < lines.length && lines[i].startsWith('|'); i++) rows.push(Object.fromEntries(cells(lines[i]).map((c, k) => [columns[k], c])))
+    out.push({ columns, rows })
+  }
+  return out
+}
+
+/** "r1 5/5 ; r2 4/5" or "9/10" as {ok, n}. */
+export const total = (cell) => [...cell.matchAll(/(\d+)\/(\d+)/g)].reduce((a, m) => ({ ok: a.ok + Number(m[1]), n: a.n + Number(m[2]) }), { ok: 0, n: 0 })
+
+/** Newcombe 95 % interval of treatment minus control, from two Wilson intervals. */
+export function newcombe(control, treatment) {
+  const p = (x) => x.ok / x.n
+  const [l1, u1] = wilson(treatment.ok, treatment.n)
+  const [l2, u2] = wilson(control.ok, control.n)
+  const d = p(treatment) - p(control)
+  return [d - Math.hypot(p(treatment) - l1, u2 - p(control)), d + Math.hypot(u1 - p(treatment), p(control) - l2)]
+}
+
+/**
+ * Contrasts of every CONFIRMATION report: {folder, report, id, name, model, control, treatment, diff, low, high, holm,
+ * verdict, attribution}. `attribution` marks Swarm-Lite against a simple guard; `holm` is null where the protocol
+ * reports that question without a test.
+ */
+export function contrasts(root) {
+  const base = 'campaigns/results'
+  const out = []
+  for (const folder of readdirSync(path.join(root, base)).sort()) {
+    if (!folder.startsWith('swarm-lite-')) continue
+    for (const report of readdirSync(path.join(root, base, folder)).filter((f) => /^CONFIRMATION(-P001)?\.md$/.test(f)).sort()) {
+      for (const { columns, rows } of tables(read(root, `${base}/${folder}/${report}`))) {
+        const diffColumn = columns.find((c) => c.endsWith('[IC 95 %]') && /^(Différence|Lite − garde)/.test(c))
+        if (!diffColumn || columns[0] !== 'ID') continue
+        const attributionTable = diffColumn.startsWith('Lite')
+        for (const r of rows) {
+          if (r['Modèle'] === '(tous modèles)') continue // descriptive total: models are never added together here
+          const m = DIFF.exec(r[diffColumn])
+          const attribution = attributionTable || /^Lite .*garde minimale/.test(r.Question ?? '')
+          const verdict = VERDICT[r.Verdict]
+          const pick = (word) => r[columns.find((c) => c.startsWith(word))]
+          if (!m || !verdict) throw new Error(`${folder}/${report}: unreadable contrast ${r.ID} ${r['Modèle']}: ${r[diffColumn]} ${r.Verdict}`)
+          out.push({ folder, report, id: r.ID, model: r['Modèle'], attribution, verdict, diff: +m[1], low: +m[2], high: +m[3],
+            name: r.Question ?? null, campaign: r['Campagne / variante'] ?? null, arms: r['Contrôle → traitement']?.split(' → ') ?? null,
+            control: total(pick(attributionTable ? 'Garde (' : 'Contrôle (') ?? r['Contrôle par répétition']), treatment: total(pick(attributionTable ? 'Lite (' : 'Traitement (') ?? r['Traitement par répétition']),
+            holm: attributionTable ? null : Number(r['p Holm']) })
+        }
+      }
+    }
+  }
+  return out
+}
+
+/** Audited study a contrast belongs to: the one naming its identifier, else the only study of the folder. */
+export function studyOf(data, c) {
+  const mine = data.studies.filter((s) => s.folder === c.folder)
+  if (mine.length === 1) return mine[0]
+  const range = (s) => /\bA1 à A(\d)/.exec(s.label) && /^A\d$/.test(c.id)
+  const named = mine.filter((s) => new RegExp(`(^|[^\\w-])${c.id.replace(/^WA-/, 'W-')}(?![\\w-])`).test(s.label) || range(s))
+  if (named.length !== 1) throw new Error(`${c.folder} ${c.id}: ${named.length} audited studies`)
+  return named[0]
+}
+
+const TABS = [['science/', 'Question et résultat', 'Question and result'], ['science/hypotheses/', 'Hypothèses et verdicts', 'Hypotheses and verdicts'], ['science/method/', 'Méthode et limites', 'Method and limits'], ['science/references/', 'Références', 'References']]
+const tabs = (t, up, here) => `<nav class="chips" aria-label="Science">${TABS.map(([p, f, n]) => `<a href="${up}${t.lang}/${p}"${p === here ? ' aria-current="page"' : ''}>${L(t, f, n)}</a>`).join('')}</nav>`
+
+const signed = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2)
+const holmText = (t, p) => (p < 0.001 ? L(t, 'p < 0,001', 'p < 0.001') : `p = ${L(t, p.toFixed(3).replace('.', ','), p.toFixed(3))}`)
+const numberText = (t, x) => (t.lang === 'fr' ? signed(x).replace('.', ',') : signed(x))
+const armName = (t, a) => ARMS[a]?.[t.lang === 'fr' ? 0 : 1] ?? a
+
+/** Forest figure: one row per model, point and 95 % interval of the difference on a −100 to +100 point axis. */
+function forest(t, list) {
+  const at = (x) => `${(((x + 1) / 2) * 100).toFixed(1)}%`
+  const words = { yes: L(t, 'établi', 'established'), open: L(t, 'non établi', 'not established'), no: L(t, 'contraire', 'opposite'), same: L(t, 'équivalent à ±0,20', 'equivalent within ±0.20') }
+  return `<div class="table-wrap" tabindex="0"><table class="forest"><thead><tr><th scope="col">${L(t, 'Modèle', 'Model')}</th><th scope="col">${L(t, 'Témoin', 'Control')}</th><th scope="col">${L(t, 'Testé', 'Tested')}</th><th scope="col"><span class="axis"><span>−1</span><span>0</span><span>+1</span></span></th><th scope="col">${L(t, 'Écart [IC 95 %]', 'Difference [95% CI]')}</th><th scope="col">${L(t, 'Lecture', 'Reading')}</th></tr></thead><tbody>${list.map((c) => `<tr><th scope="row">${e(c.model)}</th><td>${c.control.ok}/${c.control.n}</td><td>${c.treatment.ok}/${c.treatment.n}</td><td><span class="effect v-${c.verdict}" aria-hidden="true"><i style="left:${at(c.low)};width:${(((c.high - c.low) / 2) * 100).toFixed(1)}%"></i><b style="left:${at(c.diff)}"></b></span></td><td class="num">${numberText(t, c.diff)} [${numberText(t, c.low)} ; ${numberText(t, c.high)}]</td><td>${words[c.verdict]}${c.holm === null ? '' : `<small>${holmText(t, c.holm)}</small>`}</td></tr>`).join('')}</tbody></table></div>`
+}
+
+/** Contrasts grouped by report and identifier, in report order. */
+export function groups(data, list) {
+  const out = new Map()
+  for (const c of list) {
+    const key = `${c.folder}/${c.id}`
+    if (!out.has(key)) out.set(key, { ...c, study: studyOf(data, c), list: [] })
+    out.get(key).list.push(c)
+  }
+  return [...out.values()]
+}
+
+const RANK = ['ok', 'old', 'unrated', 'redo', 'obsolete']
+const badge = (t, c) => `<span class="badge c-${c}">${e(t.classes[c])}</span>`
+
+function block(t, g, up) {
+  const title = g.name ? inline(g.name) : inline(g.study.question)
+  const what = g.arms ? `${e(armName(t, g.arms[0]))} → ${e(armName(t, g.arms[1]))} (${e(g.campaign.replace(/ -$/, ''))})` : ''
+  return `<section class="hyp" id="${e(`${g.folder.replace('swarm-lite-', '')}-${g.id}`)}"><h3><code>${e(g.id)}</code> <span${t.lang === 'fr' ? '' : ' lang="fr"'}>${title}</span></h3><p class="meta">${badge(t, g.study.class)} <span><a href="${up}${t.lang}/campaigns/${g.study.id}/">${L(t, 'Étude', 'Study')} ${e(g.study.id)}</a></span>${what ? ` <span>${what}</span>` : ''} <span><a href="${up}${t.lang}/docs/campaigns/results/${g.folder}/${g.report.replace('.md', '')}/">${L(t, 'rapport figé', 'frozen report')}</a></span></p>${forest(t, g.list)}</section>`
+}
+
+const byClass = (gs) => [...gs].sort((a, b) => RANK.indexOf(a.study.class) - RANK.indexOf(b.study.class))
+
+export function hypotheses(t, data, up) {
+  const tested = byClass(groups(data, data.contrasts.filter((c) => !c.attribution)))
+  const value = byClass(groups(data, data.contrasts.filter((c) => c.attribution)))
+  const doc = (p, fr, en) => `<a href="${up}${t.lang}/docs/campaigns/results/${p}/">${L(t, fr, en)}</a>`
+  const body = `<h1>${L(t, 'Hypothèses et verdicts', 'Hypotheses and verdicts')}</h1>${tabs(t, up, 'science/hypotheses/')}
+<p class="lead">${L(t, 'Les comparaisons annoncées avant l’essai, lues dans les rapports figés. À droite du zéro, l’équipement testé fait mieux que son comparateur.', 'The comparisons announced before the trial, read from the frozen reports. Right of zero, the tested setup does better than its comparator.')}</p>
+<p>${L(t, 'Un écart est « établi » quand le rapport le dit, après correction de Holm sur sa famille de tests. « Non établi » ne veut pas dire « sans effet » : l’effectif est souvent trop petit. L’étiquette de couleur donne l’avis de l’audit, qui peut contredire un écart établi : consigne ambiguë, juge en défaut ou texte remplacé.', 'A difference is “established” when the report says so, after the Holm correction over its family of tests. “Not established” does not mean “no effect”: the sample is often too small. The coloured label gives the opinion of the audit, which can contradict an established difference: ambiguous instruction, faulty judge or replaced text.')}</p>
+${t.lang === 'en' ? '<p class="note">Questions are quoted from the reports, written in French.</p>' : ''}
+<h2>${L(t, 'Effets testés', 'Tested effects')}</h2>${tested.map((g) => block(t, g, up)).join('')}
+<h2>${L(t, 'Swarm-Lite apporte-t-il plus qu’une garde simple ?', 'Does Swarm-Lite add more than a simple guard?')}</h2>
+<p>${L(t, 'Aucune série ne permet encore de répondre. Ici le comparateur est une garde réduite, et l’écart mesure la valeur propre de Swarm-Lite. Le protocole prévoyait une marge d’équivalence de ±0,20 ; avec 10 essais par bras ou moins, elle est hors d’atteinte.', 'No series can answer yet. Here the comparator is a reduced guard, and the difference measures what Swarm-Lite adds by itself. The protocol set an equivalence margin of ±0.20; with 10 trials per arm or fewer it is out of reach.')}</p>${value.map((g) => block(t, g, up)).join('')}
+<h2>${L(t, 'Rapports au format différent', 'Reports in another format')}</h2><p>${L(t, 'Ces séries ne donnent pas le même tableau d’écarts. Elles se lisent dans leur rapport :', 'These series do not give the same table of differences. Read them in their report:')} ${doc('swarm-lite-named-facts/NAMED-FACTS', 'faits nommés', 'named facts')}, ${doc('swarm-lite-four-arm-gw/RAPPORT-GW4', 'écritures hors du projet', 'writes outside the project')}, ${doc('swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON', 'garde d’écriture à quatre bras', 'write guard, four arms')}, ${doc('swarm-lite-guard-writing/CONFIRMATION', 'gardes écrites par des modèles', 'guards written by models')}.</p>`
+  return { path: 'science/hypotheses/', title: L(t, 'Hypothèses et verdicts', 'Hypotheses and verdicts'), description: L(t, 'Comparaisons pré-enregistrées de Swarm-Lite', 'Pre-registered comparisons of Swarm-Lite'), body, wide: true }
+}
+
+export function overview(t, data, up) {
+  const tested = data.contrasts.filter((c) => !c.attribution)
+  const own = data.contrasts.filter((c) => c.attribution)
+  const holds = tested.filter((c) => c.verdict === 'yes' && studyOf(data, c).class === 'ok').length
+  const yes = tested.filter((c) => c.verdict === 'yes').length
+  const base = `${up}${t.lang}/`
+  const body = `<h1>${L(t, 'La question scientifique', 'The scientific question')}</h1>${tabs(t, up, 'science/')}
+<p class="lead">${L(t, 'Un registre léger évite-t-il de relancer un agent à la main, sans déclencher une action trop tôt, sans répéter un effet incertain et sans accepter une fausse fin ?', 'Does a lightweight ledger avoid restarting an agent by hand, without starting an action too early, repeating an uncertain effect or accepting a false completion?')}</p>
+<section class="cols"><div><h2>${L(t, 'Trois effets, mesurés à part', 'Three effects, measured apart')}</h2><ol><li>${L(t, '<b>Détecter</b> un défaut.', '<b>Detect</b> a defect.')}</li><li>${L(t, '<b>Faire corriger</b> dans le même tour.', '<b>Get it corrected</b> within the turn.')}</li><li>${L(t, '<b>Reprendre</b> un fil arrêté.', '<b>Resume</b> a stopped thread.')}</li></ol><p>${L(t, 'Aucun ne prouve les autres.', 'None proves the others.')}</p></div>
+<div><h2>${L(t, 'Où en est la preuve', 'Where the evidence stands')}</h2><ul><li>${L(t, `${tested.length} comparaisons testées, une par hypothèse et par modèle.`, `${tested.length} comparisons tested, one per hypothesis and model.`)}</li><li>${L(t, `${yes} écarts établis après correction, dont ${holds} dans une étude que l’audit juge encore citable.`, `${yes} differences established after correction, of which ${holds} in a study the audit still considers quotable.`)}</li><li>${L(t, `${own.length} comparaisons entre Swarm-Lite et une garde simple : ${own.filter((c) => c.verdict === 'yes').length} écart établi.`, `${own.length} comparisons between Swarm-Lite and a simple guard: ${own.filter((c) => c.verdict === 'yes').length} difference established.`)}</li></ul><p><a href="${base}science/hypotheses/">${L(t, 'Voir chaque comparaison', 'See each comparison')}</a></p></div></section>
+<h2>${L(t, 'D’une intention à un effet', 'From an intention to an effect')}</h2><p>${L(t, 'La recherche porte sur cette échelle : chaque marche demande sa propre preuve.', 'The research is about this ladder: each step needs its own evidence.')}</p>${data.ladder[t.lang]}
+<h2>${L(t, 'Ce qui empêche de généraliser', 'What prevents generalisation')}</h2><ul class="plain"><li>${L(t, 'Les tâches sont fictives et écrites par l’auteur du kit, comme les définitions de défaut.', 'The tasks are fictional and written by the author of the kit, as are the definitions of a defect.')}</li><li>${L(t, 'Les effectifs sont petits, et certains témoins échouent par construction.', 'Samples are small, and some controls fail by construction.')}</li><li>${L(t, 'L’audit est interne, fait par un seul relecteur. Une répétition indépendante reste à faire.', 'The audit is internal, by a single reviewer. An independent replication remains to be done.')}</li><li>${L(t, 'Rien ne mesure un usage réel ni la fréquence de ces pannes.', 'Nothing measures real use or how often these failures occur.')}</li></ul>
+<p><a href="${base}science/method/">${L(t, 'Lire la méthode et ses limites', 'Read the method and its limits')}</a> · <a href="${base}docs/campaigns/REPLICATION/">${L(t, 'Refaire ou contester un résultat', 'Repeat or challenge a result')}</a></p>`
+  return { path: 'science/', title: 'Science', description: L(t, 'Question de recherche, preuves et limites de Swarm-Lite', 'Research question, evidence and limits of Swarm-Lite'), body }
+}
+
+/** Part of a document between two headings of level 2, rendered with its links. */
+function excerpt(context, t, up, file, heading) {
+  const source = read(context.root, file)
+  const part = heading ? source.split(/^## /m).find((x) => x.startsWith(heading)) : source.split('\n').filter((l) => l.startsWith('|')).join('\n')
+  if (!part) throw new Error(`${file}: section not found: ${heading}`)
+  const { html } = render(heading ? part.slice(part.indexOf('\n')) : part, { link: linker({ ...context, file, lang: t.lang, up }) })
+  return html
+}
+
+export function method(t, data, up, context) {
+  const steps = L(t, [
+    ['Figer', 'Hypothèses, mesure principale, effectif et règle d’arrêt sont écrits avant le premier essai de confirmation. L’empreinte du protocole accompagne la série.'],
+    ['Mélanger', 'Les bras sont joués dans un ordre tiré au sort avec une graine conservée, sur plusieurs modèles et en deux répétitions pour la confirmation principale.'],
+    ['Comparer', 'Même état de départ, mêmes outils, même budget. Une garde simple sert de comparateur quand elle existe : si elle suffit, l’effet lui revient.'],
+    ['Juger à froid', 'Le juge lit les fichiers ou l’état du moteur, jamais le récit de l’agent.'],
+    ['Tout garder', 'Aucun essai retiré. Les interruptions, écarts au protocole et erreurs de juge sont publiés.'],
+  ], [
+    ['Freeze', 'Hypotheses, primary measure, sample size and stop rule are written before the first confirmatory trial. The hash of the protocol goes with the series.'],
+    ['Shuffle', 'Arms are played in an order drawn with a recorded seed, on several models and in two replicates for the main confirmation.'],
+    ['Compare', 'Same starting state, same tools, same budget. A simple guard is the comparator when there is one: if it suffices, the effect belongs to it.'],
+    ['Judge cold', 'The judge reads the files or the state of the engine, never the agent’s account.'],
+    ['Keep everything', 'No trial is dropped. Interruptions, deviations from the protocol and errors of a judge are published.'],
+  ])
+  const stats = L(t, [
+    ['Taux de réussite', 'Intervalle de Wilson à 95 %, par bras et par modèle.'], ['Écart entre deux bras', 'Différence de proportions, intervalle de Newcombe à 95 %.'],
+    ['Test', 'Fisher exact bilatéral par modèle ; unilatéral dans la série GW à quatre bras, comme son protocole le fixe.'], ['Tests multiples', 'Correction de Holm sur la famille pré-enregistrée, α = 0,05.'],
+    ['« Reproduit »', 'Confirmé sur au moins deux modèles hors mise au point (gpt-oss-120b exclu), avec un écart positif dans chaque répétition.'], ['Équivalence', 'Seulement si l’intervalle à 90 % tient dans ±0,20. Une absence d’écart établi n’en est pas une.'],
+  ], [
+    ['Success rate', 'Wilson 95% interval, per arm and per model.'], ['Difference between two arms', 'Difference of proportions, Newcombe 95% interval.'],
+    ['Test', 'Two-sided Fisher exact test per model; one-sided in the four-arm GW series, as its protocol sets.'], ['Multiple tests', 'Holm correction over the pre-registered family, α = 0.05.'],
+    ['“Reproduced”', 'Confirmed on at least two models not used for tuning (gpt-oss-120b excluded), with a positive difference in each replicate.'], ['Equivalence', 'Only if the 90% interval lies within ±0.20. The lack of an established difference is not equivalence.'],
+  ])
+  const threats = L(t, [
+    ['Essais peu indépendants', 'À température 0, un modèle refait presque le même chemin. Fisher suppose des essais indépendants : la preuve est alors surestimée.'],
+    ['Juges en défaut', 'La relecture a trouvé des juges trop larges ou trop étroits (D01v2, MAST 1.3 et 2.2, P01).'],
+    ['Consignes ambiguës', 'En H03 et P1-07, le « défaut » compté peut être une réponse raisonnable à la consigne.'],
+    ['Banc lisible par l’agent', 'Dans une série, 13 essais sur 288 ont ouvert le code des cas ou du juge.'],
+    ['Comparateur lié au kit', 'Plusieurs gardes simples réutilisent une pièce de Swarm-Lite : elles ne sont pas indépendantes.'],
+  ], [
+    ['Trials that are not independent', 'At temperature 0 a model takes almost the same path again. Fisher assumes independent trials: the evidence is then overestimated.'],
+    ['Faulty judges', 'The review found judges that were too broad or too narrow (D01v2, MAST 1.3 and 2.2, P01).'],
+    ['Ambiguous instructions', 'In H03 and P1-07 the “defect” counted can be a reasonable answer to the instruction.'],
+    ['Bench readable by the agent', 'In one series, 13 trials out of 288 opened the code of the cases or of the judge.'],
+    ['Comparator tied to the kit', 'Several simple guards reuse a part of Swarm-Lite: they are not independent.'],
+  ])
+  const dl = (rows) => `<dl class="defs">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`
+  const protocols = data.docs.filter((d) => d.section === 'protocols' && !/DRAFT|APEX|DEVIATIONS|LOOPS/.test(d.key))
+  const base = `${up}${t.lang}/docs/`
+  const body = `<h1>${L(t, 'Méthode et limites', 'Method and limits')}</h1>${tabs(t, up, 'science/method/')}
+<p class="lead">${L(t, 'L’exploration sert à trouver des pistes. Seule la confirmation, figée avant l’essai, permet de conclure.', 'Exploration looks for leads. Only confirmation, frozen before the trial, supports a conclusion.')}</p>
+<h2>${L(t, 'Comment une confirmation se déroule', 'How a confirmation runs')}</h2><ol class="steps">${steps.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>
+<h2>${L(t, 'Comment on calcule', 'How results are computed')}</h2>${dl(stats)}
+<h2>${L(t, 'Ce qui menace la validité', 'Threats to validity')}</h2>${dl(threats)}<p><a href="${base}campaigns/results/AUDIT-20261223/">${L(t, 'Détail et preuves dans l’audit', 'Details and evidence in the audit (in French)')}</a></p>
+<h2>${L(t, 'Deux natures d’essais', 'Two kinds of trials')}</h2><p>${L(t, 'P1-09 adapte un cas du banc public BFCL v4, avec son moteur officiel. Les autres cas sont des scénarios originaux : utiles pour isoler un mécanisme, ils ne remplacent pas la reproduction d’un test publié.', 'P1-09 adapts a case of the public BFCL v4 benchmark, with its official engine. The other cases are original scenarios: useful to isolate a mechanism, they do not replace the reproduction of a published test.')}</p>
+<h2>${L(t, 'Protocoles figés et écarts', 'Frozen protocols and deviations')}</h2><ul class="columns">${protocols.map((d) => { const dev = data.docs.find((x) => x.key === `${d.key}-DEVIATIONS`); return `<li><a href="${base}${d.key}/"${t.lang === 'fr' ? '' : ' lang="fr"'}>${e(d.titles[t.lang])}</a>${dev ? ` (<a href="${base}${dev.key}/">${L(t, 'écarts', 'deviations')}</a>)` : ''}</li>` }).join('')}</ul>
+<p><a href="${base}campaigns/METHODOLOGY/">${L(t, 'Méthode complète', 'Full method')}</a> · <a href="${base}campaigns/REPLICATION/">${L(t, 'Reproduire les résultats', 'Reproduce the results')}</a></p>`
+  return { path: 'science/method/', title: L(t, 'Méthode et limites', 'Method and limits'), description: L(t, 'Protocole, statistiques et menaces sur la validité', 'Protocol, statistics and threats to validity'), body }
+}
+
+export function references(t, data, up, context, revision) {
+  const suffix = t.lang === 'fr' ? 'fr' : 'en'
+  const body = `<h1>${L(t, 'Références', 'References')}</h1>${tabs(t, up, 'science/references/')}
+<p class="lead">${L(t, 'Pour chaque source : ce qu’elle établit, ce que le projet en a repris, et ce que cela ne prouve pas ici.', 'For each source: what it establishes, what the project took from it, and what that does not prove here.')}</p>
+<p>${L(t, 'Swarm-Lite ne reproduit pas ces études. Une analogie avec un article n’est pas une preuve pour le kit.', 'Swarm-Lite does not replicate these studies. An analogy with a paper is not evidence for the kit.')}</p>
+<h2>${L(t, 'Orchestration et supervision d’agents', 'Agent orchestration and supervision')}</h2>${excerpt(context, t, up, `docs/evidence.${suffix}.md`)}
+<h2>${L(t, 'Identité, reprise et effets', 'Identity, recovery and effects')}</h2>${excerpt(context, t, up, `docs/retex-gaps.${suffix}.md`, L(t, 'Références et limites', 'References and limits'))}
+<h2>${L(t, 'Citer ce travail', 'Cite this work')}</h2><p>${L(t, 'Pas d’article ni de DOI cité dans le dépôt. Donner le dépôt et la révision exacte, puis l’étude et sa classe.', 'No paper or DOI is cited in the repository. Give the repository and the exact revision, then the study and its class.')}</p><pre><code>Swarm-Lite, ${REPO}
+revision ${revision.slice(0, 12)}</code></pre>`
+  return { path: 'science/references/', title: L(t, 'Références', 'References'), description: L(t, 'Sources primaires et portée de chaque emprunt', 'Primary sources and scope of each borrowing'), body, wide: true }
+}
