@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Frozen protocol for a fourth MAST triage, the 14 traps with gpt-oss-120b (`mast-triage-4-20261223.md`, French), 70 episodes, no guard. No result yet.
+- FR : Protocole figé d'un quatrième tri MAST, les 14 pièges avec gpt-oss-120b (`mast-triage-4-20261223.md`), 70 épisodes, sans garde. Aucun résultat pour l'instant.
 - EN: Results of the third MAST triage (50 witness episodes, five corrected traps, no guard, `campaigns/results/swarm-lite-mast-triage-3/`, French). No trap is kept: two defects counted, one confirmed on rereading, one judge error in 2.6, fixed since. With these two models no MAST trap can compare guards; nothing is established about Swarm-Lite.
 - FR : Résultats du troisième tri MAST (50 épisodes témoins, cinq pièges corrigés, sans garde, `campaigns/results/swarm-lite-mast-triage-3/`). Aucun piège retenu : deux défauts comptés, un confirmé à la relecture, une erreur du juge 2.6, corrigée depuis. Avec ces deux modèles, aucun piège MAST ne permet de comparer des gardes ; rien n'est établi sur Swarm-Lite.
 - EN: Frozen protocol and analysis script (`campaigns/guard_compare.py`) for the four-arm comparison of the write guards on P1-07v2 with gpt-oss-120b, 100 episodes. `bench_reads` no longer counts the client's own memory. No result yet.
