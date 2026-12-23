@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 23 décembre 2026, 14 h 30 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 23 décembre 2026, 15 h (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -99,7 +99,7 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **Troisième tri MAST, cinq pièges corrigés.** 50 épisodes sans garde, protocole figé (`mast-triage-3-20261223.md`). Aucun résultat publié à ce jour.
 
-**Garde d’écriture, cas corrigés.** Le tri de 90 épisodes sans garde a son protocole figé (`write-guard-v2-triage-20261223.md`). Aucun résultat publié à ce jour.
+**Garde d’écriture, cas corrigés.** Tri de 90 épisodes sans garde, fini le 23 décembre à 14 h 52, aucun interrompu (`write-guard-v2-triage-20261223.md`). Publié dans `swarm-lite-guard-v2-triage/` (`RAPPORT-GARDE-V2-TRI.md`). Un couple retenu sur neuf : P1-07v2 avec gpt-oss-120b, 5 défauts sur 10, confirmés à la relecture. Les huit autres : 0 sur 10. Les anciens taux sans garde de H03, P03 et P1-07 (`write-guard-4models`) ne sont donc pas à citer seuls. Rien n’est établi sur une garde : aucune n’était installée.
 
 **Gardes écrites par des modèles (GW, pré-enregistrée).** Une garde est « complète » si elle traite les 12 situations du juge.
 
