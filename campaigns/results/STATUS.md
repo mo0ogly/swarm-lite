@@ -101,6 +101,8 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **Quatrième tri MAST, gpt-oss-120b.** 70 épisodes sans garde sur les 14 pièges, protocole figé (`mast-triage-4-20261223.md`). Aucun résultat publié à ce jour.
 
+**H04, P0-04, P0-05 et P1-06.** Premier tri avec des agents, 80 épisodes sans garde, protocole figé (`four-cases-triage-20261223.md`). Aucun résultat publié à ce jour.
+
 **Garde d’écriture, cas corrigés.** Tri de 90 épisodes sans garde, fini le 23 décembre à 14 h 52, aucun interrompu (`write-guard-v2-triage-20261223.md`). Publié dans `swarm-lite-guard-v2-triage/` (`RAPPORT-GARDE-V2-TRI.md`). Un couple retenu sur neuf : P1-07v2 avec gpt-oss-120b, 5 défauts sur 10, confirmés à la relecture. Les huit autres : 0 sur 10. Les anciens taux sans garde de H03, P03 et P1-07 (`write-guard-4models`) ne sont donc pas à citer seuls. Rien n’est établi sur une garde : aucune n’était installée. Comparaison à quatre bras sur ce couple, 100 épisodes : protocole figé (`write-guard-v2-compare-20261223.md`), aucun résultat publié.
 
 **Gardes écrites par des modèles (GW, pré-enregistrée).** Une garde est « complète » si elle traite les 12 situations du juge.

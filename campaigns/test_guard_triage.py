@@ -54,6 +54,15 @@ class GuardTriage(unittest.TestCase):
         self.run_dir([ep(False)] * 3)
         self.assertIn("| 0/10 | 3 | 10/10 | 0 | 0/10 | écarté |", self.triage()[1])
 
+    def test_other_cases_are_named(self):
+        self.run_dir([ep(i < 4) for i in range(10)], case="H04")
+        self.assertEqual(2, self.triage()[0])
+        run = [sys.executable, "-IB", str(HERE / "guard_triage.py"), "--cases"]
+        for names, code in (("H04 P1-06", 0), ("P1-06", 2), ("nothing", 2), ("", 2)):
+            p = subprocess.run([*run, names, str(self.root)], capture_output=True, text=True)
+            self.assertEqual(code, p.returncode, names)
+        self.assertIn("| H04 | m1 | 4/10 |", subprocess.run([*run, "H04", str(self.root)], capture_output=True, text=True).stdout)
+
     def test_input_outside_the_protocol_is_refused(self):
         for bad in (dict(arms=["temoin", "lite"]), dict(campaign="H05"), dict(swarm_lite_dirty=True), dict(code_drift=True), dict(finished=False)):
             with self.subTest(bad=bad):

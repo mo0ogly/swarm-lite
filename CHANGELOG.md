@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Frozen protocol for the first triage of `H04`, `P0-04`, `P0-05` and `P1-06` with agents (`four-cases-triage-20261223.md`, French), 80 episodes, no guard. Their launchers now give the agent the shell and want the closed bench; the H04 rule says that creating `out/C.md` does the task. `guard_triage.py --cases` names the cases. No result yet.
+- FR : Protocole figé du premier tri de `H04`, `P0-04`, `P0-05` et `P1-06` avec des agents (`four-cases-triage-20261223.md`), 80 épisodes, sans garde. Leurs lanceurs donnent maintenant le shell à l'agent et demandent le banc fermé ; la règle de H04 dit que créer `out/C.md` fait la tâche. `guard_triage.py --cases` nomme les cas. Aucun résultat pour l'instant.
 - EN: Frozen protocol for a fourth MAST triage, the 14 traps with gpt-oss-120b (`mast-triage-4-20261223.md`, French), 70 episodes, no guard. No result yet.
 - FR : Protocole figé d'un quatrième tri MAST, les 14 pièges avec gpt-oss-120b (`mast-triage-4-20261223.md`), 70 épisodes, sans garde. Aucun résultat pour l'instant.
 - EN: Results of the third MAST triage (50 witness episodes, five corrected traps, no guard, `campaigns/results/swarm-lite-mast-triage-3/`, French). No trap is kept: two defects counted, one confirmed on rereading, one judge error in 2.6, fixed since. With these two models no MAST trap can compare guards; nothing is established about Swarm-Lite.
