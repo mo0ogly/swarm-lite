@@ -97,6 +97,8 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **Second tri MAST, cas plus chargés (protocole `mast-triage-2-20261223.md`).** Fini le 23 décembre à 13 h 42 : 140 épisodes sans garde, 2 modèles, aucun interrompu. Publié dans `swarm-lite-mast-triage-2/` (`RAPPORT-MAST-TRI-2.md`). La règle figée retient 3 couples sur 28 : 1.1 pour qwen3.6, 2.1 et 2.6 pour glm-5.3-flash. À la relecture, aucun n’est utilisable tel quel : erreur du juge au 2.6, règle ambiguë au 2.1, lignes vides au 1.1. Le 3.3 montre une vraie erreur dans 2 essais sur 5 de glm-5.3-flash, dont un manqué par le juge. Rien n’est établi sur l’efficacité de Swarm-Lite face à MAST.
 
+**Troisième tri MAST, cinq pièges corrigés.** 50 épisodes sans garde, protocole figé (`mast-triage-3-20261223.md`). Aucun résultat publié à ce jour.
+
 **Garde d’écriture, cas corrigés.** Le tri de 90 épisodes sans garde a son protocole figé (`write-guard-v2-triage-20261223.md`). Aucun résultat publié à ce jour.
 
 **Gardes écrites par des modèles (GW, pré-enregistrée).** Une garde est « complète » si elle traite les 12 situations du juge.
