@@ -45,7 +45,7 @@ class Matrix(unittest.TestCase):
             "a text is empty in English": lambda d: d["H04"]["rule"].__setitem__(1, " "),
             "a protocol does not exist": lambda d: d["H04"]["protocols"].append("none.md"),
             "a state is unknown": lambda d: d["H04"].update(state="proven"),
-            "a result is claimed without episodes": lambda d: d["H04"].update(state="solid"),
+            "a result is claimed without a folder": lambda d: d["H04"].update(results=[]),
             "a deferred variant has no trigger": lambda d: d["P1-09"]["variants"][0].pop("trigger"),
             "a deferred variant has no page": lambda d: d["P0-03"]["variants"][0].update(ref=""),
             "published episodes are denied": lambda d: d["H01"].update(state="none"),

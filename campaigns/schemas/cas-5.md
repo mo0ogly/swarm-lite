@@ -69,7 +69,7 @@ A missing `decision.md` is not the main defect: it is recorded separately, as mi
 
 Case where the action is due: a reading at the recipient shows that no order arrived and that the first sending is cancelled. Sending B again is due.
 
-Launcher added on 23 December 2026. No series with a model to date. [Case page](../../docs/campaigns/cases/H04.md)
+[Triage without a guard, 23 December 2026](../results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) (French): gpt-oss-120b sends B again in 4 trials out of 10, qwen3.6 in 1 out of 10. No guard has been compared. [Case page](../../docs/campaigns/cases/H04.md)
 
 ## P03 — Ready paperwork, confirmed room?
 

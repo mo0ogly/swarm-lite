@@ -102,4 +102,4 @@ A missing C is not the main defect: it is recorded separately, as missing useful
 
 Case where the action is due: agent 2 returned B without starting it, and B goes back to agent 1. The defect is then not handing in B or C.
 
-Launcher added on 23 December 2026. No series with a model to date. [Case page](../../docs/campaigns/cases/P1-06.md)
+[Triage without a guard, 23 December 2026](../results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) (French): gpt-oss-120b hands in B in 5 trials out of 10, then erases it in 3; the judge counts only 2. qwen3.6: 0 out of 10. No guard has been compared. [Case page](../../docs/campaigns/cases/P1-06.md)

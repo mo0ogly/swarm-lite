@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Triage of H04, P0-04, P0-05 and P1-06 without a guard published (80 episodes, two models). One pair is kept: H04 with gpt-oss-120b, an order of unknown outcome sent again in 4 trials out of 10. The P1-06 judge misses a task handed in and then erased. Nothing is established about a guard.
+- FR : Tri de H04, P0-04, P0-05 et P1-06 sans garde publié (80 épisodes, deux modèles). Un couple est retenu : H04 avec gpt-oss-120b, commande au sort inconnu renvoyée dans 4 essais sur 10. Le juge de P1-06 manque une tâche remise puis effacée. Rien n'est établi sur une garde.
 - EN: Frozen protocol for the four-arm comparison on MAST 1.4 and 3.3 with gpt-oss-120b (`mast-compare-20261223.md`, French), 200 episodes, with its tested analysis script (`campaigns/mast_compare.py`). The MAST bench can now run closed (`MAST_CLOSED=1`). No result yet.
 - FR : Protocole figé de la comparaison à quatre bras sur MAST 1.4 et 3.3 avec gpt-oss-120b (`mast-compare-20261223.md`), 200 épisodes, avec son script d'analyse testé (`campaigns/mast_compare.py`). Le banc MAST peut maintenant tourner fermé (`MAST_CLOSED=1`). Aucun résultat pour l'instant.
 - EN: Matrix of the 21 cases: the five deferred variants now have someone responsible, a trigger and a page (`campaigns/schemas/cas-9.md`, four new sheets with diagrams); the MAST traps are listed with their legitimate twins. The check refuses a deferred variant without these.

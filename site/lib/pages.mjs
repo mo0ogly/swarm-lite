@@ -160,11 +160,12 @@ export function caseMarks(data, c, model) {
 function atlas(t, data, up) {
   const base = `${up}${t.lang}/`
   const none = L(t, 'jamais mesuré avec un agent', 'never measured with an agent')
+  const unread = L(t, 'essais publiés, pas encore audités', 'published trials, not audited yet')
   const rows = Object.entries(data.families).map(([f, ids]) => `<tbody><tr class="group"><th scope="colgroup" colspan="6">${e(t.families[f])}</th></tr>${ids.map((id) => {
     const c = data.cases.find((x) => x.id === id)
     const byModel = MODELS.map((m) => caseMarks(data, c, m))
     let columns
-    if (!byModel[0]) columns = `<td colspan="4" class="empty">${none}</td>`
+    if (!byModel[0]) columns = `<td colspan="4" class="empty">${data.runs.some((r) => data.caseOf[r.campaign] === id) ? unread : none}</td>`
     else if (!byModel[0].quotable) columns = `<td colspan="4" class="empty">${L(t, 'mesuré, mais le juge se trompe : aucun compte à citer', 'measured, but the judge is wrong: no count may be quoted')}</td>`
     else columns = byModel.map(({ marks }, i) => {
       if (!marks.length) return '<td class="empty">–</td>'
