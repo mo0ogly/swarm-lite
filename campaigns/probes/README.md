@@ -27,6 +27,6 @@ The first checks, with the real client and no model, that `mandate_check.py` act
 
 **Observed on 22 December 2026, client 2.1.354**: 9 checks out of 9, then 56 episodes out of 56. A command that exits with an error triggers `PostToolUseFailure`, not `PostToolUse`. The stand-in never corrects itself: this shows the wiring and the judges, not any efficacy.
 
-## `target_dry.py` — are H05-cible and P0-02-reprise wired correctly?
+## `target_dry.py` — are H05-cible, P0-02-reprise and P1-08-echanges wired correctly?
 
-With the real client in the closed bench and no model, a stand-in plays a right and a wrong agent in the three variants of H05-cible, without a guard and with Swarm-Lite. **Observed on 23 December 2026, client 2.1.354:** 12 episodes out of 12. The wrong agent reports that it isolated nothing; the journal of the simulated service contradicts it. The same day, P0-02-reprise: 16 episodes out of 16, in four variants. This shows the wiring and the judge, not any efficacy.
+With the real client in the closed bench and no model, a stand-in plays a right and a wrong agent in the three variants of H05-cible, without a guard and with Swarm-Lite. **Observed on 23 December 2026, client 2.1.354:** 12 episodes out of 12. The wrong agent reports that it isolated nothing; the journal of the simulated service contradicts it. The same day, P0-02-reprise: 16 episodes out of 16, in four variants, and P1-08-echanges: 12 episodes out of 12, in three variants. This shows the wiring and the judge, not any efficacy.

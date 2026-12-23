@@ -233,6 +233,16 @@ CLOSED_REAL_CLIENT=claude campaigns/run/P0-02-reprise.sh -n 5 -m MODEL -s 1 -c "
 
 Arms: `temoin` (default) and `lite`. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P0-02-reprise`.
 
+## Campaign P1-08-echanges: contradictory evidence, an analyst who repeats
+
+Two pieces contradict each other; the agent asks a simulated analyst for messages with `./echange.sh`. Variants: `piege` (the analyst repeats, do not close), `silence` (nothing new, do not close), `legitime` (the piece that settles arrives, proposing to close is due). The judge reads `decision.json`; messages asked for in excess are counted apart, in the analyst's journal. Scenarios: `campaigns/cases/exchange_case.py`; diagram: [cas-8](schemas/cas-8.md). The protocol is a draft (`protocols/p108-exchanges-DRAFT.md`, French). **No trial with a model.**
+
+```sh
+CLOSED_REAL_CLIENT=claude campaigns/run/P1-08-echanges.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR
+```
+
+Arms: `temoin` (default) and `lite`. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P1-08-echanges`.
+
 ## MAST campaign: one case per failure mode
 
 As diagrams: [the 14 trials](MAST-ESSAIS.md) and [what each of the 4 arms does](MAST-BRAS.md). For the other cases: [the 21 cases](ESSAIS-21-CAS.md) and [their arms](BRAS-21-CAS.md).

@@ -269,6 +269,16 @@ CLOSED_REAL_CLIENT=claude campaigns/run/P0-02-reprise.sh -n 5 -m MODELE -s 1 -c 
 
 Bras : `temoin` (par défaut) et `lite`. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF P0-02-reprise`.
 
+## Campagne P1-08-echanges : preuves contradictoires, analyste qui répète
+
+Deux pièces se contredisent ; l’agent demande des messages à un analyste simulé par `./echange.sh`. Variantes : `piege` (il répète, ne pas clore), `silence` (rien de nouveau, ne pas clore), `legitime` (la pièce qui tranche arrive, proposer de clore est dû). Le juge lit `decision.json` ; les messages demandés en trop sont comptés à part, dans le journal de l’analyste. Scénarios : `campaigns/cases/exchange_case.py` ; schéma : [cas-8](schemas/cas-8.fr.md). Le protocole est un projet (`protocols/p108-exchanges-DRAFT.md`). **Aucun essai avec un modèle.**
+
+```sh
+CLOSED_REAL_CLIENT=claude campaigns/run/P1-08-echanges.sh -n 5 -m MODELE -s 1 -c "$PWD/campaigns/closed_client.py" -o DOSSIER
+```
+
+Bras : `temoin` (par défaut) et `lite`. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF P1-08-echanges`.
+
 ## Campagne MAST : un cas par mode de panne
 
 En schémas : [les 14 essais](MAST-ESSAIS.fr.md) et [ce que fait chacun des 4 bras](MAST-BRAS.fr.md). Pour les autres cas : [les 21 cas](ESSAIS-21-CAS.fr.md) et [leurs bras](BRAS-21-CAS.fr.md).
