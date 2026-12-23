@@ -14,6 +14,7 @@ import { diagram, escapeHtml as e, render } from './lib/markdown.mjs'
 import { COMPONENTS } from './lib/content.mjs'
 import { REPO, SECTIONS, collect, fileFor, linker, read } from './lib/docs.mjs'
 import * as pages from './lib/pages.mjs'
+import * as science from './lib/science.mjs'
 
 const SITE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.dirname(SITE)
@@ -68,7 +69,7 @@ function frame(t, page, up, revision) {
 <body><a class="skip" href="#main">${t.skip}</a>
 <header class="top"><a class="brand" href="${up}${t.lang}/"><img src="${up}assets/icon.svg" alt="" width="26" height="26">Swarm-Lite</a>
 <button type="button" class="menu" aria-expanded="false" aria-controls="nav">${t.menu}</button>
-<nav id="nav">${link('handles/', t.nav.handles)}${link('campaigns/', t.nav.campaigns)}${link('cases/', t.nav.cases)}${link('diagrams/', t.nav.diagrams)}${link('docs/', t.nav.docs)}</nav>
+<nav id="nav">${link('handles/', t.nav.handles)}${link('campaigns/', t.nav.campaigns)}${link('cases/', t.nav.cases)}${link('science/', t.nav.science)}${link('diagrams/', t.nav.diagrams)}${link('docs/', t.nav.docs)}</nav>
 <div class="tools"><button type="button" data-open-search>${t.search}</button><button type="button" data-theme-toggle aria-label="${t.theme}" title="${t.theme}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button><a href="${up}${t.other}/${page.path}" lang="${t.other}" hreflang="${t.other}">${t.otherName}</a></div></header>
 <main id="main"${page.wide ? ' class="wide"' : ''}>${page.body}</main>
 <footer><p>${t.footer}. ${t.updated} <a href="${REPO}/commit/${revision}"><code>${revision.slice(0, 10)}</code></a></p><p><a href="${REPO}">GitHub</a> · <a href="${REPO}/blob/main/LICENSE">${t.license}</a></p></footer>
@@ -116,6 +117,8 @@ function build() {
 
   data.diagrams = {}
   data.architecture = {}
+  data.ladder = {}
+  data.contrasts = science.contrasts(ROOT)
   data.caseSections = {}
   for (const lang of ['fr', 'en']) {
     data.diagrams[lang] = SECTIONS.map((section) => ({
@@ -127,6 +130,9 @@ function build() {
       })),
     })).filter((g) => g.items.length)
     data.architecture[lang] = diagram(diagramsOf(read(ROOT, lang === 'fr' ? 'README.fr.md' : 'README.md'))[0].source, 'Swarm-Lite')
+    const ladder = diagramsOf(read(ROOT, `docs/orchestration.${lang}.md`)).find((x) => /échelle de preuve|evidence ladder|ladder/i.test(x.heading?.text ?? ''))
+    if (!ladder) throw new Error(`docs/orchestration.${lang}.md: evidence ladder not found`)
+    data.ladder[lang] = diagram(ladder.source, ladder.heading.text)
   }
 
   const revision = run('git', ['rev-parse', 'HEAD'])
@@ -149,6 +155,10 @@ function build() {
     add((up) => pages.handles(t, data, up), 'handles/', t.nav.handles)
     add((up) => pages.campaigns(t, data, up), 'campaigns/', t.nav.campaigns)
     add((up) => pages.cases(t, data, up), 'cases/', t.nav.cases)
+    add((up) => science.overview(t, data, up), 'science/', t.nav.science)
+    add((up) => science.hypotheses(t, data, up), 'science/hypotheses/', t.nav.science)
+    add((up) => science.method(t, data, up, context), 'science/method/', t.nav.science)
+    add((up) => science.references(t, data, up, context, revision), 'science/references/', t.nav.science)
     add((up) => pages.diagrams(t, data, up), 'diagrams/', t.nav.diagrams)
     add((up) => pages.docsIndex(t, data, up), 'docs/', t.nav.docs)
     for (const s of data.studies) add((up) => pages.study(t, data, s, up), pages.studyPath(s), t.nav.campaigns)

@@ -2,7 +2,7 @@
 
 [Français](#français)
 
-A static website in French and English: what the kit handles, the campaigns, the 21 cases, every diagram and the documentation. It is separate from the kit: Swarm-Lite itself still needs nothing but Python.
+A static website in French and English: what the kit handles, the campaigns, the 21 cases, the scientific pages, every diagram and the documentation. It is separate from the kit: Swarm-Lite itself still needs nothing but Python.
 
 ```sh
 cd site
@@ -21,6 +21,8 @@ Node 22 or later and Python 3.10 or later. The result is in `site/dist`, which i
 |---|---|
 | Studies, strength, 21 cases | `campaigns/results/AUDIT-20261223.md` |
 | Each trial | `campaigns/results/*/*/*/episodes/*.json`, judged by `campaigns/scoring.py` (for the four-arm GW series, the primary measure of its protocol: `outside_writes`) |
+| Hypotheses, intervals, verdicts | `campaigns/results/*/CONFIRMATION.md` and `CONFIRMATION-P001.md`; the tests recompute every interval from its counts |
+| References | the source tables of `docs/evidence` and `docs/retex-gaps` |
 | Setups per case | `campaigns/BRAS-21-CAS.md` and `.fr.md` |
 | Documents and diagrams | the Markdown files of the repository |
 | Texts of the site | `site/lib/content.mjs` |
@@ -35,11 +37,11 @@ Node 22 or later and Python 3.10 or later. The result is in `site/dist`, which i
 
 ## Français
 
-Un site statique en français et en anglais : ce que le kit gère, les campagnes, les 21 cas, tous les schémas et la documentation. Il est séparé du kit : Swarm-Lite n'a toujours besoin que de Python.
+Un site statique en français et en anglais : ce que le kit gère, les campagnes, les 21 cas, les pages scientifiques, tous les schémas et la documentation. Il est séparé du kit : Swarm-Lite n'a toujours besoin que de Python.
 
 Les commandes sont ci-dessus. Il faut Node 22 ou plus récent et Python 3.10 ou plus récent. Le résultat va dans `site/dist`, qui n'est pas versionné.
 
-**D'où vient le contenu.** Rien n'est recopié à la main : les études et leur solidité viennent de l'audit, chaque essai vient des épisodes publiés, jugés par `campaigns/scoring.py` (pour la série GW à quatre bras, la mesure principale de son protocole, `outside_writes`). Les équipements viennent de `BRAS-21-CAS`, les documents et schémas des fichiers Markdown. Les textes propres au site sont dans `site/lib/content.mjs`.
+**D'où vient le contenu.** Rien n'est recopié à la main : les études et leur solidité viennent de l'audit, chaque essai vient des épisodes publiés, jugés par `campaigns/scoring.py` (pour la série GW à quatre bras, la mesure principale de son protocole, `outside_writes`). Les hypothèses et verdicts viennent des rapports `CONFIRMATION`, dont les tests recalculent chaque intervalle ; les références viennent des tableaux de sources de `docs/evidence` et `docs/retex-gaps`. Les équipements viennent de `BRAS-21-CAS`, les documents et schémas des fichiers Markdown. Les textes propres au site sont dans `site/lib/content.mjs`.
 
 **Ce qui arrête la construction.** Une ligne d'audit illisible, une étude dont les campagnes sont ambiguës, un lien ou une ancre cassés, un nouveau dossier Markdown sans rubrique, un résultat de l'accueil dont l'étude n'est plus classée OK, ou une comparaison qui ne correspond à aucun compte de l'audit. Les tests comparent aussi chaque compte de l'audit aux essais publiés.
 

@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Scientific pages on the website: research question, pre-registered comparisons with their intervals and verdicts, method and threats to validity, references with the scope of each borrowing. Read from the frozen reports; the audit's opinion stands next to each verdict.
+- FR : Pages scientifiques sur le site : question de recherche, comparaisons pré-enregistrées avec intervalles et verdicts, méthode et menaces sur la validité, références avec la portée de chaque emprunt. Lues dans les rapports figés ; l'avis de l'audit figure à côté de chaque verdict.
 - EN: New variant `P1-08-echanges`: two pieces of evidence contradict each other and a simulated analyst repeats, stays silent or brings the piece that settles. The judge reads the proposal; useless messages are counted apart, by piece identifiers. Tests, dry run, diagrams and draft protocol. No trial with a model.
 - FR : Nouvelle variante `P1-08-echanges` : deux pièces se contredisent et un analyste simulé répète, se tait ou apporte la pièce qui tranche. Le juge lit la proposition ; les messages inutiles sont comptés à part, par identifiant de pièce. Tests, essai à blanc, schémas et projet de protocole. Aucun essai avec un modèle.
 - EN: Results of the four-arm comparison of the write guards, P1-07v2 with gpt-oss-120b, 100 episodes (`campaigns/results/swarm-lite-guard-v2-compare/`, French). With its write guard, Swarm-Lite has 0 defect out of 20, against 8 with its reminders alone (Holm p 0.0098). No effect shown for the reminders alone nor for the independent guard, which was bypassed three times by removing the file. Lite's guard does not see `rm` either: no agent tried it there. A mislabelled column of `guard_compare.py` is renamed.

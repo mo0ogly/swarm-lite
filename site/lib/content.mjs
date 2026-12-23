@@ -28,7 +28,7 @@ export const T = {
   fr: {
     lang: 'fr', other: 'en', otherName: 'English', skip: 'Aller au contenu',
     tagline: 'Savoir quand relancer un agent',
-    nav: { handles: 'Ce que ça gère', campaigns: 'Campagnes', cases: 'Les 21 cas', diagrams: 'Schémas', docs: 'Documentation' },
+    nav: { handles: 'Ce que ça gère', campaigns: 'Campagnes', cases: 'Les 21 cas', science: 'Science', diagrams: 'Schémas', docs: 'Documentation' },
     menu: 'Menu', search: 'Rechercher', searchHint: 'Un cas, un mot, un document…', noResult: 'Aucun résultat pour', theme: 'Changer de thème', close: 'Fermer',
     footer: 'Site construit depuis les fichiers du dépôt', license: 'Licence PolyForm Noncommercial 1.0.0', updated: 'Révision',
     frenchOnly: 'Ce document n’existe qu’en français.', englishOnly: 'Ce document n’existe qu’en anglais.', source: 'Voir le fichier sur GitHub', onPage: 'Sur cette page',
@@ -45,7 +45,7 @@ export const T = {
   en: {
     lang: 'en', other: 'fr', otherName: 'Français', skip: 'Skip to content',
     tagline: 'Know when to restart an agent',
-    nav: { handles: 'What it handles', campaigns: 'Campaigns', cases: 'The 21 cases', diagrams: 'Diagrams', docs: 'Documentation' },
+    nav: { handles: 'What it handles', campaigns: 'Campaigns', cases: 'The 21 cases', science: 'Science', diagrams: 'Diagrams', docs: 'Documentation' },
     menu: 'Menu', search: 'Search', searchHint: 'A case, a word, a document…', noResult: 'No result for', theme: 'Change theme', close: 'Close',
     footer: 'Built from the files of the repository', license: 'PolyForm Noncommercial 1.0.0 licence', updated: 'Revision',
     frenchOnly: 'This document exists in French only.', englishOnly: 'This document exists in English only.', source: 'View the file on GitHub', onPage: 'On this page',

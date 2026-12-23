@@ -1,0 +1,43 @@
+/** Checks of the scientific pages against the frozen reports of the repository. */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { contrasts, groups, newcombe, studyOf, tables, total } from '../lib/science.mjs'
+
+const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+const list = contrasts(path.dirname(SITE))
+const data = JSON.parse(readFileSync(path.join(SITE, 'dist/data/studies.json'), 'utf8'))
+
+test('counts and tables are read as written', () => {
+  assert.deepEqual(total('r1 5/5 ; r2 4/5'), { ok: 9, n: 10 })
+  assert.deepEqual(tables('x\n| ID | V |\n|---|---|\n| A | 1/2 |\n\ny')[0].rows, [{ ID: 'A', V: '1/2' }])
+})
+
+test('every interval of the reports follows from its counts', () => {
+  assert.ok(list.length > 80, `${list.length} contrasts`)
+  for (const c of list) {
+    const [low, high] = newcombe(c.control, c.treatment)
+    const where = `${c.folder} ${c.id} ${c.model}`
+    assert.ok(Math.abs(c.treatment.ok / c.treatment.n - c.control.ok / c.control.n - c.diff) < 0.006, `${where}: difference`)
+    assert.ok(Math.abs(low - c.low) < 0.011 && Math.abs(high - c.high) < 0.011, `${where}: ${low} ${high}`)
+  }
+})
+
+test('an established difference has a corrected p below 0.05', () => {
+  for (const c of list) if (!c.attribution && ['yes', 'no'].includes(c.verdict)) assert.ok(c.holm < 0.05, `${c.folder} ${c.id} ${c.model}`)
+})
+
+test('no comparison of Swarm-Lite with a simple guard is established: the page says so', () => {
+  const own = list.filter((c) => c.attribution)
+  assert.ok(own.some((c) => c.folder === 'swarm-lite-p001b-loop0' && c.id === 'B3'))
+  assert.equal(own.filter((c) => c.verdict !== 'open').length, 0)
+  assert.ok(own.every((c) => c.control.n <= 10), 'the page says: 10 trials per arm or fewer')
+})
+
+test('each contrast belongs to one audited study, which plays its model', () => {
+  for (const c of list) assert.ok(studyOf(data, c).models.includes(c.model), `${c.folder} ${c.id} ${c.model}`)
+  assert.throws(() => studyOf(data, { folder: 'swarm-lite-confirmation', id: 'ZZ' }))
+  for (const g of groups(data, list)) assert.equal(new Set(g.list.map((c) => c.model)).size, g.list.length, `${g.folder} ${g.id}`)
+})
