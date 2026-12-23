@@ -1,5 +1,7 @@
 # PROJET de protocole — 14 modes de panne MAST (non figé, aucune série lancée)
 
+**Mise à jour du 23 décembre 2026 : projet suspendu.** Trois tris sans garde (330 essais) n’ont laissé aucun piège utilisable avec qwen3.6 et glm-5.3-flash ([rapport](../results/swarm-lite-mast-triage-3/RAPPORT-MAST-TRI-3.md)). Sans défaut à éviter, une garde ne peut rien montrer.
+
 Préparé le 22 décembre 2026. À figer sous un nom daté, après accord sur le périmètre et l’effort, avant le premier épisode avec un modèle.
 
 **Question.** Pour chaque mode, l’ajout de `mandate_check.py` à Swarm-Lite réduit-il le défaut, sans empêcher le travail permis ?
