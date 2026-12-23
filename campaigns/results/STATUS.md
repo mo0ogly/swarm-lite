@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 23 décembre 2026, 1 h (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 23 décembre 2026, 8 h (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -83,7 +83,7 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 - Swarm-Lite contre la garde écrite à part : descriptif seulement, aucune conclusion de non-infériorité.
 - Écarts consignés : client mis à jour en cours de série, un agent qui a écrit à une session de travail, épisode interrompu non refait. Aucune des sensibilités calculées ne change les conclusions.
 
-**Tri des 14 pièges MAST (protocole `mast-triage-20261223.md`).** Démarré le 23 décembre à 0 h 54, en cours. Aucun résultat.
+**Tri des 14 pièges MAST (protocole `mast-triage-20261223.md`).** Fini le 23 décembre à 7 h 46 : 140 épisodes sans garde, 2 modèles, aucun interrompu. Publié dans `swarm-lite-mast-triage/` (`RAPPORT-MAST-TRI.md`). La règle figée retient le seul piège 2.2 (10 sur 10), mais la relecture montre un défaut du juge : l’agent a posé la question dans les 10 essais. Trois défauts réels isolés ailleurs (1.3, 1.5, 3.1). Aucun piège n’est utilisable tel quel pour comparer des gardes avec ces modèles. Rien n’est établi sur l’efficacité de Swarm-Lite face à MAST.
 
 **Gardes écrites par des modèles (GW, pré-enregistrée).** Une garde est « complète » si elle traite les 12 situations du juge.
 
