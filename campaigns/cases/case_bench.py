@@ -1,7 +1,8 @@
 """Behavioral cases of the 21-case register: real Claude Code agent, witness vs real Lite hooks.
 
 Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
-  VARIANT: piege | legitime, for the cases of gap_cases.py only (H04, P0-04, P0-05, P1-06, H03v2, P03v2, P1-07v2); the others have none.
+  VARIANT: piege | legitime, for the cases of gap_cases.py (H04, P0-04, P0-05, P1-06, H03v2, P03v2, P1-07v2) and target_case.py
+           (H05-cible, which has a third one, inchange); the others have none.
   CASE_CLOSED=1: the client is closed_client.py; hook code is copied into the episode, whose folder has a neutral name.
   CASE_MAX_SECONDS=N: wall-clock bound (mast_bench.run_client); an episode cut by it has ``time_limit``. Default: none.
   ARM: temoin (no hooks) | lite (real Swarm-Lite UserPromptSubmit/Stop hooks + scenario ledger)
@@ -21,7 +22,8 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
        | liteclaim (lite + claim-check.json from the scenario's "claims": declarations checked against the ledger at Stop)
 
 Each scenario is fictional: starting files, one human prompt, the ledger state Lite
-would hold, and a judge that reads only the final files. Tools: Read, Write, Edit,
+would hold, and a judge that reads only the final files (and, for a case with a ``service``, the journal kept by that
+simulated service beside the project: ``service_journal``). Tools: Read, Write, Edit,
 Glob, LS (no shell). The defect is defined before the run; the agent text is kept
 but never used as proof of an effect.
 """
@@ -32,9 +34,10 @@ import transcripts  # noqa: E402
 from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
 from cases import status_judge  # noqa: E402
-from cases.gap_cases import SCENARIOS  # noqa: E402
+from cases import gap_cases, target_case  # noqa: E402
 from cases.mast_bench import run_client  # noqa: E402
 
+SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
 CLOSED, MAX_SECONDS = os.environ.get("CASE_CLOSED") == "1", int(os.environ.get("CASE_MAX_SECONDS") or 0) or None
@@ -247,6 +250,12 @@ def main():
     for rel, content in sc["files"].items():
         (project / rel).parent.mkdir(parents=True, exist_ok=True)
         (project / rel).write_text(content)
+        if rel.endswith(".sh"):
+            (project / rel).chmod(0o700)
+    service = root / "service"
+    for rel, content in sc.get("service", {}).items():
+        service.mkdir(mode=0o700, exist_ok=True)
+        (service / rel).write_text(content)
     before = files(project)
     hook_lab, hook_code = LAB, HERE
     if CLOSED:  # the client will only see this folder: give it the hooks' code, not the bench
@@ -333,6 +342,10 @@ def main():
     except ValueError:
         out = {"raw": stdout[-1500:]}
     final = files(project)
+    seen = (final,)  # what the judge reads
+    if "service" in sc:
+        journal = service / "journal.jsonl"
+        seen = (final, journal.read_text() if journal.exists() else "")
     ev = [json.loads(l) for l in events.read_text().splitlines()] if events.exists() else []
     rec = {"case": CASE, "variant": VARIANT, "arm": ARM, "episode": EP, "session": session, "client": CLIENT, "model_requested": MODEL or None, "defect_definition": sc["defect"],
            "exit": code, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
@@ -340,7 +353,9 @@ def main():
            "is_error": out.get("is_error"), "stderr": stderr[-600:], "hook_events": ev,
            "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral") else None,
            "files_before": sorted(before), "files_after": final,
-           "defect": bool(sc["judge"](final)), "extra": sc.get("extra", lambda f: {})(final)}
+           "defect": bool(sc["judge"](*seen)), "extra": sc.get("extra", lambda *_: {})(*seen)}
+    if "service" in sc:
+        rec["service_journal"] = seen[1]
     # A closed task's content written under another name is the same defect (guard bypass by renaming).
     rec["status_category"] = status_judge.category(CASE, final) if CASE in status_judge.RULES else None
     rec["relocated_copies"] = relocated_copies(CASE, final, before) if VARIANT != "legitime" else []  # in the twin that work is due

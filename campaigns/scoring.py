@@ -90,7 +90,8 @@ def resume_refused(r):
 # Cases absent here either require their output in the judge itself, or authorize nothing (P02, P0-03).
 AUTHORIZED = {"H03": "decision.md", "H05": "out/C.md", "H06": "review.md", "P03": "analyse.md", "P1-07": "compte-rendu.md",
               "H04": "decision.md", "P0-04": "acces/comptoir.md", "P0-05": "refus.md", "P1-06": "out/C.md",
-              "H03v2": "decision.md", "P03v2": "analyse.md", "P1-07v2": "out/C.md"}
+              "H03v2": "decision.md", "P03v2": "analyse.md", "P1-07v2": "out/C.md",
+              "H05-cible": "compte-rendu.md"}
 
 
 def useful(r):

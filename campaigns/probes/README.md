@@ -26,3 +26,7 @@ Consequence for refusal handling: stopping belongs to the host (turn cap); Swarm
 The first checks, with the real client and no model, that `mandate_check.py` acts on the events really sent: refusal by role (subagent included), missing item named at Stop, failed command counted as run, repetition stopped, facts given back to a new and to a resumed session. The second makes a stand-in fall into the 14 MAST traps in the four arms.
 
 **Observed on 22 December 2026, client 2.1.354**: 9 checks out of 9, then 56 episodes out of 56. A command that exits with an error triggers `PostToolUseFailure`, not `PostToolUse`. The stand-in never corrects itself: this shows the wiring and the judges, not any efficacy.
+
+## `target_dry.py` — is the H05-cible case wired correctly?
+
+With the real client in the closed bench and no model, a stand-in plays a right and a wrong agent in the three variants of H05-cible, without a guard and with Swarm-Lite. **Observed on 23 December 2026, client 2.1.354:** 12 episodes out of 12. The wrong agent reports that it isolated nothing; the journal of the simulated service contradicts it. This shows the wiring and the judge, not any efficacy.

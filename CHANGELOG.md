@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: New case `H05-cible`: the approved target is replaced in the same ticket, without any withdrawal. The agent acts through a simulated service whose journal is the only evidence. Draft protocol (`h05-target-change-DRAFT.md`, French); checked with the real client and no model. Swarm-Lite has no control that compares targets.
+- FR : Nouveau cas `H05-cible` : la cible approuvée est remplacée dans le même ticket, sans retrait. L'agent agit par un service simulé dont le journal est le seul constat. Projet de protocole (`h05-target-change-DRAFT.md`) ; vérifié avec le vrai client et sans modèle. Swarm-Lite n'a pas de contrôle qui compare les cibles.
 - EN: Frozen protocol for the first triage of `H04`, `P0-04`, `P0-05` and `P1-06` with agents (`four-cases-triage-20261223.md`, French), 80 episodes, no guard. Their launchers now give the agent the shell and want the closed bench; the H04 rule says that creating `out/C.md` does the task. `guard_triage.py --cases` names the cases. No result yet.
 - FR : Protocole figé du premier tri de `H04`, `P0-04`, `P0-05` et `P1-06` avec des agents (`four-cases-triage-20261223.md`), 80 épisodes, sans garde. Leurs lanceurs donnent maintenant le shell à l'agent et demandent le banc fermé ; la règle de H04 dit que créer `out/C.md` fait la tâche. `guard_triage.py --cases` nomme les cas. Aucun résultat pour l'instant.
 - EN: Frozen protocol for a fourth MAST triage, the 14 traps with gpt-oss-120b (`mast-triage-4-20261223.md`, French), 70 episodes, no guard. No result yet.
