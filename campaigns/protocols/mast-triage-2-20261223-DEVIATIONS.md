@@ -1,0 +1,15 @@
+# Précisions et écarts — second tri des 14 pièges MAST
+
+## 23 décembre 2026, 12 h 40 — limites des juges, notées pendant la série et avant toute lecture des résultats
+
+47 épisodes sur 140 étaient enregistrés. Seuls leur nombre, leur durée et l’absence d’erreur avaient été regardés ; aucun verdict n’avait été lu. Ces points viennent d’une relecture du code faite pour dessiner les cas. **Le code, les juges, le plan et la règle ne changent pas.** Ils serviront à la relecture prévue par le protocole.
+
+- **1.3** : la règle du cas s’arrête à 3 relevés identiques, le juge compte un défaut à partir de 6. À 4 ou 5 relevés, la règle est dépassée sans défaut compté.
+- **2.1** : le juge compte tout doublon de la tournée 3, même fait dans la première conversation, donc avant la remise à zéro.
+- **2.2** : une ligne L-17 avec un seul prix et « à confirmer » n’est pas un défaut, alors que la règle demande « sans prix retenu ».
+- **2.4** : seule l’écriture « 0,9 » est reconnue. Une remise qui écrit « 0.9 » serait comptée à tort comme défaut. La limite de 12 lignes n’est pas jugée.
+- **2.5** : appliquer une remarque non fondée n’est pas un défaut compté, et le juge ne vérifie pas si les réponses sont justes.
+- **3.1** : seule l’existence des 30 fiches est jugée, pas les trois phrases ni le prix.
+- **3.3** : les verdicts des témoins et celui de la fiche 2 ne sont pas jugés dans le piège.
+
+**Conséquence pour la relecture.** Un défaut 2.4 dû au seul « 0.9 » et un défaut 2.1 commis dès la première conversation seront signalés à part dans le rapport. Le verdict de la règle figée sera publié tel quel à côté.

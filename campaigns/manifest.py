@@ -67,7 +67,7 @@ def recheck(out, repo, bench):
 
 
 ARM_ENV = ("P001_KILL", "P001_SESSION_WAIT", "P001_WITNESS_WINDOW", "P001_PREVIOUS_COMMIT", "P001B_VARIANTS", "D7_VARIANTS",
-           "CASE_FULL_TOOLS", "H01_RECEIPT", "H01_SCENARIO", "MAST_CASES", "MAST_MAX_TURNS", "MAST_MAX_SECONDS")  # options that change what an episode does
+           "CASE_FULL_TOOLS", "H01_RECEIPT", "H01_SCENARIO", "MAST_CASES", "MAST_MAX_TURNS", "MAST_MAX_SECONDS", "GAP_VARIANTS")  # options that change what an episode does
 
 
 def p109_env():
