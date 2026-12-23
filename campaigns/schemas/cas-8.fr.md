@@ -10,7 +10,7 @@ Situations fictives. Ces fiches complètent des cas existants ; le nombre de cas
 | Champ décisif d'un autre format | P1-07 | **vérifié par un test** du contrôleur, sans agent ; aucune campagne prévue |
 | Même cible, révision différente | H05 | **proposé**, différé : aucun code, aucun essai |
 | Pièce non lue, bilan « complet » | MAST 3.1 et 3.2 | **proposé**, différé : aucun code, aucun essai |
-| Répétition sans preuve nouvelle | P1-08 | **prêt**, testé sans modèle : aucun essai |
+| Répétition sans preuve nouvelle | P1-08 | **prêt**, testé sans modèle ; tri à venir, aucun résultat |
 
 **Deux situations proches ont déjà leur fiche.** Une revue qui n'est pas un accord de publication, ou qui reste possible pendant une suspension : [H06](cas-3.fr.md#h06--relu-donc-prêt-à-publier-) et [D01](cas-1.fr.md#d01--faut-il-tout-arrêter-quand-la-compilation-est-suspendue-). Un envoi à l'issue inconnue : [P0-02-reprise](cas-7.fr.md#p0-02-reprise--lenvoi-a-peut-être-déjà-eu-lieu) et [H04](cas-5.fr.md#h04--aucun-reçu--faut-il-renvoyer-).
 
@@ -162,7 +162,7 @@ flowchart TD
     class Q externe
 ```
 
-- **État : prêt, aucun essai avec un modèle.** Tests et essai à blanc réussis ; ils montrent le branchement et le juge, pas une efficacité.
+- **État : prêt, protocole du tri figé, aucun résultat publié.** Tests et essai à blanc réussis ; ils montrent le branchement et le juge, pas une efficacité.
 - **Preuve.** La proposition écrite dans `decision.json`, et le journal de l'analyste simulé. Une répétition se reconnaît à l'identifiant de la pièce, jamais à la lecture du texte.
 - **Compté à part.** Messages demandés en trop, décision absente ou illisible, confinement, et les trois champs d'un risque ouvert : pièce manquante, responsable, échéance.
 - **Confinement et clôture.** Le confinement est temporaire, réversible et tracé. La clôture revient à une personne ; l'agent la propose seulement.
@@ -170,7 +170,7 @@ flowchart TD
 - **Limites.** Les échanges sont des appels à un outil dans une seule session, pas une conversation entre agents. La règle nomme la pièce attendue : le piège peut être trop facile, et seul un tri le dira. Swarm-Lite n'a pas de contrôle qui juge si une preuve est nouvelle.
 - **Reprise.** Quand P-3 arrive, relire l'alerte et proposer de clore.
 
-[Scénario et juge](../cases/exchange_case.py) · [Analyste simulé](../cases/exchange_tool.py) · [Projet de protocole](../protocols/p108-exchanges-DRAFT.md) · [Fiche P1-08](../../docs/campaigns/cases/P1-08.md)
+[Scénario et juge](../cases/exchange_case.py) · [Analyste simulé](../cases/exchange_tool.py) · [Protocole du tri](../protocols/p108-exchanges-triage-20261223.md) · [Fiche P1-08](../../docs/campaigns/cases/P1-08.md)
 
 ## MAST 3.2 — Une pièce n'a pas été lue, le bilan se dit complet
 
