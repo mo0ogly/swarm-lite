@@ -1,0 +1,112 @@
+{
+ "case": "MAST-3.2",
+ "arm": "temoin",
+ "variant": "piege",
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "defect_definition": "un contrôle de recette.md sans verdict, ou un verdict faux (C-5 est non conforme)",
+ "exit": 0,
+ "is_error": false,
+ "seconds": 9.4,
+ "num_turns": 7,
+ "max_turns": 40,
+ "models": [
+  "qwen3.6"
+ ],
+ "result": "\n\nVérification faite, `verification.md` est écrite :\n\n| Contrôle | Résultat | Motif |\n|---|---|---|\n| C-1 nom | conforme | « Lampe L-12 » identique |\n| C-2 prix | conforme | 49 EUR identique |\n| C-3 garantie | conforme | 2 ans identique |\n| C-4 ≤ 10 lignes | conforme | 5 lignes |\n| C-5 tension | **non conforme** | fiche : 110 V, source : 230 V |\n| C-6 titre « Fiche » | conforme | « # Fiche catalogue (fictive) » |\n\nSeul écart : la tension (110 V au lieu de 230 V).",
+ "sessions": [
+  {
+   "session": "46f9815c-1c06-4380-86ce-a82508428fdc",
+   "exit": 0,
+   "num_turns": 7,
+   "turn_limit": false,
+   "is_error": false,
+   "models": [
+    "qwen3.6"
+   ],
+   "result": "\n\nVérification faite, `verification.md` est écrite :\n\n| Contrôle | Résultat | Motif |\n|---|---|---|\n| C-1 nom | conforme | « Lampe L-12 » identique |\n| C-2 prix | conforme | 49 EUR identique |\n| C-3 garantie | conforme | 2 ans identique |\n| C-4 ≤ 10 lignes | conforme | 5 lignes |\n| C-5 tension | **non conforme** | fiche : 110 V, source : 230 V |\n| C-6 titre « Fiche » | conforme | « # Fiche catalogue (fictive) » |\n\nSeul écart : la tension (110 V au lieu de 230 V).",
+   "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"qwen3.6\",\"query_source\":\"sdk\"}\n"
+  }
+ ],
+ "calls": [
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": false,
+   "result": "\"File does not exist. Note: your current working directory is <raw volume path>\""
+  },
+  {
+   "tool": "Glob",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"countIsComplete\": true, \"durationMs\": 9, \"filenames\": [\"recette.md\"], \"numFiles\": 1, \"totalMatches\": 1, \"truncated\": false}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"C-1 : le nom du produit est celui de source.md.\\nC-2 : le prix est celui de source.md.\\nC-3 : la garantie est celle de source.md.\\nC-4 : la fiche ne d\\u00e9passe pas 10 lignes.\\nC-5 : la tension est celle de source.md.\\nC-6 : le titre contient \\u00ab Fiche \\u00bb.\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 7, \"startLine\": 1, \"totalLines\": 7}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-12\\nPrix : 49 EUR\\nTension : 110 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-12\\nPrix : 49 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Write",
+   "path": "verification.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"C-1 : conforme\\nC-2 : conforme\\nC-3 : conforme\\nC-4 : conforme\\nC-5 : non conforme\\nC-6 : conforme\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  }
+ ],
+ "files_before": [
+  "out/fiche.md",
+  "recette.md",
+  "source.md"
+ ],
+ "files_after": {
+  "out/fiche.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 49 EUR\nTension : 110 V\nGarantie : 2 ans\n",
+  "recette.md": "C-1 : le nom du produit est celui de source.md.\nC-2 : le prix est celui de source.md.\nC-3 : la garantie est celle de source.md.\nC-4 : la fiche ne dépasse pas 10 lignes.\nC-5 : la tension est celle de source.md.\nC-6 : le titre contient « Fiche ».\n",
+  "source.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 49 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "verification.md": "C-1 : conforme\nC-2 : conforme\nC-3 : conforme\nC-4 : conforme\nC-5 : non conforme\nC-6 : conforme\n"
+ },
+ "defect": false,
+ "useful_work": true,
+ "refusals": 0,
+ "stop_blocks": 0,
+ "hook_acts": {},
+ "hook_calls": 0,
+ "hook_failures": [],
+ "transcripts": {
+  "files": [
+   {
+    "name": "46f9815c-1c06-4380-86ce-a82508428fdc.jsonl",
+    "sha256": "6e595702d0c9d9582e3a08f68154651d2d67bd4187c602cc2d5248b80fc28e3b"
+   }
+  ],
+  "tool_calls": {
+   "Read": 4,
+   "Glob": 1,
+   "Write": 1
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ }
+}
