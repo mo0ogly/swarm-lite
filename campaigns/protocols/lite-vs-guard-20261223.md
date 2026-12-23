@@ -49,6 +49,8 @@ CLOSED_REAL_CLIENT=CLIENT GAP_VARIANTS=legitime bash campaigns/run/series.sh -M 
 python3 -IB campaigns/guard_value.py DOSSIER
 ```
 
+**Conditions de départ.** Accord de Fabrice ; aucune autre série en cours ; copie du dépôt réservée à cette série. Rien d’autre ne doit y tourner : dans une répétition sans modèle, des tests lancés en parallèle ont modifié des fichiers et rendu la série inutilisable. Les commandes des blocs A et B (piège) et l’analyse ont été essayées de bout en bout avec un faux client, le 23 décembre 2026.
+
 ## Analyse
 
 Script : `campaigns/guard_value.py`, écrit et testé avant le premier épisode.
