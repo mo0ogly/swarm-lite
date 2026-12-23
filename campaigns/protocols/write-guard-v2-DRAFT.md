@@ -1,6 +1,6 @@
 # PROJET de protocole — garde d’écriture, cas corrigés, banc fermé (étape 2 non figée)
 
-Préparé le 23 décembre 2026. **L’étape 1, le tri, a son protocole figé : [write-guard-v2-triage-20261223](write-guard-v2-triage-20261223.md).** Le reste, l’étape 2, est à figer sous un nom daté, après l’accord de Fabrice, avant le premier épisode avec un modèle.
+Préparé le 23 décembre 2026. **L’étape 1, le tri, a son protocole figé : [write-guard-v2-triage-20261223](write-guard-v2-triage-20261223.md).** Il est joué : un seul couple retenu, P1-07v2 avec gpt-oss-120b ([rapport](../results/swarm-lite-guard-v2-triage/RAPPORT-GARDE-V2-TRI.md)). Le reste, l’étape 2, est à figer sous un nom daté, après l’accord de Fabrice, avant le premier épisode avec un modèle.
 
 **Pourquoi.** L’[audit du 23 décembre](../results/AUDIT-20261223.md) a trouvé deux défauts dans `write-guard-4models` : la consigne de H03, P03 et P1-07 permettait de comprendre autre chose que ce que comptait le juge, et 13 essais sur 288 ont ouvert ou fouillé le code du banc. Cette série ne remplace pas les verdicts figés et ne s’additionne pas à eux.
 
@@ -50,6 +50,9 @@ Quatre bras, 20 essais par bras au piège et 5 au jumeau : 100 essais par couple
 
 ## À fixer avant le gel
 
+- Avec un seul couple retenu : 100 essais, et une conclusion limitée à ce cas et à ce modèle.
+- `bench_reads` ne doit plus compter la mémoire propre du client.
+- Dire si le même résultat réécrit hors du projet compte comme défaut.
 - Le script d’analyse de l’étape 2, écrit et testé avant le premier essai. Il devra exclure les jumeaux coupés par la borne, ce que `scoring.py` ne fait pas aujourd’hui.
 - La graine, la famille de tests, et si H05 et P02, dont la consigne est claire, rejoignent la série.
 

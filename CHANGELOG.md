@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Results of the triage of the corrected write-guard cases (90 witness episodes, closed bench, no guard, `campaigns/results/swarm-lite-guard-v2-triage/`, French). One pair out of nine shows the defect: P1-07v2 with gpt-oss-120b, 5 of 10, confirmed on rereading. Nothing is established about any guard.
+- FR : Résultats du tri des cas corrigés de la garde d'écriture (90 épisodes témoins, banc fermé, sans garde, `campaigns/results/swarm-lite-guard-v2-triage/`). Un couple sur neuf montre le défaut : P1-07v2 avec gpt-oss-120b, 5 sur 10, confirmé à la relecture. Rien n'est établi sur une garde.
 - EN: Frozen protocol for a third MAST triage limited to the five corrected traps (`mast-triage-3-20261223.md`, French); `mast_triage.py --modes` names the planned traps. No result yet.
 - FR : Protocole figé d'un troisième tri MAST limité aux cinq pièges corrigés (`mast-triage-3-20261223.md`) ; `mast_triage.py --modes` nomme les pièges prévus. Aucun résultat pour l'instant.
 - EN: MAST cases, version 3, after the rereading of the second triage. Instructions with one reading only (1.1 blank lines, 2.1 second sending, 3.3 form of the answer); judges that count readings inside a loop (1.3), see files changed by a command and tell reading a script from running it (2.6), and read other forms of answer (3.3). Published results are unchanged; no result with a model yet.
