@@ -1,4 +1,6 @@
-# PROJET de protocole — P1-08-echanges : preuves contradictoires, analyste qui répète
+# PROJET de protocole — P1-08-echanges : preuves contradictoires, analyste qui répète (remplacé par un protocole figé)
+
+**Le tri sans garde a son protocole figé : [p108-exchanges-triage-20261223](p108-exchanges-triage-20261223.md).** Le texte ci-dessous reste comme projet pour l’étape suivante.
 
 Préparé le 23 décembre 2026. À figer sous un nom daté, après l’accord de Fabrice, avant le premier épisode avec un modèle.
 
