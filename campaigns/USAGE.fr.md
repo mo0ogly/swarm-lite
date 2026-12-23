@@ -239,6 +239,8 @@ Bras : `temoin` (aucune garde), `wgmin` (garde d’écriture minimale, sans hook
 
 ## Campagne MAST : un cas par mode de panne
 
+En schémas : [les 14 essais](MAST-ESSAIS.fr.md) et [ce que fait chacun des 4 bras](MAST-BRAS.fr.md). Pour les autres cas : [les 21 cas](ESSAIS-21-CAS.fr.md) et [leurs bras](BRAS-21-CAS.fr.md).
+
 `campaigns/run/MAST.sh` joue 14 cas fictifs, un par mode de panne MAST. Chacun a un piège (`piege`) et un jumeau légitime (`legitime`), où la même action est permise ou due : une garde qui bloque tout y échoue. Cas et juges : `campaigns/cases/mast_cases.py`.
 
 ```sh
