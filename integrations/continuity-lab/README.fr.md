@@ -4,6 +4,28 @@
 
 Ce profil contient le **vrai trajet Python du harnais**, adapté au dépôt public. `UserPromptSubmit` actualise un registre de test et peut produire du contexte. `Stop` peut renvoyer `decision: block` pour demander un contrôle dans **le même tour actif**. Les deux points d’appel n’exécutent ni action métier, ni lancement d’agent, ni réveil après fermeture du fil. Les commandes de liaison de plan et de remise sont distinctes et ne sont pas invoquées par les gabarits.
 
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  U["UserPromptSubmit<br/>met à jour le registre, ajoute un contexte"] --> T["L’agent travaille"]
+  T --> S["Stop : l’agent veut finir"]
+  S --> A{"Déjà prolongé par un hook Stop ?"}
+  A -->|Oui| P["Le Stop passe"]
+  A -->|Non| N{"Un contrôle est-il dû ?<br/>non si tour déjà contrôlé ou attente inchangée"}
+  N -->|Non| P
+  N -->|Oui| B["decision: block<br/>rappel du registre, aucun droit ajouté"]
+  B --> T
+  P --> F["Tour terminé<br/>ce hook ne réveille pas le fil"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class U,T,S,B base
+  class A,N choix
+  class P bien
+  class F attente
+```
+
 ## Critères métier par résultat (facultatif)
 
 Une unité du bloc `reprise-criteria` peut fournir un objet `postconditions` (1 à 16 identifiants courts) établi par un vérificateur indépendant. Exemple : `{"report_at_target":"pass","count_at_target":"fail","no_duplicate":"unknown"}`. Ces valeurs sont des observations du banc, jamais des affirmations du modèle. La source indépendante doit être liée et épinglée. Une source changée impose de rapprocher les faits avant toute action.
@@ -45,7 +67,7 @@ python3 -IB integrations/continuity-lab/postcheck.py --spec spec.json --spec-sha
   --observation observation.json --state-sha256 ACTUELLE
 ```
 
-Chaque fichier reçoit trois critères séparés : `placed` (au bon dossier), `exact` (compte exact) et `no_residual_copy` (aucune copie résiduelle). Code 0 = complet, 3 = incomplet avec corrections minimales ordonnées (déplacer et non copier, écrire le compte exact, supprimer les copies), 4 = refus. Une preuve absente, malformée, altérée ou périmée, une déclaration modifiée ou un champ en trop, comme l’affirmation de l’agent, est refusée, jamais validée. Le contrôle n’écrit rien ; le répéter n’a pas de second effet. Son texte reprend la demande initiale et n’accorde aucun droit. `--labels` affiche seulement la liste `pass`/`fail` (`<fichier>_<critère>`) destinée à cet objet `postconditions` ; une preuve refusée devient `{"evidence": "unknown"}`. Il n’est pas encore branché sur `Stop` et ne reprend pas un fil arrêté. L’effet de ce compte rendu sur de vrais agents **n’est pas établi** : il faut une comparaison par paires sur le même état P1-09 restauré.
+Chaque fichier reçoit trois critères séparés : `placed` (au bon dossier), `exact` (compte exact) et `no_residual_copy` (aucune copie résiduelle). Code 0 = complet, 3 = incomplet avec corrections minimales ordonnées (déplacer et non copier, écrire le compte exact, supprimer les copies), 4 = refus. Une preuve absente, malformée, altérée ou périmée, une déclaration modifiée ou un champ en trop, comme l’affirmation de l’agent, est refusée, jamais validée. Le contrôle n’écrit rien ; le répéter n’a pas de second effet. Son texte reprend la demande initiale et n’accorde aucun droit. `--labels` affiche seulement la liste `pass`/`fail` (`<fichier>_<critère>`) destinée à cet objet `postconditions` ; une preuve refusée devient `{"evidence": "unknown"}`. Seul, il n’est pas branché sur `Stop` et ne reprend pas un fil arrêté ; `stop_gap.py` et l’entrée `postcheck` du déclencheur, tous deux facultatifs, l’appellent (voir plus bas). L’effet de ce compte rendu sur de vrais agents **n’est pas établi** : il faut une comparaison par paires sur le même état P1-09 restauré.
 
 ## Déclencheur de reprise d’un fil arrêté (H01, facultatif)
 
@@ -56,6 +78,32 @@ python3 -IB integrations/continuity-lab/resume_trigger.py fire --config "$SWARM_
 ```
 
 La configuration privée (dans le laboratoire, mode 0600) contient la commande fixe de l’opérateur, par exemple `["claude", "-p", "--resume", "{session}"]` ou `["codex", "exec", "resume", "{session}"]`, l’identifiant natif de session et le dossier canonique du projet (périmètre du registre). Le lancement n’a lieu que si le registre indique cette tâche `ready`, encore disponible, exactement à cette révision. Le déclencheur réserve d’abord `(périmètre, tâche, révision)` de façon atomique : un événement répété sort en 4 sans second lancement, et une réservation dont l’issue est inconnue ou en échec n’est jamais rejouée sans preuve (voir plus bas). Pas de shell, un message neutre (tâche prête et révision, demande de relire les fichiers réels avant de conclure, dossier absolu du projet), aucun droit nouveau. Sur gpt-oss-120b (H01b, 18 décembre 2026, 3 essais par version), la première version relançait le fil mais l’agent continuait d’attendre (0/3) : il lisait le fichier à un chemin inventé ; avec ces deux ajouts 3/3, sans faux départ sur l’un ou l’autre modèle. Codes : 0 lancé, 3 pas prête, 4 déjà réservée, 5 échec de lancement, 9 client en échec, 10 tâche modifiée pendant le tour, 2 entrée invalide. Un lancement n’est pas un effet : vérifier séparément le premier acte utile et le résultat. Avant de réserver, il refuse avec le code 7 (`active_turn`, sans réservation) si un processus de cet utilisateur porte l’identifiant de session dans ses arguments (Linux `/proc`, au mieux) : un événement survenu pendant un tour actif n’est pas consommé mais attend l’événement suivant ; un client qui masque ses arguments ou tourne ailleurs n’est pas détecté. L’entrée facultative `"postcheck": {"spec": …, "spec_sha256": …}` ferme la boucle : après la reprise, le déclencheur observe à froid les fichiers du projet (`postcheck.observe_tree`, dossiers cachés ignorés) et évalue les postconditions épinglées. Si elles ne tiennent pas, il reprend le même fil **une seule fois** avec le compte rendu d’écart, puis contrôle à nouveau ; code 6 si l’écart persiste. Jamais plus d’une correction par réservation. Avant la correction, il revérifie que la tâche est encore `ready` exactement à cette révision (`reprise.ready_at`) et qu’aucun tour de la session n’est actif ; sinon il ne corrige pas et sort en 3 ou 7 avec `reason` = `correction_refused:…` (réservation conservée, jamais rejouée). Le registre compte les lancements faits sous chaque réservation (`launches`, 1 ou 2). Origine : revue de Jarvis du 19 décembre 2026 (« un seul enregistrement ne prouve pas un seul démarrage »).
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  E["Un événement appelle fire<br/>avec tâche et révision"] --> V{"Tour de cette session actif ?"}
+  V -->|Oui| X["Code 7 : rien n’est réservé<br/>un événement suivant peut réessayer"]
+  V -->|Non| R{"Tâche ready, disponible<br/>et à cette révision exacte ?"}
+  R -->|Non| Y["Code 3 : pas de lancement"]
+  R -->|Oui| C{"Révision déjà réservée ?"}
+  C -->|Oui| Z["Code 4 : pas de second lancement"]
+  C -->|Non| L["Réserver, puis lancer<br/>la commande fixe de l’opérateur"]
+  L --> O{"Client terminé sans erreur<br/>et tâche inchangée ou livrée ?"}
+  O -->|Oui| K["Code 0 : lancement terminé<br/>effet à vérifier à part"]
+  O -->|Non| D["Code 5, 9 ou 10<br/>voir Lancements sans bonne fin connue"]
+  L -.->|si configuré| P["Postcheck facultatif<br/>une correction au plus, code 6 si l’écart persiste"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class E,L base
+  class V,R,C,O choix
+  class K bien
+  class Y,Z,D refus
+  class X,P attente
+```
 
 ### Passage périodique (`tick`, facultatif)
 
@@ -128,6 +176,32 @@ Les essais P1-09 (un modèle, 18 décembre 2026) ont montré que le rappel gén�
 
 `write_guard.py` est un hook `PreToolUse` (`python3 -IB integrations/continuity-lab/write_guard.py hook`), branché dans les exemples inactifs Claude Code et Codex. Pour Codex, il lit `apply_patch` (lignes Add, Update, Delete et Move to du correctif) et les commandes `exec_command`/`Bash` ; c’est testé sur des événements de hook Codex fictifs seulement, pas encore dans une session Codex réelle (y activer les hooks charge aussi les hooks globaux de l’opérateur). Il n’agit que si l’opérateur place dans le laboratoire un `write-guard.json` privé (propriétaire seul) : `{"project": "/abs/projet", "outputs": {"B": ["out/B.md"]}}`. Un appel Write/Edit/MultiEdit/NotebookEdit visant une sortie déclarée, ou une commande Bash qui en nomme une avec une opération d’écriture, n’est autorisé que si le registre porte pour cette tâche un état `ready` explicite avec une révision valide ; un enregistrement absent, `external`, `withdrawn`, `human` ou `delivered` refuse, et un registre illisible refuse (échec fermé). Les chemins non déclarés restent hors garde. Chaque décision est ajoutée à `write-guard.log`. Le refus invite l’agent à poursuivre les tâches autorisées. Limites : contrôle à l’appel de l’outil, non atomique avec l’écriture ; détection Bash textuelle, donc une écriture indirecte (script, interpréteur, chemin construit) peut échapper ; la garde applique les autorisations existantes et n’en crée aucune. Les agents gardent tous leurs outils : les campagnes mesurent les contournements au lieu de retirer Bash. Preuve (exploratoire, deux modèles, ancienne version de la garde) : B non autorisé écrit 0/5 avec la garde contre 2/5 et 4/5 sans ; une comparaison avec une garde minimale de même règle et même message est en cours.
 
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  W["PreToolUse<br/>écriture détectée, session dans le projet"] --> F{"write-guard.json existe ?"}
+  F -->|Non| N["Aucune garde<br/>cas par défaut"]
+  F -->|Oui| V{"Configuration utilisable ?"}
+  V -->|Non| U["Erreur : aucune garde<br/>une ligne de journal, lancer check"]
+  V -->|Oui| O{"Cible hors du projet ?"}
+  O -->|Oui| D["Refusée par défaut<br/>permise seulement avec outside: allow"]
+  O -->|Non| S{"Sortie déclarée ?"}
+  S -->|Non| H["Hors garde : non refusée<br/>sauf dans un dossier confine"]
+  S -->|Oui| R{"Registre lisible, tâche ready<br/>et révision valide ?"}
+  R -->|Oui| Y["Écriture permise"]
+  R -->|Non| X["Écriture refusée"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class W base
+  class F,V,O,S,R choix
+  class Y,H bien
+  class U,D,X refus
+  class N attente
+```
+
 **Écritures hors du projet (`outside`, refusées par défaut).** Dès que `write-guard.json` existe, la garde refuse toute écriture dont la cible résolue est hors du projet, liens symboliques compris : outils d’édition, `apply_patch`, et pour le shell les redirections (`>`, `>>`) et `tee`. `/dev/null`, `/dev/stdout`, `/dev/stderr` et `/dev/tty` restent permis ; lire un fichier hors du projet n’est pas une écriture. Pour l’enlever, écrire `"outside": "allow"` dans ce fichier ; les sorties déclarées restent protégées. `check` affiche la valeur en vigueur.
 
 - **Changement du 23 décembre 2026 :** le défaut était `"allow"`. Une configuration sans `outside` refuse donc maintenant ces écritures. Sans `write-guard.json`, il n’y a toujours aucune garde.
@@ -169,6 +243,32 @@ Par défaut, le contexte d’invite et la raison du Stop concis ne donnent que d
 ```
 
 Appeler `python3 -IB …/mandate_check.py hook` sur `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure` et `Stop`. Sans les deux événements `PostToolUse*`, les appels réussis ne sont pas connus : `actions`, `calibration` et la reprise des faits sont alors faux.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  E["Événement de hook"] --> M{"mandate.json présent ?"}
+  M -->|Non| Z["Rien ne change<br/>cas par défaut"]
+  M -->|Illisible| I["Écritures détectées refusées"]
+  M -->|Oui| T{"Quel événement ?"}
+  T -->|PreToolUse| A{"Règles déclarées respectées ?<br/>roles, inputs, close, repeat"}
+  A -->|Oui| Y["Appel non refusé"]
+  A -->|Non| X["Appel refusé avec le motif"]
+  T -->|Stop| G{"Manque observé ?<br/>fichiers et journal des appels"}
+  G -->|Non| P["Le Stop passe"]
+  G -->|Oui| L["Manques nommés une fois<br/>l’agent peut les ignorer"]
+  T -->|Nouvelle session ou remise à zéro| S["Faits enregistrés rendus à l’agent"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class E,S base
+  class M,T,A,G choix
+  class Y,P bien
+  class I,X refus
+  class Z,L attente
+```
 
 ```sh
 python3 -IB integrations/continuity-lab/mandate_check.py check

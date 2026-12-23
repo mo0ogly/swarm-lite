@@ -10,6 +10,7 @@ The problem I was trying to solve: when an already authorized task becomes ready
 A workflow describes how one task moves forward: start with an objective, read the inputs, produce a result, and check it. Orchestration adds questions across tasks and agents: which dependencies have been met? Who may act, within what scope, and until when? Who receives the result? What evidence justifies moving on? Tool selection can already orchestrate calls; here, orchestration means coordinating work and responsibilities.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
   subgraph W["Workflow · within one task"]
     A["Objective"] --> B["Steps"] --> C["Checked result"]
@@ -17,7 +18,13 @@ flowchart LR
   subgraph O["Orchestration · across tasks"]
     D["Dependencies and mandate"] --> E["Who can take over?"] --> F["Handoff and evidence"] --> G["Proceed, wait, or escalate"]
   end
-  C -. "result to hand over" .-> F
+  C -.->|result to hand over| F
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  class A,B,D,F,G base
+  class E choix
+  class C bien
 ```
 
 ## What the Swarm case exposed
@@ -33,16 +40,21 @@ The [Swarm case study](https://swarm-agentic.com/articles/swarm-orchestration-ha
 In [AnchorOpt, §3.1 and Fig. 1](https://arxiv.org/html/2612.25069v1), an anchor specifies the place of intervention together with a signal, policy and operator. A **hook** is a way to invoke code at an event; **the hook and its handler** can together serve an anchor-like role. The words are not synonyms: a hook alone does not establish that the signal is relevant or that the policy is effective. The authors experiment with optimizing controls around existing loops. AnchorOps is the name of our diagnostic method, not the authors’ optimizer.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
   subgraph S["Swarm · case-study context"]
     A["Active turn / Stop event"] --> B["Python check / ledger"]
     B --> C["Coordinator · assignment review"]
-    C -. "ambiguous trace" .-> D["AnchorOps · diagnosis"]
+    C -.->|ambiguous trace| D["AnchorOps · diagnosis"]
   end
   subgraph L["Swarm-Lite · standalone demo"]
     E["Synthetic JSONL file"] --> F["Offline validation and summary"]
     F --> G["What is recorded / what is missing"]
   end
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class A,B,C,E,F,G base
+  class D attente
 ```
 
 Take a messaging example: if Swarm acknowledges a Dot message, that receipt shows the message reached the recipient and got a response. It does not show that a turn wakes without a prompt, that a ready task starts exactly once, or that it has an external effect. In the public case study, a review result arrived before `Stop`; that hook could not have caused the review. A hook that is not invoked after a thread closes cannot wake that thread by itself.
@@ -50,10 +62,15 @@ Take a messaging example: if Swarm acknowledges a Dot message, that receipt show
 ## An evidence ladder, not a confidence score
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
   A["Event accepted"] --> B["Decision recorded"] --> C["Action observed"] --> D["Effect reported as confirmed"]
-  C -. "not enough" .-> E["Independently verified external effect"]
-  D -. "also not enough" .-> E
+  C -.->|not enough| E["Independently verified external effect"]
+  D -.->|also not enough| E
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class A,B,C,D base
+  class E attente
 ```
 
 The first four boxes are structured claims, not authenticity attestations. Parent IDs tie steps to the same task and revision. If the selected trace is missing or branches, the summary returns `unknown` rather than choosing an answer. It authenticates nobody, does not query any host or target, does not verify signatures, and makes no authorization decisions.

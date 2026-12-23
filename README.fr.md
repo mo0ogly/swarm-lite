@@ -10,6 +10,35 @@ Le lecteur de Swarm-Lite lit une trace locale au format JSON Lines pour répondr
 
 **Swarm-Lite** permet d’utiliser hors ligne deux briques : un lecteur de traces et un contrôleur SQLite local qui vérifie les dépendances, l’autorisation pour une révision précise et l’unicité de la prise en charge. La démo se lance manuellement sur des données fictives. Elle ne fait pas tourner le harnais d’origine de Swarm, ne lance pas d’agents, ne reprend pas un fil arrêté et ne vérifie pas indépendamment les effets externes.
 
+Le schéma montre le [laboratoire de continuité](integrations/continuity-lab/README.fr.md), un module à part et facultatif : rien n’y est actif après un clone. Son registre est distinct de celui du contrôleur. Le lecteur de traces et le contrôleur n’utilisent aucun hook.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  A["Agent dans un tour actif"] --> H["Hooks facultatifs<br/>désactivés par défaut"]
+  O["Opérateur ou source d’événements<br/>enregistre une décision"] --> L["Registre SQLite du laboratoire<br/>tâche, révision, état"]
+  L --> H
+  H -->|fin de tour| S["Rappel au Stop<br/>dans le même tour"]
+  S --> A
+  H -->|écriture| G{"Garde d’écriture facultative<br/>tâche de cette sortie prête ?"}
+  G -->|Oui| W["Écriture permise"]
+  G -->|Non| N["Écriture refusée"]
+  L --> R{"Déclencheur de reprise facultatif<br/>prête, révision exacte, jamais prise ?"}
+  R -->|Oui| F["Même fil arrêté relancé<br/>une fois par prise"]
+  R -->|Non| X["Aucun lancement"]
+  F --> A
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class O,L,A,S base
+  class G,R choix
+  class W,F bien
+  class N,X refus
+  class H attente
+```
+
 [Architecture : Swarm et Swarm-Lite](docs/orchestration.fr.md) · [12 cas documentés](docs/retex-lab.fr.md) · [9 familles de scénarios à qualifier](docs/retex-gaps.fr.md)
 
 ## Lancer la campagne RETEX

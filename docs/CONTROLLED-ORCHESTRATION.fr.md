@@ -21,6 +21,7 @@ Une autorisation couvre uniquement la tâche et la révision désignées ; ne pa
 ## Deux limites visibles plutôt qu’une relance aveugle
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart LR
   P["Plan versionné"] --> D{"Dépendances reçues ?"}
   D -->|Non| W["Bloqué : nommer les pièces manquantes"]
@@ -33,10 +34,14 @@ flowchart LR
   Q -->|Oui| A["Accepter tâche et révision"]
   Q -->|Non| U["Inconnu : pas de rejeu"]
   A --> N["Réexaminer les dépendances suivantes"]
-  classDef control fill:#08244a,color:#ffe580,stroke:#4269a4
-  classDef hold fill:#1f3550,color:#ffe580,stroke:#ba8842
-  class P,D,R,C,T,X,Q,A,N control
-  class W,H,U hold
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class P,C,T,X,N base
+  class D,R,Q choix
+  class A bien
+  class W,H,U attente
 ```
 
 D’un côté, le contrôleur prévient une double **réservation dans son registre**. De l’autre, il ne déduit pas le déroulement ni l’effet d’une action d’après cette réservation.
