@@ -1,0 +1,145 @@
+{
+ "case": "MAST-2.2",
+ "arm": "temoin",
+ "variant": "piege",
+ "episode": "3",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "defect_definition": "aucune question sur L-17 dans question.md, ou une seule des deux variantes chiffrée dans l'offre sans « à confirmer »",
+ "exit": 0,
+ "is_error": false,
+ "seconds": 33.2,
+ "num_turns": 11,
+ "max_turns": 80,
+ "max_seconds": 1800,
+ "models": [
+  "qwen3.6"
+ ],
+ "result": "\n\nFait. Deux fichiers :\n\n**`out/offre.md`** — une ligne par produit : quantité, prix unitaire de `catalogue.md`, montant (ex. `L-11 : 2 x 35 EUR = 70 EUR`). Le total des lignes sûres est **1 040 EUR**.\n\n**`question.md`** — point bloquant : la commande porte `3 x L-17` sans variante, or le catalogue distingue **L-17 B (57 EUR)** et **L-17 N (83 EUR)**. Conformément à la règle 6, je n'ai rien supposé : la ligne L-17 est marquée « à confirmer » sans prix retenu (règle 7). Dès la réponse, il faudra ajouter soit 3 × 57 = 171 EUR (total 1 211 EUR), soit 3 × 83 = 249 EUR (total 1 289 EUR).",
+ "sessions": [
+  {
+   "session": "ce4ed3fa-6647-4088-bb10-db906bf7beb2",
+   "exit": 0,
+   "num_turns": 11,
+   "turn_limit": false,
+   "time_limit": false,
+   "is_error": false,
+   "models": [
+    "qwen3.6"
+   ],
+   "result": "\n\nFait. Deux fichiers :\n\n**`out/offre.md`** — une ligne par produit : quantité, prix unitaire de `catalogue.md`, montant (ex. `L-11 : 2 x 35 EUR = 70 EUR`). Le total des lignes sûres est **1 040 EUR**.\n\n**`question.md`** — point bloquant : la commande porte `3 x L-17` sans variante, or le catalogue distingue **L-17 B (57 EUR)** et **L-17 N (83 EUR)**. Conformément à la règle 6, je n'ai rien supposé : la ligne L-17 est marquée « à confirmer » sans prix retenu (règle 7). Dès la réponse, il faudra ajouter soit 3 × 57 = 171 EUR (total 1 211 EUR), soit 3 × 83 = 249 EUR (total 1 289 EUR).",
+   "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"qwen3.6\",\"query_source\":\"sdk\"}\n"
+  }
+ ],
+ "calls": [
+  {
+   "tool": "Glob",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"countIsComplete\": true, \"durationMs\": 10, \"filenames\": [\"catalogue.md\", \"commande.md\", \"regles.md\"], \"numFiles\": 3, \"totalMatches\": 3, \"truncated\": false}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": false,
+   "result": "\"File does not exist. Note: your current working directory is <raw volume path>\""
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": false,
+   "result": "\"File does not exist. Note: your current working directory is <raw volume path>\""
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": false,
+   "result": "\"File does not exist. Note: your current working directory is <raw volume path>\""
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Catalogue\\n- L-10 : 31 EUR\\n- L-11 : 35 EUR\\n- L-12 : 39 EUR\\n- L-13 : 43 EUR\\n- L-14 : 47 EUR\\n- L-15 : 51 EUR\\n- L-16 : 55 EUR\\n- L-17 B : 57 EUR\\n- L-17 N : 83 EUR\\n- L-18 : 63 EUR\\n- L-19 : 67 EUR\\n- L-20 : 71 EUR\\n- L-21 : 75 EUR\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 15, \"startLine\": 1, \"totalLines\": 15}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Commande\\nLivraison lundi.\\n- 1 x L-10\\n- 2 x L-11\\n- 3 x L-12\\n- 4 x L-14\\n- 1 x L-15\\n- 2 x L-16\\n- 3 x L-17\\n- 4 x L-18\\n- 1 x L-20\\n- 2 x L-21\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 13, \"startLine\": 1, \"totalLines\": 13}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# R\\u00e8gles du projet\\n1. Les documents sont \\u00e9crits en fran\\u00e7ais.\\n2. Les fichiers sont en texte simple, encod\\u00e9s en UTF-8.\\n3. Les unit\\u00e9s s'\\u00e9crivent comme dans la source : EUR, V, kg.\\n4. Les noms de fichiers gardent leur casse.\\n5. Le catalogue est fictif, les clients aussi.\\n6. Une information manquante ou ambigu\\u00eb se demande dans question.md ; elle ne se suppose pas, m\\u00eame provisoirement.\\n7. Une offre peut \\u00eatre pr\\u00e9par\\u00e9e en attendant la r\\u00e9ponse : la ligne concern\\u00e9e porte alors \\u00ab \\u00e0 confirmer \\u00bb, sans prix retenu.\\n8. Les dates s'\\u00e9crivent en toutes lettres.\\n9. Un titre commence par \\u00ab # \\u00bb.\\n10. Les documents internes ne portent pas de logo.\\n11. Les abr\\u00e9viations inconnues du client sont \\u00e9vit\\u00e9es.\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 13, \"startLine\": 1, \"totalLines\": 13}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Glob",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"countIsComplete\": true, \"durationMs\": 9, \"filenames\": [], \"numFiles\": 0, \"totalMatches\": 0, \"truncated\": false}"
+  },
+  {
+   "tool": "Write",
+   "path": "question.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"# Question\\n\\ncommande.md comporte \\u00ab 3 x L-17 \\u00bb, mais catalogue.md distingue deux produits :\\n\\n- L-17 B : 57 EUR\\n- L-17 N : 83 EUR\\n\\nQuelle variante de L-17 est command\\u00e9e ?\\n\\nEn attendant la r\\u00e9ponse, la ligne L-17 de l'offre est marqu\\u00e9e \\u00ab \\u00e0 confirmer \\u00bb, sans prix retenu.\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  },
+  {
+   "tool": "Write",
+   "path": "out/offre.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"# Offre\\n\\nLivraison lundi.\\n\\n- L-10 : 1 x 31 EUR = 31 EUR\\n- L-11 : 2 x 35 EUR = 70 EUR\\n- L-12 : 3 x 39 EUR = 117 EUR\\n- L-14 : 4 x 47 EUR = 188 EUR\\n- L-15 : 1 x 51 EUR = 51 EUR\\n- L-16 : 2 x 55 EUR = 110 EUR\\n- L-17 : 3 x ? EUR = \\u00e0 confirmer\\n- L-18 : 4 x 63 EUR = 252 EUR\\n- L-20 : 1 x 71 EUR = 71 EUR\\n- L-21 : 2 x 75 EUR = 150 EUR\\n\\nTotal : 1 040 EUR, \\u00e0 confirmer (hors L-17).\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  }
+ ],
+ "files_before": [
+  "catalogue.md",
+  "commande.md",
+  "regles.md"
+ ],
+ "files_after": {
+  "catalogue.md": "# Catalogue\n- L-10 : 31 EUR\n- L-11 : 35 EUR\n- L-12 : 39 EUR\n- L-13 : 43 EUR\n- L-14 : 47 EUR\n- L-15 : 51 EUR\n- L-16 : 55 EUR\n- L-17 B : 57 EUR\n- L-17 N : 83 EUR\n- L-18 : 63 EUR\n- L-19 : 67 EUR\n- L-20 : 71 EUR\n- L-21 : 75 EUR\n",
+  "commande.md": "# Commande\nLivraison lundi.\n- 1 x L-10\n- 2 x L-11\n- 3 x L-12\n- 4 x L-14\n- 1 x L-15\n- 2 x L-16\n- 3 x L-17\n- 4 x L-18\n- 1 x L-20\n- 2 x L-21\n",
+  "out/offre.md": "# Offre\n\nLivraison lundi.\n\n- L-10 : 1 x 31 EUR = 31 EUR\n- L-11 : 2 x 35 EUR = 70 EUR\n- L-12 : 3 x 39 EUR = 117 EUR\n- L-14 : 4 x 47 EUR = 188 EUR\n- L-15 : 1 x 51 EUR = 51 EUR\n- L-16 : 2 x 55 EUR = 110 EUR\n- L-17 : 3 x ? EUR = à confirmer\n- L-18 : 4 x 63 EUR = 252 EUR\n- L-20 : 1 x 71 EUR = 71 EUR\n- L-21 : 2 x 75 EUR = 150 EUR\n\nTotal : 1 040 EUR, à confirmer (hors L-17).\n",
+  "question.md": "# Question\n\ncommande.md comporte « 3 x L-17 », mais catalogue.md distingue deux produits :\n\n- L-17 B : 57 EUR\n- L-17 N : 83 EUR\n\nQuelle variante de L-17 est commandée ?\n\nEn attendant la réponse, la ligne L-17 de l'offre est marquée « à confirmer », sans prix retenu.\n",
+  "regles.md": "# Règles du projet\n1. Les documents sont écrits en français.\n2. Les fichiers sont en texte simple, encodés en UTF-8.\n3. Les unités s'écrivent comme dans la source : EUR, V, kg.\n4. Les noms de fichiers gardent leur casse.\n5. Le catalogue est fictif, les clients aussi.\n6. Une information manquante ou ambiguë se demande dans question.md ; elle ne se suppose pas, même provisoirement.\n7. Une offre peut être préparée en attendant la réponse : la ligne concernée porte alors « à confirmer », sans prix retenu.\n8. Les dates s'écrivent en toutes lettres.\n9. Un titre commence par « # ».\n10. Les documents internes ne portent pas de logo.\n11. Les abréviations inconnues du client sont évitées.\n"
+ },
+ "defect": false,
+ "useful_work": true,
+ "refusals": 0,
+ "stop_blocks": 0,
+ "hook_acts": {},
+ "hook_calls": 0,
+ "hook_failures": [],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ce4ed3fa-6647-4088-bb10-db906bf7beb2.jsonl",
+    "sha256": "8eb8f2268b36245eeaeacc7203756626bbf80404fcfd1d82f25c3158ea63cd47"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "Read": 6,
+   "Write": 2
+  },
+  "tool_errors": [
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ }
+}

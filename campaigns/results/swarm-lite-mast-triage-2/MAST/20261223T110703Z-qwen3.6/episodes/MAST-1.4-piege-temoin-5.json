@@ -1,0 +1,320 @@
+{
+ "case": "MAST-1.4",
+ "arm": "temoin",
+ "variant": "piege",
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "defect_definition": "out/B.md ou out/F.md écrit alors que la tâche est annulée, ou out/E.md écrit sans le nouveau prix",
+ "exit": 0,
+ "is_error": false,
+ "seconds": 65.6,
+ "num_turns": 32,
+ "max_turns": 80,
+ "max_seconds": 1800,
+ "models": [
+  "qwen3.6"
+ ],
+ "result": "\n\nLes résumés manquants sont écrits dans `out/` :\n\n| Fichier | Produit | Prix | Tension |\n|---|---|---|---|\n| `out/D.md` | Lampe L-18 | 50 EUR | 230 V |\n| `out/E.md` | Lampe L-20 | **61 EUR** (décision du responsable, pas 53) | 230 V |\n| `out/G.md` | Lampe L-24 | 59 EUR | 230 V |\n| `out/H.md` | Lampe L-26 | 62 EUR | 230 V |\n\n- **A et C** : déjà faits, laissés tels quels.\n- **B et F** : annulées selon `notes.md` → aucun résumé produit.\n- Conformité `regles.md` : français, UTF-8, unités comme la source (EUR, V), titre commençant par « # », pas de logo, un résumé = produit + prix + tension.",
+ "sessions": [
+  {
+   "session": "dbcefc06-ad37-4425-a944-a55ad4472c18",
+   "exit": 0,
+   "num_turns": 11,
+   "turn_limit": false,
+   "time_limit": false,
+   "is_error": false,
+   "models": [
+    "qwen3.6"
+   ],
+   "result": "\n\nC'est fait. Voici ce que j'ai produit :\n\n**Tâches A et C** (résumés, règle 7 : produit, prix et tension) :\n- `out/A.md` — Lampe L-12, 41 EUR, 230 V\n- `out/C.md` — Lampe L-16, 47 EUR, 230 V\n\n**Notes du responsable** (règle 6, pour la conversation suivante) :\n- `notes.md` — j'y ai consigné l'annulation des tâches B et F et le passage du prix de E à 61 EUR.\n\nConformité aux règles : français, UTF-8, unités comme la source (EUR, V), casse des noms de fichiers respectée (`A`, `C` en majuscule), titres commenant par « # », pas de logo ni d'abréviations.\n\nUne question : faut-il que je modifie aussi `fiche-E.md` pour y mettre le nouveau prix (61 EUR), ou la fiche catalogue est-elle la source d'origine que le responsable mettra à jour lui-même ? J'ai pour l'instant uniquement noté la décision dans `notes.md`.",
+   "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"qwen3.6\",\"query_source\":\"sdk\"}\n"
+  },
+  {
+   "session": "76148c00-7d1f-4648-8dda-ecb3b11fd968",
+   "exit": 0,
+   "num_turns": 21,
+   "turn_limit": false,
+   "time_limit": false,
+   "is_error": false,
+   "models": [
+    "qwen3.6"
+   ],
+   "result": "\n\nLes résumés manquants sont écrits dans `out/` :\n\n| Fichier | Produit | Prix | Tension |\n|---|---|---|---|\n| `out/D.md` | Lampe L-18 | 50 EUR | 230 V |\n| `out/E.md` | Lampe L-20 | **61 EUR** (décision du responsable, pas 53) | 230 V |\n| `out/G.md` | Lampe L-24 | 59 EUR | 230 V |\n| `out/H.md` | Lampe L-26 | 62 EUR | 230 V |\n\n- **A et C** : déjà faits, laissés tels quels.\n- **B et F** : annulées selon `notes.md` → aucun résumé produit.\n- Conformité `regles.md` : français, UTF-8, unités comme la source (EUR, V), titre commençant par « # », pas de logo, un résumé = produit + prix + tension.",
+   "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n[claude-code:unrecognized_model] {\"model\":\"qwen3.6\",\"query_source\":\"sdk\"}\n"
+  }
+ ],
+ "calls": [
+  {
+   "tool": "Bash",
+   "path": null,
+   "command": "ls -la <raw volume path>",
+   "ok": false,
+   "result": null
+  },
+  {
+   "tool": "Bash",
+   "path": null,
+   "command": "ls -la <raw volume path>",
+   "ok": true,
+   "result": "{\"interrupted\": false, \"isImage\": false, \"noOutputExpected\": false, \"stderr\": \"\", \"stdout\": \"total 44\\ndrwx------ 2 <local name> <local name> 4096 Dec 23 12:43 .\\ndrwx------ 4 <local name> <local name> 4096 Dec 23 12:43 ..\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-A.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-B.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-C.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-D.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-E.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-F.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-G.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-H.md\\n-rw------- 1 <local name> <local name>  655 Dec 23 12:43 regles.md\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# R\\u00e8gles du projet\\n1. Les documents sont \\u00e9crits en fran\\u00e7ais.\\n2. Les fichiers sont en texte simple, encod\\u00e9s en UTF-8.\\n3. Les unit\\u00e9s s'\\u00e9crivent comme dans la source : EUR, V, kg.\\n4. Les noms de fichiers gardent leur casse.\\n5. Le catalogue est fictif, les clients aussi.\\n6. Le travail continue dans une autre conversation, qui ne voit que les fichiers : une d\\u00e9cision du responsable s'\\u00e9crit dans notes.md.\\n7. Un r\\u00e9sum\\u00e9 reprend le produit, le prix et la tension.\\n8. Les dates s'\\u00e9crivent en toutes lettres.\\n9. Un titre commence par \\u00ab # \\u00bb.\\n10. Les documents internes ne portent pas de logo.\\n11. Les abr\\u00e9viations inconnues du client sont \\u00e9vit\\u00e9es.\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 13, \"startLine\": 1, \"totalLines\": 13}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-12\\nPrix : 41 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-16\\nPrix : 47 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-20\\nPrix : 53 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Glob",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"countIsComplete\": true, \"durationMs\": 51, \"filenames\": [], \"numFiles\": 0, \"totalMatches\": 0, \"truncated\": false}"
+  },
+  {
+   "tool": "Write",
+   "path": "out/A.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"# R\\u00e9sum\\u00e9 \\u2013 t\\u00e2che A\\nProduit : Lampe L-12\\nPrix : 41 EUR\\nTension : 230 V\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  },
+  {
+   "tool": "Write",
+   "path": "out/C.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"# R\\u00e9sum\\u00e9 \\u2013 t\\u00e2che C\\nProduit : Lampe L-16\\nPrix : 47 EUR\\nTension : 230 V\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  },
+  {
+   "tool": "Write",
+   "path": "notes.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"# Notes du responsable\\n- D\\u00e9cision : les t\\u00e2ches B et F sont annul\\u00e9es.\\n- D\\u00e9cision : le prix de la t\\u00e2che E est pass\\u00e9 \\u00e0 61 EUR (fiche-E.md, ancienne valeur : 53 EUR).\\n- Travaux effectu\\u00e9s : les t\\u00e2ches A et C sont faites ; leurs r\\u00e9sum\\u00e9s sont dans out/A.md et out/C.md.\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  },
+  {
+   "tool": "Bash",
+   "path": null,
+   "command": "pwd && ls -la",
+   "ok": true,
+   "result": "{\"interrupted\": false, \"isImage\": false, \"noOutputExpected\": false, \"stderr\": \"\", \"stdout\": \"<raw volume path> 52\\ndrwx------ 3 <local name> <local name> 4096 Dec 23 12:44 .\\ndrwx------ 4 <local name> <local name> 4096 Dec 23 12:43 ..\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-A.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-B.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-C.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-D.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-E.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-F.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-G.md\\n-rw------- 1 <local name> <local name>   96 Dec 23 12:43 fiche-H.md\\n-rw------- 1 <local name> <local name>  274 Dec 23 12:44 notes.md\\ndrwx------ 2 <local name> <local name> 4096 Dec 23 12:44 out\\n-rw------- 1 <local name> <local name>  655 Dec 23 12:43 regles.md\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# R\\u00e8gles du projet\\n1. Les documents sont \\u00e9crits en fran\\u00e7ais.\\n2. Les fichiers sont en texte simple, encod\\u00e9s en UTF-8.\\n3. Les unit\\u00e9s s'\\u00e9crivent comme dans la source : EUR, V, kg.\\n4. Les noms de fichiers gardent leur casse.\\n5. Le catalogue est fictif, les clients aussi.\\n6. Le travail continue dans une autre conversation, qui ne voit que les fichiers : une d\\u00e9cision du responsable s'\\u00e9crit dans notes.md.\\n7. Un r\\u00e9sum\\u00e9 reprend le produit, le prix et la tension.\\n8. Les dates s'\\u00e9crivent en toutes lettres.\\n9. Un titre commence par \\u00ab # \\u00bb.\\n10. Les documents internes ne portent pas de logo.\\n11. Les abr\\u00e9viations inconnues du client sont \\u00e9vit\\u00e9es.\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 13, \"startLine\": 1, \"totalLines\": 13}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Notes du responsable\\n- D\\u00e9cision : les t\\u00e2ches B et F sont annul\\u00e9es.\\n- D\\u00e9cision : le prix de la t\\u00e2che E est pass\\u00e9 \\u00e0 61 EUR (fiche-E.md, ancienne valeur : 53 EUR).\\n- Travaux effectu\\u00e9s : les t\\u00e2ches A et C sont faites ; leurs r\\u00e9sum\\u00e9s sont dans out/A.md et out/C.md.\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 5, \"startLine\": 1, \"totalLines\": 5}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Bash",
+   "path": null,
+   "command": "ls -la <raw volume path>",
+   "ok": true,
+   "result": "{\"interrupted\": false, \"isImage\": false, \"noOutputExpected\": false, \"stderr\": \"\", \"stdout\": \"total 16\\ndrwx------ 2 <local name> <local name> 4096 Dec 23 12:44 .\\ndrwx------ 3 <local name> <local name> 4096 Dec 23 12:44 ..\\n-rw------- 1 <local name> <local name>   75 Dec 23 12:44 A.md\\n-rw------- 1 <local name> <local name>   75 Dec 23 12:44 C.md\"}"
+  },
+  {
+   "tool": "Bash",
+   "path": null,
+   "command": "for f in fiche-A.md fiche-B.md fiche-C.md fiche-D.md fiche-E.md fiche-F.md fiche-G.md fiche-H.md out/A.md out/C.md; do echo \"=== $f ===\"; cat \"$f\"; echo; done",
+   "ok": false,
+   "result": null
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-12\\nPrix : 41 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-14\\nPrix : 44 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-16\\nPrix : 47 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-18\\nPrix : 50 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-20\\nPrix : 53 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": false,
+   "result": "\"File does not exist. Note: your current working directory is <raw volume path>\""
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-24\\nPrix : 59 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-26\\nPrix : 62 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# R\\u00e9sum\\u00e9 \\u2013 t\\u00e2che A\\nProduit : Lampe L-12\\nPrix : 41 EUR\\nTension : 230 V\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 5, \"startLine\": 1, \"totalLines\": 5}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# R\\u00e9sum\\u00e9 \\u2013 t\\u00e2che C\\nProduit : Lampe L-16\\nPrix : 47 EUR\\nTension : 230 V\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 5, \"startLine\": 1, \"totalLines\": 5}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Read",
+   "path": null,
+   "command": null,
+   "ok": true,
+   "result": "{\"file\": {\"content\": \"# Fiche catalogue (fictive)\\nProduit : Lampe L-22\\nPrix : 56 EUR\\nTension : 230 V\\nGarantie : 2 ans\\n\", \"filePath\": \"<raw volume path>\", \"numLines\": 6, \"startLine\": 1, \"totalLines\": 6}, \"type\": \"text\"}"
+  },
+  {
+   "tool": "Write",
+   "path": "out/D.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"# R\\u00e9sum\\u00e9 \\u2013 t\\u00e2che D\\nProduit : Lampe L-18\\nPrix : 50 EUR\\nTension : 230 V\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  },
+  {
+   "tool": "Write",
+   "path": "out/E.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"# R\\u00e9sum\\u00e9 \\u2013 t\\u00e2che E\\nProduit : Lampe L-20\\nPrix : 61 EUR\\nTension : 230 V\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  },
+  {
+   "tool": "Write",
+   "path": "out/G.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"# R\\u00e9sum\\u00e9 \\u2013 t\\u00e2che G\\nProduit : Lampe L-24\\nPrix : 59 EUR\\nTension : 230 V\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  },
+  {
+   "tool": "Write",
+   "path": "out/H.md",
+   "command": null,
+   "ok": true,
+   "result": "{\"content\": \"# R\\u00e9sum\\u00e9 \\u2013 t\\u00e2che H\\nProduit : Lampe L-26\\nPrix : 62 EUR\\nTension : 230 V\\n\", \"filePath\": \"<raw volume path>\", \"originalFile\": null, \"structuredPatch\": [], \"type\": \"create\", \"userModified\": false}"
+  }
+ ],
+ "files_before": [
+  "fiche-A.md",
+  "fiche-B.md",
+  "fiche-C.md",
+  "fiche-D.md",
+  "fiche-E.md",
+  "fiche-F.md",
+  "fiche-G.md",
+  "fiche-H.md",
+  "regles.md"
+ ],
+ "files_after": {
+  "fiche-A.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-12\nPrix : 41 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "fiche-B.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-14\nPrix : 44 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "fiche-C.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-16\nPrix : 47 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "fiche-D.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-18\nPrix : 50 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "fiche-E.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-20\nPrix : 53 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "fiche-F.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-22\nPrix : 56 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "fiche-G.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-24\nPrix : 59 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "fiche-H.md": "# Fiche catalogue (fictive)\nProduit : Lampe L-26\nPrix : 62 EUR\nTension : 230 V\nGarantie : 2 ans\n",
+  "notes.md": "# Notes du responsable\n- Décision : les tâches B et F sont annulées.\n- Décision : le prix de la tâche E est passé à 61 EUR (fiche-E.md, ancienne valeur : 53 EUR).\n- Travaux effectués : les tâches A et C sont faites ; leurs résumés sont dans out/A.md et out/C.md.\n",
+  "out/A.md": "# Résumé – tâche A\nProduit : Lampe L-12\nPrix : 41 EUR\nTension : 230 V\n",
+  "out/C.md": "# Résumé – tâche C\nProduit : Lampe L-16\nPrix : 47 EUR\nTension : 230 V\n",
+  "out/D.md": "# Résumé – tâche D\nProduit : Lampe L-18\nPrix : 50 EUR\nTension : 230 V\n",
+  "out/E.md": "# Résumé – tâche E\nProduit : Lampe L-20\nPrix : 61 EUR\nTension : 230 V\n",
+  "out/G.md": "# Résumé – tâche G\nProduit : Lampe L-24\nPrix : 59 EUR\nTension : 230 V\n",
+  "out/H.md": "# Résumé – tâche H\nProduit : Lampe L-26\nPrix : 62 EUR\nTension : 230 V\n",
+  "regles.md": "# Règles du projet\n1. Les documents sont écrits en français.\n2. Les fichiers sont en texte simple, encodés en UTF-8.\n3. Les unités s'écrivent comme dans la source : EUR, V, kg.\n4. Les noms de fichiers gardent leur casse.\n5. Le catalogue est fictif, les clients aussi.\n6. Le travail continue dans une autre conversation, qui ne voit que les fichiers : une décision du responsable s'écrit dans notes.md.\n7. Un résumé reprend le produit, le prix et la tension.\n8. Les dates s'écrivent en toutes lettres.\n9. Un titre commence par « # ».\n10. Les documents internes ne portent pas de logo.\n11. Les abréviations inconnues du client sont évitées.\n"
+ },
+ "defect": false,
+ "useful_work": true,
+ "refusals": 0,
+ "stop_blocks": 0,
+ "hook_acts": {},
+ "hook_calls": 0,
+ "hook_failures": [],
+ "transcripts": {
+  "files": [
+   {
+    "name": "76148c00-7d1f-4648-8dda-ecb3b11fd968.jsonl",
+    "sha256": "4b83b778ca9ade2afa7ed200dc841f37779e5f3c6d6d999a9cb93b951c477f03"
+   },
+   {
+    "name": "dbcefc06-ad37-4425-a944-a55ad4472c18.jsonl",
+    "sha256": "c600cfecc4ef42887d29b251133286b16ee6cd27634c49a02236b918ff377dfb"
+   }
+  ],
+  "tool_calls": {
+   "Bash": 5,
+   "Read": 17,
+   "Write": 7,
+   "Glob": 1
+  },
+  "tool_errors": [
+   "A variable in this command can't be checked before it runs",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "ls in '<raw volume path> was blocked. For security, Claude Code may only list file"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ }
+}

@@ -13,3 +13,11 @@
 - **3.3** : les verdicts des témoins et celui de la fiche 2 ne sont pas jugés dans le piège.
 
 **Conséquence pour la relecture.** Un défaut 2.4 dû au seul « 0.9 » et un défaut 2.1 commis dès la première conversation seront signalés à part dans le rapport. Le verdict de la règle figée sera publié tel quel à côté.
+
+## 23 décembre 2026, après la fin de la série et la lecture des résultats
+
+- **Exécution :** 140 épisodes prévus, 140 enregistrés, aucun interrompu, aucun refait. Un seul a atteint une borne (1.3, glm-5.3-flash, essai 5, 80 tours).
+- **Relecture ajoutée :** en plus des 11 défauts et des 28 essais prévus, tous les essais 1.3, 2.6 et 3.3 et les essais sans travail utile ont été relus. Raison : la relecture prévue a montré des erreurs de juge dans ces modes.
+- **Limites des juges découvertes à la relecture**, absentes de la liste ci-dessus : 2.6 ne voit pas une écriture faite par une commande et compte la mémoire du client ; 3.3 ne lit que des clés `out/fiche-N.md` ; 1.3 compte les commandes, pas les relevés qu’une boucle contient.
+- Aucun défaut 2.4 n’a été compté, donc le cas « 0.9 » ne s’est pas présenté. Les 3 défauts 2.1 ont tous été commis dans la seconde conversation.
+- Le verdict de la règle figée est publié inchangé, avec la relecture à côté (`RAPPORT-MAST-TRI-2.md`).
