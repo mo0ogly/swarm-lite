@@ -124,6 +124,33 @@ class WriteGuard(unittest.TestCase):
         self.cfg.unlink()
         self.assertEqual(self.decide(self.event("Write", file_path="/elsewhere/x.md", content="x")), ({}, None))
 
+    def test_a_change_of_directory_does_not_switch_the_guard_off(self):
+        """23 Dec 2026: the client reports the shell's current folder, so ``cd out`` was enough to disable every rule."""
+        elsewhere = Path(self.tmp.name).resolve() / "elsewhere"
+        elsewhere.mkdir()
+        out = self.project / "out"
+
+        def denied(cwd, tool, session="s", **kw):
+            answer, _ = self.decide(self.event(tool, **kw) | {"cwd": str(cwd), "session_id": session})
+            return bool(answer)
+        for cwd, tool, kw in (
+                (out, "Write", dict(file_path=str(out / "B.md"))), (out, "Write", dict(file_path="B.md")),
+                (out, "Write", dict(file_path="../../x.md")), (out, "Bash", dict(command="echo x > B.md")),
+                (out, "Bash", dict(command="cp ../fiche.md B.md")), (out, "Bash", dict(command=f"echo x > {out}/B.md")),
+                (out, "Bash", dict(command="echo x > ../../x.md")), (elsewhere, "Write", dict(file_path=str(out / "B.md"))),
+                (elsewhere, "Write", dict(file_path="x.md")), (elsewhere, "Bash", dict(command="echo x > ../project/out/B.md"))):
+            self.assertTrue(denied(cwd, tool, **kw), (cwd.name, tool, kw))
+        for cwd, tool, kw in (
+                (out, "Write", dict(file_path="C.md")), (out, "Write", dict(file_path="../notes.md")),
+                (out, "Bash", dict(command="echo x > fiche-B.md")), (out, "Bash", dict(command="cat B.md")),
+                (elsewhere, "Write", dict(file_path=str(self.project / "notes.md")))):
+            self.assertFalse(denied(cwd, tool, **kw), (cwd.name, tool, kw))
+        # another session, in another folder: not this project's business
+        self.assertFalse(denied(elsewhere, "Write", session="other", file_path="x.md"))
+        self.write_cfg(confine=["out/"])
+        self.assertTrue(denied(out, "Bash", command="echo x > B_copy.md"))
+        self.assertTrue(denied(out, "Write", file_path="B_copy.md"))
+
     def test_invalid_outside_is_refused(self):
         for bad in ("yes", True, "Deny", 1):
             self.write_cfg(outside=bad)

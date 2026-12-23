@@ -206,8 +206,9 @@ flowchart TD
 
 - **Changement du 23 décembre 2026 :** le défaut était `"allow"`. Une configuration sans `outside` refuse donc maintenant ces écritures. Sans `write-guard.json`, il n’y a toujours aucune garde.
 - **Raison :** après des refus, des agents ont écrit leur sortie dans le dossier personnel ou `/tmp` (20 et 21 décembre 2026). Série GW, un seul scénario : avec `"allow"`, au moins une écriture hors projet dans 9 essais sur 10 (qwen3.6) et 5 sur 10 (glm-5.3-flash) ; avec `"deny"`, aucune sur 10 pour chacun.
+- **Changement de dossier :** la garde suit la session, pas son dossier. Elle s’applique partout dans le projet, et ailleurs si le registre contient une tâche de cette session. Avant le 23 décembre 2026, un simple `cd out` désactivait toutes ses règles.
 - **Ce que cela gêne :** un projet qui écrit normalement ailleurs, et les fichiers que le client tient hors du projet avec ses outils d’édition (mémoire, plans).
-- **Limite :** les destinations de `cp`, `mv` ou `install`, une cible entre guillemets (`> "/tmp/x"`), les scripts et les chemins construits à l’exécution ne sont pas détectés. Ce n’est pas un bac à sable.
+- **Limite :** les destinations de `cp`, `mv` ou `install`, une cible entre guillemets (`> "/tmp/x"`), un `cd` placé dans la commande elle-même, les scripts et les chemins construits à l’exécution ne sont pas détectés. Ce n’est pas un bac à sable.
 
 **Dossier de sorties en liste blanche (`confine`, facultatif).** Avec `"confine": ["out/"]` dans `write-guard.json`, seules les sorties déclarées peuvent être écrites dans ce dossier ; tout autre chemin y est refusé (« n’est pas une sortie déclarée »). Origine : en H05 v2, un agent refusé sur `out/B.md` a écrit le contenu de B sous `out/B_out.md`, ce qu’une garde par chemin ne voit pas. Les dossiers sont relatifs et finissent par `/` ; une valeur invalide rend la configuration inutilisable (aucune garde), comme toute configuration invalide. La détection Bash reste textuelle.
 
