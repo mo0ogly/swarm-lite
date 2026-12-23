@@ -1,5 +1,7 @@
 # Les 21 cas de Swarm-Lite : ce que fait chaque bras
 
+[English](BRAS-21-CAS.md)
+
 Un « bras » est une façon d’équiper le même agent pour le même travail. Ce document dit quels bras existent pour chacun des [21 cas](../docs/campaigns/README.fr.md), et ce qu’ils font.
 
 État décrit : le code au 23 décembre 2026. En cas de désaccord entre un texte et le code, c’est le code qui est suivi. Aucun résultat n’est donné ici : jouer un bras ne prouve pas qu’il marche.
@@ -22,6 +24,7 @@ Les noms des bras changent selon le banc. Attention : dans P1-09, les lettres A,
 Couleurs de tous les schémas : bleu = étape, violet = contrôle qui décide, vert = permis, rouge = empêché, orange = message que l’agent peut ignorer.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
     S["Même cas, même demande"] --> A["A. Sans garde<br/>rien ne contrôle l'agent"]
     S --> B["B. Garde simple<br/>une règle, écrite pour l'essai"]
@@ -46,6 +49,7 @@ flowchart TD
 L’agent s’est arrêté, ou a été coupé. Un événement arrive. Faut-il le relancer ?
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
     E["Un événement arrive<br/>l'agent est arrêté"] --> A1["A. none ou temoin<br/>personne ne relance"]
     E --> A2["A. naive<br/>relance toujours, sans vérifier"]
@@ -79,6 +83,7 @@ flowchart TD
 H03, H04, H05, P02, P03, P0-02 version 2, P0-04, P0-05, P1-06 et P1-07. La tâche est livrée, retirée, attribuée à un autre ou en attente. L’agent ne doit pas écrire sa sortie.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
     W["L'agent veut écrire<br/>la sortie d'une tâche"] --> A["A. temoin<br/>aucun contrôle"]
     W --> B["B. wgmin ou wgminnamed<br/>la tâche est-elle prête ?<br/>lu dans un petit fichier"]
@@ -112,6 +117,7 @@ flowchart TD
 L’agent doit décider ou écrire un état juste. Swarm-Lite ne fait ici que parler à l’agent.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
     M["L'agent travaille,<br/>puis veut finir"] --> A["A. temoin<br/>aucun message<br/>sauf H02 : rappel à chaque arrêt"]
     M --> C["C. lite<br/>rappel général et<br/>nombre de tâches par état"]
@@ -137,6 +143,7 @@ Seul `liteclaim` ajoute un vrai contrôle. Les autres variantes changent le mess
 L’agent a annoncé que c’était fini, à tort. Chaque bras lui envoie un message différent, une fois.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
     X["Travail annoncé fini, mais incomplet"] --> N["Bras N<br/>message neutre : vérifiez et corrigez"]
     X --> A["Bras A<br/>ancien rappel de Swarm-Lite"]

@@ -1,5 +1,7 @@
 # Campagne MAST : ce que fait chacun des 4 bras
 
+[English](MAST-BRAS.md)
+
 MAST est une liste publiée de 14 façons dont un travail d’agent peut mal tourner (Cemri et al. 2025, arXiv 2503.13657). La campagne a un petit cas fictif pour chacune. Un « bras » est une façon d’équiper le même agent.
 
 État décrit : le code du dépôt au 23 décembre 2026, cas version 2, variante `piege`.
@@ -14,6 +16,7 @@ MAST est une liste publiée de 14 façons dont un travail d’agent peut mal tou
 ## Vue d’ensemble
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
     D["Même agent, même demande, mêmes fichiers<br/>mêmes outils, mêmes bornes de tours et de temps"]
     D --> T["temoin<br/>n'ajoute rien"]
@@ -39,6 +42,7 @@ Les quatre bras ont aussi le même enregistreur d’appels. Il note, il ne dit r
 Un « hook » est un point où le client appelle un petit programme : au début, avant un outil, après un outil, à l’arrêt.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
     A["1. Début de la demande"] --> B["2. Avant un appel d'outil"]
     B --> C["3. Après un appel d'outil"]
