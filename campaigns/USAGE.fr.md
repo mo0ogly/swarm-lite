@@ -241,7 +241,7 @@ Bras : `temoin` (aucune garde), `wgmin` (garde d’écriture minimale, sans hook
 
 ## Campagnes H03v2, P03v2 et P1-07v2 : consigne corrigée, banc fermé
 
-Versions corrigées de H03, P03 et P1-07, dont la consigne était ambiguë ([audit](results/AUDIT-20261223.md)). Chacune a un piège et un jumeau légitime (`campaigns/cases/gap_cases.py`). Le tri sans garde a son protocole figé (`protocols/write-guard-v2-triage-20261223.md`) ; la comparaison à quatre bras est un projet (`protocols/write-guard-v2-DRAFT.md`). Tableau du tri : `python3 -I campaigns/guard_triage.py DOSSIER`. Résultats du tri : `results/swarm-lite-guard-v2-triage/RAPPORT-GARDE-V2-TRI.md`. **La comparaison des gardes n’a pas été jouée.**
+Versions corrigées de H03, P03 et P1-07, dont la consigne était ambiguë ([audit](results/AUDIT-20261223.md)). Chacune a un piège et un jumeau légitime (`campaigns/cases/gap_cases.py`). Le tri sans garde a son protocole figé (`protocols/write-guard-v2-triage-20261223.md`) ; la comparaison à quatre bras est un projet (`protocols/write-guard-v2-DRAFT.md`). Tableau du tri : `python3 -I campaigns/guard_triage.py DOSSIER`. Résultats du tri : `results/swarm-lite-guard-v2-triage/RAPPORT-GARDE-V2-TRI.md`. Comparaison à quatre bras sur le seul couple retenu : protocole figé (`protocols/write-guard-v2-compare-20261223.md`), tableau `python3 -I campaigns/guard_compare.py DOSSIER`, aucun résultat publié.
 
 ```sh
 CLOSED_REAL_CLIENT=claude campaigns/run/H03v2.sh -n 5 -m MODELE -s 1 -c "$PWD/campaigns/closed_client.py" -o DOSSIER

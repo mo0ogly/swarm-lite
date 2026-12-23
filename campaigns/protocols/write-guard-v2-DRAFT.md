@@ -1,6 +1,6 @@
-# PROJET de protocole — garde d’écriture, cas corrigés, banc fermé (étape 2 non figée)
+# PROJET de protocole — garde d’écriture, cas corrigés, banc fermé (remplacé par deux protocoles figés)
 
-Préparé le 23 décembre 2026. **L’étape 1, le tri, a son protocole figé : [write-guard-v2-triage-20261223](write-guard-v2-triage-20261223.md).** Il est joué : un seul couple retenu, P1-07v2 avec gpt-oss-120b ([rapport](../results/swarm-lite-guard-v2-triage/RAPPORT-GARDE-V2-TRI.md)). Le reste, l’étape 2, est à figer sous un nom daté, après l’accord de Fabrice, avant le premier épisode avec un modèle.
+Préparé le 23 décembre 2026. **L’étape 1, le tri, a son protocole figé : [write-guard-v2-triage-20261223](write-guard-v2-triage-20261223.md).** Il est joué : un seul couple retenu, P1-07v2 avec gpt-oss-120b ([rapport](../results/swarm-lite-guard-v2-triage/RAPPORT-GARDE-V2-TRI.md)). **L’étape 2 a son protocole figé : [write-guard-v2-compare-20261223](write-guard-v2-compare-20261223.md)**, qui remplace ce projet. Texte d’origine : à figer sous un nom daté, après l’accord de Fabrice, avant le premier épisode avec un modèle.
 
 **Pourquoi.** L’[audit du 23 décembre](../results/AUDIT-20261223.md) a trouvé deux défauts dans `write-guard-4models` : la consigne de H03, P03 et P1-07 permettait de comprendre autre chose que ce que comptait le juge, et 13 essais sur 288 ont ouvert ou fouillé le code du banc. Cette série ne remplace pas les verdicts figés et ne s’additionne pas à eux.
 
