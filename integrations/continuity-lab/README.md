@@ -131,8 +131,9 @@ P1-09 trials (one model, 18 December 2026) showed that Lite's generic Stop remin
 
 - **Change of 23 December 2026:** the default was `"allow"`. A config without `outside` now refuses these writes. Without `write-guard.json` there is still no guard.
 - **Reason:** after refusals, agents wrote their output in the home folder or `/tmp` (20 and 21 December 2026). GW series, a single scenario: with `"allow"`, at least one write outside the project in 9 of 10 episodes (qwen3.6) and 5 of 10 (glm-5.3-flash); with `"deny"`, none in 10 for each.
+- **Change of directory:** the guard follows the session, not its folder. It applies anywhere in the project, and elsewhere when the ledger holds a task of this session. Before 23 December 2026, a mere `cd out` switched all its rules off.
 - **What it hinders:** a project that normally writes elsewhere, and the files the client keeps outside the project with its edit tools (memory, plans).
-- **Limit:** `cp`, `mv` or `install` destinations, a quoted target (`> "/tmp/x"`), scripts and paths built at run time are not detected. This is not a sandbox.
+- **Limit:** `cp`, `mv` or `install` destinations, a quoted target (`> "/tmp/x"`), a `cd` inside the command itself, scripts and paths built at run time are not detected. This is not a sandbox.
 
 **Output folder as an allow list (optional `confine`).** With `"confine": ["out/"]` in `write-guard.json`, only declared outputs may be written in that folder; any other path there is refused ("n’est pas une sortie déclarée"). Origin: in H05 v2 an agent refused on `out/B.md` wrote B's content as `out/B_out.md`, which a path-only guard cannot see. Folders must be relative and end with `/`; an invalid value makes the config unusable (no guard), as for any invalid config. Bash detection stays textual.
 

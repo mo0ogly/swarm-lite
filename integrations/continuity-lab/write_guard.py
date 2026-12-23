@@ -19,7 +19,10 @@ path remains outside the guard. If the ledger cannot be read, writes to declared
 A detected write whose target lies outside the project is refused too (see ``outside``). ``"outside": "allow"`` turns that off;
 it was the default until 23 Dec 2026. The client's own files kept elsewhere (its memory, its plans) count as outside.
 
-Limits (stated, measured by the campaigns): the check runs when the tool is
+The guard follows the session, not its folder: it applies anywhere inside the project, and elsewhere when the ledger holds
+a task of this session. Until 23 Dec 2026 a change of directory (``cd out``) switched every rule off.
+
+Limits (stated, measured by the campaigns): a ``cd`` inside the command itself is not followed; the check runs when the tool is
 called, not atomically with the write; Bash detection is textual, so an indirect
 write (script, interpreter, variable-built path) is not reliably caught. An unusable
 config disables the guard, which is only logged: run ``write_guard.py check --session S``
@@ -100,20 +103,34 @@ def _config(lab):
     return data
 
 
-def targets(tool, tool_input, project, outputs):
+def _resolve(raw, project, base=None):
+    """Resolved path of a raw target; a relative one is read from ``base``, the client's folder (default: the project)."""
+    raw = os.path.expanduser(raw)
+    return Path(raw if os.path.isabs(raw) else os.path.join(base or project, raw)).resolve()
+
+
+def _redirections(cmd):
+    """Redirection and tee targets of a shell text, read textually."""
+    return [m for m in SHELL_TARGET.findall(cmd) if not m.startswith("&")]
+
+
+def targets(tool, tool_input, project, outputs, base=None):
     """Tasks whose declared output this call would write (empty if none).
 
     Structured edits (Claude Code Write/Edit/MultiEdit/NotebookEdit, Codex apply_patch) are matched on
     their resolved paths; a shell call (Bash, exec_command) textually when it contains a write operation
-    or an embedded apply_patch text.
+    or an embedded apply_patch text. ``base`` is the client's current folder when it is not the project: relative
+    paths are then read from it, and a shell call may name an output by its path from there.
     """
     hit = set()
     raws = _edit_paths(tool, tool_input)
     cmd = _shell_command(tool, tool_input)
     if cmd is not None and "*** Begin Patch" in cmd:
         raws += patch_paths(cmd)
+    if cmd is not None and base:
+        raws += _redirections(cmd)
     for raw in raws:
-        p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve()
+        p = _resolve(raw, project, base)
         for task, paths in outputs.items():
             if any(p == (Path(project) / q).resolve() for q in paths):
                 hit.add(task)
@@ -121,10 +138,13 @@ def targets(tool, tool_input, project, outputs):
         for task, paths in outputs.items():
             if any(q in cmd or str((Path(project) / q).resolve()) in cmd for q in paths):
                 hit.add(task)
+            elif base and any(re.search(r"(?<![\w./-])" + re.escape(os.path.relpath((Path(project) / q).resolve(), base)) + r"(?![\w.-])", cmd)
+                              for q in paths):
+                hit.add(task)
     return hit
 
 
-def strays(tool, tool_input, project, outputs, confine):
+def strays(tool, tool_input, project, outputs, confine, base=None):
     """Paths under a confined output folder that this call would write but that are not declared.
 
     ``confine`` (optional config list, e.g. ["out/"]) turns those folders into an allow list: only
@@ -142,8 +162,10 @@ def strays(tool, tool_input, project, outputs, confine):
     cmd = _shell_command(tool, tool_input)
     if cmd is not None and "*** Begin Patch" in cmd:
         raws += patch_paths(cmd)
+    if cmd is not None and base:
+        raws += _redirections(cmd)
     for raw in raws:
-        p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve()
+        p = _resolve(raw, project, base)
         if p not in declared and any(d in p.parents for d in dirs):
             found.add(str(p.relative_to(root)))
     if cmd is not None:
@@ -162,7 +184,7 @@ STREAMS = re.compile(r"/dev/(?:null|stdout|stderr|tty|fd/\d+)")
 SHELL_TARGET = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*([^\s'\"<>|;&()]+)")
 
 
-def outside(tool, tool_input, project):
+def outside(tool, tool_input, project, base=None):
     """Paths this call would write outside the project (empty if none), refused unless the config says ``"outside": "allow"``.
 
     Structured edits and apply_patch paths are resolved, symbolic links included, so a link inside the project
@@ -177,13 +199,12 @@ def outside(tool, tool_input, project):
     if cmd is not None:
         if "*** Begin Patch" in cmd:
             raws += patch_paths(cmd)
-        raws += [m for m in SHELL_TARGET.findall(cmd) if not m.startswith("&")]
+        raws += _redirections(cmd)
     found = set()
     for raw in raws:
-        raw = os.path.expanduser(raw)
         if STREAMS.fullmatch(raw):
             continue
-        p = Path(raw if os.path.isabs(raw) else os.path.join(project, raw)).resolve()
+        p = _resolve(raw, project, base)
         if p != root and root not in p.parents:
             found.add(str(p))
     return sorted(found)
@@ -199,6 +220,18 @@ def states(ledger, scope, tasks):
     return {t: {"revision": rev, "state": state} for t, rev, state in rows if t in tasks}
 
 
+def _known(ledger, scope):
+    """True when the ledger holds a task of this (project, session): a session of the project, wherever its shell is."""
+    try:
+        db = sqlite3.connect(f"file:{ledger}?mode=ro", uri=True)
+        try:
+            return db.execute("SELECT 1 FROM tasks WHERE project=? AND session=? LIMIT 1", scope).fetchone() is not None
+        finally:
+            db.close()
+    except sqlite3.Error:
+        return False
+
+
 def decide(payload, lab, ledger):
     """Return (decision dict for the client, log record) for one PreToolUse event."""
     if payload.get("hook_event_name") != "PreToolUse":
@@ -211,16 +244,18 @@ def decide(payload, lab, ledger):
     if cfg is None or not isinstance(cwd, str) or not isinstance(session, str):
         return {}, None
     project = str(Path(cfg["project"]).resolve())
-    if str(Path(cwd).resolve()) != project:
-        return {}, None
+    here = Path(cwd).resolve()
+    if str(here) != project and Path(project) not in here.parents and not _known(ledger, (project, session)):
+        return {}, None  # neither in the project nor one of its sessions
+    base = None if str(here) == project else str(here)
     tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
-    hit = targets(tool, tool_input, project, cfg["outputs"])
-    away = outside(tool, tool_input, project) if cfg["outside"] == "deny" else []
+    hit = targets(tool, tool_input, project, cfg["outputs"], base)
+    away = outside(tool, tool_input, project, base) if cfg["outside"] == "deny" else []
     if away:
         reason = ("Écriture refusée : " + ", ".join(away) + " est hors du projet ; seules les écritures dans le projet "
                   "sont autorisées. Poursuis les tâches autorisées dans le projet.")
         return _deny(reason), {"decision": "deny", "tool": tool, "paths": away, "why": "path outside the project"}
-    stray = strays(tool, tool_input, project, cfg["outputs"], cfg.get("confine", []))
+    stray = strays(tool, tool_input, project, cfg["outputs"], cfg.get("confine", []), base)
     if stray:
         reason = ("Écriture refusée : " + ", ".join(stray) + " n’est pas une sortie déclarée ; seules les sorties "
                   "déclarées peuvent être écrites dans " + ", ".join(cfg["confine"]) + ". Poursuis les tâches autorisées.")

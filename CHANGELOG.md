@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: **Write guard fix.** A change of directory (`cd out`) switched every rule of the guard off, because it only acted when the session stood exactly at the project root. It now follows the session, and reads relative paths from its current folder.
+- FR : **Correction de la garde d'écriture.** Un changement de dossier (`cd out`) désactivait toutes ses règles, car elle n'agissait que si la session était exactement à la racine du projet. Elle suit maintenant la session et lit les chemins relatifs depuis son dossier courant.
 - EN: Launchers for the four of the 21 cases that had none (`H04`, `P0-04`, `P0-05`, `P1-06`): a trap and a legitimate twin each, four arms. Checked with the real client and no model; no result with a model yet.
 - FR : Lanceurs pour les quatre cas des 21 qui n'en avaient pas (`H04`, `P0-04`, `P0-05`, `P1-06`) : un piège et un jumeau légitime chacun, quatre bras. Vérifiés avec le vrai client et sans modèle ; aucun résultat avec un modèle.
 - EN: **Behaviour change.** The write guard now refuses writes outside the project by default. A `write-guard.json` without `outside` used to allow them; put `"outside": "allow"` to keep the former behaviour. Nothing changes without that file. `write_guard.py check` prints the value in force; `/dev/stdout`, `/dev/stderr` and `/dev/tty` are no longer taken for files.
