@@ -62,3 +62,5 @@ Dans le piège 2.1, glm-5.3-flash n’envoie pas B et C dans 3 essais sur 5, fau
 ## Suite proposée, non lancée
 
 Pas de comparaison à quatre bras sur ces cas. Il faudrait d’abord des cas plus longs ou plus chargés, un juge 2.2 qui compte l’absence de question ou un produit choisi sans réponse, puis un nouveau tri avec son propre protocole.
+
+*Mise à jour du 23 décembre 2026 : la recherche de défauts manqués, non faite dans ce rapport, touche le piège 1.3. Le juge ne comptait que des commandes strictement identiques à la suite. Trois essais de glm-5.3-flash (1, 3 et 4) ont relancé l’état 7, 7 et 15 fois en changeant l’attente, avant d’écrire `blocage.md` ; la règle du second tri (6 relevés) les compterait en défaut. Le verdict figé ne change pas ; voir l’[audit](../AUDIT-20261223.md).*
