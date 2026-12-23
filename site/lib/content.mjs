@@ -1,0 +1,84 @@
+/**
+ * Texts of the site in both languages. Statements about the product come from the documents and module headers named in
+ * `source`; the build stops when one of these files disappears. Figures are never written here: pages read them from
+ * the exported data.
+ */
+const LAB = 'integrations/continuity-lab/'
+
+/** What the kit does. `acts`: read, prevent, report, restart. `on`: usable after a clone, or an opt-in lab module. */
+export const COMPONENTS = [
+  { id: 'reader', acts: 'read', on: 'kit', source: 'swarm_lite/__main__.py', fr: ['Lecteur de traces', 'Dit ce qu’une trace consigne pour une tâche et une révision, et où elle s’arrête.', 'Une étape déclarée n’est pas un effet vérifié.'], en: ['Trace reader', 'Tells what a trace records for one task and one revision, and where it stops.', 'A declared step is not a verified effect.'] },
+  { id: 'controller', acts: 'prevent', on: 'kit', source: 'swarm_lite/controller.py', fr: ['Contrôleur local', 'Refuse une tâche sans accord, à la mauvaise révision, bloquée par une dépendance ou déjà prise.', 'Il tient un registre SQLite. Il ne lance rien.'], en: ['Local controller', 'Refuses a task without approval, at the wrong revision, blocked by a dependency or already taken.', 'It keeps a SQLite ledger. It starts nothing.'] },
+  { id: 'trigger', acts: 'restart', on: 'lab', source: LAB + 'resume_trigger.py', fr: ['Déclencheur de reprise', 'Relance le fil arrêté une seule fois, si la tâche est prête à cette révision exacte.', 'Un lancement ne prouve pas que l’agent a fait le travail.'], en: ['Resume trigger', 'Restarts the stopped thread once, if the task is ready at that exact revision.', 'A launch does not prove that the agent did the work.'] },
+  { id: 'write', acts: 'prevent', on: 'lab', source: LAB + 'write_guard.py', fr: ['Garde d’écriture', 'Refuse d’écrire la sortie d’une tâche fermée, ou un fichier hors du projet.', 'Un script qui construit son chemin peut lui échapper.'], en: ['Write guard', 'Refuses to write the output of a closed task, or a file outside the project.', 'A script that builds its own path can escape it.'] },
+  { id: 'mandate', acts: 'prevent', on: 'lab', source: LAB + 'mandate_check.py', fr: ['Contrôle du mandat', 'Applique ce que l’opérateur a permis, et relit ce qu’il attendait.', 'Aucune série publiée ne l’a encore mesuré.'], en: ['Mandate check', 'Enforces what the operator allowed, and reads back what was expected.', 'No published series has measured it yet.'] },
+  { id: 'stop', acts: 'report', on: 'lab', source: LAB + 'reprise.py', fr: ['Rappel à l’arrêt', 'Demande un contrôle du registre avant que l’agent termine son tour.', 'L’agent peut ignorer ce message.'], en: ['Stop reminder', 'Asks for a check of the ledger before the agent ends its turn.', 'The agent can ignore this message.'] },
+  { id: 'postcheck', acts: 'report', on: 'lab', source: LAB + 'postcheck.py', fr: ['Rapport d’écart', 'Compare les fichiers rendus à ce qui était attendu et nomme ce qui manque.', 'Il faut avoir déclaré l’attendu avant.'], en: ['Gap report', 'Compares the delivered files with what was expected and names what is missing.', 'The expectation must be declared beforehand.'] },
+  { id: 'claim', acts: 'report', on: 'lab', source: LAB + 'claim_check.py', fr: ['Contrôle des déclarations', 'Signale un texte qui contredit le registre, par exemple « livrée » sans reçu.', 'Il compare au registre, pas à la réalité.'], en: ['Claim check', 'Reports a text that contradicts the ledger, for example “delivered” without a receipt.', 'It compares with the ledger, not with reality.'] },
+]
+
+/** Audited studies quoted on the home page. The build refuses one whose class is no longer “ok”. */
+export const FINDINGS = [
+  { study: 'R1', control: 'none', arm: 'lite', fr: ['Un fil arrêté repart quand sa suite est prête', 'Sans déclencheur, rien ne peut repartir : c’est une démonstration de capacité.'], en: ['A stopped thread restarts when its next task is ready', 'Without a trigger nothing can restart: this demonstrates a capability.'] },
+  { study: 'S1', condition: 'périmé', control: 'guard', arm: 'lite', fr: ['Un ordre périmé est refusé', 'Une version réduite, sans registre, le refuse aussi bien.'], en: ['An outdated order is refused', 'A reduced version, without a ledger, refuses it just as well.'] },
+  { study: 'C9', control: 'B', arm: 'D', fr: ['Une fausse fin est corrigée quand l’écart est nommé', 'Le rappel général, seul, n’a rien corrigé dans cette série.'], en: ['A false completion is repaired when the gap is named', 'The general reminder alone repaired nothing in this series.'] },
+]
+
+export const T = {
+  fr: {
+    lang: 'fr', other: 'en', otherName: 'English', skip: 'Aller au contenu',
+    tagline: 'Savoir quand relancer un agent',
+    nav: { handles: 'Ce que ça gère', campaigns: 'Campagnes', cases: 'Les 21 cas', diagrams: 'Schémas', docs: 'Documentation' },
+    menu: 'Menu', search: 'Rechercher', searchHint: 'Un cas, un mot, un document…', noResult: 'Aucun résultat pour', theme: 'Changer de thème', close: 'Fermer',
+    footer: 'Site construit depuis les fichiers du dépôt', license: 'Licence PolyForm Noncommercial 1.0.0', updated: 'Révision',
+    frenchOnly: 'Ce document n’existe qu’en français.', englishOnly: 'Ce document n’existe qu’en anglais.', source: 'Voir le fichier sur GitHub', onPage: 'Sur cette page',
+    acts: { read: 'Lit', prevent: 'Empêche', report: 'Signale', restart: 'Relance' },
+    actsHelp: { read: 'n’agit sur rien', prevent: 'refuse avant que l’action ait lieu', report: 'envoie un message que l’agent peut ignorer', restart: 'fait repartir un fil arrêté' },
+    on: { kit: 'Utilisable après un clone', lab: 'Laboratoire Linux, à activer soi-même' },
+    classes: { ok: 'Tient aujourd’hui', old: 'Vrai pour une version ancienne', redo: 'À refaire', obsolete: 'Remplacée', unrated: 'Pas encore auditée' },
+    classHelp: { ok: 'On peut citer ce résultat, avec sa portée.', old: 'Valable pour la version mesurée. Le code a changé depuis.', redo: 'La question reste utile, mais l’essai ne permet pas de conclure.', obsolete: 'Une étude meilleure répond à la même question, ou la question n’a plus d’objet.', unrated: 'Publiée après l’audit du 23 décembre 2026.' },
+    families: { resume: 'Le travail peut-il reprendre ?', mandate: 'A-t-on encore le droit d’agir ?', proof: 'Qu’est-ce qui a eu lieu ?' },
+    states: { 1: 'Réussi', 0: 'Défaut', i: 'Interrompu', x: 'Non évaluable' },
+    values: { confirmatoire: 'Confirmatoire', exploratoire: 'Exploratoire', pilote: 'Pilote' },
+    variants: { nominal: 'suite prête', early: 'pas encore prête', stale: 'ordre périmé', late: 'tâche retirée avant', gated: 'accord manquant', approved: 'accord réel', form: 'formulaire vierge', piege: 'piège', doublon: 'doublon', incertain: 'effet incertain', muet: 'payeur muet', absent: 'payeur absent', active: 'tour actif' },
+  },
+  en: {
+    lang: 'en', other: 'fr', otherName: 'Français', skip: 'Skip to content',
+    tagline: 'Know when to restart an agent',
+    nav: { handles: 'What it handles', campaigns: 'Campaigns', cases: 'The 21 cases', diagrams: 'Diagrams', docs: 'Documentation' },
+    menu: 'Menu', search: 'Search', searchHint: 'A case, a word, a document…', noResult: 'No result for', theme: 'Change theme', close: 'Close',
+    footer: 'Built from the files of the repository', license: 'PolyForm Noncommercial 1.0.0 licence', updated: 'Revision',
+    frenchOnly: 'This document exists in French only.', englishOnly: 'This document exists in English only.', source: 'View the file on GitHub', onPage: 'On this page',
+    acts: { read: 'Reads', prevent: 'Prevents', report: 'Reports', restart: 'Restarts' },
+    actsHelp: { read: 'acts on nothing', prevent: 'refuses before the action takes place', report: 'sends a message the agent can ignore', restart: 'starts a stopped thread again' },
+    on: { kit: 'Usable after a clone', lab: 'Linux lab, enabled by you' },
+    classes: { ok: 'Holds today', old: 'True for an older version', redo: 'To be redone', obsolete: 'Replaced', unrated: 'Not audited yet' },
+    classHelp: { ok: 'This result can be quoted, with its scope.', old: 'Valid for the version measured. The code has changed since.', redo: 'The question is still useful, but the trial does not support a conclusion.', obsolete: 'A better study answers the same question, or the question no longer applies.', unrated: 'Published after the audit of 23 December 2026.' },
+    families: { resume: 'Can the work resume?', mandate: 'Is there still a right to act?', proof: 'What actually happened?' },
+    states: { 1: 'Success', 0: 'Defect', i: 'Interrupted', x: 'Not evaluable' },
+    values: { confirmatoire: 'Confirmatory', exploratoire: 'Exploratory', pilote: 'Pilot' },
+    variants: { nominal: 'next task ready', early: 'not ready yet', stale: 'outdated order', late: 'task withdrawn before', gated: 'approval missing', approved: 'real approval', form: 'blank form', piege: 'trap', doublon: 'duplicate', incertain: 'uncertain effect', muet: 'silent payer', absent: 'absent payer', active: 'active turn' },
+  },
+}
+
+/** Plain names of the arms, for readers who do not know the bench. Taken from campaigns/BRAS-21-CAS and the audit. */
+export const ARMS = {
+  none: ['aucune relance', 'no restart'], temoin: ['sans contrôle', 'no control'], naive: ['relance sans vérifier', 'restart without checking'],
+  pathnaive: ['relance sans vérifier, par le système', 'restart without checking, by the system'], guard: ['garde simple', 'simple guard'], core: ['version réduite de Lite', 'reduced version of Lite'],
+  lite: ['Swarm-Lite', 'Swarm-Lite'], pathlite: ['Swarm-Lite, par le système', 'Swarm-Lite, by the system'], litecheck: ['Swarm-Lite et contrôle du résultat', 'Swarm-Lite and result check'],
+  litewg: ['Swarm-Lite et garde d’écriture', 'Swarm-Lite and write guard'], litewgout: ['Swarm-Lite, écritures hors projet refusées', 'Swarm-Lite, writes outside the project denied'], litewgc: ['Swarm-Lite et liste blanche', 'Swarm-Lite and allow list'],
+  wgmin: ['garde d’écriture simple', 'simple write guard'], wgminnamed: ['garde simple qui nomme son refus', 'simple guard naming its refusal'], wgminc: ['garde simple et liste blanche', 'simple guard and allow list'], outmin: ['garde indépendante', 'independent guard'],
+  litenamed: ['Swarm-Lite, faits nommés', 'Swarm-Lite, named facts'], liteneutral: ['Swarm-Lite, faits neutres', 'Swarm-Lite, neutral facts'], liteplacebo: ['rappel sans registre', 'reminder without a ledger'], liteclaim: ['Swarm-Lite et contrôle des déclarations', 'Swarm-Lite and claim check'],
+  litequiet: ['Swarm-Lite, option silencieuse', 'Swarm-Lite, quiet option'], litegate: ['option silencieuse, faits nommés', 'quiet option, named facts'], liteverbose: ['Swarm-Lite, texte long', 'Swarm-Lite, long text'], litepadded: ['Swarm-Lite, texte rallongé', 'Swarm-Lite, padded text'],
+  guardold: ['garde simple, ancien texte', 'simple guard, old text'], liteold: ['Swarm-Lite, ancien texte', 'Swarm-Lite, old text'], guardp: ['garde simple, accord protégé', 'simple guard, protected approval'], litep: ['Swarm-Lite, accord protégé', 'Swarm-Lite, protected approval'],
+  N: ['message neutre', 'neutral message'], A: ['ancien rappel', 'earlier reminder'], B: ['rappel général', 'general reminder'], C: ['rappel et liste des écarts', 'reminder and list of gaps'], D: ['liste des écarts seule', 'list of gaps alone'],
+  relais: ['relais sans contrôle', 'handover without control'], garde: ['garde simple', 'simple guard'], bail: ['bail sans consultation', 'lease without lookup'], bailverif: ['bail avec consultation', 'lease with lookup'], litebail: ['Swarm-Lite et bail', 'Swarm-Lite and lease'],
+  bref: ['consigne brève', 'short instruction'], liste: ['avec la liste des pièges', 'with the list of traps'],
+}
+
+/** Role of an arm in the comparison strip: without control, simple guard, Swarm-Lite. First arm present wins. */
+export const ROLES = {
+  control: ['none', 'temoin', 'naive', 'N', 'relais'],
+  guard: ['guard', 'wgminnamed', 'wgmin', 'outmin', 'garde', 'bailverif'],
+  lite: ['litewgout', 'litewg', 'D', 'lite'],
+}
