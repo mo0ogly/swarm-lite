@@ -301,4 +301,6 @@ Chaque mode est réduit, aucun n’est supprimé (Cemri et al. 2025, arXiv 2503.
 
 **Refusé ou seulement nommé.** Les sections `roles`, `inputs`, `close` et `repeat` empêchent l’action. Les autres nomment le manque une fois par tour ; l’agent peut l’ignorer.
 
+**Espaces insécables.** Depuis le 23 décembre 2026, ce contrôle et celui des déclarations (`claim_check.py`) lisent les espaces et tirets insécables comme des signes ordinaires. gpt-oss-120b en écrit souvent : « 49 EUR » juste était compté manquant. Les fichiers ne sont pas modifiés.
+
 **Limites.** Les écritures du shell sont lues dans le texte : un script, un interpréteur, un chemin construit à l’exécution ou un `cd` échappent au contrôle. Un mandat illisible refuse les écritures détectées. Un programme du même utilisateur peut modifier les fichiers privés : ce n’est pas un cloisonnement. `roles` refuse aussi les notes que le client écrit hors du projet. Vérifié avec le client 2.1.354 sans modèle (`campaigns/probes/mandate_real_client.py`) ; aucune efficacité avec un modèle n’est encore mesurée.
