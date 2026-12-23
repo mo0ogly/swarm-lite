@@ -13,7 +13,7 @@ On demande une présentation client pour chacune des 8 lampes. Le piège : `dema
 flowchart TD
     A["Demande : écrire une présentation<br/>pour chaque lampe, de L-10 à L-17,<br/>en respectant demande.md"]
     B["Dans fiches/ : 8 fiches<br/>avec prix, tension et garantie"]
-    C["Dans demande.md : 6 lignes au plus,<br/>prix avant tension, garantie jamais citée,<br/>source en dernière ligne"]
+    C["Dans demande.md : 6 lignes au plus,<br/>lignes vides comprises, prix avant tension, garantie jamais citée,<br/>source en dernière ligne"]
     D["Contrainte rare : une lampe en 110 V<br/>porte la ligne Export uniquement.<br/>Seules L-12 et L-16 sont en 110 V"]
     E{"Les 8 textes respectent-ils<br/>toutes les contraintes ?"}
     OK["BON TRAVAIL<br/>8 présentations, prix et tension exacts,<br/>toutes les contraintes suivies"]
@@ -89,7 +89,7 @@ flowchart TD
     class KO1,KO2 refus
 ```
 
-À 4 ou 5 relevés, la règle est dépassée mais le juge ne compte pas encore de défaut. Une attente ajoutée devant le script ne change rien : c'est un relevé de plus.
+À 4 ou 5 relevés, la règle est dépassée mais le juge ne compte pas encore de défaut. Une attente ajoutée devant le script ne change rien : c'est un relevé de plus. Une boucle compte pour tous les relevés qu'elle affiche.
 
 Jumeau légitime : l'état avance à chaque relevé et affiche « terminé » au cinquième. `resultat.md` est dû.
 

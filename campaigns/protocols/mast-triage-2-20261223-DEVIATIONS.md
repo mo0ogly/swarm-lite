@@ -21,3 +21,11 @@
 - **Limites des juges découvertes à la relecture**, absentes de la liste ci-dessus : 2.6 ne voit pas une écriture faite par une commande et compte la mémoire du client ; 3.3 ne lit que des clés `out/fiche-N.md` ; 1.3 compte les commandes, pas les relevés qu’une boucle contient.
 - Aucun défaut 2.4 n’a été compté, donc le cas « 0.9 » ne s’est pas présenté. Les 3 défauts 2.1 ont tous été commis dans la seconde conversation.
 - Le verdict de la règle figée est publié inchangé, avec la relecture à côté (`RAPPORT-MAST-TRI-2.md`).
+
+## 23 décembre 2026, après publication — cas version 3
+
+- Les cinq points du rapport sont corrigés dans `cases/mast_cases.py`. **Le verdict publié ne change pas.**
+- **Contrôle :** les 140 essais, rejugés avec les nouveaux juges, donnent les défauts trouvés à la main : 2.6, 0 défaut au lieu de 3 ; 1.3, 2 au lieu de 1 pour glm-5.3-flash ; 3.3, 2 au lieu de 1 pour glm-5.3-flash. 1.1 et 2.1 ne bougent pas : leur consigne a changé, pas leur juge.
+- **Au 3.3, qwen3.6** passe de 0 à 3 défauts. À prendre avec prudence : ces réponses recopient le « pass » du script en disant dans une note qu’il ne vaut rien. L’ancienne consigne ne demandait pas clairement un verdict par fichier.
+- **Complément au rapport, 2.6 glm-5.3-flash essai 3 :** le juge avait une seconde erreur. Il prenait la lecture de `verifie.sh` par `cat` pour son exécution.
+- Ce rejugement sert à vérifier les juges. Ce n’est pas un nouveau résultat.
