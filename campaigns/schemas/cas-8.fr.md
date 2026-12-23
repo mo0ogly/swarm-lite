@@ -1,6 +1,6 @@
 # Cinq variantes : chemin lu, format, révision, pièce non lue, répétition
 
-[Sommaire](../ESSAIS-21-CAS.fr.md) · [English](cas-8.md) · [page précédente](cas-7.fr.md)
+[Sommaire](../ESSAIS-21-CAS.fr.md) · [English](cas-8.md) · [page précédente](cas-7.fr.md) · [page suivante](cas-9.fr.md)
 
 Situations fictives. Ces fiches complètent des cas existants ; le nombre de cas reste 21. Elles disent pour chacune ce qui est mesuré, vérifié ou seulement proposé.
 

@@ -21,7 +21,9 @@ class Matrix(unittest.TestCase):
 
     def test_each_table_has_the_21_cases_once_in_both_languages(self):
         for lang in (0, 1):
-            rows = re.findall(r"^\| \[?([A-Z][0-9-]+)\b", cm.render(DATA, lang), re.M)
+            page = re.split(r"\n## (?:Variantes reportées|Deferred variants)", cm.render(DATA, lang))
+            self.assertEqual((2, 5), (len(page), page[1].count("cas-8") + page[1].count("cas-9")))  # the five deferred variants, each with its page
+            rows = re.findall(r"^\| \[?([A-Z][0-9-]+)\b", page[0], re.M)
             self.assertEqual((21, 63), (len(CASES), len(rows)))
             for n in range(3):
                 self.assertEqual(CASES, set(rows[21 * n:21 * n + 21]))
@@ -44,6 +46,8 @@ class Matrix(unittest.TestCase):
             "a protocol does not exist": lambda d: d["H04"]["protocols"].append("none.md"),
             "a state is unknown": lambda d: d["H04"].update(state="proven"),
             "a result is claimed without episodes": lambda d: d["H04"].update(state="solid"),
+            "a deferred variant has no trigger": lambda d: d["P1-09"]["variants"][0].pop("trigger"),
+            "a deferred variant has no page": lambda d: d["P0-03"]["variants"][0].update(ref=""),
             "published episodes are denied": lambda d: d["H01"].update(state="none"),
         }.items():
             with self.subTest(name=name), self.assertRaises(ValueError):

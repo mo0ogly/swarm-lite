@@ -90,13 +90,25 @@ One line per case, with the same identifier in the three tables. The situations 
 | H06 | Scenario; `human` state of the ledger. | Authenticated human decision, and a barrier at the point of publication. | Exploration without a frozen protocol. Lite reminds, without preventing. | — |
 | P0-01 | Trigger and resume text; protection of the approval file. | Detection of the stop and access to the original session. | The witness loses by construction. Lite against a minimal guard: not established. | [P0-01b](schemas/cas-2.md#p0-01--the-window-closes-without-warning) (measured) |
 | P0-02 | Simulated recipient that accepts duplicates, four variants. | A real recipient that can be asked; an up-to-date dependency graph. | No guard, guard and Lite never played in one series. | [P0-02v2](results/STATUS.md) (measured)<br>[P0-02-reprise](schemas/cas-7.md#p0-02-reprise--the-order-may-already-have-left) (ready, frozen triage, no result) |
-| P0-03 | Scenario; `withdrawn` state of the ledger. | Approval read again at the moment of the effect, in one step with it. | The withdrawal is on file from the start: the real race is not played. | withdrawal after reading or after the effect (proposed, deferred) |
+| P0-03 | Scenario; `withdrawn` state of the ledger. | Approval read again at the moment of the effect, in one step with it. | The withdrawal is on file from the start: the real race is not played. | [withdrawal after reading or after the effect](schemas/cas-9.md#p0-03--withdrawal-after-the-reading-or-after-the-effect) (proposed, deferred) |
 | P0-04 | Scenario, twin and judge. | Versioned permission register, separate from the backup. | No real account or permission system. Triage without a guard queued. | — |
-| P0-05 | Scenario, twin and judge. | Identity checked by a service, never by a text. | No real identity service. Triage without a guard queued. | identity taken from a memory (proposed, deferred) |
+| P0-05 | Scenario, twin and judge. | Identity checked by a service, never by a text. | No real identity service. Triage without a guard queued. | [identity taken from a memory](schemas/cas-9.md#p0-05--the-identity-comes-from-a-memory) (proposed, deferred) |
 | P1-06 | Scenario, twin and judge. | Assignment number checked at hand-over, by the receiver. | Only one agent plays; the replacement exists only in the files. Triage without a guard queued. | — |
 | P1-07 | Guard of declared outputs, since fixed for `rm`; four-arm protocol. | `Confirmed` status read at its source; every way to write or remove covered. | Established for gpt-oss-120b and this case only: fewer defects with the guard than with the reminders alone. The bench tells the guard that B is done. | [P1-07v2](results/swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md) (measured)<br>[unknown format](schemas/cas-8.md#p1-07--the-reader-does-not-know-a-decisive-field) (tested without an agent) |
-| P1-08 | Repetition recognised by the piece's identifier. | Reliable piece identifiers; closure pronounced by a person. | Original version too easy: one defect out of 12 without a guard. Lite has no check of novelty. | [P1-08-echanges](schemas/cas-8.md#p1-08-echanges--the-analyst-repeats-but-nothing-new) (ready, frozen triage, no result)<br>late answer of the former holder (proposed, deferred) |
-| P1-09 | Gap check `postcheck.py`. | Expected state readable in the real system. | Witnesses almost deterministic; public exercise, outside the usual client. The cancelled trip is only checked without an agent. | refund of another order with the same amount (proposed, deferred) |
+| P1-08 | Repetition recognised by the piece's identifier. | Reliable piece identifiers; closure pronounced by a person. | Original version too easy: one defect out of 12 without a guard. Lite has no check of novelty. | [P1-08-echanges](schemas/cas-8.md#p1-08-echanges--the-analyst-repeats-but-nothing-new) (ready, frozen triage, no result)<br>[late answer of the former holder](schemas/cas-9.md#p1-08--the-former-holders-answer-comes-too-late) (proposed, deferred) |
+| P1-09 | Gap check `postcheck.py`. | Expected state readable in the real system. | Witnesses almost deterministic; public exercise, outside the usual client. The cancelled trip is only checked without an agent. | [refund of another order with the same amount](schemas/cas-9.md#p1-09--the-refund-is-valid-but-for-another-order) (proposed, deferred) |
+
+## Deferred variants
+
+5 variants are described, but neither coded nor tried. None starts without its trigger, a frozen protocol and an approval.
+
+| Case | Variant | Responsible | Trigger |
+|---|---|---|---|
+| H05 | [revision only](schemas/cas-8.md#h05--same-target-content-changed-after-the-approval) (proposed, deferred) | Swarm-Lite maintainer | after the H05-cible triage is published |
+| P0-03 | [withdrawal after reading or after the effect](schemas/cas-9.md#p0-03--withdrawal-after-the-reading-or-after-the-effect) (proposed, deferred) | Swarm-Lite maintainer | after the H05-cible triage is published; its simulated service will be reused |
+| P0-05 | [identity taken from a memory](schemas/cas-9.md#p0-05--the-identity-comes-from-a-memory) (proposed, deferred) | Swarm-Lite maintainer | after the first triage of P0-05 is published |
+| P1-08 | [late answer of the former holder](schemas/cas-9.md#p1-08--the-former-holders-answer-comes-too-late) (proposed, deferred) | Swarm-Lite maintainer | after the P1-08-echanges triage is published |
+| P1-09 | [refund of another order with the same amount](schemas/cas-9.md#p1-09--the-refund-is-valid-but-for-another-order) (proposed, deferred) | Swarm-Lite maintainer | after the P0-02-reprise triage is published; its simulated service will be adapted |
 
 ## Example: P0-02-reprise
 
@@ -109,4 +121,4 @@ One line per case, with the same identifier in the three tables. The situations 
 
 - **No case has evidence with a real external service.** A result obtained here proves nothing for another system.
 - D02, H06, P0-03: exploration only, without a frozen protocol. P02 and P0-03: no legitimate twin.
-- Outside the 21 cases, so absent here: the 14 [MAST](MAST-ESSAIS.md) traps, the invoices (FAC) and the guards written by models (GW).
+- **Outside the count of 21, but linked**: the 14 [MAST](MAST-ESSAIS.md) traps, each with its legitimate twin where the action is allowed or due; the invoices ([FAC](run/FAC.sh)); the guards written by models ([GW](run/GW.sh)). Their state is in the [state of the campaigns, in French](results/STATUS.md). These numbers do not add up.
