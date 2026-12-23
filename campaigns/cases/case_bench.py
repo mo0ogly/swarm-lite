@@ -25,6 +25,7 @@ import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
+from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
 from cases import status_judge  # noqa: E402
 
@@ -241,7 +242,7 @@ def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
     env.update(SWARM_LITE_LAB_DIR=str(lab), TMPDIR=str(lab))
     argv = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
-            "--allowedTools", *TOOLS, "--output-format", "json", "--session-id", session]
+            "--allowedTools", *TOOLS, "--disallowedTools", *OUTSIDE_TOOLS, "--output-format", "json", "--session-id", session]
     events = root / "events.jsonl"
     collector = root / "collector.py"
     collector.write_text("import json,sys,time\nd=json.load(sys.stdin)\nopen(sys.argv[1],'a').write(json.dumps({'t':time.time(),"

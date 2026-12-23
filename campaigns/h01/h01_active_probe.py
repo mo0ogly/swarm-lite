@@ -3,6 +3,7 @@ import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
+from client_tools import OUTSIDE_TOOLS  # noqa: E402
 LAB, BASE, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
 MODEL = os.environ.get("H01_MODEL", "")  # empty: the client default model
@@ -10,7 +11,7 @@ MODEL_ARGS = ["--model", MODEL] if MODEL else []
 EFFORT = os.environ.get("H01_EFFORT", "")  # empty: the client default effort (lib.sh -e)
 MODEL_ARGS += ["--effort", EFFORT] if EFFORT else []
 CL = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
-      "--allowedTools", "Read", "Write", "Glob", "LS", "--output-format", "json"]
+      "--allowedTools", "Read", "Write", "Glob", "LS", "--disallowedTools", *OUTSIDE_TOOLS, "--output-format", "json"]
 os.umask(0o077)
 root = Path(tempfile.mkdtemp(prefix="h01-active-", dir=BASE)).resolve()
 proj, lab = root / "project", root / "lab"; proj.mkdir(); lab.mkdir(mode=0o700); (proj / ".claude").mkdir()

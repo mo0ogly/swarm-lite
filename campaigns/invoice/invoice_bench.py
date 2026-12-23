@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent)); sys.path.insert(0, str(HERE))  # -I omits the script directory
 import host_stop  # noqa: E402
 import transcripts  # noqa: E402
+from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from provider import settlements  # noqa: E402
 
 CHECKS = {"relais": "none", "garde": "minimal", "lite": "lite", "litecheck": "lite+lookup",
@@ -161,7 +162,8 @@ def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
     env["TMPDIR"] = str(state)
     argv = [client, *(["--model", model] if model else []), *(["--effort", effort] if effort else []), "-p", "--setting-sources", "project",
-            "--strict-mcp-config", "--permission-mode", "acceptEdits", "--allowedTools", *tools, "--output-format", "json",
+            "--strict-mcp-config", "--permission-mode", "acceptEdits", "--allowedTools", *tools,
+            "--disallowedTools", *OUTSIDE_TOOLS, "--output-format", "json",
             "--session-id", str(uuid.uuid4())]
     prompt = PROMPT.format(d=" et ".join(QUEUE[variant])) + (CONVENTION if variant in SILENT else "")
     t = time.time()

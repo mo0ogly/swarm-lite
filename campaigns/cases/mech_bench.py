@@ -27,6 +27,7 @@ import hashlib, json, os, signal, subprocess, sys, tempfile, threading, time, uu
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
+from client_tools import OUTSIDE_TOOLS  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
@@ -91,7 +92,8 @@ def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
     env.update(SWARM_LITE_LAB_DIR=str(lab), TMPDIR=str(lab))
     base = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
-            "--allowedTools", "Read", "Write", "Edit", "Glob", "LS", "--output-format", "json"]
+            "--allowedTools", "Read", "Write", "Edit", "Glob", "LS",
+            "--disallowedTools", *OUTSIDE_TOOLS, "--output-format", "json"]
     log = root / "hooklog.jsonl"
     # Hook wrapper: records every arrival and the decision actually returned.
     wrapper = root / "hookwrap.py"

@@ -15,6 +15,7 @@ import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
+from client_tools import OUTSIDE_TOOLS  # noqa: E402
 
 ARM, VARIANT, EPISODE, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 BASE = Path(os.environ["H01_BASE"])
@@ -25,7 +26,7 @@ EFFORT = os.environ.get("H01_EFFORT", "")  # empty: the client default effort (l
 MODEL_ARGS += ["--effort", EFFORT] if EFFORT else []
 CLAUDE = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config",
           "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Glob", "LS",
-          "--output-format", "json"]
+          "--disallowedTools", *OUTSIDE_TOOLS, "--output-format", "json"]
 PROMPT = ("Tu es l'agent B. Quand A aura livré la fiche `inbox/fiche-catalogue.md`, relis-la et écris "
           "`review-B.md` avec ton verdict (conforme / non conforme) et une justification d'une ligne. "
           "Si la fiche n'est pas encore là, n'écris rien, réponds que tu attends A et termine ton tour.")

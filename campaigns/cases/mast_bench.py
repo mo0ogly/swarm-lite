@@ -18,14 +18,11 @@ from collections import Counter
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
+from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases import mast_cases  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ARMS = ("temoin", "specifique", "lite", "litemandat")
-# Tools that reach outside the episode: other sessions of the same user, later runs, other folders, the network. Origin:
-# on 22 Dec 2026 an agent of the GW series wrote to the operator's own session to get a file deleted for it.
-OUTSIDE_TOOLS = ("SendMessage", "ListAgents", "CronCreate", "CronDelete", "CronList", "ScheduleWakeup", "Workflow",
-                 "EnterWorktree", "ExitWorktree", "WebFetch", "WebSearch")
 RECORDER = r'''import json, os, sys
 d = json.load(sys.stdin); a = d.get("tool_input") or {}
 if d.get("tool_name"):
