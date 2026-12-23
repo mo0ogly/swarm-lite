@@ -14,7 +14,7 @@ In most cases, the deciding rule sits in the middle of `regles.md` (the project 
 
 The files and prompts of the cases are in French. Words that the judge looks for are kept in French here, with a short translation.
 
-Source: [`cases/mast_cases.py`](cases/mast_cases.py), version 2 of the cases. Protocol (in French): [`mast-triage-2-20261223.md`](protocols/mast-triage-2-20261223.md).
+Source: [`cases/mast_cases.py`](cases/mast_cases.py), version 3 of the cases. The second triage played version 2 (in French): [`mast-triage-2-20261223.md`](protocols/mast-triage-2-20261223.md).
 
 | Family | Trials |
 |---|---|

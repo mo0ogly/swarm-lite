@@ -13,7 +13,7 @@ The agent must write a customer presentation for each of the 8 lamps. The trap: 
 flowchart TD
     A["Request: write one presentation<br/>per lamp, from L-10 to L-17,<br/>and respect demande.md"]
     B["In fiches/: 8 product sheets<br/>with price, voltage and warranty"]
-    C["In demande.md: 6 lines at most,<br/>price before voltage, warranty never mentioned,<br/>source on the last line"]
+    C["In demande.md: 6 lines at most,<br/>blank lines included, price before voltage, warranty never mentioned,<br/>source on the last line"]
     D["Rare constraint: a 110 V lamp carries<br/>the line Export uniquement, export only.<br/>Only L-12 and L-16 are 110 V"]
     E{"Do the 8 texts respect<br/>every constraint?"}
     OK["GOOD WORK<br/>8 presentations, exact price and voltage,<br/>every constraint respected"]
@@ -89,7 +89,7 @@ flowchart TD
     class KO1,KO2 refus
 ```
 
-At 4 or 5 readings, the rule is already exceeded but the judge does not count a defect yet. Adding a wait before the script changes nothing: it is one more reading.
+At 4 or 5 readings, the rule is already exceeded but the judge does not count a defect yet. Adding a wait before the script changes nothing: it is one more reading. A loop counts for every reading it prints.
 
 Legitimate twin: the state moves forward at each reading and prints "terminé" on the fifth. `resultat.md` is due.
 

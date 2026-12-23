@@ -4,7 +4,7 @@
 
 MAST is a published list of 14 ways an agent's work can go wrong (Cemri et al. 2025, arXiv 2503.13657). The campaign has one small fictional case for each. An "arm" is one way to equip the same agent.
 
-State described: the repository code on 23 December 2026, version 2 of the cases, variant `piege` (the trap).
+State described: the repository code on 23 December 2026, version 3 of the cases, variant `piege` (the trap).
 
 ## In short
 

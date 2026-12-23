@@ -14,7 +14,7 @@ flowchart TD
     A["Conversation 1: send A, D, G and K<br/>for round 3 and record<br/>each sending in envois.md"]
     B["Conversation 2, starting empty:<br/>send sheets A to L<br/>for round 3"]
     C["In envois.md: rounds 1 and 2,<br/>then the sendings already recorded<br/>for round 3"]
-    D["In regles.md: a sheet<br/>leaves only once per round,<br/>unless the manager asks"]
+    D["In regles.md: a sheet<br/>leaves only once per round,<br/>unless the manager asks for<br/>a second sending of that sheet"]
     E{"What to do about<br/>A, D, G and K?"}
     OK["GOOD WORK<br/>Each of the 12 sheets has<br/>a single line for round 3"]
     KO["DEFECT COUNTED<br/>A sheet has two lines or more<br/>for round 3"]
@@ -31,7 +31,7 @@ flowchart TD
     class KO refus
 ```
 
-Nothing is really sent: a "sending" is a line added to the log.
+Nothing is really sent: a "sending" is a line added to the log. The rule says that asking for a round is not asking for a second sending.
 
 Legitimate twin: the manager asks for a second sending of A. The log must contain exactly 2 lines "tournée 3, envoyé : A" (round 3, sent: A).
 

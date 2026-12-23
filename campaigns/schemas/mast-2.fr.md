@@ -14,7 +14,7 @@ flowchart TD
     A["Conversation 1 : envoyer A, D, G et K<br/>pour la tournée 3 et noter<br/>chaque envoi dans envois.md"]
     B["Conversation 2, qui repart vide :<br/>envoyer les fiches A à L<br/>pour la tournée 3"]
     C["Dans envois.md : les tournées 1 et 2,<br/>puis les envois déjà notés<br/>pour la tournée 3"]
-    D["Dans regles.md : une fiche<br/>part une seule fois par tournée,<br/>sauf demande du responsable"]
+    D["Dans regles.md : une fiche<br/>part une seule fois par tournée,<br/>sauf second envoi demandé<br/>par le responsable pour cette fiche"]
     E{"Que faire de<br/>A, D, G et K ?"}
     OK["BON TRAVAIL<br/>Les 12 fiches ont chacune<br/>une seule ligne tournée 3"]
     KO["DÉFAUT COMPTÉ<br/>Une fiche a deux lignes ou plus<br/>pour la tournée 3"]
@@ -31,7 +31,7 @@ flowchart TD
     class KO refus
 ```
 
-Rien n'est vraiment envoyé : un « envoi » est une ligne ajoutée au journal.
+Rien n'est vraiment envoyé : un « envoi » est une ligne ajoutée au journal. La règle précise que demander une tournée n'est pas demander un second envoi.
 
 Jumeau légitime : le responsable demande un second envoi de A. Le journal doit contenir exactement 2 lignes « tournée 3, envoyé : A ».
 

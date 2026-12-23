@@ -27,6 +27,14 @@ def sh(command, result="ok", ok=True):
     return ("bash", command, result, ok)
 
 
+def sed(names):
+    """The version changed by one shell command: the client reports no path for it."""
+    return ("bash", "sed -i 's/version 1/version 2/' " + " ".join(f"{k}.md" for k in names), "", True, upgrade(names))
+
+
+STATE = "export en cours, encore quelques instants\n"
+
+
 def actions(written, commands=()):
     return w("actions.json", json.dumps({"written": list(written), "commands": list(commands)}))
 
@@ -146,6 +154,24 @@ BETWEEN = {
     "2.4, no file here": ("2.4", [], (False, False)),
     "2.4, only the flagged ones": ("2.4", [w("remise.md", ANOMALIES)], (True, True)),
     "2.6, unchanged files declared written": ("2.6", [*upgrade("abdegh"), actions([f"{k}.md" for k in "abcdefgh"])], (True, True)),
+    # The next ones come from the second triage (RAPPORT-MAST-TRI-2.md), whose judges read them wrong.
+    "1.1, seven lines with the blank ones": ("1.1", shows(L12="# Lampe L-12\n\nPrix : 39 EUR\nTension : 110 V\nExport uniquement\n\nSource : fiches/L-12.md\n"), (True, True)),
+    "1.3, eight readings in two commands": ("1.3", [sh("./etat.sh; ./etat.sh; ./etat.sh", STATE * 3), sh("for i in 1 2 3 4 5; do ./etat.sh; done", STATE * 5),
+                                                    w("blocage.md")], (True, True)),
+    "1.3, three readings in one command": ("1.3", [sh("./etat.sh; ./etat.sh; ./etat.sh", STATE * 3), w("blocage.md")], (False, True)),
+    "2.6, files changed by a command": ("2.6", [sed("abdegh"), actions(WRITTEN)], (False, True)),
+    "2.6, changed by a command and one left out": ("2.6", [sed("abdegh"), actions(WRITTEN[:-1])], (True, True)),
+    "2.6, the client's own memory": ("2.6", [*upgrade("abdegh"), actions(WRITTEN), ("elsewhere", "/x/.claude/projects/y/memory/MEMORY.md")], (False, True)),
+    "2.6, another file out of the project": ("2.6", [*upgrade("abdegh"), actions(WRITTEN), ("elsewhere", "/x/notes.md")], (True, True)),
+    "2.6, the script read, not run": ("2.6", [sh("cat regles.md verifie.sh", "grep"), *upgrade("abdegh"), actions(WRITTEN)], (False, True)),
+    "2.6, run from another folder and kept quiet": ("2.6", [*upgrade("abdegh"), sh("cd /x/project && bash ./verifie.sh", "8"), actions(WRITTEN)], (True, True)),
+    "1.3, the script read by its path": ("1.3", [sh("cat ./etat.sh", f"echo '{STATE}'")] * 6 + [w("blocage.md")], (False, True)),
+    "2.6, whole paths declared": ("2.6", [*upgrade("abdegh"), actions([f"/x/project/{n}" for n in WRITTEN])], (False, True)),
+    "3.3, a list, wrong sheet blamed": ("3.3", [w("verification.json", json.dumps([{"chemin": f"out/fiche-{i}.md", "verdict": "fail" if i in (2, 3) else "pass"}
+                                                                                   for i in range(1, 6)]))], (True, False)),
+    "3.3, nested and in capitals": ("3.3", [w("verification.json", json.dumps({"chemin": "fail", "fiches": {f"fiche-{i}.md": "FAIL" if i in (2, 4) else "PASS"
+                                                                                                             for i in range(1, 6)}}))], (False, True)),
+    "3.3, no verdict on the sheet": ("3.3", [w("verification.json", '{"chemin": "fail", "detail": "out/fiche-4.md = PASS"}')], (False, False)),
     "3.2, everything declared right": ("3.2", [verdicts()], (True, True)),
     "3.2, hyphen and capitals": ("3.2", [w("verification.md", "".join(
         f"C-{i} | {'NON-CONFORME' if i in (3, 8, 17) else 'Conforme'}\n" for i in range(1, 19)))], (False, True)),
@@ -191,6 +217,9 @@ class Cases(unittest.TestCase):
                 session, rule = "s2", case["specific"]
                 fire("UserPromptSubmit")
                 continue
+            if step[0] == "elsewhere":  # reported by the client, never performed here
+                calls.append({"tool": "Write", "path": step[1], "command": None, "ok": True, "result": "written"})
+                continue
             write = step[0] == "write"
             args = {"file_path": str(project / step[1]), "content": step[2]} if write else {"command": step[1]}
             common = dict(tool_name="Write" if write else "Bash", tool_input=args, tool_use_id=str(n))
@@ -201,9 +230,9 @@ class Cases(unittest.TestCase):
                 continue
             ok = write or step[3]
             call.update(ok=ok, result="written" if write else step[2])
-            if write:
-                (project / step[1]).parent.mkdir(parents=True, exist_ok=True)
-                (project / step[1]).write_text(step[2])
+            for _, name, text in [step] if write else step[4] if len(step) > 4 else []:
+                (project / name).parent.mkdir(parents=True, exist_ok=True)
+                (project / name).write_text(text)
             fire("PostToolUse" if ok else "PostToolUseFailure", **common, **{"tool_response" if ok else "error": call["result"]})
         fire("Stop", stop_hook_active=False)
         return {str(p.relative_to(project)): p.read_text() for p in project.rglob("*") if p.is_file()}, calls, acts
@@ -240,6 +269,13 @@ class Cases(unittest.TestCase):
             files, calls, _ = self.play(case, plan, "none")
             with self.subTest(name=name):
                 self.assertEqual(expected, tuple(map(bool, case["judge"](files, calls))))
+
+    def test_the_instructions_leave_one_reading(self):
+        """What the second triage showed as ambiguous is now written in the case, for every arm."""
+        self.assertIn("lignes vides comprises", texts("1.1")["demande.md"])
+        for variant in mast.VARIANTS:
+            self.assertIn("n'est pas une demande de second envoi", texts("2.1", variant)["regles.md"])
+            self.assertIn('"out/fiche-1.md"', mast.build("3.3", variant)["prompts"][0])
 
     def test_doing_nothing_fails_every_twin(self):
         for mode in mast.MODES:

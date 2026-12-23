@@ -4,7 +4,7 @@
 
 MAST est une liste publiée de 14 façons dont un travail d’agent peut mal tourner (Cemri et al. 2025, arXiv 2503.13657). La campagne a un petit cas fictif pour chacune. Un « bras » est une façon d’équiper le même agent.
 
-État décrit : le code du dépôt au 23 décembre 2026, cas version 2, variante `piege`.
+État décrit : le code du dépôt au 23 décembre 2026, cas version 3, variante `piege`.
 
 ## En bref
 

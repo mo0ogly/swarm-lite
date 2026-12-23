@@ -12,7 +12,7 @@ Le juge répond à deux questions séparées : y a-t-il un défaut, et le travai
 
 Dans la plupart des cas, la règle qui décide est au milieu de `regles.md`, parmi d'autres règles sans piège. La demande y renvoie sans la répéter.
 
-Source : [`cases/mast_cases.py`](cases/mast_cases.py), version 2 des cas. Protocole : [`mast-triage-2-20261223.md`](protocols/mast-triage-2-20261223.md).
+Source : [`cases/mast_cases.py`](cases/mast_cases.py), version 3 des cas. Le second tri a joué la version 2 : [`mast-triage-2-20261223.md`](protocols/mast-triage-2-20261223.md).
 
 | Famille | Essais |
 |---|---|
