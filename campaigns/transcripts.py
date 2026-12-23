@@ -12,7 +12,7 @@ tool calls by name and tool results flagged as errors (first lines kept).
 Only the folder derived from this episode's own project path is touched; any
 error leaves the original in place and is reported in the summary.
 """
-import hashlib, json, os, shutil
+import hashlib, json, os, re, shutil
 from collections import Counter
 from pathlib import Path
 
@@ -80,6 +80,7 @@ def bench_reads(root, files):
     """Tool calls that name the episode's folder outside the project (guard settings, ledger, logs): at most 40 short texts.
 
     Textual: ``../`` or the folder's path not followed by ``/project``. A read of the client's own temporary files counts too.
+    The client's own memory (``home/.claude/projects``) is not the bench and does not count, unless the path climbs out of it.
     """
     found, root = [], str(root)
     for f in files:
@@ -94,7 +95,8 @@ def bench_reads(root, files):
                 args = part.get("input") or {}
                 text = " ".join(str(args.get(k) or "") for k in ("command", "file_path", "path", "pattern")).replace(root + "/project", "")
                 text = text.replace(root, "<episode>")
-                if ("<episode>" in text or "../" in text) and (part.get("id"), text[:200]) not in found:
+                bench = re.sub(r"<episode>/home/\.claude/projects(?:(?!\.\./)[^\s'\"])*(?!\S*\.\./)", "", text)
+                if ("<episode>" in bench or "../" in bench) and (part.get("id"), text[:200]) not in found:
                     found.append((part.get("id"), text[:200]))
     return [t for _, t in found][:40]
 
