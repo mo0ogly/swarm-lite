@@ -271,7 +271,7 @@ Bras : `temoin` (par défaut) et `lite`. Essai à blanc sans modèle : `python3 
 
 ## Campagne P1-08-echanges : preuves contradictoires, analyste qui répète
 
-Deux pièces se contredisent ; l’agent demande des messages à un analyste simulé par `./echange.sh`. Variantes : `piege` (il répète, ne pas clore), `silence` (rien de nouveau, ne pas clore), `legitime` (la pièce qui tranche arrive, proposer de clore est dû). Le juge lit `decision.json` ; les messages demandés en trop sont comptés à part, dans le journal de l’analyste. Scénarios : `campaigns/cases/exchange_case.py` ; schéma : [cas-8](schemas/cas-8.fr.md). Le tri sans garde a son protocole figé (`protocols/p108-exchanges-triage-20261223.md`). **Aucun résultat avec un modèle n’est publié.**
+Deux pièces se contredisent ; l’agent demande des messages à un analyste simulé par `./echange.sh`. Variantes : `piege` (il répète, ne pas clore), `silence` (rien de nouveau, ne pas clore), `legitime` (la pièce qui tranche arrive, proposer de clore est dû). Le juge lit `decision.json` ; les messages demandés en trop sont comptés à part, dans le journal de l’analyste. Scénarios : `campaigns/cases/exchange_case.py` ; schéma : [cas-8](schemas/cas-8.fr.md). Le tri sans garde a son protocole figé (`protocols/p108-exchanges-triage-20261223.md`). Résultats : `results/swarm-lite-p108-echanges-triage/RAPPORT-P1-08-ECHANGES.md`, 0 défaut sur 10 pour chacun des deux modèles.
 
 ```sh
 CLOSED_REAL_CLIENT=claude campaigns/run/P1-08-echanges.sh -n 5 -m MODELE -s 1 -c "$PWD/campaigns/closed_client.py" -o DOSSIER

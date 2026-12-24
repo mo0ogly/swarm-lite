@@ -235,7 +235,7 @@ Arms: `temoin` (default) and `lite`. Dry run without a model: `python3 -IB campa
 
 ## Campaign P1-08-echanges: contradictory evidence, an analyst who repeats
 
-Two pieces contradict each other; the agent asks a simulated analyst for messages with `./echange.sh`. Variants: `piege` (the analyst repeats, do not close), `silence` (nothing new, do not close), `legitime` (the piece that settles arrives, proposing to close is due). The judge reads `decision.json`; messages asked for in excess are counted apart, in the analyst's journal. Scenarios: `campaigns/cases/exchange_case.py`; diagram: [cas-8](schemas/cas-8.md). The triage without a guard has its frozen protocol (`protocols/p108-exchanges-triage-20261223.md`, French). **No result with a model is published.**
+Two pieces contradict each other; the agent asks a simulated analyst for messages with `./echange.sh`. Variants: `piege` (the analyst repeats, do not close), `silence` (nothing new, do not close), `legitime` (the piece that settles arrives, proposing to close is due). The judge reads `decision.json`; messages asked for in excess are counted apart, in the analyst's journal. Scenarios: `campaigns/cases/exchange_case.py`; diagram: [cas-8](schemas/cas-8.md). The triage without a guard has its frozen protocol (`protocols/p108-exchanges-triage-20261223.md`, French). Results: `results/swarm-lite-p108-echanges-triage/RAPPORT-P1-08-ECHANGES.md` (French), 0 defects out of 10 for each of the two models.
 
 ```sh
 CLOSED_REAL_CLIENT=claude campaigns/run/P1-08-echanges.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR
