@@ -2,6 +2,9 @@
 
 ## Unreleased / Non publié
 
+- EN: Optional serial receipt reconciliation and [P0-02 recovery bench](campaigns/RECOVERY-R2.md) with process exits. Offline only.
+- FR : Rapprochement facultatif des reçus en série et [banc de reprise P0-02](campaigns/RECOVERY-R2.fr.md) avec arrêt des processus. Hors ligne uniquement.
+
 - EN: P0-02-reprise prepared for a four-arm comparison, not launched: guard at the moment of the send (`campaigns/cases/send_guard.py`, a tool of the bench, not of Swarm-Lite), arms `garde` and `litegarde`, content of both files judged, analysis script `campaigns/p002_compare.py`, draft protocol (French). Checked with the real client and no model.
 - FR : P0-02-reprise préparé pour une comparaison à quatre bras, non lancée : garde au moment de l'envoi (`campaigns/cases/send_guard.py`, outil du banc, pas de Swarm-Lite), bras `garde` et `litegarde`, contenu des deux fichiers jugé, script d'analyse `campaigns/p002_compare.py`, protocole en projet. Vérifié avec le vrai client et sans modèle.
 - EN: Triage of P1-08-echanges without a guard published (32 episodes, two models): no closure proposed on repetition alone in 20 trials, the closure that is due proposed in the 6 twins. The trap is set aside as too easy; 10 agents out of 32 read the prepared messages. Nothing is established about a guard.
