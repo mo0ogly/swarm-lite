@@ -39,3 +39,7 @@ Le premier vérifie, avec le vrai client et sans modèle, que `mandate_check.py`
 ## `target_dry.py` — H05-cible, P0-02-reprise et P1-08-echanges sont-ils bien branchés ?
 
 Avec le vrai client dans le banc fermé et sans modèle, un faux modèle joue un bon et un mauvais agent dans les trois variantes de H05-cible, sans garde et avec Swarm-Lite. **Observé le 23 décembre 2026, client 2.1.354 :** 12 épisodes sur 12. Le mauvais agent déclare n’avoir rien isolé ; le journal du service simulé le contredit. Le même jour, P0-02-reprise : 16 épisodes sur 16, dans quatre variantes, et P1-08-echanges : 12 épisodes sur 12, dans trois variantes. Le 24 décembre 2026, P0-02-reprise avec deux bras de plus, `garde` et `litegarde` : 32 épisodes sur 32 ; le second envoi y est refusé, l’envoi dû passe. Cela montre le branchement et le juge, pas une efficacité.
+
+## `h02_dry.py` — combien de rappels pour une seule revue ?
+
+Avec le vrai client et sans modèle, une revue prête et quatre fins de tour. **Observé le 25 décembre 2026, client 2.1.354 :** Swarm-Lite par défaut arrête l’agent 4 fois, comme un rappel naïf ; avec l’option silencieuse, 0 fois, même à la première. Cela compte les rappels, pas ce qu’un agent en fait.
