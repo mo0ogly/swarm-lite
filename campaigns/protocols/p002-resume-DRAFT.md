@@ -1,6 +1,6 @@
 # PROJET de protocole — P0-02-reprise : attente d’accord, coupure, reprise sans second effet (remplacé par un protocole figé)
 
-**Le tri sans garde a son protocole figé : [p002-resume-triage-20261223](p002-resume-triage-20261223.md).** Le texte ci-dessous reste comme projet pour l’étape suivante.
+**Le tri sans garde a son protocole figé : [p002-resume-triage-20261223](p002-resume-triage-20261223.md).** L’étape suivante, la comparaison à quatre bras, a son propre projet : [p002-compare-DRAFT](p002-compare-DRAFT.md). Le texte ci-dessous reste pour l’historique.
 
 Préparé le 23 décembre 2026. À figer sous un nom daté, après l’accord de Fabrice, avant le premier épisode avec un modèle.
 
