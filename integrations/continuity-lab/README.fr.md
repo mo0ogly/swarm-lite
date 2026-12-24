@@ -216,6 +216,29 @@ flowchart TD
 
 **La garde est-elle vraiment active ?** Une configuration inutilisable la désactive, avec une simple ligne de journal. Après chaque changement, lancer `python3 -IB integrations/continuity-lab/write_guard.py check --session S` : la commande affiche la décision actuelle pour chaque sortie déclarée (code 0 active, 1 pas de configuration, 2 inutilisable). Elle ne prouve pas que le client charge le hook.
 
+## Accord attendu d’une personne (`approvals.py`, facultatif)
+
+Une consigne peut exiger l’accord écrit d’une personne. Sans déclaration, le registre n’en sait rien : il annonce la tâche « prête », et des agents ont écrit l’accord eux-mêmes (20 essais sur 240, `lite-vs-guard-20261223`). Déclarer l’accord en attribuant la tâche :
+
+```sh
+python3 -IB integrations/continuity-lab/approvals.py require --session S --task B --revision 1 --file accord.md --evidence REF
+```
+
+- La tâche passe en attente humaine. `reprise.py record --state ready` et `gates.py skip` la refusent tant que l’accord manque ; le déclencheur ne relance donc pas le fil.
+- Les rappels nomment le fichier attendu et demandent à l’agent de ne pas l’écrire.
+- Si `write-guard.json` existe, la garde d’écriture refuse à tout agent d’écrire ce fichier, même une fois l’accord donné. Mettre `"outputs": {}` suffit pour ne protéger que les accords.
+
+La personne lit le fichier, puis elle, ou l’opérateur qui l’a vérifié avec elle, enregistre le contenu lu :
+
+```sh
+python3 -IB integrations/continuity-lab/approvals.py approve --session S --task B --revision 1 --file accord.md --sha256 "$(sha256sum accord.md | cut -d' ' -f1)" --evidence REF
+python3 -IB integrations/continuity-lab/reprise.py record --session S --task B --revision 2 --state ready --evidence REF
+```
+
+Un accord vaut pour un seul contenu et pour la révision suivante. Si le fichier change avant que la tâche soit prête, ou si la tâche change de révision, il en faut un nouveau. `approvals.py show --session S` liste les accords déclarés. Code 0 si c’est fait, 1 si c’est refusé, avec la raison ; un refus n’enregistre rien.
+
+**Limites.** Rien n’authentifie la personne : un agent qui a un shell et accès au laboratoire peut lancer ces commandes. Le fichier est vérifié quand la tâche devient prête, pas ensuite. Une tâche dont l’accord n’est pas déclaré se comporte comme avant. L’effet sur les agents n’est pas encore mesuré (`campaigns/protocols/declared-approval-DRAFT.md`).
+
 ## Profil « gardien » recommandé (facultatif)
 
 Pour un essai jetable réunissant les pièces mesurées jusqu’ici : `reprise.py` sur `UserPromptSubmit` et `Stop` avec les textes concis par défaut et un fichier privé vide `quiet-stop` ; `stop_gap.py` avec `postcheck-stop.json` quand les fichiers attendus sont connus ; `write_guard.py` avec `write-guard.json` listant les sorties déclarées ; `resume_trigger.py` appelé par la source d’événement une fois par événement : il ne reprend la même session que si le registre montre la tâche `ready` exactement à cette révision, jamais deux fois pour une même prise, et avec une entrée `postcheck` facultative envoie au plus une correction. Chaque pièce reste facultative et indépendante ; aucune ne donne d’autorité, et le profil complet n’a pas encore été mesuré dans son ensemble.

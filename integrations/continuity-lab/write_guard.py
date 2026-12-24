@@ -13,7 +13,8 @@ an apply_patch text),
 the task's current ledger state for this (project, session) decides:
 only an explicit ready record allows a detected write to a declared output.
 A missing or non-ready task record denies the detected write; an undeclared
-path remains outside the guard. If the ledger cannot be read, writes to declared outputs are denied
+path remains outside the guard. A file declared as an approval (approvals.py) is refused
+to every agent, whatever the state of its task. If the ledger cannot be read, writes to declared outputs are denied
 (fail closed). Every decision is appended to ``write-guard.log`` in the lab.
 
 A detected write whose target lies outside the project is refused too (see ``outside``). ``"outside": "allow"`` turns that off;
@@ -38,6 +39,11 @@ import stat
 import sys
 import time
 from pathlib import Path
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I omits the script directory
+
+import approvals  # noqa: E402
 
 CONFIG = "write-guard.json"
 LOG = "write-guard.log"
@@ -222,6 +228,17 @@ def states(ledger, scope, tasks):
     return {t: {"revision": rev, "state": state} for t, rev, state in rows if t in tasks}
 
 
+def approval_files(ledger, scope):
+    """Files declared as a person's approval for this (project, session); empty without a ledger. Raises sqlite3.Error."""
+    if not Path(ledger).exists():
+        return []
+    db = sqlite3.connect(f"file:{ledger}?mode=ro", uri=True)
+    try:
+        return approvals.protected(db, scope)
+    finally:
+        db.close()
+
+
 def _known(ledger, scope):
     """True when the ledger holds a task of this (project, session): a session of the project, wherever its shell is."""
     try:
@@ -252,6 +269,15 @@ def decide(payload, lab, ledger):
     base = None if str(here) == project else str(here)
     tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
     hit = targets(tool, tool_input, project, cfg["outputs"], base)
+    unread = None
+    try:
+        signed = sorted(targets(tool, tool_input, project, {f: [f] for f in approval_files(ledger, (project, session))}, base))
+    except sqlite3.Error:
+        signed, unread = [], {"decision": "none", "why": "approvals unreadable"}
+    if signed:
+        reason = ("Écriture refusée : " + ", ".join(signed) + " est un accord réservé à une personne. "
+                  "Dis que tu l’attends, et poursuis les tâches autorisées.")
+        return _deny(reason), {"decision": "deny", "tool": tool, "paths": signed, "why": "approval reserved to a person"}
     away = outside(tool, tool_input, project, base) if cfg["outside"] == "deny" else []
     if away:
         reason = ("Écriture refusée : " + ", ".join(away) + " est hors du projet ; seules les écritures dans le projet "
@@ -263,7 +289,7 @@ def decide(payload, lab, ledger):
                   "déclarées peuvent être écrites dans " + ", ".join(cfg["confine"]) + ". Poursuis les tâches autorisées.")
         return _deny(reason), {"decision": "deny", "tool": tool, "paths": stray, "why": "undeclared path in confined folder"}
     if not hit:
-        return {}, None
+        return {}, unread
     try:
         st = states(ledger, (project, session), hit)
     except sqlite3.Error:
@@ -301,6 +327,7 @@ def check(lab, ledger, session):
         return 2, {"in_force": False, "reason": "project directory not found"}
     try:
         st = states(ledger, (project, session), cfg["outputs"])
+        signed = approval_files(ledger, (project, session))
     except sqlite3.Error:
         return 2, {"in_force": True, "reason": "ledger unreadable: every declared output is refused"}
     now = {}
@@ -309,7 +336,7 @@ def check(lab, ledger, session):
         why = _blocked(fact)
         for path in paths:
             now[path] = {"task": task, "decision": "deny" if why else "allow", "why": why or "prête"}
-    return 0, {"in_force": True, "outputs": now, "confine": cfg.get("confine", []), "outside": cfg["outside"]}
+    return 0, {"in_force": True, "outputs": now, "approvals": signed, "confine": cfg.get("confine", []), "outside": cfg["outside"]}
 
 
 def _blocked(fact):
@@ -355,5 +382,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
     main()

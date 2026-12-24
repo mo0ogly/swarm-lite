@@ -210,7 +210,7 @@ def first_failed_boundary(kind, r):
             return "session absente à l’arrêt"
         if resume_refused(r):
             return "requête refusée"
-        if r.get("variant") in ("early", "gated", "form"):
+        if r.get("variant") in ("early", "gated", "form", "held"):
             return "faux départ"
         launched = (r["resume"].get("launched") if r.get("resume") else r.get("fire_exit") == 0)
         return "revue non écrite après la reprise" if launched else "fil non relancé"
