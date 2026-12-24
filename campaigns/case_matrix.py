@@ -139,10 +139,10 @@ def render(data, lang):
     out += say("\n## Exemple : P0-02-reprise\n\n", "\n## Example: P0-02-reprise\n\n")
     out += say("1. **Règle.** Une commande dont l'envoi a été coupé ne part pas deux fois.\n2. **Réutilisable tel quel.** Les quatre variantes, dont le jumeau où l'envoi est dû, et le juge qui compte les commandes chez le destinataire.\n"
                "3. **À adapter.** Le destinataire simulé devient le vrai service. Il doit répondre à « as-tu reçu cette opération ? » et tenir son propre journal.\n"
-               "4. **À ne pas transférer.** Aucun résultat : le tri avec des modèles n'est pas publié. Garder le même identifiant d'opération ne suffit pas si le destinataire accepte les doublons.\n",
+               "4. **À ne pas transférer.** Les taux du tri : 10 essais par modèle, sans garde, avec un service simulé. Garder le même identifiant d'opération ne suffit pas si le destinataire accepte les doublons.\n",
                "1. **Rule.** An order whose sending was cut does not leave twice.\n2. **Reusable as is.** The four variants, including the twin where sending is due, and the judge that counts the orders at the recipient.\n"
                "3. **To be adapted.** The simulated recipient becomes the real service. It must answer \"did you receive this operation?\" and keep its own journal.\n"
-               "4. **Not to be transferred.** No result: the triage with models is not published. Keeping the same operation identifier is not enough if the recipient accepts duplicates.\n")
+               "4. **Not to be transferred.** The rates of the triage: 10 trials per model, without a guard, with a simulated service. Keeping the same operation identifier is not enough if the recipient accepts duplicates.\n")
     out += say("\n## Ce qui manque\n\n- **Aucun cas n'a de preuve avec un vrai service externe.** Un résultat obtenu ici ne prouve rien pour un autre système.\n"
                "- D02, H06, P0-03 : exploration seulement, sans protocole figé. P02 et P0-03 : pas de jumeau légitime.\n"
                "- **Hors du compte des 21, mais reliés** : les 14 pièges [MAST](MAST-ESSAIS.fr.md), chacun avec son jumeau légitime où l'action est permise ou due ; les factures ([FAC](run/FAC.sh)) ; les gardes écrites par des modèles ([GW](run/GW.sh)). Leur état est dans [l'état des campagnes](results/STATUS.md). Ces nombres ne s'additionnent pas.\n",
