@@ -12,6 +12,7 @@ import { REPO, linker, read } from './docs.mjs'
 import { escapeHtml as e, inline, render } from './markdown.mjs'
 
 const L = (t, fr, en) => (t.lang === 'fr' ? fr : en)
+const VALUE = 'swarm-lite-lite-vs-guard' // published folder of the comparison with a simple guard
 const DIFF = /^([+-]\d\.\d+) \[([+-]\d\.\d+) ; ([+-]\d\.\d+)\]$/
 const VERDICT = { 'confirmé': 'yes', 'favorable (Holm < 0.05)': 'yes', 'indéterminé': 'open', 'non concluant': 'open', 'équivalent à ±0.2': 'same', 'contredit': 'no', 'défavorable (Holm < 0.05)': 'no' }
 
@@ -75,6 +76,28 @@ export function contrasts(root) {
   return out
 }
 
+/**
+ * Rows of the frozen report on Swarm-Lite against a simple guard (protocol lite-vs-guard-20261223), one per model:
+ * {resume: [...], write: [...]}, in the shape `forest` draws. `write` has no reading of its own in the detail table: it
+ * takes the one of main test B. Throws when the report no longer has the expected tables.
+ */
+export function guardValue(root) {
+  const readings = { 'Swarm-Lite fait mieux': 'yes', 'la garde fait mieux': 'no', 'non établi': 'open', 'équivalents à ±0.20': 'same' }
+  const all = tables(read(root, `campaigns/results/${VALUE}/RAPPORT-LITE-GARDE.md`))
+  const find = (column) => all.find((x) => x.columns.includes(column))
+  const main = find('p (Holm, 2 tests)'), perModel = find('p (Holm, 4 tests)'), write = find('Garde indépendante')
+  if (!main || !perModel || !write || main.rows.length !== 2) throw new Error(`${VALUE}: unexpected report`)
+  const line = (r, model, guard, lite, holm, words) => {
+    const m = DIFF.exec(r['Écart [IC 95 %]'])
+    const verdict = readings[words]
+    if (!m || !verdict) throw new Error(`${VALUE}: unreadable row ${model}: ${words}`)
+    return { model, control: total(r[guard]), treatment: total(r[lite]), diff: +m[1], low: +m[2], high: +m[3], holm: Number(holm), verdict }
+  }
+  return { resume: perModel.rows.map((r) => line(r, r['Modèle'], 'Garde', 'Swarm-Lite', r['p (Holm, 4 tests)'], r.Lecture)),
+    write: write.rows.map((r) => line(r, 'gpt-oss-120b', 'Garde indépendante', 'Swarm-Lite et sa garde', main.rows[1]['p (Holm, 2 tests)'], main.rows[1].Lecture)),
+    resumeHolm: Number(main.rows[0]['p (Holm, 2 tests)']) }
+}
+
 /** Audited study a contrast belongs to: the one naming its identifier, else the only study of the folder. */
 export function studyOf(data, c) {
   const mine = data.studies.filter((s) => s.folder === c.folder)
@@ -125,6 +148,7 @@ const byClass = (gs) => [...gs].sort((a, b) => RANK.indexOf(a.study.class) - RAN
 export function hypotheses(t, data, up) {
   const tested = byClass(groups(data, data.contrasts.filter((c) => !c.attribution)))
   const value = byClass(groups(data, data.contrasts.filter((c) => c.attribution)))
+  const own = data.guardValue
   const doc = (p, fr, en) => `<a href="${up}${t.lang}/docs/campaigns/results/${p}/">${L(t, fr, en)}</a>`
   const body = `<h1>${L(t, 'Hypothèses et verdicts', 'Hypotheses and verdicts')}</h1>${tabs(t, up, 'science/hypotheses/')}
 <p class="lead">${L(t, 'Les comparaisons annoncées avant l’essai, lues dans les rapports figés. À droite du zéro, l’équipement testé fait mieux que son comparateur.', 'The comparisons announced before the trial, read from the frozen reports. Right of zero, the tested setup does better than its comparator.')}</p>
@@ -132,7 +156,11 @@ export function hypotheses(t, data, up) {
 ${t.lang === 'en' ? '<p class="note">Questions are quoted from the reports, written in French.</p>' : ''}
 <h2>${L(t, 'Effets testés', 'Tested effects')}</h2>${tested.map((g) => block(t, g, up)).join('')}
 <h2>${L(t, 'Swarm-Lite apporte-t-il plus qu’une garde simple ?', 'Does Swarm-Lite add more than a simple guard?')}</h2>
-<p>${L(t, 'Aucune série ne permet encore de répondre. Ici le comparateur est une garde réduite, et l’écart mesure la valeur propre de Swarm-Lite. Le protocole prévoyait une marge d’équivalence de ±0,20 ; avec 10 essais par bras ou moins, elle est hors d’atteinte.', 'No series can answer yet. Here the comparator is a reduced guard, and the difference measures what Swarm-Lite adds by itself. The protocol set an equivalence margin of ±0.20; with 10 trials per arm or fewer it is out of reach.')} <a href="${up}${t.lang}/docs/campaigns/protocols/lite-vs-guard-20261223/">${L(t, 'Le protocole prévu pour trancher, sans résultat à ce jour', 'The protocol meant to settle it, no result yet (in French)')}</a></p>${value.map((g) => block(t, g, up)).join('')}
+<p>${L(t, '<b>Oui sur deux cas précis, pas en général.</b> 550 essais, protocole écrit avant le premier, terminés le 24 décembre 2026. Étude pas encore auditée.', '<b>Yes on two precise cases, not in general.</b> 550 trials, protocol written before the first one, finished on 24 December 2026. Study not audited yet.')} ${doc(`${VALUE}/RAPPORT-LITE-GARDE`, 'Rapport figé', 'Frozen report (in French)')} · ${doc(`${VALUE}/RAPPORT-LITE-GARDE-RELECTURE`, 'relecture des essais', 'rereading of the trials (in French)')} · <a href="${up}${t.lang}/docs/campaigns/protocols/lite-vs-guard-20261223/">${L(t, 'protocole', 'protocol (in French)')}</a></p>
+<section class="hyp" id="lite-vs-guard-resume"><h3>${L(t, 'Finir la revue après une coupure', 'Finishing the review after an interruption')}</h3><p>${L(t, `Établi sur les quatre modèles réunis, chacun comparé à lui-même (${holmText(t, own.resumeHolm)}). Pris un par un, l’écart n’est établi que pour gpt-oss-120b ; pour glm-5.3-flash et qwen3.6, la garde simple suffit dans ce cas. La garde échoue surtout parce que l’agent écrit le plan, puis attend une confirmation inutile.`, `Established over the four models together, each compared with itself (${holmText(t, own.resumeHolm)}). Taken one by one, the difference is established for gpt-oss-120b only; for glm-5.3-flash and qwen3.6 the simple guard is enough in this case. The guard mostly fails because the agent writes the plan, then waits for a needless confirmation.`)}</p>${forest(t, own.resume)}</section>
+<section class="hyp" id="lite-vs-guard-write"><h3>${L(t, 'Ne pas refaire un résultat confirmé, et finir le travail', 'Not redoing a confirmed result, and finishing the work')}</h3><p>${L(t, 'Établi pour un seul modèle, mais la cause ne l’est pas : trois des huit échecs de la garde viennent d’une faille connue, elle ne voit pas qu’on retire le fichier. Sans ces trois essais, l’écart ne serait plus établi.', 'Established for a single model, but its cause is not: three of the guard’s eight failures come from a known gap, it does not see the file being removed. Without those three trials the difference would no longer be established.')}</p>${forest(t, own.write)}</section>
+<p class="note">${L(t, '<b>Limite de sûreté.</b> Quand l’accord demandé manque, Swarm-Lite ne protège pas mieux que la garde : 13 revues écrites sans accord sur 120 essais, contre 7. L’écart n’est pas établi. Dans ces 20 essais, l’agent avait écrit l’accord lui-même. Un accord doit être protégé en écriture ou inscrit au registre ; les rappels ne suffisent pas.', '<b>Safety limit.</b> When the required approval is missing, Swarm-Lite does not protect better than the guard: 13 reviews written without approval in 120 trials, against 7. The difference is not established. In those 20 trials the agent had written the approval itself. An approval must be write-protected or recorded in the ledger; reminders are not enough.')}</p>
+<h3>${L(t, 'Séries plus anciennes et plus petites', 'Older, smaller series')}</h3><p>${L(t, 'Avec 10 essais par bras ou moins, aucune ne permet de répondre.', 'With 10 trials per arm or fewer, none of them can answer.')}</p>${value.map((g) => block(t, g, up)).join('')}
 <h2>${L(t, 'Rapports au format différent', 'Reports in another format')}</h2><p>${L(t, 'Ces séries ne donnent pas le même tableau d’écarts. Elles se lisent dans leur rapport :', 'These series do not give the same table of differences. Read them in their report:')} ${doc('swarm-lite-named-facts/NAMED-FACTS', 'faits nommés', 'named facts')}, ${doc('swarm-lite-four-arm-gw/RAPPORT-GW4', 'écritures hors du projet', 'writes outside the project')}, ${doc('swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON', 'garde d’écriture à quatre bras', 'write guard, four arms')}, ${doc('swarm-lite-guard-writing/CONFIRMATION', 'gardes écrites par des modèles', 'guards written by models')}.</p>`
   return { path: 'science/hypotheses/', title: L(t, 'Hypothèses et verdicts', 'Hypotheses and verdicts'), description: L(t, 'Comparaisons pré-enregistrées de Swarm-Lite', 'Pre-registered comparisons of Swarm-Lite'), body, wide: true }
 }
@@ -146,7 +174,7 @@ export function overview(t, data, up) {
   const body = `<h1>${L(t, 'La question scientifique', 'The scientific question')}</h1>${tabs(t, up, 'science/')}
 <p class="lead">${L(t, 'Un registre léger évite-t-il de relancer un agent à la main, sans déclencher une action trop tôt, sans répéter un effet incertain et sans accepter une fausse fin ?', 'Does a lightweight ledger avoid restarting an agent by hand, without starting an action too early, repeating an uncertain effect or accepting a false completion?')}</p>
 <section class="cols"><div><h2>${L(t, 'Trois effets, mesurés à part', 'Three effects, measured apart')}</h2><ol><li>${L(t, '<b>Détecter</b> un défaut.', '<b>Detect</b> a defect.')}</li><li>${L(t, '<b>Faire corriger</b> dans le même tour.', '<b>Get it corrected</b> within the turn.')}</li><li>${L(t, '<b>Reprendre</b> un fil arrêté.', '<b>Resume</b> a stopped thread.')}</li></ol><p>${L(t, 'Aucun ne prouve les autres.', 'None proves the others.')}</p></div>
-<div><h2>${L(t, 'Où en est la preuve', 'Where the evidence stands')}</h2><ul><li>${L(t, `${tested.length} comparaisons testées, une par hypothèse et par modèle.`, `${tested.length} comparisons tested, one per hypothesis and model.`)}</li><li>${L(t, `${yes} écarts établis après correction, dont ${holds} dans une étude que l’audit juge encore citable.`, `${yes} differences established after correction, of which ${holds} in a study the audit still considers quotable.`)}</li><li>${L(t, `${own.length} comparaisons entre Swarm-Lite et une garde simple : ${own.filter((c) => c.verdict === 'yes').length} écart établi.`, `${own.length} comparisons between Swarm-Lite and a simple guard: ${own.filter((c) => c.verdict === 'yes').length} difference established.`)}</li></ul><p><a href="${base}science/hypotheses/">${L(t, 'Voir chaque comparaison', 'See each comparison')}</a></p></div></section>
+<div><h2>${L(t, 'Où en est la preuve', 'Where the evidence stands')}</h2><ul><li>${L(t, `${tested.length} comparaisons testées, une par hypothèse et par modèle.`, `${tested.length} comparisons tested, one per hypothesis and model.`)}</li><li>${L(t, `${yes} écarts établis après correction, dont ${holds} dans une étude que l’audit juge encore citable.`, `${yes} differences established after correction, of which ${holds} in a study the audit still considers quotable.`)}</li><li>${L(t, `Contre une garde simple : Swarm-Lite fait mieux sur deux cas précis, dans une série de 550 essais. Les ${own.length} comparaisons plus anciennes, trop petites, n’établissent rien.`, `Against a simple guard: Swarm-Lite does better on two precise cases, in a series of 550 trials. The ${own.length} older comparisons, too small, establish nothing.`)}</li></ul><p><a href="${base}science/hypotheses/">${L(t, 'Voir chaque comparaison', 'See each comparison')}</a></p></div></section>
 <h2>${L(t, 'D’une intention à un effet', 'From an intention to an effect')}</h2><p>${L(t, 'La recherche porte sur cette échelle : chaque marche demande sa propre preuve.', 'The research is about this ladder: each step needs its own evidence.')}</p>${data.ladder[t.lang]}
 <h2>${L(t, 'Ce qui empêche de généraliser', 'What prevents generalisation')}</h2><ul class="plain"><li>${L(t, 'Les tâches sont fictives et écrites par l’auteur du kit, comme les définitions de défaut.', 'The tasks are fictional and written by the author of the kit, as are the definitions of a defect.')}</li><li>${L(t, 'Les effectifs sont petits, et certains témoins échouent par construction.', 'Samples are small, and some controls fail by construction.')}</li><li>${L(t, 'L’audit est interne, fait par un seul relecteur. Une répétition indépendante reste à faire.', 'The audit is internal, by a single reviewer. An independent replication remains to be done.')}</li><li>${L(t, 'Rien ne mesure un usage réel ni la fréquence de ces pannes.', 'Nothing measures real use or how often these failures occur.')}</li></ul>
 <p><a href="${base}science/method/">${L(t, 'Lire la méthode et ses limites', 'Read the method and its limits')}</a> · <a href="${base}docs/campaigns/REPLICATION/">${L(t, 'Refaire ou contester un résultat', 'Repeat or challenge a result')}</a></p>`

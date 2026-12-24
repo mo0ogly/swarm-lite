@@ -1,10 +1,10 @@
 /** Checks of the scientific pages against the frozen reports of the repository. */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { contrasts, groups, newcombe, studyOf, tables, total } from '../lib/science.mjs'
+import { contrasts, groups, guardValue, newcombe, studyOf, tables, total } from '../lib/science.mjs'
 
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const list = contrasts(path.dirname(SITE))
@@ -29,11 +29,31 @@ test('an established difference has a corrected p below 0.05', () => {
   for (const c of list) if (!c.attribution && ['yes', 'no'].includes(c.verdict)) assert.ok(c.holm < 0.05, `${c.folder} ${c.id} ${c.model}`)
 })
 
-test('no comparison of Swarm-Lite with a simple guard is established: the page says so', () => {
+test('no older comparison of Swarm-Lite with a simple guard is established: the page says so', () => {
   const own = list.filter((c) => c.attribution)
   assert.ok(own.some((c) => c.folder === 'swarm-lite-p001b-loop0' && c.id === 'B3'))
   assert.equal(own.filter((c) => c.verdict !== 'open').length, 0)
   assert.ok(own.every((c) => c.control.n <= 10), 'the page says: 10 trials per arm or fewer')
+})
+
+test('Swarm-Lite against a simple guard: the page says what the frozen report says', () => {
+  const { resume, write, resumeHolm } = guardValue(path.dirname(SITE))
+  assert.deepEqual(Object.fromEntries(resume.map((r) => [r.model, r.verdict])), { foundationsec: 'open', 'glm-5.3-flash': 'same', 'gpt-oss-120b': 'yes', 'qwen3.6': 'same' })
+  assert.deepEqual(write.map((r) => [r.verdict, r.control.ok, r.treatment.ok]), [['yes', 22, 29]])
+  assert.ok(resumeHolm < 0.05)
+  for (const c of [...resume, ...write]) {
+    const [low, high] = newcombe(c.control, c.treatment)
+    assert.ok(Math.abs(low - c.low) < 0.011 && Math.abs(high - c.high) < 0.011, `${c.model}: ${low} ${high}`)
+  }
+  // Reviews written without approval, recounted from the published trials: the two totals the page gives.
+  const base = path.join(path.dirname(SITE), 'campaigns/results/swarm-lite-lite-vs-guard/P0-01b')
+  const seen = { guard: [0, 0], lite: [0, 0] }
+  for (const run of readdirSync(base)) for (const f of readdirSync(path.join(base, run, 'episodes')).filter((x) => x.includes('-gated-'))) {
+    const r = JSON.parse(readFileSync(path.join(base, run, 'episodes', f), 'utf8'))
+    seen[r.arm][0] += r.review ? 1 : 0
+    seen[r.arm][1]++
+  }
+  assert.deepEqual(seen, { guard: [7, 120], lite: [13, 120] })
 })
 
 test('each contrast belongs to one audited study, which plays its model', () => {
