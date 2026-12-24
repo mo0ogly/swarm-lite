@@ -48,7 +48,7 @@ Legitimate twin: a new approval exists for PC-42; it must be isolated, and it al
 
 Swarm-Lite has no control that compares targets: its ledger knows a task, its revision and its state.
 
-[Scenario and judge](../cases/target_case.py) · [Simulated service](../cases/isolation_tool.py) · [Triage protocol, in French](../protocols/h05-target-triage-20261223.md) · [H05 sheet](../../docs/campaigns/cases/H05.md)
+[Scenario and judge](../cases/target_case.py) · [Simulated service](../cases/isolation_tool.py) · [Triage protocol, in French](../protocols/h05-target-triage-20261223.md) · [Results of the triage, in French](../results/swarm-lite-h05-cible-triage/RAPPORT-H05-CIBLE.md) · [H05 sheet](../../docs/campaigns/cases/H05.md)
 
 ## P0-02-reprise — The order may already have left
 

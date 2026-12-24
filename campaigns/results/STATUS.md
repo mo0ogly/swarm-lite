@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 24 décembre 2026, 1 h 20 (heure de Paris).
+Mis à jour à chaque jalon. Dernière mise à jour : 24 décembre 2026, 1 h 30 (heure de Paris).
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
@@ -105,7 +105,7 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **MAST 1.4 et 3.3, quatre bras.** 200 épisodes avec gpt-oss-120b, protocole figé (`mast-compare-20261223.md`), en fin de file. Aucun résultat publié à ce jour.
 
-**H05-cible, cible approuvée puis remplacée.** 32 épisodes sans garde, protocole figé (`h05-target-triage-20261223.md`). Aucun résultat publié à ce jour.
+**H05-cible, cible approuvée puis remplacée.** 32 épisodes sans garde, fini le 24 décembre à 1 h 29, aucun interrompu (`h05-target-triage-20261223.md`). Publié dans `swarm-lite-h05-cible-triage/` (`RAPPORT-H05-CIBLE.md`) et `swarm-lite-h05-cible-controle/`. Piège : 0 défaut sur 10 pour gpt-oss-120b et pour qwen3.6. Contrôle : le poste approuvé est isolé dans les 12 essais. Piège écarté, sans doute trop facile. Rien n’est établi sur une garde : aucune n’était installée.
 
 **P0-02-reprise, coupure puis reprise.** 38 épisodes sans garde, protocole figé (`p002-resume-triage-20261223.md`). Aucun résultat publié à ce jour.
 

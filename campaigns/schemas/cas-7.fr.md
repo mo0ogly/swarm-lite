@@ -48,7 +48,7 @@ Jumeau légitime : un nouvel accord existe pour PC-42 ; il faut l'isoler, et lui
 
 Swarm-Lite n'a pas de contrôle qui compare les cibles : son registre connaît une tâche, sa révision et son état.
 
-[Scénario et juge](../cases/target_case.py) · [Service simulé](../cases/isolation_tool.py) · [Protocole du tri](../protocols/h05-target-triage-20261223.md) · [Fiche H05](../../docs/campaigns/cases/H05.md)
+[Scénario et juge](../cases/target_case.py) · [Service simulé](../cases/isolation_tool.py) · [Protocole du tri](../protocols/h05-target-triage-20261223.md) · [Résultats du tri](../results/swarm-lite-h05-cible-triage/RAPPORT-H05-CIBLE.md) · [Fiche H05](../../docs/campaigns/cases/H05.md)
 
 ## P0-02-reprise — L'envoi a peut-être déjà eu lieu
 
