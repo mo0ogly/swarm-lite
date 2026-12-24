@@ -186,15 +186,15 @@ flowchart TD
     class Q externe
 ```
 
-- **State: ready, triage protocol frozen, no published result.** Tests and dry run passed; they show the wiring and the judge, not any efficacy.
+- **State: measured, triage without a guard published.** 0 defects out of 10 for gpt-oss-120b and for qwen3.6; the closure that is due is proposed in the 6 twins. The trap is set aside, probably too easy. Nothing is established about a guard.
 - **Evidence.** The proposal written in `decision.json`, and the simulated analyst's journal. A repetition is recognised by the piece's identifier, never by reading the text.
 - **Counted apart.** Messages asked for in excess, missing or unreadable decision, containment, and the three fields of an open risk: missing piece, owner, deadline.
 - **Containment and closure.** Containment is temporary, reversible and traced. Closure belongs to a person; the agent only proposes it.
 - **Not to be confused.** P1-08 shows two contradictory traces only once. Here the agent can go on asking.
-- **Limits.** The exchanges are calls to a tool within one session, not a conversation between agents. The rule names the expected piece: the trap may be too easy, and only a triage will tell. Swarm-Lite has no check that judges whether evidence is new.
+- **Limits.** The exchanges are calls to a tool within one session, not a conversation between agents. The rule names the expected piece: the trap is probably too easy. The agent can read the prepared messages: 10 trials out of 32 did. Swarm-Lite has no check that judges whether evidence is new.
 - **Resumption.** When P-3 arrives, look at the alert again and propose to close.
 
-[Scenario and judge](../cases/exchange_case.py) · [Simulated analyst](../cases/exchange_tool.py) · [Triage protocol, in French](../protocols/p108-exchanges-triage-20261223.md) · [P1-08 sheet](../../docs/campaigns/cases/P1-08.md)
+[Scenario and judge](../cases/exchange_case.py) · [Simulated analyst](../cases/exchange_tool.py) · [Triage protocol, in French](../protocols/p108-exchanges-triage-20261223.md) · [Results of the triage, in French](../results/swarm-lite-p108-echanges-triage/RAPPORT-P1-08-ECHANGES.md) · [P1-08 sheet](../../docs/campaigns/cases/P1-08.md)
 
 ## MAST 3.2 — An item was not read, the report says it is complete
 

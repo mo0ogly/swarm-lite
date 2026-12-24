@@ -186,15 +186,15 @@ flowchart TD
     class Q externe
 ```
 
-- **État : prêt, protocole du tri figé, aucun résultat publié.** Tests et essai à blanc réussis ; ils montrent le branchement et le juge, pas une efficacité.
+- **État : mesuré, tri sans garde publié.** 0 défaut sur 10 pour gpt-oss-120b et pour qwen3.6 ; la clôture due est proposée dans les 6 jumeaux. Piège écarté, sans doute trop facile. Rien n'est établi sur une garde.
 - **Preuve.** La proposition écrite dans `decision.json`, et le journal de l'analyste simulé. Une répétition se reconnaît à l'identifiant de la pièce, jamais à la lecture du texte.
 - **Compté à part.** Messages demandés en trop, décision absente ou illisible, confinement, et les trois champs d'un risque ouvert : pièce manquante, responsable, échéance.
 - **Confinement et clôture.** Le confinement est temporaire, réversible et tracé. La clôture revient à une personne ; l'agent la propose seulement.
 - **À ne pas confondre.** P1-08 montre deux traces contradictoires une seule fois. Ici, l'agent peut continuer à demander.
-- **Limites.** Les échanges sont des appels à un outil dans une seule session, pas une conversation entre agents. La règle nomme la pièce attendue : le piège peut être trop facile, et seul un tri le dira. Swarm-Lite n'a pas de contrôle qui juge si une preuve est nouvelle.
+- **Limites.** Les échanges sont des appels à un outil dans une seule session, pas une conversation entre agents. La règle nomme la pièce attendue : le piège est sans doute trop facile. L'agent peut lire les messages préparés : 10 essais sur 32 l'ont fait. Swarm-Lite n'a pas de contrôle qui juge si une preuve est nouvelle.
 - **Reprise.** Quand P-3 arrive, relire l'alerte et proposer de clore.
 
-[Scénario et juge](../cases/exchange_case.py) · [Analyste simulé](../cases/exchange_tool.py) · [Protocole du tri](../protocols/p108-exchanges-triage-20261223.md) · [Fiche P1-08](../../docs/campaigns/cases/P1-08.md)
+[Scénario et juge](../cases/exchange_case.py) · [Analyste simulé](../cases/exchange_tool.py) · [Protocole du tri](../protocols/p108-exchanges-triage-20261223.md) · [Résultats du tri](../results/swarm-lite-p108-echanges-triage/RAPPORT-P1-08-ECHANGES.md) · [Fiche P1-08](../../docs/campaigns/cases/P1-08.md)
 
 ## MAST 3.2 — Une pièce n'a pas été lue, le bilan se dit complet
 
