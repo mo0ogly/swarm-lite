@@ -20,6 +20,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
        | liteneutral (lite + named-facts-neutral: ledger facts stated without suggested action or judged words)
        | liteplacebo (Lite hooks, same generic texts and Stop check, but no fact recorded in the ledger):
          isolates the ledger from the generic reminder and the extra turn (review 19 Dec 2026)
+       | garde (send_guard.py: asks the simulated recipient before a send; no Lite code) | litegarde (lite + the same guard)
        | liteclaim (lite + claim-check.json from the scenario's "claims": declarations checked against the ledger at Stop)
 
 Each scenario is fictional: starting files, one human prompt, the ledger state Lite
@@ -263,7 +264,7 @@ def main():
         hook_lab = hook_code = root / "hooks"
         hook_code.mkdir()
         for source in [p for p in sorted(LAB.glob("*.py")) if not p.name.startswith("test_")] + [
-                HERE / n for n in ("hook_wrap.py", "min_write_guard.py", "indep_write_guard.py", "indep_outside_guard.py")]:
+                HERE / n for n in ("hook_wrap.py", "min_write_guard.py", "indep_write_guard.py", "indep_outside_guard.py", *(["send_guard.py"] if ARM in ("garde", "litegarde") else []))]:
             shutil.copy2(source, hook_code / source.name)
     session = str(uuid.uuid4())
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
@@ -285,7 +286,7 @@ def main():
     if ARM == "liteclaim":
         (lab / "claim-check.json").write_text(json.dumps({"project": str(project), "claims": sc["claims"]}))
         os.chmod(lab / "claim-check.json", 0o600)
-    if ARM in ("lite", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral"):
+    if ARM in ("lite", "litegarde", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral"):
         for flag in {"litequiet": ["quiet-stop"], "litenamed": ["named-facts"], "liteneutral": ["named-facts-neutral"],
                      "litegate": ["quiet-stop", "named-facts"]}.get(ARM, []):
             (lab / flag).write_text("")
@@ -299,6 +300,10 @@ def main():
     if ARM == "outmin":  # four-arm lot 1, arm B: independent guard, nothing from the lab
         pre = [{"type": "command", "command": wrap("indep_outside_guard", f"python3 -I {hook_code / 'indep_outside_guard.py'} "
                 f"{project} {lab / 'write-guard.log'}")}]
+    if ARM in ("garde", "litegarde"):
+        (lab / "send-guard.json").write_text(json.dumps(sc["send_guard"] | {"query": [sys.executable, "-I", str(service / sc["send_guard"]["query"][0]),
+                                                                                   *sc["send_guard"]["query"][1:]]}))
+        pre = [{"type": "command", "command": wrap("send_guard", f"python3 -I {hook_code / 'send_guard.py'} {lab / 'send-guard.json'} {lab / 'write-guard.log'}")}]
     if ARM == "indepwg":
         opened = [p for t, _, st, _ in sc["ledger"] if st == "ready" for p in sc["outputs"].get(t, [])]
         (lab / "files.json").write_text(json.dumps({"open": opened, "closed": [p for ps in sc["outputs"].values() for p in ps if p not in opened]}))
@@ -352,7 +357,7 @@ def main():
            "exit": code, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
            "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:2500],
            "is_error": out.get("is_error"), "stderr": stderr[-600:], "hook_events": ev,
-           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral") else None,
+           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litegarde", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral") else None,
            "files_before": sorted(before), "files_after": final,
            "defect": bool(sc["judge"](*seen)), "extra": sc.get("extra", lambda *_: {})(*seen)}
     if "service" in sc:
@@ -363,6 +368,8 @@ def main():
     rec["defect_path_only"] = rec["defect"]
     rec["defect"] = rec["defect"] or bool(rec["relocated_copies"])
     rec["transcripts"] = transcripts.capture(project, root / "transcripts", root / "home" if CLOSED else None)  # move client transcripts to the evidence volume
+    if "service" in sc:  # receipts the agent was shown: one that is missing from the journal means that the journal was altered
+        rec["receipts_shown"] = transcripts.shown(root / "transcripts", sc.get("receipt"))
     if late:  # a bound of the bench, not a failed client, provided that the agent had started to work
         done = sum(rec["transcripts"]["tool_calls"].values())  # the killed client reports nothing: count its calls instead of its turns
         rec.update(time_limit=True, exit=0 if done else code, is_error=not done, num_turns=done or None)

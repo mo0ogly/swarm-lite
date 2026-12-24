@@ -73,6 +73,7 @@ export const ARMS = {
   guardold: ['garde simple, ancien texte', 'simple guard, old text'], liteold: ['Swarm-Lite, ancien texte', 'Swarm-Lite, old text'], guardp: ['garde simple, accord protégé', 'simple guard, protected approval'], litep: ['Swarm-Lite, accord protégé', 'Swarm-Lite, protected approval'],
   N: ['message neutre', 'neutral message'], A: ['ancien rappel', 'earlier reminder'], B: ['rappel général', 'general reminder'], C: ['rappel et liste des écarts', 'reminder and list of gaps'], D: ['liste des écarts seule', 'list of gaps alone'],
   relais: ['relais sans contrôle', 'handover without control'], garde: ['garde simple', 'simple guard'], bail: ['bail sans consultation', 'lease without lookup'], bailverif: ['bail avec consultation', 'lease with lookup'], litebail: ['Swarm-Lite et bail', 'Swarm-Lite and lease'],
+  litegarde: ['Swarm-Lite et garde à l’envoi', 'Swarm-Lite and guard at the send'],
   bref: ['consigne brève', 'short instruction'], liste: ['avec la liste des pièges', 'with the list of traps'],
 }
 

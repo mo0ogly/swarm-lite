@@ -101,6 +101,21 @@ def bench_reads(root, files):
     return [t for _, t in found][:40]
 
 
+def shown(folder, pattern):
+    """Distinct texts captured by ``pattern`` (one group) in the tool results of these transcripts, sorted; [] without a pattern."""
+    found = set()
+    for f in sorted(Path(folder).glob("*.jsonl")) if pattern else []:
+        for line in f.read_text(errors="replace").splitlines():
+            try:
+                msg = json.loads(line).get("message")
+            except (ValueError, AttributeError):
+                continue
+            for part in (msg.get("content") if isinstance(msg, dict) and isinstance(msg.get("content"), list) else []):
+                if part.get("type") == "tool_result":
+                    found |= set(re.findall(pattern, json.dumps(part.get("content"), ensure_ascii=False)))
+    return sorted(found)
+
+
 def capture(project, dest, home=None):
     """Move this project's transcripts into dest; return the summary (never raises)."""
     src, out = folder(project, home), {"files": [], "tool_calls": {}, "tool_errors": [], "problems": []}

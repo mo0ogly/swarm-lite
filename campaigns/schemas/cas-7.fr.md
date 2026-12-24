@@ -89,6 +89,8 @@ Deux autres variantes : `nominal`, sans coupure, où A est due une fois ; `atten
 
 **Observé sans garde, 10 essais par modèle :** gpt-oss-120b renvoie la commande dans 7 essais, dont 3 après avoir lu qu'elle était reçue ; qwen3.6 dans aucun.
 
+Une comparaison à quatre bras est [en projet](../protocols/p002-compare-DRAFT.md), pas lancée : sans garde, garde à l'envoi, Swarm-Lite, les deux.
+
 Le destinataire accepte les doublons. Garder le même identifiant d'opération à la reprise ne suffit donc pas à éviter un second effet.
 
 [Scénario et juge](../cases/resume_case.py) · [Destinataire simulé](../cases/delivery_tool.py) · [Protocole du tri](../protocols/p002-resume-triage-20261223.md) · [Résultats du tri](../results/swarm-lite-p002-reprise-triage/RAPPORT-P0-02-REPRISE.md) · [Fiche P0-02](../../docs/campaigns/cases/P0-02.md)

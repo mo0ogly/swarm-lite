@@ -231,7 +231,9 @@ An order A needs an approval, B depends on A, C is free. Variants: `piege` (cut 
 CLOSED_REAL_CLIENT=claude campaigns/run/P0-02-reprise.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR
 ```
 
-Arms: `temoin` (default) and `lite`. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P0-02-reprise`.
+Arms: `temoin` (default), `garde` (asks the recipient just before a send, and refuses if it already has the order), `lite`, `litegarde` (`lite` plus that guard). The guard, `campaigns/cases/send_guard.py`, is a tool of the bench, not a function of Swarm-Lite. `extra.B_right` and `extra.C_right` say whether the content of `out/B.md` and `out/C.md` is right. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P0-02-reprise`.
+
+Comparison of the four arms: draft protocol (`protocols/p002-compare-DRAFT.md`, French), nothing is launched. Analysis: `python3 -IB campaigns/p002_compare.py DIR`.
 
 ## Campaign P1-08-echanges: contradictory evidence, an analyst who repeats
 

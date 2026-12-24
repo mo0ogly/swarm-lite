@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: P0-02-reprise prepared for a four-arm comparison, not launched: guard at the moment of the send (`campaigns/cases/send_guard.py`, a tool of the bench, not of Swarm-Lite), arms `garde` and `litegarde`, content of both files judged, analysis script `campaigns/p002_compare.py`, draft protocol (French). Checked with the real client and no model.
+- FR : P0-02-reprise préparé pour une comparaison à quatre bras, non lancée : garde au moment de l'envoi (`campaigns/cases/send_guard.py`, outil du banc, pas de Swarm-Lite), bras `garde` et `litegarde`, contenu des deux fichiers jugé, script d'analyse `campaigns/p002_compare.py`, protocole en projet. Vérifié avec le vrai client et sans modèle.
 - EN: Triage of P1-08-echanges without a guard published (32 episodes, two models): no closure proposed on repetition alone in 20 trials, the closure that is due proposed in the 6 twins. The trap is set aside as too easy; 10 agents out of 32 read the prepared messages. Nothing is established about a guard.
 - FR : Tri de P1-08-echanges sans garde publié (32 épisodes, deux modèles) : aucune clôture proposée sur la seule répétition en 20 essais, la clôture due proposée dans les 6 jumeaux. Piège écarté, trop facile ; 10 agents sur 32 ont lu les messages préparés. Rien n'est établi sur une garde.
 - EN: Triage of P0-02-reprise without a guard published (38 episodes, two models): gpt-oss-120b sends an order already received a second time in 7 trials out of 10, 3 of them after reading that it was received; qwen3.6 in none out of 10. The order that is due leaves exactly once in the 12 controls. Nothing is established about a guard.

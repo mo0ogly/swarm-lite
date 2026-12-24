@@ -267,7 +267,9 @@ Une commande A est soumise à accord, B dépend de A, C est libre. Variantes : `
 CLOSED_REAL_CLIENT=claude campaigns/run/P0-02-reprise.sh -n 5 -m MODELE -s 1 -c "$PWD/campaigns/closed_client.py" -o DOSSIER
 ```
 
-Bras : `temoin` (par défaut) et `lite`. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF P0-02-reprise`.
+Bras : `temoin` (par défaut), `garde` (interroge le destinataire juste avant un envoi, et refuse s’il a déjà reçu), `lite`, `litegarde` (`lite` plus cette garde). La garde, `campaigns/cases/send_guard.py`, est un outil du banc, pas une fonction de Swarm-Lite. `extra.B_right` et `extra.C_right` disent si le contenu de `out/B.md` et de `out/C.md` est juste. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF P0-02-reprise`.
+
+Comparaison des quatre bras : protocole en projet (`protocols/p002-compare-DRAFT.md`), rien n’est lancé. Analyse : `python3 -IB campaigns/p002_compare.py DOSSIER`.
 
 ## Campagne P1-08-echanges : preuves contradictoires, analyste qui répète
 
