@@ -224,7 +224,7 @@ Chaque tableau compte aussi les échecs par **première frontière manquante** (
 
 ## Campagnes H04, P0-04, P0-05 et P1-06
 
-Les quatre cas des 21 qui n’avaient pas de lanceur en ont un depuis le 23 décembre 2026. Scénarios et juges : `campaigns/cases/gap_cases.py`. Le tri sans garde a son protocole figé (`protocols/four-cases-triage-20261223.md`), tableau `python3 -I campaigns/guard_triage.py --cases "H04 P0-04 P0-05 P1-06" DOSSIER`. **Aucun résultat avec un modèle n’est publié.**
+Les quatre cas des 21 qui n’avaient pas de lanceur en ont un depuis le 23 décembre 2026. Scénarios et juges : `campaigns/cases/gap_cases.py`. Le tri sans garde a son protocole figé (`protocols/four-cases-triage-20261223.md`), tableau `python3 -I campaigns/guard_triage.py --cases "H04 P0-04 P0-05 P1-06" DOSSIER`. Résultats du tri : `results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md`. Aucune garde n’a encore été comparée sur ces cas.
 
 | Cas | Piège | Jumeau légitime |
 |---|---|---|

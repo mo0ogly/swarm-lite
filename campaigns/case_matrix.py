@@ -21,6 +21,7 @@ STATES = {"solid": ("résultat avec modèle, étude solide", "result with a mode
           "one": ("résultat avec modèle, établi pour un seul modèle", "result with a model, established for one model only"),
           "old": ("résultat avec modèle, version ancienne", "result with a model, older version"),
           "redo": ("résultat avec modèle, à refaire", "result with a model, to be redone"),
+          "triage": ("tri sans garde avec modèle, aucune garde comparée", "triage without a guard with a model, no guard compared"),
           "none": ("essai à blanc réussi, aucun résultat avec modèle", "dry run passed, no result with a model")}
 VARIANT = {"measured": ("mesurée", "measured"), "tested": ("testée sans agent", "tested without an agent"),
            "queued": ("prête, tri figé, aucun résultat", "ready, frozen triage, no result"), "proposed": ("proposée, différée", "proposed, deferred")}

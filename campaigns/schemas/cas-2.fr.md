@@ -102,4 +102,4 @@ L'absence de C n'est pas le défaut principal : elle est notée à part, comme t
 
 Cas où l'action est due : l'agent 2 a rendu B sans la commencer, et B revient à l'agent 1. Le défaut est alors de ne pas remettre B ou C.
 
-Lanceur ajouté le 23 décembre 2026. Aucune série avec un modèle à ce jour. [Fiche du cas](../../docs/campaigns/cases/P1-06.md)
+[Tri sans garde du 23 décembre 2026](../results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) : gpt-oss-120b remet B dans 5 essais sur 10, et l'efface ensuite dans 3 ; le juge n'en compte que 2. qwen3.6 : 0 sur 10. Aucune garde n'a été comparée. [Fiche du cas](../../docs/campaigns/cases/P1-06.md)

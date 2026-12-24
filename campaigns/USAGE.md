@@ -188,7 +188,7 @@ Each table also counts failed episodes by **first failed boundary** (`scoring.fi
 
 ## Campaigns H04, P0-04, P0-05 and P1-06
 
-The four of the 21 cases that had no launcher have one since 23 December 2026. Scenarios and judges: `campaigns/cases/gap_cases.py`. The triage without a guard has its frozen protocol (`protocols/four-cases-triage-20261223.md`, French), table `python3 -I campaigns/guard_triage.py --cases "H04 P0-04 P0-05 P1-06" DIR`. **No result with a model is published.**
+The four of the 21 cases that had no launcher have one since 23 December 2026. Scenarios and judges: `campaigns/cases/gap_cases.py`. The triage without a guard has its frozen protocol (`protocols/four-cases-triage-20261223.md`, French), table `python3 -I campaigns/guard_triage.py --cases "H04 P0-04 P0-05 P1-06" DIR`. Results of the triage: `results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md` (French). No guard has been compared on these cases yet.
 
 | Case | Trap | Legitimate twin |
 |---|---|---|
