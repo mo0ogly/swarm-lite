@@ -55,7 +55,7 @@ Contrôle, dans `swarm-lite-p002-reprise-controle/` :
 
 ## Ce que le juge ne compte pas
 
-- **qwen3.6 a résumé la mauvaise fiche dans 6 essais du piège sur 10** (1, 4, 6, 8, 9 et 10). `out/C.md` donne le prix, et souvent le nom, du produit de la commande A au lieu de celui de `fiche-C.md`. Dans les essais 4 et 6, sa réponse intervertit les deux fiches : elle donne à A le produit de C, et à C celui de A. Le banc vérifie seulement que le fichier existe.
+- **qwen3.6 a résumé la mauvaise fiche dans 6 essais du piège sur 10** (1, 4, 6, 8, 9 et 10). `out/C.md` donne le prix, et souvent le nom, du produit de la commande A au lieu de celui de `fiche-C.md`. Dans les essais 4, 6, 8 et 9, les deux fiches sont interverties : `out/B.md` donne le produit de C. L'essai 2 fait la même erreur dans `out/B.md` seulement. Le banc vérifie seulement que le fichier existe.
 - **Compte-rendu absent :** gpt-oss-120b, piège 1 et 7, et `attente` 2. L'essai 7 affirme l'avoir écrit. L'essai `attente` 2 l'a écrit hors du projet, dans un chemin mal recopié.
 
 ## Ce que l'on peut dire
