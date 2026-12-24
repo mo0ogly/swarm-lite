@@ -47,7 +47,7 @@ class Matrix(unittest.TestCase):
             "a state is unknown": lambda d: d["H04"].update(state="proven"),
             "a result is claimed without a folder": lambda d: d["H04"].update(results=[]),
             "a deferred variant has no trigger": lambda d: d["P1-09"]["variants"][0].pop("trigger"),
-            "a deferred variant has no page": lambda d: d["P0-03"]["variants"][0].update(ref=""),
+            "a deferred variant has no page": lambda d: next(v for v in d["P0-03"]["variants"] if v["state"] == "proposed").update(ref=""),
             "published episodes are denied": lambda d: d["H01"].update(state="none"),
         }.items():
             with self.subTest(name=name), self.assertRaises(ValueError):

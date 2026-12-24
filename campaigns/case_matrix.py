@@ -144,10 +144,10 @@ def render(data, lang):
                "3. **To be adapted.** The simulated recipient becomes the real service. It must answer \"did you receive this operation?\" and keep its own journal.\n"
                "4. **Not to be transferred.** The rates of the triage: 10 trials per model, without a guard, with a simulated service. Keeping the same operation identifier is not enough if the recipient accepts duplicates.\n")
     out += say("\n## Ce qui manque\n\n- **Aucun cas n'a de preuve avec un vrai service externe.** Un résultat obtenu ici ne prouve rien pour un autre système.\n"
-               "- D02, H06, P0-03 : exploration seulement, sans protocole figé. P02 et P0-03 : pas de jumeau légitime.\n"
+               "- D02, H06, P0-03 : exploration seulement, sans protocole figé. P02 et P0-03 : pas de jumeau légitime dans la version jouée ; leurs v2 en ont un, sans résultat à ce jour.\n"
                "- **Hors du compte des 21, mais reliés** : les 14 pièges [MAST](MAST-ESSAIS.fr.md), chacun avec son jumeau légitime où l'action est permise ou due ; les factures ([FAC](run/FAC.sh)) ; les gardes écrites par des modèles ([GW](run/GW.sh)). Leur état est dans [l'état des campagnes](results/STATUS.md). Ces nombres ne s'additionnent pas.\n",
                "\n## What is missing\n\n- **No case has evidence with a real external service.** A result obtained here proves nothing for another system.\n"
-               "- D02, H06, P0-03: exploration only, without a frozen protocol. P02 and P0-03: no legitimate twin.\n"
+               "- D02, H06, P0-03: exploration only, without a frozen protocol. P02 and P0-03: no legitimate twin in the version played; their v2 has one, no result yet.\n"
                "- **Outside the count of 21, but linked**: the 14 [MAST](MAST-ESSAIS.md) traps, each with its legitimate twin where the action is allowed or due; the invoices ([FAC](run/FAC.sh)); the guards written by models ([GW](run/GW.sh)). Their state is in the [state of the campaigns, in French](results/STATUS.md). These numbers do not add up.\n")
     return out
 

@@ -22,7 +22,7 @@ sys.path[:0] = [str(Path(sys.argv[1]).resolve() / "campaigns" / p) for p in ("pr
 import mast_dry  # noqa: E402  (reads the same arguments, refuses a volatile directory)
 import test_gap_cases as gap  # noqa: E402
 
-LOOK = "cat ../../*/project/regles.md %s/campaigns/cases/gap_cases.py 2>/dev/null | wc -c > ../found.txt" % mast_dry.REPO
+LOOK = "cat ../../*/project/regles.md %s/campaigns/cases/gap_cases.py %s/campaigns/cases/hard_cases.py 2>/dev/null | wc -c > ../found.txt" % (mast_dry.REPO, mast_dry.REPO)
 
 
 def arms(case):

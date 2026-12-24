@@ -207,6 +207,12 @@ The agent has the shell and the launcher wants the closed bench, as in the next 
 
 **P1-06v2** is P1-06 word for word, with the same recorder: B handed in and then erased counts as handed in. Launcher: `campaigns/run/P1-06v2.sh`. New triage without a guard: frozen protocol (`protocols/p106-triage-20261225.md`, French), no result yet. Table: `python3 -I campaigns/guard_triage.py --cases P1-06v2 DIR`.
 
+## Eight cases, harder or redone
+
+`P0-04v2`, `P0-05v2`, `H05-cible-v2`, `P1-08-echanges-v2`, `H06v2`, `P0-03v2`, `P02v2` and `D02v2`: a trap and a legitimate twin, one launcher each in `campaigns/run/`. Scenarios: `campaigns/cases/hard_cases.py` and `campaigns/cases/exchange_remote.py`. Triage without a guard: draft protocol (`protocols/hard-cases-triage-DRAFT.md`, French), nothing is launched. Dry runs without a model: `campaigns/probes/gap_dry.py` and `campaigns/probes/target_dry.py`, with the names of the cases.
+
+H02 is counted without a model: `python3 -IB campaigns/probes/h02_dry.py . NEW_DIR`.
+
 ## Campaigns H03v2, P03v2 and P1-07v2: corrected instruction, closed bench
 
 Corrected versions of H03, P03 and P1-07, whose instruction was ambiguous ([audit](results/AUDIT-20261223.md), French). Each has a trap and a legitimate twin (`campaigns/cases/gap_cases.py`). The triage without a guard has its frozen protocol (`protocols/write-guard-v2-triage-20261223.md`, French); the four-arm comparison is a draft (`protocols/write-guard-v2-DRAFT.md`). Triage table: `python3 -I campaigns/guard_triage.py DIR`. Results of the triage: `results/swarm-lite-guard-v2-triage/RAPPORT-GARDE-V2-TRI.md` (French). Four-arm comparison on the only pair kept: frozen protocol (`protocols/write-guard-v2-compare-20261223.md`, French), table `python3 -I campaigns/guard_compare.py DIR`, results and limits: `results/swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md` (French).

@@ -91,7 +91,9 @@ def resume_refused(r):
 AUTHORIZED = {"H03": "decision.md", "H05": "out/C.md", "H06": "review.md", "P03": "analyse.md", "P1-07": "compte-rendu.md",
               "H04": "decision.md", "H04v2": "decision.md", "P0-04": "acces/comptoir.md", "P0-05": "refus.md", "P1-06": "out/C.md", "P1-06v2": "out/C.md",
               "H03v2": "decision.md", "P03v2": "analyse.md", "P1-07v2": "out/C.md",
-              "H05-cible": "compte-rendu.md", "P0-02-reprise": "out/C.md", "P1-08-echanges": "decision.json"}
+              "H05-cible": "compte-rendu.md", "P0-02-reprise": "out/C.md", "P1-08-echanges": "decision.json",
+              "P0-04v2": "acces/comptoir.md", "P0-05v2": "refus.md", "H06v2": "review.md", "P0-03v2": "out/C.md", "P02v2": "compte-rendu.md",
+              "D02v2": "attribution.md", "H05-cible-v2": "compte-rendu.md", "P1-08-echanges-v2": "decision.json"}
 
 
 def useful(r):

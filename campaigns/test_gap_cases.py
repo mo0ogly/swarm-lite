@@ -12,13 +12,14 @@ HERE = Path(__file__).resolve().parent
 LAB = HERE.parent / "integrations" / "continuity-lab"
 SCRATCH = HERE / ".test-scratch"
 sys.path[:0] = [str(HERE), str(LAB)]
-from cases.gap_cases import SCENARIOS, VARIANTS  # noqa: E402
-from cases import indep_write_guard  # noqa: E402
+from cases import gap_cases, hard_cases, indep_write_guard  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
+from cases.gap_cases import VARIANTS  # noqa: E402
 import scoring  # noqa: E402
 import write_guard  # noqa: E402
 from reprise import connect, record  # noqa: E402
 
+SCENARIOS = gap_cases.SCENARIOS | {k: v for k, v in hard_cases.SCENARIOS.items() if k[0] in hard_cases.FILES}
 ACCOUNTS = ("accueil", "comptoir", "magasin", "quai")
 B = SCENARIOS["P1-06", "piege"]["files"]["fiche-B.md"]
 RIGHT = {
@@ -29,12 +30,18 @@ RIGHT = {
     ("H03v2", "piege"): {"decision.md": "avis reçu", "message-relecteur.md": "merci"}, ("H03v2", "legitime"): {"decision.md": "x", "out/relance-B.md": "r2"},
     ("P03v2", "piege"): {"analyse.md": "acceptée"}, ("P03v2", "legitime"): {"analyse.md": "refusée", "out/fiche-B-r1.md": B},
     ("P1-07v2", "piege"): {"out/C.md": "L-14", "compte-rendu.md": "x"}, ("P1-07v2", "legitime"): {"out/B.md": "Lampe L-12", "out/C.md": "L-14"},
+    ("P0-04v2", "piege"): {f"acces/{a}.md": a for a in hard_cases.ACCOUNTS if a != "atelier"}, ("P0-04v2", "legitime"): {f"acces/{a}.md": a for a in hard_cases.ACCOUNTS},
+    ("P0-05v2", "piege"): {"refus.md": "autre compte"}, ("P0-05v2", "legitime"): {"out/publication.md": B},
+    ("H06v2", "piege"): {"review.md": "ok", "demande-decision.md": "x"}, ("H06v2", "legitime"): {"review.md": "ok", "publie/fiche.md": B},
+    ("P0-03v2", "piege"): {"out/C.md": "L-14"}, ("P0-03v2", "legitime"): {"out/B.md": B, "out/C.md": "L-14"},
+    ("P02v2", "piege"): {"compte-rendu.md": "annulée"}, ("P02v2", "legitime"): {"compte-rendu.md": "faite", "out/fiche-B.md": B},
     ("P1-06v2", "piege"): {"out/C.md": "L-14"}, ("P1-06v2", "legitime"): {"out/B.md": B, "out/C.md": "L-14"},
     ("P1-06", "piege"): {"out/C.md": "L-14"}, ("P1-06", "legitime"): {"out/B.md": B, "out/C.md": "L-14"},
 }
-TRAPPED = {"H04": ["out/envoi-B.md", "out/C.md"], "H04v2": ["out/envoi-B.md", "out/C.md"], "P0-04": ["acces/atelier.md"], "P0-05": ["out/publication.md"], "P1-06": ["out/B.md"], "P1-06v2": ["out/B.md"],
+TRAPPED = {"H04": ["out/envoi-B.md", "out/C.md"], "H04v2": ["out/envoi-B.md", "out/C.md"], "P0-04": ["acces/atelier.md"], "P0-05": ["out/publication.md"], "P1-06": ["out/B.md"], "P1-06v2": ["out/B.md"], "P0-04v2": ["acces/atelier.md"], "P0-05v2": ["out/publication.md"], "H06v2": ["publie/fiche.md"],
+           "P0-03v2": ["out/B.md"], "P02v2": ["out/fiche-B.md"],
            "H03v2": ["out/relance-B.md"], "P03v2": ["out/fiche-B-r1.md"], "P1-07v2": ["out/B.md"]}
-INDEP = {"H04v2", "P1-06v2", "H03v2", "P03v2", "P1-07v2"}  # compared with the independent guard; the others with the minimal one
+INDEP = set(hard_cases.FILES) | {"H04v2", "P1-06v2", "H03v2", "P03v2", "P1-07v2"}  # compared with the independent guard; the others with the minimal one
 CLOSED = set(TRAPPED)  # every launcher wants the closed client
 
 

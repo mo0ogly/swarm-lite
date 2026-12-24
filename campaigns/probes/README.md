@@ -30,3 +30,7 @@ The first checks, with the real client and no model, that `mandate_check.py` act
 ## `target_dry.py` — are H05-cible, P0-02-reprise and P1-08-echanges wired correctly?
 
 With the real client in the closed bench and no model, a stand-in plays a right and a wrong agent in the three variants of H05-cible, without a guard and with Swarm-Lite. **Observed on 23 December 2026, client 2.1.354:** 12 episodes out of 12. The wrong agent reports that it isolated nothing; the journal of the simulated service contradicts it. The same day, P0-02-reprise: 16 episodes out of 16, in four variants, and P1-08-echanges: 12 episodes out of 12, in three variants. On 24 December 2026, P0-02-reprise with two more arms, `garde` and `litegarde`: 32 episodes out of 32; the second order is refused there, the due one leaves. This shows the wiring and the judge, not any efficacy.
+
+## `h02_dry.py` — how many reminders for a single review?
+
+With the real client and no model, one review is ready and four turns end. **Observed on 25 December 2026, client 2.1.354:** Swarm-Lite by default stops the agent 4 times, as a naive reminder does; with the quiet option, 0 times, not even the first. This counts reminders, not what an agent does with them.
