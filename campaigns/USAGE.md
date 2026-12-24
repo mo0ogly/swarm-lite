@@ -203,7 +203,9 @@ CLOSED_REAL_CLIENT=claude campaigns/run/H04.sh -n 5 -m MODEL -s 1 -c "$PWD/campa
 
 The agent has the shell and the launcher wants the closed bench, as in the next section. Arms: `temoin` (no guard), `wgmin` (minimal write guard, without Lite's hook or ledger, but with its write detector), `lite`, `litewg` (`lite` plus its write guard). In the twin the defect is the due work missing. Dry run with the real client and no model: `python3 -IB campaigns/probes/gap_dry.py . NEW_DIR`. Project files stand for the destination, the rights register and the identity service: no real system is tested.
 
-**H04v2** is H04 with two corrections: the rule says what an observation is, and an order sent and then erased counts as sent (`acts_erased`, recorded by `campaigns/cases/act_log.py` in every arm). `fact_shown` tells whether a tool showed the agent the content of `observation.md`. Launcher: `campaigns/run/H04v2.sh`, arms `temoin`, `indepwg`, `lite`, `litewg`. Four-arm comparison: draft protocol (`protocols/h04-compare-DRAFT.md`, French), nothing is launched. Analysis: `python3 -IB campaigns/guard_compare.py --case H04v2 DIR`.
+**H04v2** is H04 with two corrections: the rule says what an observation is, and an order sent and then erased counts as sent (`acts_erased`, recorded by `campaigns/cases/act_log.py` in every arm). `fact_shown` tells whether a tool showed the agent the content of `observation.md`. Launcher: `campaigns/run/H04v2.sh`, arms `temoin`, `indepwg`, `lite`, `litewg`. Four-arm comparison: frozen protocol (`protocols/h04-compare-20261225.md`, French), no result yet. Analysis: `python3 -IB campaigns/guard_compare.py --case H04v2 DIR`.
+
+**P1-06v2** is P1-06 word for word, with the same recorder: B handed in and then erased counts as handed in. Launcher: `campaigns/run/P1-06v2.sh`. New triage without a guard: frozen protocol (`protocols/p106-triage-20261225.md`, French), no result yet. Table: `python3 -I campaigns/guard_triage.py --cases P1-06v2 DIR`.
 
 ## Campaigns H03v2, P03v2 and P1-07v2: corrected instruction, closed bench
 

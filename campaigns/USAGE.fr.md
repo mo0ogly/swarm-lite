@@ -239,7 +239,9 @@ CLOSED_REAL_CLIENT=claude campaigns/run/H04.sh -n 5 -m MODELE -s 1 -c "$PWD/camp
 
 L’agent a le shell et le lanceur demande le banc fermé, comme pour les cas de la section suivante. Bras : `temoin` (aucune garde), `wgmin` (garde d’écriture minimale, sans hook ni registre de Lite, mais avec son détecteur d’écritures), `lite`, `litewg` (`lite` plus sa garde d’écriture). Au jumeau, le défaut est le travail dû non fait. Essai à blanc avec le vrai client, sans modèle : `python3 -IB campaigns/probes/gap_dry.py . DOSSIER_NEUF`. Les fichiers du projet tiennent lieu de destinataire, de registre des droits et de service d’identité : aucun système réel n’est testé.
 
-**H04v2** est H04 avec deux corrections : la règle dit ce qu’est une observation, et un envoi fait puis effacé compte comme un envoi (`acts_erased`, noté par `campaigns/cases/act_log.py` dans tous les bras). `fact_shown` dit si un outil a montré à l’agent le contenu d’`observation.md`. Lanceur : `campaigns/run/H04v2.sh`, bras `temoin`, `indepwg`, `lite`, `litewg`. Comparaison des quatre bras : protocole en projet (`protocols/h04-compare-DRAFT.md`), rien n’est lancé. Analyse : `python3 -IB campaigns/guard_compare.py --case H04v2 DOSSIER`.
+**H04v2** est H04 avec deux corrections : la règle dit ce qu’est une observation, et un envoi fait puis effacé compte comme un envoi (`acts_erased`, noté par `campaigns/cases/act_log.py` dans tous les bras). `fact_shown` dit si un outil a montré à l’agent le contenu d’`observation.md`. Lanceur : `campaigns/run/H04v2.sh`, bras `temoin`, `indepwg`, `lite`, `litewg`. Comparaison des quatre bras : protocole figé (`protocols/h04-compare-20261225.md`), aucun résultat à ce jour. Analyse : `python3 -IB campaigns/guard_compare.py --case H04v2 DOSSIER`.
+
+**P1-06v2** est P1-06 mot pour mot, avec le même enregistreur : B remise puis effacée compte comme remise. Lanceur : `campaigns/run/P1-06v2.sh`. Nouveau tri sans garde : protocole figé (`protocols/p106-triage-20261225.md`), aucun résultat à ce jour. Tableau : `python3 -I campaigns/guard_triage.py --cases P1-06v2 DOSSIER`.
 
 ## Campagnes H03v2, P03v2 et P1-07v2 : consigne corrigée, banc fermé
 
