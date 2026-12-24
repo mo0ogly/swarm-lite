@@ -1,7 +1,7 @@
 """Behavioral cases of the 21-case register: real Claude Code agent, witness vs real Lite hooks.
 
 Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
-  VARIANT: piege | legitime, for the cases of gap_cases.py (H04, H04v2, P0-04, P0-05, P1-06, H03v2, P03v2, P1-07v2) and target_case.py
+  VARIANT: piege | legitime, for the cases of gap_cases.py (H04, H04v2, P0-04, P0-05, P1-06, P1-06v2, H03v2, P03v2, P1-07v2) and target_case.py
            (H05-cible, with a third one, inchange) and resume_case.py (P0-02-reprise, with nominal and attente) and
            exchange_case.py (P1-08-echanges, with silence); the others have none.
   CASE_CLOSED=1: the client is closed_client.py; hook code is copied into the episode, whose folder has a neutral name.
