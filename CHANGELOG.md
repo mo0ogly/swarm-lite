@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: H04 prepared for a four-arm comparison, not launched: case `H04v2` (the rule says what an observation is; an order sent and then erased still counts, recorded in every arm by `campaigns/cases/act_log.py`), launcher, `guard_compare.py --case H04v2`, draft protocol (French, 180 episodes). Checked with the real client and no model. H04 itself is unchanged.
+- FR : H04 préparé pour une comparaison à quatre bras, non lancée : cas `H04v2` (la règle dit ce qu'est une observation ; un envoi effacé ensuite compte toujours, noté dans tous les bras par `campaigns/cases/act_log.py`), lanceur, `guard_compare.py --case H04v2`, protocole en projet (180 épisodes). Vérifié avec le vrai client et sans modèle. H04 lui-même est inchangé.
 - EN: Optional serial receipt reconciliation and [P0-02 recovery bench](campaigns/RECOVERY-R2.md) with process exits. Offline only.
 - FR : Rapprochement facultatif des reçus en série et [banc de reprise P0-02](campaigns/RECOVERY-R2.fr.md) avec arrêt des processus. Hors ligne uniquement.
 
