@@ -42,7 +42,8 @@ def version(cmd, *args):
 
 def code_hashes(repo, lab, bench):
     camp = Path(repo) / "campaigns"
-    tools = {str(q.relative_to(camp)): sha(q) for q in sorted(camp.rglob("*.py")) if "__pycache__" not in q.parts}
+    tools = {str(q.relative_to(camp)): sha(q) for q in sorted(camp.rglob("*.py"))
+             if not {"__pycache__", ".test-scratch"} & set(q.relative_to(camp).parts)}  # another test's scratch files are not our code
     lab_files = {str(q.relative_to(lab)): sha(q) for q in sorted(Path(lab).rglob("*"))
                  if q.is_file() and "__pycache__" not in q.parts} if Path(lab).is_dir() else {}
     run = {q.name: sha(q) for q in sorted((camp / "run").glob("*.sh"))}
@@ -92,6 +93,7 @@ def main(argv):
         "effort_requested": os.environ.get("H01_EFFORT") or None,
         "order_seed": int(os.environ["CAMPAIGN_SEED"]) if os.environ.get("CAMPAIGN_SEED") else None,
         "series_id": os.environ.get("SERIES_ID") or None, "client": client, "lab_dir": str(lab),
+        "server_wait_seconds": int(os.environ.get("CAMPAIGN_SERVER_WAIT") or 0) or None,
         "full_tools": os.environ.get("CASE_FULL_TOOLS") == "1",
         "p109_arm_role": (os.environ.get("P109_ARM_ROLE") or "system") if kind == "p1_09" else None,
         "bench_env": {k: os.environ[k] for k in ARM_ENV if k in os.environ},

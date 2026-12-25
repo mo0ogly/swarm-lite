@@ -107,6 +107,14 @@ python3 campaigns/useful_work.py SORTIE.md /chemin/des/resultats/swarm-lite-*   
 
 La première commande liste les exécutions terminées absentes du dépôt (code 1 s’il y en a). La seconde liste, par étude et par bras, les fichiers du laboratoire modifiés depuis la mesure. Un résultat publié reste vrai pour la version qui l’a produit. Un fichier modifié invite à regarder : rejouer seulement si le changement peut modifier ce que fait ce bras dans ce cas.
 
+## Panne du modèle : attendre avant l’essai
+
+`-w SECONDES` (tous les lanceurs sauf P1-09, et `series.sh`) : avant chaque épisode, `campaigns/server_check.py` pose une courte question au modèle avec le client de la série et attend une réponse, au plus SECONDES. L’attente est hors de l’épisode : elle ne consomme pas sa limite de temps. Sans réponse à temps, les épisodes restants ne sont pas lancés et sont listés dans `not-run.txt`, l’exécution est dite incomplète et le lanceur finit avec 5 ; une série s’arrête là. `server.jsonl` garde l’heure, le délai et une catégorie par question, jamais le texte d’une erreur. Le manifeste garde la valeur (`server_wait_seconds`). Par défaut : aucun contrôle, comme avant.
+
+Exemple : `campaigns/run/series.sh … -w 43200` attend jusqu’à douze heures. Deux réglages : `CAMPAIGN_PROBE_TIMEOUT` (une question, 300 s par défaut) et `CAMPAIGN_PROBE_PAUSE` (entre deux questions, 30 s par défaut).
+
+Pourquoi : le 25 décembre 2026, une attente placée dans le client a fait atteindre à 16 épisodes leur limite de 30 minutes pendant une seule panne. Limites : un court appel de plus par épisode ; une panne qui commence pendant un épisode perd encore celui-là, que le protocole doit exclure et refaire. Répétition avec le vrai client et sans modèle : `python3 -IB campaigns/probes/server_check_dry.py . DOSSIER_NEUF`. Pas encore employé dans une série avec un modèle.
+
 ## Séries de confirmation
 
 `-s GRAINE` exécute tous les bras, variantes et boucles d’une campagne dans un ordre tiré au sort (`order.txt`, `order_seed` dans `manifest.json`), sans porte témoin. Pour un plan complet répliqué :

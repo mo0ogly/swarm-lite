@@ -42,4 +42,8 @@ Avec le vrai client dans le banc fermé et sans modèle, un faux modèle joue un
 
 ## `h02_dry.py` — combien de rappels pour une seule revue ?
 
-Avec le vrai client et sans modèle, une revue prête et quatre fins de tour. **Observé le 25 décembre 2026, client 2.1.354 :** Swarm-Lite par défaut arrête l’agent 4 fois, comme un rappel naïf ; avec l’option silencieuse, 0 fois, même à la première. Cela compte les rappels, pas ce qu’un agent en fait.
+Avec le vrai client et sans modèle, une revue prête et quatre fins de tour. **Observé le 25 décembre 2026, client 2.1.354 :** Swarm-Lite par défaut arrête l’agent 4 fois, comme un rappel naïf ; avec l’option silencieuse, 0 fois, même à la première. Avec `remind-once`, une fois, à la première fin de tour. Cela compte les rappels, pas ce qu’un agent en fait.
+
+## `server_check_dry.py` — une panne coûte-t-elle de l’attente ou des épisodes ?
+
+Avec le vrai client et sans modèle, un serveur local de remplacement tombe après le premier épisode de H02 et revient 25 secondes plus tard ; le lanceur tourne avec `-w`. **Observé le 25 décembre 2026, client 2.1.354 :** deux questions sans réponse, puis trois épisodes sains sur trois. Avec `--closed`, la question passe aussi par le client en cage. Cela ne dit rien des délais d’un vrai modèle.
