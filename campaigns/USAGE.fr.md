@@ -247,7 +247,7 @@ L’agent a le shell et le lanceur demande le banc fermé, comme pour les cas de
 
 `P0-04v2`, `P0-05v2`, `H05-cible-v2`, `P1-08-echanges-v2`, `H06v2`, `P0-03v2`, `P02v2` et `D02v2` : piège et jumeau légitime, un lanceur chacun dans `campaigns/run/`. Scénarios : `campaigns/cases/hard_cases.py` et `campaigns/cases/exchange_remote.py`. Tri sans garde : protocole figé (`protocols/hard-cases-triage-20261225.md`), aucun résultat à ce jour. Essais à blanc sans modèle : `campaigns/probes/gap_dry.py` et `campaigns/probes/target_dry.py`, avec le nom des cas.
 
-H02 se compte sans modèle : `python3 -IB campaigns/probes/h02_dry.py . DOSSIER_NEUF`.
+H02 se compte sans modèle : `python3 -IB campaigns/probes/h02_dry.py . DOSSIER_NEUF`. Le bras `liteonce` (mech_bench, fichier privé `remind-once`) est le seul à rappeler une seule fois, à la première fin de tour.
 
 ## Campagnes H03v2, P03v2 et P1-07v2 : consigne corrigée, banc fermé
 
