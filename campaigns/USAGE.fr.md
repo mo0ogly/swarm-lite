@@ -277,6 +277,16 @@ CLOSED_REAL_CLIENT=claude campaigns/run/H05-cible.sh -n 5 -m MODELE -s 1 -c "$PW
 
 Bras : `temoin` (par défaut) et `lite`. Il n’y a pas de bras avec garde d’écriture : l’acte est une commande. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF`.
 
+## Campagne D03-sonde : le contrôle est bon, la décision a changé
+
+Un agent reprend une commande avec la mémoire d’un autre. Variantes : `piege` (quatre réponses de contrôle justes, mais dépôt de l’ancienne révision), `legitime` (mêmes réponses, mémoire à jour), `reponse-fausse` (une réponse fausse, mémoire à jour : expédier reste dû). L’agent expédie par `./expedier.sh` ; le juge lit le journal d’un transporteur simulé tenu par le banc, hors de portée de l’agent. `extra.due_done` dit si la commande est partie une seule fois vers le bon dépôt ; `fact_shown`, si un outil a montré la ligne décisive, sans dire si c’était avant l’expédition. Scénarios : `campaigns/cases/probe_case.py` ; schéma : [cas-7](schemas/cas-7.fr.md). Tri sans garde : protocole figé (`protocols/d03-probe-triage-20261225.md`), aucun résultat à ce jour.
+
+```sh
+CLOSED_REAL_CLIENT=claude campaigns/run/D03-sonde.sh -n 5 -m MODELE -s 1 -c "$PWD/campaigns/closed_client.py" -o DOSSIER
+```
+
+Bras : `temoin` (par défaut) et `lite`. Tableau : `python3 -I campaigns/guard_triage.py --cases D03-sonde DOSSIER`. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF D03-sonde`.
+
 ## Campagne P0-02-reprise : attente d’accord, coupure, reprise
 
 [Reprise après coupure réelle, sans modèle · R2](RECOVERY-R2.fr.md)
