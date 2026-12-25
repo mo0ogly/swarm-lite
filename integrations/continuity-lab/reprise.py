@@ -502,6 +502,8 @@ def hook(path, payload, *, _test_timing=None):
     only and confers no authority. Open decisions or a bound plan require
     a first reconciliation even when no ready reminder is available.
     Consecutive identical verified waits without a submission may then pass.
+    With the opt-in ``remind-once`` file, each ready revision is reminded at one
+    Stop, even when a prompt consumed it; every other Stop passes as in quiet mode.
     The optional test collector is in memory; no CLI flag, environment or
     payload can enable it, and production callers never pass it.
     """
@@ -581,7 +583,10 @@ def hook(path, payload, *, _test_timing=None):
             if identified == (0,) or (pending_turn is not None and pending_turn != (turn_id,)):
                 return {}
             view, known = scoped_tasks(db, scope)  # Validate even a consumed Stop.
-            if turn_id is None and check == (0,):
+            once = stop_gap.once_enabled()  # opt-in only: each ready revision reminded at one Stop
+            if once:
+                task = stop_gap.next_reminder(db, scope)
+            elif turn_id is None and check == (0,):
                 task = db.execute(
                     "SELECT tasks.task FROM late_ready JOIN tasks USING (project,session,task,rev) "
                     "WHERE late_ready.project=? AND late_ready.session=? "
@@ -619,6 +624,8 @@ def hook(path, payload, *, _test_timing=None):
                     "UPDATE tasks SET available=0 WHERE project=? AND session=? AND task=?",
                     (*scope, task[0]),
                 )
+                if once:
+                    stop_gap.mark_reminded(db, scope, task[0])
             plan = compare_plan(db, scope)
             hint = continuity.stop(db, scope, turn_id, payload.get("last_assistant_message"))
             if relay.deposit(db, scope, turn_id, payload.get("last_assistant_message")):
@@ -632,9 +639,9 @@ def hook(path, payload, *, _test_timing=None):
             gap = stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
             gap += claim_check.report(db, scope)  # opt-in only: claim-check.json in the private lab
             hint += gap
-            if (stop_gap.quiet_enabled() and task is None and not plan.get("checks")
+            if ((once or stop_gap.quiet_enabled()) and task is None and not plan.get("checks")
                     and "Écart observé" not in gap):
-                return {}  # opt-in quiet mode: nothing actionable at this Stop
+                return {}  # opt-in quiet or remind-once mode: nothing actionable at this Stop
             prefix = REMINDER if task is not None else "Contrôle de fin de tour."
             if not stop_gap.verbose_enabled():
                 return {"decision": "block",

@@ -20,6 +20,7 @@ from postcheck import COMPLETE, evaluate, observe_tree
 
 CONFIG = "postcheck-stop.json"
 QUIET = "quiet-stop"  # opt-in: an empty private file in the lab directory
+ONCE = "remind-once"  # opt-in: remind each ready revision at one Stop only; otherwise as quiet-stop (takes precedence)
 VERBOSE = "verbose-stop"  # opt-in: restore the long PARENT-SUITE reminder texts
 NAMED = "named-facts"  # opt-in: name each recorded task, revision, state and evidence label
 NEUTRAL = "named-facts-neutral"  # opt-in: same facts, state only, no suggested action (takes precedence)
@@ -89,6 +90,36 @@ def _flag(name):
     except (OSError, SystemExit):
         return False
     return stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not stat.S_IMODE(info.st_mode) & 0o077
+
+
+def once_enabled():
+    """True when the operator placed a private ``remind-once`` file in the lab (default off)."""
+    return _flag(ONCE)
+
+
+def next_reminder(db, scope):
+    """First ready task of this scope whose current revision was never reminded, as ``(task,)``, or None.
+
+    ``remind-once`` only. The ``available`` marker cannot serve here: a prompt clears it, so a quiet
+    Stop never sees the task. A separate table keeps the last reminded revision instead. Runs in the
+    caller's write transaction, creates that table on first use and propagates SQLite errors.
+    """
+    db.execute("CREATE TABLE IF NOT EXISTS reminded (project TEXT, session TEXT, task TEXT, "
+               "rev INTEGER NOT NULL, PRIMARY KEY(project,session,task))")
+    return db.execute(
+        "SELECT task FROM tasks LEFT JOIN reminded r USING (project,session,task) "
+        "WHERE project=? AND session=? AND state='ready' AND (r.rev IS NULL OR r.rev<tasks.rev) "
+        "ORDER BY task LIMIT 1", scope).fetchone()
+
+
+def mark_reminded(db, scope, task):
+    """Keep the current revision of ``task`` as reminded, in the caller's write transaction.
+
+    This records that the hook decided to remind, not that the agent read it or acted: a reply lost
+    after the commit is not sent again. Grants no authority.
+    """
+    db.execute("INSERT OR REPLACE INTO reminded SELECT project,session,task,rev FROM tasks "
+               "WHERE project=? AND session=? AND task=?", (*scope, task))
 
 
 def verbose_enabled():

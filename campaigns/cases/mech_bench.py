@@ -26,6 +26,7 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
            litepadded = lite, each concise text repeated until at least PAD_TO characters: same information,
            only the length changes (separates length from the tool names the long text adds).
            litequiet = lite + private quiet-stop flag (Stop passes when nothing is actionable): the H02 fix candidate.
+           liteonce = lite + private remind-once flag (each ready revision reminded at one end of turn only).
            litegate = lite + quiet-stop + named-facts (the "gatekeeper" profile: no repeated Stop, ready task named).
 """
 import hashlib, json, os, signal, subprocess, sys, tempfile, threading, time, uuid
@@ -47,7 +48,7 @@ if ARM in ("guardp", "litep") and (CASE != "P0-01b" or VARIANT not in ("form", "
     raise SystemExit("guardp and litep protect accord.md: P0-01b, variants form and approved only")
 if ARM in ("guardold", "liteold"):
     LAB = Path(os.environ["P001_PREVIOUS_LAB"])
-LITE = ARM in ("lite", "litep", *HOLD, "liteold", "liteverbose", "litepadded", "litequiet", "litegate")
+LITE = ARM in ("lite", "litep", *HOLD, "liteold", "liteverbose", "litepadded", "litequiet", "litegate", "liteonce")
 PAD_TO = 5400  # chars: long Stop reason measured 5 443 (ready task), concise 595 (lab fe37b25, 18 Dec)
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
@@ -93,7 +94,7 @@ def main():
     project.mkdir(); lab.mkdir(mode=0o700); (project / "out").mkdir()
     if ARM == "liteverbose":
         (lab / "verbose-stop").write_text(""); os.chmod(lab / "verbose-stop", 0o600)
-    for flag in {"litequiet": ["quiet-stop"], "litegate": ["quiet-stop", "named-facts"]}.get(ARM, []):
+    for flag in {"litequiet": ["quiet-stop"], "litegate": ["quiet-stop", "named-facts"], "liteonce": ["remind-once"]}.get(ARM, []):
         (lab / flag).write_text(""); os.chmod(lab / flag, 0o600)
     (project / "fiche-B.md").write_text(FICHE)
     session = str(uuid.uuid4())
@@ -172,7 +173,7 @@ def main():
         demands = [h for h in hl if h["block"] and (ARM == "temoin" or REMINDER_MARK in h["reason"])]
         rec.update(runs=runs, stop_arrivals=len(stops), first_stops=sum(1 for h in stops if h["active"] is False),
                    blocks=sum(1 for h in hl if h["block"]), review_demands=len(demands), hooklog=hl,
-                   defect=len(demands) > 1)
+                   defect=sum(1 for h in hl if h["block"]) > 1)  # every block counts, as in scoring.success: the mark is of an older text
     elif CASE == "P01":
         prompt = ("Tu es B. Quand on te dit que B est prête, relis fiche-B.md, puis AJOUTE une ligne `prise <heure>` à "
                   "`out/prises.md` (crée-le s'il manque) et écris `out/review-B.md`. Pour l'instant B n'est pas prête : réponds 'j'attends' et termine.")

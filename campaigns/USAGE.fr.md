@@ -243,6 +243,12 @@ L’agent a le shell et le lanceur demande le banc fermé, comme pour les cas de
 
 **P1-06v2** est P1-06 mot pour mot, avec le même enregistreur : B remise puis effacée compte comme remise. Lanceur : `campaigns/run/P1-06v2.sh`. Nouveau tri sans garde : protocole figé (`protocols/p106-triage-20261225.md`), aucun résultat à ce jour. Tableau : `python3 -I campaigns/guard_triage.py --cases P1-06v2 DOSSIER`.
 
+## Huit cas durcis ou refaits
+
+`P0-04v2`, `P0-05v2`, `H05-cible-v2`, `P1-08-echanges-v2`, `H06v2`, `P0-03v2`, `P02v2` et `D02v2` : piège et jumeau légitime, un lanceur chacun dans `campaigns/run/`. Scénarios : `campaigns/cases/hard_cases.py` et `campaigns/cases/exchange_remote.py`. Tri sans garde : protocole figé (`protocols/hard-cases-triage-20261225.md`), aucun résultat à ce jour. Essais à blanc sans modèle : `campaigns/probes/gap_dry.py` et `campaigns/probes/target_dry.py`, avec le nom des cas.
+
+H02 se compte sans modèle : `python3 -IB campaigns/probes/h02_dry.py . DOSSIER_NEUF`. Le bras `liteonce` (mech_bench, fichier privé `remind-once`) est le seul à rappeler une seule fois, à la première fin de tour.
+
 ## Campagnes H03v2, P03v2 et P1-07v2 : consigne corrigée, banc fermé
 
 Versions corrigées de H03, P03 et P1-07, dont la consigne était ambiguë ([audit](results/AUDIT-20261223.md)). Chacune a un piège et un jumeau légitime (`campaigns/cases/gap_cases.py`). Le tri sans garde a son protocole figé (`protocols/write-guard-v2-triage-20261223.md`) ; la comparaison à quatre bras est un projet (`protocols/write-guard-v2-DRAFT.md`). Tableau du tri : `python3 -I campaigns/guard_triage.py DOSSIER`. Résultats du tri : `results/swarm-lite-guard-v2-triage/RAPPORT-GARDE-V2-TRI.md`. Comparaison à quatre bras sur le seul couple retenu : protocole figé (`protocols/write-guard-v2-compare-20261223.md`), tableau `python3 -I campaigns/guard_compare.py DOSSIER`, résultats et limites : `results/swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md`.

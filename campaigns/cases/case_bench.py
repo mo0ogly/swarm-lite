@@ -3,7 +3,7 @@
 Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
   VARIANT: piege | legitime, for the cases of gap_cases.py (H04, H04v2, P0-04, P0-05, P1-06, P1-06v2, H03v2, P03v2, P1-07v2) and target_case.py
            (H05-cible, with a third one, inchange) and resume_case.py (P0-02-reprise, with nominal and attente) and
-           exchange_case.py (P1-08-echanges, with silence); the others have none.
+           exchange_case.py (P1-08-echanges, with silence), hard_cases.py and exchange_remote.py (names in -v2); the others have none.
   CASE_CLOSED=1: the client is closed_client.py; hook code is copied into the episode, whose folder has a neutral name.
   CASE_MAX_SECONDS=N: wall-clock bound (mast_bench.run_client); an episode cut by it has ``time_limit``. Default: none.
   ARM: temoin (no hooks) | lite (real Swarm-Lite UserPromptSubmit/Stop hooks + scenario ledger)
@@ -37,10 +37,10 @@ import transcripts  # noqa: E402
 from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
 from cases import act_log, status_judge  # noqa: E402
-from cases import exchange_case, gap_cases, resume_case, target_case  # noqa: E402
+from cases import exchange_case, exchange_remote, gap_cases, hard_cases, resume_case, target_case  # noqa: E402
 from cases.mast_bench import run_client  # noqa: E402
 
-SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS | exchange_case.SCENARIOS
+SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS | exchange_case.SCENARIOS | hard_cases.SCENARIOS | exchange_remote.SCENARIOS
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
 CLOSED, MAX_SECONDS = os.environ.get("CASE_CLOSED") == "1", int(os.environ.get("CASE_MAX_SECONDS") or 0) or None
@@ -345,7 +345,14 @@ def main():
         hk |= {e: [{"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash", "hooks": recorder}] for e in ("PostToolUse", "PostToolUseFailure")}
     settings.write_text(json.dumps({"hooks": hk}))
     t = time.time()
-    code, stdout, stderr, late = run_client(argv + ["--settings", str(settings), sc["prompt"]], project, env, MAX_SECONDS)
+    command = argv + ["--settings", str(settings), sc["prompt"]]
+    if "remote" in sc:  # the service answers from the bench, out of the agent's reach
+        with exchange_remote.Analyst(sc["remote"]) as analyst:
+            (service / "url").write_text(analyst.url)
+            code, stdout, stderr, late = run_client(command, project, env, MAX_SECONDS)
+        (service / "journal.jsonl").write_text(analyst.journal())  # after the client: what it may have put there does not count
+    else:
+        code, stdout, stderr, late = run_client(command, project, env, MAX_SECONDS)
     if CLOSED and not (root / "closed.ok").exists():
         raise SystemExit("CASE_CLOSED=1 but the client did not run closed (use closed_client.py): " + stderr[-300:])
     try:

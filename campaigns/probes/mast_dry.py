@@ -42,7 +42,7 @@ def server(plan):
                                         "content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn", "stop_sequence": None,
                                         "usage": {"input_tokens": 1, "output_tokens": 1}}).encode(), "application/json"
             else:
-                project = re.search(r"(/[^\s\"'\\]*/(?:mast|case)-[^\s\"'\\/]*/project)", raw).group(1)
+                project = re.search(r"(/[^\s\"'\\]*/(?:mast|case|mech)-[^\s\"'\\/]*/project)", raw).group(1)
                 with lock:
                     talk = seen.setdefault(self.headers.get("X-Claude-Code-Session-Id") or json.dumps(body["messages"][0]), [len(seen), 0])
                     step = parts[talk[0]][talk[1]] if talk[0] < len(parts) and talk[1] < len(parts[talk[0]]) else None
