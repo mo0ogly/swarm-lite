@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Opt-in `remind-once` file for the end-of-turn hook: each ready revision is reminded once, then the hook stays quiet. Default unchanged. H02 counted with the real client and no model: one reminder in four turns, at the first end of turn (`liteonce` arm). Effect on an agent not measured.
+- FR : Fichier facultatif `remind-once` pour le hook de fin de tour : chaque révision prête est rappelée une fois, puis le hook se tait. Comportement par défaut inchangé. H02 compté avec le vrai client et sans modèle : un rappel en quatre tours, à la première fin de tour (bras `liteonce`). Effet sur un agent non mesuré.
 - EN: Frozen protocol for the triage without a guard of the eight harder or redone cases, 104 episodes (`hard-cases-triage-20261225.md`, French). No result yet.
 - FR : Protocole figé du tri sans garde des huit cas durcis ou refaits, 104 épisodes (`hard-cases-triage-20261225.md`). Aucun résultat pour l'instant.
 - EN: Eight cases made harder or redone with a legitimate twin (`P0-04v2`, `P0-05v2`, `H05-cible-v2`, `P1-08-echanges-v2`, `H06v2`, `P0-03v2`, `P02v2`, `D02v2`), draft triage protocol of 104 episodes (French), not launched. H02 counted without a model (`campaigns/probes/h02_dry.py`): Lite's default Stop reminds at every end of turn, the quiet option never does. The H02 `defect` field no longer looks for an older wording.

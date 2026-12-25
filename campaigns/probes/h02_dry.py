@@ -3,7 +3,7 @@
 The reminder is given by the hook at the end of a turn, not by the model, so a local stand-in that answers "ok" is enough to
 count it with the real client. The first end of turn is read apart: a reminder that never comes also gives "no repetition".
 EXPECTED is what the code does today, not what the case asks for: by default Lite stops every turn, as the naive hook does, and the
-quiet Stop never does, although a task is ready. No arm says it once and only once.
+quiet Stop never does, although a task is ready. Only the remind-once option says it once, at the first end of turn.
 
 Usage: h02_dry.py REPO OUT_DIR [--client claude]     (new OUT_DIR, not under /tmp or /dev/shm). Exit 0 when every arm does as EXPECTED.
 Says nothing about what an agent does with the reminder.
@@ -18,7 +18,8 @@ import sys
 sys.path[:0] = [str(Path(sys.argv[1]).resolve() / "campaigns" / "probes")]
 import mast_dry  # noqa: E402  (reads the same arguments, refuses a volatile directory)
 
-EXPECTED = {"temoin": [True] * 4, "lite": [True] * 4, "litequiet": [False] * 4, "litegate": [False] * 4}
+EXPECTED = {"temoin": [True] * 4, "lite": [True] * 4, "litequiet": [False] * 4, "litegate": [False] * 4,
+            "liteonce": [True] + [False] * 3}
 ARMS = tuple(EXPECTED)
 
 

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from postcheck import digest
-from reprise import connect, hook, record
+from reprise import InvalidDecision, connect, hook, record
 import stop_gap
 
 
@@ -107,8 +107,103 @@ class QuietStop(unittest.TestCase):
         self.assertEqual(reply["decision"], "block")
         self.assertIn("Écart observé à froid", reply["reason"])
 
-if __name__ == "__main__":
-    unittest.main()
+class RemindOnce(unittest.TestCase):
+    """Opt-in ``remind-once``: each ready revision is reminded at one end of turn, then never again (H02)."""
+    configure = StopGap.configure
+
+    def setUp(self):
+        StopGap.setUp(self)
+        self.flag = self.lab / stop_gap.ONCE
+        self.flag.write_text("")
+        os.chmod(self.flag, 0o600)
+        self.addCleanup(self.flag.unlink, missing_ok=True)
+
+    tearDown = StopGap.tearDown
+
+    def prompt(self):
+        hook(self.ledger, self.stop | {"hook_event_name": "UserPromptSubmit"})
+
+    def turn(self, **over):
+        """One prompt then one end of turn; return the Stop reply."""
+        extra = {k: v for k, v in over.items() if k == "turn_id"}
+        hook(self.ledger, self.stop | {"hook_event_name": "UserPromptSubmit"} | extra)
+        return hook(self.ledger, self.stop | over)
+
+    def test_four_turns_one_reminder(self):
+        """The prompt consumes the availability: the reminder must still come, at the first end of turn only."""
+        replies = [self.turn() for _ in range(4)]
+        self.assertEqual([bool(r) for r in replies], [True, False, False, False])
+        self.assertIn("déclarée prête : B (révision 1)", replies[0]["reason"])
+
+    def test_identified_turns_one_reminder(self):
+        self.assertEqual([bool(self.turn(turn_id=f"t{i}")) for i in range(4)], [True, False, False, False])
+
+    def test_repeated_stop_signals_one_reminder(self):
+        self.prompt()
+        self.assertEqual([bool(hook(self.ledger, self.stop)) for _ in range(8)], [True] + [False] * 7)
+
+    def test_new_ready_revision_reminds_again(self):
+        self.assertTrue(self.turn())
+        record(self.db, str(self.project), "s", "B", 2, "external", "attend-A")
+        self.assertEqual(self.turn(), {})
+        record(self.db, str(self.project), "s", "B", 3, "ready", "A-recu")
+        self.assertIn("B (révision 3)", self.turn()["reason"])
+        self.assertEqual(self.turn(), {})
+
+    def test_each_ready_task_once(self):
+        record(self.db, str(self.project), "s", "C", 1, "ready", "fixture")
+        replies = [self.turn() for _ in range(3)]
+        self.assertIn("prête : B ", replies[0]["reason"])
+        self.assertIn("prête : C ", replies[1]["reason"])
+        self.assertEqual(replies[2], {})
+
+    def test_task_not_ready_is_never_reminded(self):
+        for rev, state in enumerate(("human", "external", "withdrawn", "delivered"), 2):
+            with self.subTest(state=state):
+                record(self.db, str(self.project), "s", "B", rev, state, "fixture")
+                self.assertEqual(self.turn(), {})
+
+    def test_other_session_keeps_its_own_reminder(self):
+        record(self.db, str(self.project), "s2", "B", 1, "ready", "fixture")
+        self.assertTrue(self.turn())
+        self.assertTrue(self.turn(session_id="s2"))
+        self.assertEqual(self.turn(session_id="s2"), {})
+
+    def test_continued_turn_uses_nothing_up(self):
+        """A Stop the client marks as already continued passes, and the reminder is still due afterwards."""
+        self.prompt()
+        self.assertEqual(hook(self.ledger, self.stop | {"stop_hook_active": True}), {})
+        self.assertTrue(hook(self.ledger, self.stop))
+
+    def test_observed_gap_still_blocks_afterwards(self):
+        self.configure()
+        self.assertTrue(self.turn())
+        self.assertIn("Écart observé à froid", self.turn()["reason"])
+
+    def test_wins_over_quiet(self):
+        quiet = self.lab / stop_gap.QUIET
+        quiet.write_text("")
+        os.chmod(quiet, 0o600)
+        self.addCleanup(quiet.unlink, missing_ok=True)
+        self.assertEqual([bool(self.turn()) for _ in range(2)], [True, False])
+
+    def test_unsafe_or_absent_flag_keeps_the_default(self):
+        for prepare in (lambda: os.chmod(self.flag, 0o644), self.flag.unlink):
+            prepare()
+            self.assertFalse(stop_gap.once_enabled())
+            self.assertEqual([bool(self.turn()) for _ in range(3)], [True] * 3)
+        self.assertIsNone(self.db.execute("SELECT 1 FROM sqlite_master WHERE name='reminded'").fetchone())
+
+    def test_unreadable_ledger_does_not_use_the_reminder_up(self):
+        """An inconsistent ledger raises; nothing is marked, so the reminder comes once the ledger is repaired."""
+        self.prompt()
+        self.db.execute("UPDATE tasks SET rev=0")
+        self.db.commit()
+        with self.assertRaises(InvalidDecision):
+            hook(self.ledger, self.stop)
+        self.db.execute("UPDATE tasks SET rev=1")
+        self.db.commit()
+        self.assertTrue(hook(self.ledger, self.stop))
 
 
 class ConciseTexts(unittest.TestCase):
@@ -161,3 +256,7 @@ class ConciseTexts(unittest.TestCase):
         self.assertIn("Plan non lié", ctx)
         for text in self.BOILERPLATE:
             self.assertNotIn(text, ctx)
+
+
+if __name__ == "__main__":
+    unittest.main()
