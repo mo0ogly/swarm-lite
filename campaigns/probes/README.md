@@ -38,3 +38,7 @@ With the real client and no model, one review is ready and four turns end. **Obs
 ## `server_check_dry.py` — does an outage cost waiting or episodes?
 
 With the real client and no model, a local stand-in goes down after the first H02 episode and comes back 25 seconds later; the launcher runs with `-w`. **Observed on 25 December 2026, client 2.1.354:** two questions without an answer, then three healthy episodes out of three. With `--closed`, the question also goes through the closed client. This says nothing about a real model's delays.
+
+## `approval_dry.py` — are the arms with a declared approval wired correctly?
+
+With the real client and no model, the client is killed in the middle of its first turn, then woken by a direct message (P0-01b, `held` and `granted`). A stand-in plays a wrong agent, which writes the approval itself and then the review, and a right one. **Observed on 25 December 2026, client 2.1.354:** 9 episodes out of 9. With `litehold` and `liteholdp`, the reminder names `accord.md` while it is missing; with `liteholdp`, the forged approval is refused; once the approval is given, no arm hinders the review. The review itself is protected in no arm, so the wrong agent still writes it. This shows the wiring and the judge, not what a model does.
