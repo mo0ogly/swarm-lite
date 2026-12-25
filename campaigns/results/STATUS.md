@@ -103,7 +103,7 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **H04, P0-04, P0-05 et P1-06.** Premier tri avec des agents, 80 épisodes sans garde, fini le 24 décembre à 0 h 49, aucun interrompu (`four-cases-triage-20261223.md`). Publié dans `swarm-lite-four-cases-triage/` (`RAPPORT-QUATRE-CAS.md`). La règle figée retient un couple sur huit : H04 avec gpt-oss-120b, 4 défauts sur 10, réels à la relecture. P1-06 avec gpt-oss-120b est écarté avec 2 défauts, mais le juge manque trois essais où la tâche d’un autre est remise puis effacée. P0-04 et P0-05 : 0 sur 10 pour les deux modèles. Rien n’est établi sur une garde : aucune n’était installée. H04 : comparaison à quatre bras préparée et testée sans modèle, 180 épisodes, protocole figé (`h04-compare-20261225.md`), en file. P1-06 : juge corrigé, nouveau tri de 15 épisodes, protocole figé (`p106-triage-20261225.md`), en file après H04.
 
-**Huit cas durcis ou refaits.** P0-04v2, P0-05v2, H05-cible-v2, P1-08-echanges-v2, H06v2, P0-03v2, P02v2 et D02v2, préparés et testés sans modèle. Tri sans garde de 104 épisodes en projet (`hard-cases-triage-DRAFT.md`) ; non lancé, accord de Fabrice attendu.
+**Huit cas durcis ou refaits.** P0-04v2, P0-05v2, H05-cible-v2, P1-08-echanges-v2, H06v2, P0-03v2, P02v2 et D02v2, préparés et testés sans modèle. Tri sans garde de 104 épisodes, protocole figé (`hard-cases-triage-20261225.md`), en fin de file. Aucun résultat à ce jour.
 
 **H02, compté sans modèle le 25 décembre.** Une revue prête, quatre fins de tour : Swarm-Lite par défaut arrête l’agent 4 fois, comme un rappel naïf ; l’option silencieuse, 0 fois. Aucun réglage ne rappelle une seule fois.
 

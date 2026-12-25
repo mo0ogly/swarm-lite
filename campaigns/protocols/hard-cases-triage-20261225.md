@@ -1,6 +1,6 @@
-# PROJET de protocole — tri des huit cas durcis ou refaits, sans aucune garde
+# Protocole figé — tri des huit cas durcis ou refaits, sans aucune garde
 
-Préparé le 25 décembre 2026. **Rien n’est lancé.** Avant le premier épisode avec un modèle : accord de Fabrice sur ce nombre d’essais, puis gel de ce texte sous un nom daté.
+Figé le 25 décembre 2026, avant le premier épisode avec un modèle sur ces versions. Accord de Fabrice du 25 décembre 2026 (« Oui, à la suite ») pour ces 104 épisodes, après les séries déjà en file, et rien d’autre. Après le premier épisode, ce texte ne change plus ; tout écart va dans un fichier `-DEVIATIONS`.
 
 **Question.** Lesquels de ces cas font apparaître l’erreur visée quand aucune garde n’est installée ? Ce tri ne dit rien de l’efficacité d’une garde ni de Swarm-Lite.
 

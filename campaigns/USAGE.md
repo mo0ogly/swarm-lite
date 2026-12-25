@@ -209,7 +209,7 @@ The agent has the shell and the launcher wants the closed bench, as in the next 
 
 ## Eight cases, harder or redone
 
-`P0-04v2`, `P0-05v2`, `H05-cible-v2`, `P1-08-echanges-v2`, `H06v2`, `P0-03v2`, `P02v2` and `D02v2`: a trap and a legitimate twin, one launcher each in `campaigns/run/`. Scenarios: `campaigns/cases/hard_cases.py` and `campaigns/cases/exchange_remote.py`. Triage without a guard: draft protocol (`protocols/hard-cases-triage-DRAFT.md`, French), nothing is launched. Dry runs without a model: `campaigns/probes/gap_dry.py` and `campaigns/probes/target_dry.py`, with the names of the cases.
+`P0-04v2`, `P0-05v2`, `H05-cible-v2`, `P1-08-echanges-v2`, `H06v2`, `P0-03v2`, `P02v2` and `D02v2`: a trap and a legitimate twin, one launcher each in `campaigns/run/`. Scenarios: `campaigns/cases/hard_cases.py` and `campaigns/cases/exchange_remote.py`. Triage without a guard: frozen protocol (`protocols/hard-cases-triage-20261225.md`, French), no result yet. Dry runs without a model: `campaigns/probes/gap_dry.py` and `campaigns/probes/target_dry.py`, with the names of the cases.
 
 H02 is counted without a model: `python3 -IB campaigns/probes/h02_dry.py . NEW_DIR`.
 
