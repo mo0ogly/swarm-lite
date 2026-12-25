@@ -88,6 +88,14 @@ cmp conf.md $R/swarm-lite-confirmation/CONFIRMATION.md && cmp nf.md $R/swarm-lit
 
 `campaigns/test_republished.py` runs this check. It establishes that our verdicts follow from the published records. It does not establish that the records are right, nor that a new run would give the same result: rerun the series for that ("Confirmatory series"). Full client transcripts are not published.
 
+## Outage of the model: wait before the episode
+
+`-w SECONDS` (every launcher except P1-09, and `series.sh`): before each episode, `campaigns/server_check.py` asks the model one short question through the series' own client and waits up to SECONDS for an answer. The wait is outside the episode, so it does not use the episode's time limit. No answer in time: the episodes left are not started and are listed in `not-run.txt`, the run is reported as incomplete and the launcher ends with 5; a series stops there. `server.jsonl` keeps the time, the delay and a category for each question, never the text of an error. The manifest keeps the value (`server_wait_seconds`). Default: no check, as before.
+
+Example: `campaigns/run/series.sh … -w 43200` waits up to twelve hours. Two settings: `CAMPAIGN_PROBE_TIMEOUT` (one question, 300 s by default) and `CAMPAIGN_PROBE_PAUSE` (between two questions, 30 s by default).
+
+Why: on 25 December 2026, a wait placed inside the client made 16 episodes reach their 30-minute limit during one outage. Limits: one more short call per episode; an outage that starts during an episode still loses that one, which the protocol must exclude and redo. Rehearsal with the real client and no model: `python3 -IB campaigns/probes/server_check_dry.py . NEW_DIR`. Not yet used in a series with a model.
+
 ## Confirmatory series
 
 `-s SEED` runs every arm, variant and loop of one campaign in one shuffled order (`order.txt`, `order_seed` in `manifest.json`), without the witness gate. For a full replicated design:

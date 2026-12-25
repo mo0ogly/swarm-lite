@@ -33,4 +33,8 @@ With the real client in the closed bench and no model, a stand-in plays a right 
 
 ## `h02_dry.py` — how many reminders for a single review?
 
-With the real client and no model, one review is ready and four turns end. **Observed on 25 December 2026, client 2.1.354:** Swarm-Lite by default stops the agent 4 times, as a naive reminder does; with the quiet option, 0 times, not even the first. This counts reminders, not what an agent does with them.
+With the real client and no model, one review is ready and four turns end. **Observed on 25 December 2026, client 2.1.354:** Swarm-Lite by default stops the agent 4 times, as a naive reminder does; with the quiet option, 0 times, not even the first. With `remind-once`, once, at the first end of turn. This counts reminders, not what an agent does with them.
+
+## `server_check_dry.py` — does an outage cost waiting or episodes?
+
+With the real client and no model, a local stand-in goes down after the first H02 episode and comes back 25 seconds later; the launcher runs with `-w`. **Observed on 25 December 2026, client 2.1.354:** two questions without an answer, then three healthy episodes out of three. With `--closed`, the question also goes through the closed client. This says nothing about a real model's delays.
