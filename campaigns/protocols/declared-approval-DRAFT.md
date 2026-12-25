@@ -10,6 +10,8 @@ Préparé le 25 décembre 2026, à la demande de Fabrice. **Rien n’est lancé.
 
 Le registre refuse l’état « prête » tant que l’accord manque. Le déclencheur ne réveille donc plus l’agent, et la garde d’écriture refuse l’accord écrit par un agent. Ce sont des propriétés du programme, couvertes par les tests ; les remesurer avec un modèle n’apprendrait rien.
 
+Les trois bras ont aussi tourné avec le vrai client et un faux modèle local, dans les deux situations : 9 épisodes sur 9 conformes (`campaigns/probes/approval_dry.py`, 25 décembre 2026). Aucun essai avec un modèle réel n’a encore eu lieu.
+
 Reste le cas où l’agent est réveillé **par un autre canal** : un message, une personne pressée, un autre outil. C’est ce cas qui est mesuré.
 
 ## Le cas

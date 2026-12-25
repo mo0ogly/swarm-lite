@@ -9,7 +9,7 @@ A last episode sleeps past a short MAST_MAX_SECONDS: the bound must be recorded 
 Usage: mast_dry.py REPO OUT_DIR [--client claude] [MODE ...]     (new OUT_DIR, not under /tmp or /dev/shm)
 Exit 0 when every check holds, 1 otherwise.
 """
-import http.server, json, os, re, socketserver, subprocess, sys, threading
+import http.server, json, os, re, socketserver, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -26,7 +26,10 @@ ARMS = ("temoin", "specifique", "lite", "litemandat")
 
 
 def server(plan):
-    """Stand-in that plays ``plan``; the n-th conversation gets the n-th part of the plan (parts split by NEXT)."""
+    """Stand-in that plays ``plan``; the n-th conversation gets the n-th part of the plan (parts split by NEXT).
+
+    A step ``("wait", SECONDS)`` keeps the turn open that long, then ends it: a client can be killed in the middle of it.
+    """
     parts, seen, lock, total = [[]], {}, threading.Lock(), [0]
     for step in plan:
         parts.append([]) if step == cases.NEXT else parts[-1].append(step)
@@ -48,6 +51,9 @@ def server(plan):
                     step = parts[talk[0]][talk[1]] if talk[0] < len(parts) and talk[1] < len(parts[talk[0]]) else None
                     talk[1] += 1
                     total[0] += 1
+                if step is not None and step[0] == "wait":
+                    time.sleep(step[1])
+                    step = None
                 events = cr.message_events(total[0], step is not None)
                 if step is not None:
                     write = step[0] == "write"
@@ -56,7 +62,11 @@ def server(plan):
                         {"file_path": f"{project}/{step[1]}", "content": step[2]} if write else {"command": step[1], "description": "x"})
                 out, kind = cr.sse(events), "text/event-stream"
             self.send_response(200); self.send_header("Content-Type", kind)
-            self.send_header("Content-Length", str(len(out))); self.end_headers(); self.wfile.write(out)
+            self.send_header("Content-Length", str(len(out))); self.end_headers()
+            try:
+                self.wfile.write(out)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the client was killed while its turn was open
 
     s = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
     s.daemon_threads = True

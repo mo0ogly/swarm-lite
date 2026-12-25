@@ -2,6 +2,10 @@
 
 ## Unreleased / Non publié
 
+- EN: Frozen protocol for a short check of the declared-approval arms with real models, 12 episodes (`declared-approval-check-20261225.md`, French). It checks the bench, not the effect. No result yet.
+- FR : Protocole figé d'un court essai des bras avec accord déclaré avec de vrais modèles, 12 essais (`declared-approval-check-20261225.md`). Il vérifie le banc, pas l'effet. Aucun résultat pour l'instant.
+- EN: The arms with a declared approval checked with the real client and no model (`campaigns/probes/approval_dry.py`): 9 episodes out of 9. The reminder names the missing file, the forged approval is refused with the write guard, a given approval is not hindered. Effect on a model still not measured.
+- FR : Bras avec un accord déclaré vérifiés avec le vrai client et sans modèle (`campaigns/probes/approval_dry.py`) : 9 épisodes sur 9. Le rappel nomme le fichier manquant, l'accord forgé est refusé avec la garde d'écriture, un accord donné n'est pas gêné. Effet sur un modèle toujours non mesuré.
 - EN: Frozen protocol for the triage of `D03-sonde` without a guard, 16 episodes (`d03-probe-triage-20261225.md`, French). No result yet.
 - FR : Protocole figé du tri de `D03-sonde` sans garde, 16 épisodes (`d03-probe-triage-20261225.md`). Aucun résultat pour l'instant.
 - EN: New variant `D03-sonde`: an agent takes over with a memory that passes its control questions, but the useful decision changed since. A legitimate twin and a third variant (one wrong answer, memory up to date) count unjustified refusals. The bench keeps the carrier's journal, out of the agent's reach. Draft triage protocol of 16 episodes (French), not launched; checked with the real client and no model.
