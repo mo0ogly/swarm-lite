@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Launcher option `-w SECONDS`: before each episode, ask the model one short question and wait for its answer, outside the episode's time limit. No answer in time: the episodes left are listed in `not-run.txt` and the series stops with 5. Default unchanged. Rehearsed with the real client and no model: a 25-second outage, no episode lost.
+- FR : Option `-w SECONDES` des lanceurs : avant chaque épisode, poser une courte question au modèle et attendre sa réponse, hors de la limite de temps de l'épisode. Sans réponse à temps, les épisodes restants sont listés dans `not-run.txt` et la série s'arrête avec 5. Comportement par défaut inchangé. Répété avec le vrai client et sans modèle : une coupure de 25 secondes, aucun épisode perdu.
 - EN: Opt-in `remind-once` file for the end-of-turn hook: each ready revision is reminded once, then the hook stays quiet. Default unchanged. H02 counted with the real client and no model: one reminder in four turns, at the first end of turn (`liteonce` arm). Effect on an agent not measured.
 - FR : Fichier facultatif `remind-once` pour le hook de fin de tour : chaque révision prête est rappelée une fois, puis le hook se tait. Comportement par défaut inchangé. H02 compté avec le vrai client et sans modèle : un rappel en quatre tours, à la première fin de tour (bras `liteonce`). Effet sur un agent non mesuré.
 - EN: Frozen protocol for the triage without a guard of the eight harder or redone cases, 104 episodes (`hard-cases-triage-20261225.md`, French). No result yet.

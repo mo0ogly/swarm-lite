@@ -7,7 +7,7 @@ refuses the run (exit 4, DEST unchanged) unless --replace says that it must go.
 
 For every finished run (resultats.md present) under each RAW_ROOT, writes
 DEST/<root name>/<campaign>/<run>/ with: manifest.json, resultats.md,
-resultats.csv, order.txt when present, episodes/*.json (every episode record, masked)
+resultats.csv, order.txt, server.jsonl and not-run.txt when present, episodes/*.json (every episode record, masked)
 and episodes.sha256 (SHA-256 of every raw, unmasked episode file, which stays on the raw volume). For every series-* folder:
 protocol.sha256, plan.tsv, series.json (protocol version). Also copies each root's RESULTATS.md, CONFIRMATION*.md
 (confirm.py / p001_concision.py reports), NAMED-FACTS.md (named_facts.py report), BILAN-*.md (bilan.py reports), RAPPORT-*.md (descriptive pilot reports, e.g. invoice_report.py) and agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
@@ -164,7 +164,7 @@ def publish(dest, roots):
                 continue
             out = base / run.parent.name / run.name
             record = []
-            for name in ("manifest.json", "resultats.md", "resultats.csv", "order.txt"):
+            for name in ("manifest.json", "resultats.md", "resultats.csv", "order.txt", "server.jsonl", "not-run.txt"):
                 if (run / name).exists():
                     put(run / name, out / name, record)
             eps = sorted((run / "episodes").glob("*.json"))
