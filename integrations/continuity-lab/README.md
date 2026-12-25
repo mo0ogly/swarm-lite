@@ -217,6 +217,29 @@ flowchart TD
 
 **Is the guard really in force?** An unusable config disables it with only a log line. After every change, run `python3 -IB integrations/continuity-lab/write_guard.py check --session S`: it prints the current decision for each declared output (exit 0 in force, 1 no config, 2 unusable). It does not prove that the client loads the hook.
 
+## Approval expected from a person (`approvals.py`, opt-in)
+
+An instruction may require a person's written approval. Unless it is declared, the ledger knows nothing about it: it reports the task as ready, and agents wrote the approval themselves (20 trials out of 240, `lite-vs-guard-20261223`). Declare the approval when assigning the task:
+
+```sh
+python3 -IB integrations/continuity-lab/approvals.py require --session S --task B --revision 1 --file accord.md --evidence REF
+```
+
+- The task becomes a wait for a person. `reprise.py record --state ready` and `gates.py skip` refuse it while the approval is missing, so the trigger does not restart the thread.
+- The reminders name the expected file and ask the agent not to write it.
+- When `write-guard.json` exists, the write guard refuses any agent write to that file, even after the approval is given. `"outputs": {}` is enough to protect approvals only.
+
+The person reads the file; then they, or the operator who checked with them, record the content that was read:
+
+```sh
+python3 -IB integrations/continuity-lab/approvals.py approve --session S --task B --revision 1 --file accord.md --sha256 "$(sha256sum accord.md | cut -d' ' -f1)" --evidence REF
+python3 -IB integrations/continuity-lab/reprise.py record --session S --task B --revision 2 --state ready --evidence REF
+```
+
+An approval covers one content and the next revision only. If the file changes before the task is ready, or the task changes revision, a new one is needed. `approvals.py show --session S` lists the declared approvals. Exit code 0 when done, 1 when refused, with the reason; a refusal records nothing.
+
+**Limits.** Nothing authenticates the person: an agent with a shell and access to the lab can run these commands. The file is checked when the task becomes ready, not afterwards. A task whose approval is not declared behaves as before. The effect on agents has not been measured yet (`campaigns/protocols/declared-approval-DRAFT.md`, in French).
+
 ## Recommended "gatekeeper" profile (opt-in)
 
 For a disposable trial combining the pieces measured so far: `reprise.py` on `UserPromptSubmit` and `Stop` with the concise default and an empty private `quiet-stop` file; `stop_gap.py` with `postcheck-stop.json` when the expected files are known; `write_guard.py` with `write-guard.json` listing declared outputs; `resume_trigger.py` called by the event source once per event: it resumes the same session only if the ledger shows the task `ready` at exactly that revision, never twice for one claim, and with an optional `postcheck` entry sends at most one correction. Each piece stays opt-in and independent; none grants authority, and the combined profile has not been measured as a whole.

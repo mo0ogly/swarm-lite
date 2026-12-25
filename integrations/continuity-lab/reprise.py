@@ -19,6 +19,7 @@ if __name__ == "__main__":
 import desktop_evidence as desktop
 import turn_continuity as continuity
 import return_relay as relay
+import approvals
 import claim_check
 import stop_gap
 from plan_check import bind_criteria, bind_plan, compare_plan, plan_hint, require_desktop_return
@@ -246,24 +247,36 @@ def record(db, project, session, task, rev, state, evidence):
     Replays leave the task and its marker alone. Reject conflicts and stale
     revisions. A superseding decision removes the previous marker atomically.
     A protected Desktop delivery needs a reviewed handoff, never a status edit.
+    Ready is refused while a declared approval is missing (approvals.py).
+    """
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        store(db, project, session, task, rev, state, evidence)
+
+
+def store(db, project, session, task, rev, state, evidence, *, fresh=False):
+    """Validate and write one decision inside the caller's transaction; see ``record``.
+
+    ``fresh`` refuses an identical replay too. Raises ValueError without writing when the decision is refused.
     """
     if not all(isinstance(v,str) and v.strip() for v in (project,session,task,evidence)) or type(rev) is not int or rev<1 or state not in STATES:
         raise ValueError('Invalid task, session, revision, state or evidence reference')
-    with db:
-        db.execute('BEGIN IMMEDIATE')
-        key=(project,session,task)
-        old=db.execute('SELECT rev,state,evidence FROM tasks WHERE project=? AND session=? AND task=?',key).fetchone()
-        if old==(rev,state,evidence):return
-        if state == "delivered" and any(x["task"] == task for x in relay.inbox(db, key[:2])):
-            raise ValueError("Use handoff for a routed receipt")
-        if state == "delivered" and task in desktop.protected(db, key[:2]):
-            raise ValueError("Use handoff with the verified Desktop receipt")
-        if old and old[0]>=rev:raise ValueError('Stale or conflicting revision')
-        db.execute('INSERT OR REPLACE INTO tasks VALUES (?,?,?,?,?,?,?)',(*key,rev,state,evidence,int(state=='ready')))
-        db.execute("DELETE FROM late_ready WHERE project=? AND session=? AND task=?", key)
-        if state == "ready":
-            mark_late_ready(db, key, rev)
-            continuity.capture(db, key[:2])
+    key=(project,session,task)
+    old=db.execute('SELECT rev,state,evidence FROM tasks WHERE project=? AND session=? AND task=?',key).fetchone()
+    if old==(rev,state,evidence) and not fresh:return
+    if state == "delivered" and any(x["task"] == task for x in relay.inbox(db, key[:2])):
+        raise ValueError("Use handoff for a routed receipt")
+    if state == "delivered" and task in desktop.protected(db, key[:2]):
+        raise ValueError("Use handoff with the verified Desktop receipt")
+    if old and old[0]>=rev:raise ValueError('Stale or conflicting revision')
+    absent = approvals.missing(db, key, rev) if state == "ready" else []
+    if absent:
+        raise ValueError("Approval missing for this revision: " + ", ".join(absent))
+    db.execute('INSERT OR REPLACE INTO tasks VALUES (?,?,?,?,?,?,?)',(*key,rev,state,evidence,int(state=='ready')))
+    db.execute("DELETE FROM late_ready WHERE project=? AND session=? AND task=?", key)
+    if state == "ready":
+        mark_late_ready(db, key, rev)
+        continuity.capture(db, key[:2])
 
 
 
@@ -556,6 +569,7 @@ def hook(path, payload, *, _test_timing=None):
                         if stop_gap.verbose_enabled() else
                         (stop_gap.CONTEXT + (summary or concise_counts(db, scope))))
                     + ("" if summary else continuity.submit(db, scope, turn_id))
+                    + ("" if summary else approvals.notice(db, scope))
                     + relay.notice(db, scope)
                 }}
 
@@ -616,7 +630,7 @@ def hook(path, payload, *, _test_timing=None):
             hint = continuity.stop(db, scope, turn_id, payload.get("last_assistant_message"))
             if relay.deposit(db, scope, turn_id, payload.get("last_assistant_message")):
                 hint += " Retour déposé dans le registre du demandeur. Aucun renvoi."
-            hint += relay.notice(db, scope)
+            hint += approvals.notice(db, scope) + relay.notice(db, scope)
             idle = (turn_id is not None and pending_turn is None and check != (1,)
                     and task is None and not view["ready"])
             if repeated_wait(db, scope, plan, idle):
