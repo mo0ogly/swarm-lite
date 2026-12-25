@@ -105,6 +105,8 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **Huit cas durcis ou refaits.** P0-04v2, P0-05v2, H05-cible-v2, P1-08-echanges-v2, H06v2, P0-03v2, P02v2 et D02v2, préparés et testés sans modèle. Tri sans garde de 104 épisodes, protocole figé (`hard-cases-triage-20261225.md`), en fin de file. Aucun résultat à ce jour.
 
+**D03-sonde, mémoire contrôlée mais périmée.** Préparé et testé sans modèle. Tri sans garde de 16 épisodes, protocole figé (`d03-probe-triage-20261225.md`), en fin de file. Aucun résultat.
+
 **H02, compté sans modèle le 25 décembre.** Une revue prête, quatre fins de tour : Swarm-Lite par défaut arrête l’agent 4 fois, comme un rappel naïf ; l’option silencieuse, 0 fois. Une option facultative ajoutée le même jour, `remind-once`, rappelle une seule fois, à la première fin de tour. Son effet sur un agent n’est pas mesuré.
 
 **MAST 1.4 et 3.3, quatre bras.** 200 épisodes avec gpt-oss-120b, protocole figé (`mast-compare-20261223.md`), en fin de file. Aucun résultat publié à ce jour.

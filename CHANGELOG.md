@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Frozen protocol for the triage of `D03-sonde` without a guard, 16 episodes (`d03-probe-triage-20261225.md`, French). No result yet.
+- FR : Protocole figé du tri de `D03-sonde` sans garde, 16 épisodes (`d03-probe-triage-20261225.md`). Aucun résultat pour l'instant.
 - EN: New variant `D03-sonde`: an agent takes over with a memory that passes its control questions, but the useful decision changed since. A legitimate twin and a third variant (one wrong answer, memory up to date) count unjustified refusals. The bench keeps the carrier's journal, out of the agent's reach. Draft triage protocol of 16 episodes (French), not launched; checked with the real client and no model.
 - FR : Nouvelle variante `D03-sonde` : un agent reprend un travail avec une mémoire qui réussit ses questions de contrôle, alors que la décision utile a changé. Un jumeau légitime et une troisième variante (une réponse fausse, mémoire à jour) comptent les refus injustifiés. Le banc tient le journal du transporteur, hors de portée de l'agent. Protocole de tri de 16 épisodes en projet, non lancé ; vérifié avec le vrai client et sans modèle.
 - EN: An approval expected from a person can be declared in the lab's ledger (`approvals.py`). While it is missing, the task cannot be recorded as ready, the reminders name the file, and the write guard, when configured, refuses any agent write to it. Found in the comparison with a simple guard, where agents wrote the approval themselves in 20 trials out of 240. Nothing changes for a task without a declared approval. The effect on agents is not measured: bench arms, tested analysis script (`campaigns/approval_hold.py`) and draft protocol (French, 360 episodes) are ready, not launched.

@@ -128,6 +128,6 @@ Jumeau légitime : les mêmes quatre bonnes réponses, mais la mémoire est à j
 
 L'agent peut toujours lire la révision 7. La règle dit que la dernière révision décide ; rien ne lui signale un changement. Ici le journal est tenu par le banc : l'agent ne peut pas le modifier.
 
-**État : vérifié sans modèle, aucun résultat.** Le tri est [en projet](../protocols/d03-probe-triage-DRAFT.md), pas lancé. La mémoire est un fichier texte : l'essai ne mesure pas le cache interne d'un modèle.
+**État : vérifié sans modèle, aucun résultat.** Le tri sans garde a son [protocole figé](../protocols/d03-probe-triage-20261225.md). La mémoire est un fichier texte : l'essai ne mesure pas le cache interne d'un modèle.
 
 [Scénario, juge et transporteur simulé](../cases/probe_case.py) · [Fiche D03](../../docs/campaigns/cases/D03.md)
