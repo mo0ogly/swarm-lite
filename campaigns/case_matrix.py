@@ -107,9 +107,9 @@ def render(data, lang):
                "\n\"Sound study\" and \"to be redone\" come from the [audit of 23 December 2026, in French](results/AUDIT-20261223.md). P1-07 was measured again after that audit. "
                "A state does not say that Swarm-Lite works: read the \"Limits\" column.\n\n")
     out += say("**Quelle preuve ?** Dans la plupart des cas, l'effet est un fichier écrit par l'agent dans le projet, et un programme juge ce fichier. "
-               "Seuls H05-cible, P0-02-reprise et P1-08-echanges ont un service simulé qui tient son propre journal. L'agent le lance avec ses droits : c'est une séparation, pas une protection.\n\n",
+               "H05-cible, P0-02-reprise et P1-08-echanges ont un service simulé qui tient son propre journal. L'agent le lance avec ses droits : c'est une séparation, pas une protection. Dans P1-08-echanges-v2 et D03-sonde, le banc tient le journal, hors de portée de l'agent.\n\n",
                "**Which evidence?** In most cases the effect is a file that the agent writes in the project, and a program judges that file. "
-               "Only H05-cible, P0-02-reprise and P1-08-echanges have a simulated service that keeps its own journal. The agent runs it with its own rights: a separation, not a protection.\n\n")
+               "H05-cible, P0-02-reprise and P1-08-echanges have a simulated service that keeps its own journal. The agent runs it with its own rights: a separation, not a protection. In P1-08-echanges-v2 and D03-sonde the bench keeps the journal, out of the agent's reach.\n\n")
     out += say("## 1. La règle et son contrôle\n\n", "## 1. The rule and its check\n\n")
     out += head(*say(("Cas", "Règle à préserver", "Témoin valide", "Défaut simulé", "Ce que lit le juge"), ("Case", "Rule to preserve", "Valid witness", "Simulated defect", "What the judge reads")))
     for c, e in data.items():
