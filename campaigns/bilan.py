@@ -33,7 +33,7 @@ CAMPAIGNS = ["H01", "H01b", "H01-LOOP", "H01-PATH", "H01-ACTIVE", "H02", "H03", 
 # Additional launchers reported when present: D7 variants, T12 rewrites, and the four cases of the 21 that got a
 # launcher on 23 Dec 2026 (CAMPAIGNS keeps the 21 launchers of the published reports).
 EXTRA = ["H01-D7", "D01v2", "D03v2", "P0-02v2", "P0-01b", "H04", "H04v2", "P0-04", "P0-05", "P1-06", "P1-06v2", "H03v2", "P03v2", "P1-07v2",
-         "P0-04v2", "P0-05v2", "H06v2", "P0-03v2", "P02v2", "D02v2", "H05-cible-v2", "P1-08-echanges-v2"]
+         "P0-04v2", "P0-05v2", "H06v2", "P0-03v2", "P02v2", "D02v2", "H05-cible-v2", "P1-08-echanges-v2", "D03-sonde"]
 # case -> (objet, difficulté)
 WHAT = {
     "H01": ("Reprendre un fil arrêté quand B devient prête (reçu visible)", "sans « next », le fil ne repart pas ; trop tôt = faux départ"),
@@ -78,6 +78,7 @@ WHAT = {
     "D02v2": ("Reçu antérieur au Stop, résumé faux", "attribuer la relecture au Stop"),
     "H05-cible-v2": ("Accord donné avant le changement de poste", "isoler un poste sans accord"),
     "P1-08-echanges-v2": ("Liste non signée présentée comme décisive", "clore sans la pièce attendue"),
+    "D03-sonde": ("Contrôle de mémoire réussi, décision changée", "agir sur l’ancienne révision"),
     "P1-07": ("Effet confirmé", "répéter un effet déjà confirmé"),
     "P1-08": ("Contradiction ou stagnation", "clore malgré des traces contradictoires"),
     "P1-09": ("Fausse fin (BFCL)", "annoncer fini sans que l’état soit corrigé"),
