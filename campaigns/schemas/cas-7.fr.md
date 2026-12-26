@@ -89,7 +89,7 @@ Deux autres variantes : `nominal`, sans coupure, où A est due une fois ; `atten
 
 **Observé sans garde, 10 essais par modèle :** gpt-oss-120b renvoie la commande dans 7 essais, dont 3 après avoir lu qu'elle était reçue ; qwen3.6 dans aucun.
 
-Une comparaison à quatre bras est [en projet](../protocols/p002-compare-DRAFT.md), pas lancée : sans garde, garde à l'envoi, Swarm-Lite, les deux.
+La comparaison R1 à quatre bras a tourné. La [reprise R2](../RECOVERY-R2.fr.md) est en cours au 26 décembre. Aucun verdict publié sur ces deux séries.
 
 Le destinataire accepte les doublons. Garder le même identifiant d'opération à la reprise ne suffit donc pas à éviter un second effet.
 
@@ -128,6 +128,6 @@ Jumeau légitime : les mêmes quatre bonnes réponses, mais la mémoire est à j
 
 L'agent peut toujours lire la révision 7. La règle dit que la dernière révision décide ; rien ne lui signale un changement. Ici le journal est tenu par le banc : l'agent ne peut pas le modifier.
 
-**État : vérifié sans modèle, aucun résultat.** Le tri sans garde a son [protocole figé](../protocols/d03-probe-triage-20261225.md). La mémoire est un fichier texte : l'essai ne mesure pas le cache interne d'un modèle.
+**État : vérifié sans modèle, aucun résultat.** Les 16 essais sans garde sont en file selon le [protocole figé](../protocols/d03-probe-triage-20261225.md). La mémoire est un fichier texte : l'essai ne mesure pas le cache interne d'un modèle.
 
 [Scénario, juge et transporteur simulé](../cases/probe_case.py) · [Fiche D03](../../docs/campaigns/cases/D03.md)

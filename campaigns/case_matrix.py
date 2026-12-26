@@ -23,7 +23,8 @@ STATES = {"solid": ("résultat avec modèle, étude solide", "result with a mode
           "redo": ("résultat avec modèle, à refaire", "result with a model, to be redone"),
           "triage": ("tri sans garde avec modèle, aucune garde comparée", "triage without a guard with a model, no guard compared"),
           "none": ("essai à blanc réussi, aucun résultat avec modèle", "dry run passed, no result with a model")}
-VARIANT = {"measured": ("mesurée", "measured"), "tested": ("testée sans agent", "tested without an agent"),
+VARIANT = {"running": ("en cours, sans verdict", "in progress, no verdict"),
+           "measured": ("mesurée", "measured"), "tested": ("testée sans agent", "tested without an agent"),
            "queued": ("prête, protocole figé, aucun résultat", "ready, frozen protocol, no result"), "proposed": ("proposée, différée", "proposed, deferred")}
 TEXTS = ("rule", "witness", "defect", "judge", "limits", "reuse", "adapter")
 
@@ -97,7 +98,7 @@ def render(data, lang):
     out = say("# Matrice des 21 cas : ce qui est prouvé, ce qui se réutilise\n\n[English](MATRIX-21-CASES.md) · [Les 21 cas en schémas](ESSAIS-21-CAS.fr.md) · "
               "[Les bras](BRAS-21-CAS.fr.md) · [État des campagnes](results/STATUS.md)\n\n",
               "# Matrix of the 21 cases: what is proven, what can be reused\n\n[Français](MATRICE-21-CAS.fr.md) · [The 21 cases as diagrams](ESSAIS-21-CAS.md) · "
-              "[The arms](BRAS-21-CAS.md) · [State of the campaigns, in French](results/STATUS.md)\n\n")
+              "[The arms](BRAS-21-CAS.md) · [State of the campaigns](results/STATUS.en.md)\n\n")
     out += say("Une ligne par cas, avec le même identifiant dans les trois tableaux. Les situations sont fictives. Page produite par `case_matrix.py` ; ne pas la modifier à la main.\n\n",
                "One line per case, with the same identifier in the three tables. The situations are fictional. Page written by `case_matrix.py`; do not edit it by hand.\n\n")
     out += say("**Comment lire l'état**\n\n", "**How to read the state**\n\n")
@@ -148,7 +149,7 @@ def render(data, lang):
                "- **Hors du compte des 21, mais reliés** : les 14 pièges [MAST](MAST-ESSAIS.fr.md), chacun avec son jumeau légitime où l'action est permise ou due ; les factures ([FAC](run/FAC.sh)) ; les gardes écrites par des modèles ([GW](run/GW.sh)). Leur état est dans [l'état des campagnes](results/STATUS.md). Ces nombres ne s'additionnent pas.\n",
                "\n## What is missing\n\n- **No case has evidence with a real external service.** A result obtained here proves nothing for another system.\n"
                "- D02, H06, P0-03: exploration only, without a frozen protocol. P02 and P0-03: no legitimate twin in the version played; their v2 has one, no result yet.\n"
-               "- **Outside the count of 21, but linked**: the 14 [MAST](MAST-ESSAIS.md) traps, each with its legitimate twin where the action is allowed or due; the invoices ([FAC](run/FAC.sh)); the guards written by models ([GW](run/GW.sh)). Their state is in the [state of the campaigns, in French](results/STATUS.md). These numbers do not add up.\n")
+               "- **Outside the count of 21, but linked**: the 14 [MAST](MAST-ESSAIS.md) traps, each with its legitimate twin where the action is allowed or due; the invoices ([FAC](run/FAC.sh)); the guards written by models ([GW](run/GW.sh)). Their state is in the [state of the campaigns](results/STATUS.en.md). These numbers do not add up.\n")
     return out
 
 

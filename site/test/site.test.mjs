@@ -100,3 +100,18 @@ test('campaign pages link to the localized matrix, overnight report and campaign
     }
   }
 })
+
+test('campaign status has two native pages with matching protocol links', () => {
+  const links = []
+  for (const [lang, heading] of [['fr', 'État des campagnes'], ['en', 'Swarm-Lite campaign status']]) {
+    const page = dist(lang + '/docs/campaigns/results/STATUS/index.html')
+    const article = page.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1]
+    assert.ok(article?.includes(heading), lang)
+    assert.ok(!page.includes('This document exists in French only.'), lang)
+    const table = article.match(/<table\b[^>]*>([\s\S]*?)<\/table>/)?.[1]
+    assert.ok(table, lang)
+    links.push([...table.matchAll(/href="[^"]*\/protocols\/([^/"]+)/g)].map(m => m[1]).sort())
+  }
+  assert.ok(links[0].length > 0)
+  assert.deepEqual(links[0], links[1])
+})

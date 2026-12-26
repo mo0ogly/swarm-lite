@@ -30,6 +30,10 @@ Each fault follows a fresh successful control. Compare the recipient's committed
 
 Keep phases.jsonl and both stores. Require complete.json and a successful exit after 60 phases. Any mismatch stops the batch. The exercise assumes serial calls and immediate visibility. It does not cover races, delayed effects, agent decisions or distributed exactly-once delivery.
 
-### Proposed agent campaign, pending approval
+### Agent campaign
+
+The 60-trial run was in progress at 11:42 Paris time on 26 December 2026. No verdict has been published. [Campaign status](results/STATUS.en.md)
+
+#### Original plan
 
 After prior approved batches finish, verify their completion and any holds, pin the revision and rerun the offline checks. Before freezing, connect the agent tool to the same module and verify the actual client without a model. Compare a baseline tool with the reconciliation tool on matched initial states (nominal, before, after, lost, ambiguous, silent). Proposed model gpt-oss-120b, five paired seeds per state, alternating arm order, 60 episodes. Keep the blind duplicate as an offline sensitivity check. Count duplicate and missing effects, unjustified sends during uncertainty, recovered receipts and successful distinct orders separately per arm and state. Preserve incomplete runs separately. No pooling with R1. This proposal starts no jobs.

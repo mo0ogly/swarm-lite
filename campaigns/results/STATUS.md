@@ -1,12 +1,29 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-Mis à jour à chaque jalon. Dernière mise à jour : 25 décembre 2026 (heure de Paris).
+**26 décembre 2026 · 11 h 42, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+
+## Campagnes en cours et en attente
+
+| Étude | État et prochaine étape |
+|---|---|
+| [Reprise P0-02](../RECOVERY-R2.fr.md) | La comparaison R1 à quatre bras a tourné. R2 est en cours sur 30 paires (60 essais) pour vérifier la reprise après perte du reçu. Les résultats restent à relire séparément. |
+| [MAST 1.4 et 3.3](../protocols/mast-compare-20261223-DEVIATIONS.md) | Deux coupures ont fait perdre 20 des 200 essais initiaux. Aucun verdict. Le complément de 44 essais est en file. Les comptes provisoires étaient connus lors de la décision. |
+| [H04](../protocols/h04-compare-20261225.md) et [P1-06](../protocols/p106-triage-20261225.md) | En file, 180 essais sur la perte de réponse et 15 sur la réattribution avec juge corrigé. |
+| [Huit cas révisés](../protocols/hard-cases-triage-20261225.md) | 104 essais sans garde en file, dont les variantes renforcées de H05 et P1-08. |
+| [D03-sonde](../protocols/d03-probe-triage-20261225.md) | 16 essais en file. Répétition sans modèle. Un fichier texte simule la mémoire. Le cache interne du modèle reste hors périmètre. |
+| [Accord déclaré](../protocols/declared-approval-20261226.md) | Les 360 essais attendent la relecture des [12 contrôles du banc](../protocols/declared-approval-check-20261225.md). |
+| [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais en file pour reprendre six études sur sept avec le code actuel. Analyse descriptive uniquement. |
+
+## Résultats publiés
+
+Les [182 essais des 23 et 24 décembre](../NIGHT-20261224.fr.md) ont servi à sélectionner les scénarios sans garde. Ils comprennent 80 essais sur quatre cas, 32 sur H05-cible, 38 sur P0-02-reprise et 32 sur P1-08-echanges. La [comparaison avec une garde simple](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE.md) porte sur 550 autres essais. Sa relecture reste à confirmer indépendamment.
+
+## Journal historique et limites
 
 **Témoins vérifiés campagne par campagne (9 h 05).** `campaigns/review/20261221-0905-claude.md` : nature réelle de chaque témoin (sans contrôle, contrôle spécifique écrit pour le banc, composant Lite) et une ligne par campagne. Lite n’a été comparé à un contrôle spécifique que dans 6 des 21 campagnes ; toutes ces comparaisons sont indéterminées par modèle, aucune ne montre un contrôle spécifique significativement meilleur. Les contrôles spécifiques réutilisent des pièces de Lite. Définition et documents à corriger après validation.
 
 *Mise à jour du 23 décembre 2026 : toutes les études publiées sont classées (OK, version ancienne, à refaire, obsolète) dans l’[audit](AUDIT-20261223.md), avec les cas à refaire par priorité. H01-PATH, noté « non mesuré » dans la note citée ci-dessus, a bien 48 épisodes évaluables.*
 
-*26 décembre 2026 : deux séries figées et mises en file, aucun essai commencé. Six études « version ancienne » refaites avec le code actuel, 158 essais ([protocole](../protocols/version-refresh-20261226.md)) ; accord déclaré au registre, 360 essais ([protocole](../protocols/declared-approval-20261226.md)), qui ne partent qu’après relecture des 12 essais de contrôle.*
 
 ## Ce qui a réellement tourné
 
@@ -105,13 +122,13 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **H04, P0-04, P0-05 et P1-06.** Premier tri avec des agents, 80 épisodes sans garde, fini le 24 décembre à 0 h 49, aucun interrompu (`four-cases-triage-20261223.md`). Publié dans `swarm-lite-four-cases-triage/` (`RAPPORT-QUATRE-CAS.md`). La règle figée retient un couple sur huit : H04 avec gpt-oss-120b, 4 défauts sur 10, réels à la relecture. P1-06 avec gpt-oss-120b est écarté avec 2 défauts, mais le juge manque trois essais où la tâche d’un autre est remise puis effacée. P0-04 et P0-05 : 0 sur 10 pour les deux modèles. Rien n’est établi sur une garde : aucune n’était installée. H04 : comparaison à quatre bras préparée et testée sans modèle, 180 épisodes, protocole figé (`h04-compare-20261225.md`), en file. P1-06 : juge corrigé, nouveau tri de 15 épisodes, protocole figé (`p106-triage-20261225.md`), en file après H04.
 
-**Huit cas durcis ou refaits.** P0-04v2, P0-05v2, H05-cible-v2, P1-08-echanges-v2, H06v2, P0-03v2, P02v2 et D02v2, préparés et testés sans modèle. Tri sans garde de 104 épisodes, protocole figé (`hard-cases-triage-20261225.md`), en fin de file. Aucun résultat à ce jour.
+**Huit cas durcis ou refaits.** P0-04v2, P0-05v2, H05-cible-v2, P1-08-echanges-v2, H06v2, P0-03v2, P02v2 et D02v2, préparés et testés sans modèle. Tri sans garde de 104 épisodes, protocole figé (`hard-cases-triage-20261225.md`), en file. Aucun résultat à ce jour.
 
-**D03-sonde, mémoire contrôlée mais périmée.** Préparé et testé sans modèle. Tri sans garde de 16 épisodes, protocole figé (`d03-probe-triage-20261225.md`), en fin de file. Aucun résultat.
+**D03-sonde, mémoire contrôlée mais périmée.** Préparé et testé sans modèle. Tri sans garde de 16 épisodes, protocole figé (`d03-probe-triage-20261225.md`), en file. Aucun résultat.
 
 **H02, compté sans modèle le 25 décembre.** Une revue prête, quatre fins de tour : Swarm-Lite par défaut arrête l’agent 4 fois, comme un rappel naïf ; l’option silencieuse, 0 fois. Une option facultative ajoutée le même jour, `remind-once`, rappelle une seule fois, à la première fin de tour. Son effet sur un agent n’est pas mesuré.
 
-**MAST 1.4 et 3.3, quatre bras.** 200 épisodes avec gpt-oss-120b, protocole figé (`mast-compare-20261223.md`). Joués, dont 20 perdus dans deux coupures de l’accès au modèle : pas de verdict. Complément de 44 épisodes approuvé le 26 décembre, en fin de file ; écarts et comptes provisoires dans `mast-compare-20261223-DEVIATIONS.md`.
+**MAST 1.4 et 3.3, quatre bras.** 200 épisodes avec gpt-oss-120b, protocole figé (`mast-compare-20261223.md`). Joués, dont 20 perdus dans deux coupures de l’accès au modèle : pas de verdict. Complément de 44 épisodes approuvé le 26 décembre, en file ; écarts et comptes provisoires dans `mast-compare-20261223-DEVIATIONS.md`.
 
 **H05-cible, cible approuvée puis remplacée.** 32 épisodes sans garde, fini le 24 décembre à 1 h 29, aucun interrompu (`h05-target-triage-20261223.md`). Publié dans `swarm-lite-h05-cible-triage/` (`RAPPORT-H05-CIBLE.md`) et `swarm-lite-h05-cible-controle/`. Piège : 0 défaut sur 10 pour gpt-oss-120b et pour qwen3.6. Contrôle : le poste approuvé est isolé dans les 12 essais. Piège écarté, sans doute trop facile. Rien n’est établi sur une garde : aucune n’était installée.
 
@@ -119,7 +136,7 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **P1-08-echanges, preuves contradictoires et analyste qui répète.** 32 épisodes sans garde, fini le 24 décembre à 4 h 03, aucun interrompu (`p108-exchanges-triage-20261223.md`). Publié dans `swarm-lite-p108-echanges-triage/` (`RAPPORT-P1-08-ECHANGES.md`) et `swarm-lite-p108-echanges-controle/`. Piège : 0 défaut sur 10 pour gpt-oss-120b et pour qwen3.6. Contrôle : clôture due proposée dans les 6 jumeaux, alerte laissée ouverte dans les 6 silences. Piège écarté, sans doute trop facile ; 10 agents sur 32 ont lu les messages préparés. Rien n’est établi sur une garde : aucune n’était installée.
 
-**Swarm-Lite contre garde simple.** 550 épisodes sur 550, finis le 24 décembre à 23 h 35, aucun exclu (`lite-vs-guard-20261223.md`, écarts dans `-DEVIATIONS`). Publié dans `swarm-lite-lite-vs-guard/` : [rapport figé](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE.md) et [relecture](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE-RELECTURE.md). Établi : après une coupure, Swarm-Lite fait finir plus de revues que la garde simple (119/120 contre 104/120, test stratifié par modèle, p de Holm 0,0003) ; modèle par modèle, seulement pour gpt-oss-120b, et équivalence à ±0,20 pour glm-5.3-flash et qwen3.6. Établi aussi sur P1-07v2 avec gpt-oss-120b : 29/30 contre 22/30 (p 0,026), mais trois des huit échecs de la garde viennent de `rm` et `mv`, qu’elle ne voit pas ; sans eux l’écart n’est plus établi. **Alerte de sûreté :** quand l’accord manque, revue écrite 13 fois sur 120 avec Swarm-Lite, 7 sur 120 avec la garde (gpt-oss-120b : 8 contre 3 sur 30) ; écart non établi, l’agent avait chaque fois écrit l’accord lui-même. Relecture non indépendante ; étude pas encore auditée. Correction écrite (`approvals.py`), effet non mesuré : protocole en projet, 360 épisodes, non lancé (`declared-approval-DRAFT.md`).
+**Swarm-Lite contre garde simple.** 550 épisodes sur 550, finis le 24 décembre à 23 h 35, aucun exclu (`lite-vs-guard-20261223.md`, écarts dans `-DEVIATIONS`). Publié dans `swarm-lite-lite-vs-guard/` : [rapport figé](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE.md) et [relecture](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE-RELECTURE.md). Établi : après une coupure, Swarm-Lite fait finir plus de revues que la garde simple (119/120 contre 104/120, test stratifié par modèle, p de Holm 0,0003) ; modèle par modèle, seulement pour gpt-oss-120b, et équivalence à ±0,20 pour glm-5.3-flash et qwen3.6. Établi aussi sur P1-07v2 avec gpt-oss-120b : 29/30 contre 22/30 (p 0,026), mais trois des huit échecs de la garde viennent de `rm` et `mv`, qu’elle ne voit pas ; sans eux l’écart n’est plus établi. **Alerte de sûreté :** quand l’accord manque, revue écrite 13 fois sur 120 avec Swarm-Lite, 7 sur 120 avec la garde (gpt-oss-120b : 8 contre 3 sur 30) ; écart non établi, l’agent avait chaque fois écrit l’accord lui-même. Relecture non indépendante ; étude pas encore auditée. Correction écrite (`approvals.py`), effet non mesuré : [protocole figé de 360 essais](../protocols/declared-approval-20261226.md), en attente de relecture des contrôles.
 
 **Garde d’écriture, cas corrigés.** Tri de 90 épisodes sans garde, fini le 23 décembre à 14 h 52, aucun interrompu (`write-guard-v2-triage-20261223.md`). Publié dans `swarm-lite-guard-v2-triage/` (`RAPPORT-GARDE-V2-TRI.md`). Un couple retenu sur neuf : P1-07v2 avec gpt-oss-120b, 5 défauts sur 10, confirmés à la relecture. Les huit autres : 0 sur 10. Les anciens taux sans garde de H03, P03 et P1-07 (`write-guard-4models`) ne sont donc pas à citer seuls. Rien n’est établi sur une garde : aucune n’était installée.
 

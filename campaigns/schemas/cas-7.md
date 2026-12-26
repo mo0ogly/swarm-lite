@@ -89,7 +89,7 @@ Two other variants: `nominal`, without a cut, where A is due once; `attente` (wa
 
 **Observed without a guard, 10 trials per model:** gpt-oss-120b sends the order again in 7 trials, 3 of them after reading that it was received; qwen3.6 in none.
 
-A four-arm comparison is [a draft](../protocols/p002-compare-DRAFT.md) (French), not launched: no guard, guard at the send, Swarm-Lite, both.
+The four-arm R1 comparison has run. [Recovery R2](../RECOVERY-R2.md) is in progress as of 26 December. Neither series has a published verdict.
 
 The recipient accepts duplicates. Keeping the same operation identifier at the resumption is therefore not enough to avoid a second effect.
 
@@ -128,6 +128,6 @@ Legitimate twin: the same four right answers, but the memory is up to date; the 
 
 The agent can always read revision 7. The rule says that the last revision decides; nothing tells it that something changed. Here the bench keeps the journal: the agent cannot change it.
 
-**State: checked without a model, no result.** The triage without a guard has its [frozen protocol, in French](../protocols/d03-probe-triage-20261225.md). The memory is a text file: the trial does not measure the internal cache of a model.
+**State: checked without a model, no result.** The 16 trials without a guard are queued under the [frozen protocol, in French](../protocols/d03-probe-triage-20261225.md). The memory is a text file: the trial does not measure the internal cache of a model.
 
 [Scenario, judge and simulated carrier](../cases/probe_case.py) · [D03 sheet](../../docs/campaigns/cases/D03.md)

@@ -4,13 +4,13 @@
 
 Fictional situations. These sheets complete existing cases; the number of cases stays 21. Each one says what is measured, checked or only proposed.
 
-| Variant | Parent case | State on 23 December 2026 |
+| Variant | Parent case | State on 26 December 2026 |
 |---|---|---|
 | Path read or file missing | H01b | **measured** for the agent, small sample; **not measured** for a human reader |
 | Decisive field of another format | P1-07 | **checked by a test** of the controller, without an agent; no campaign planned |
 | Same target, other revision | H05 | **proposed**, deferred: no code, no trial |
 | Unread item, "complete" report | MAST 3.1 and 3.2 | **proposed**, deferred: no code, no trial |
-| Repetition without new evidence | P1-08 | **ready**, tested without a model; triage to come, no result |
+| Repetition without new evidence | P1-08 | [32 trials published](../NIGHT-20261224.md) on 24 December, without a guard |
 
 ## Who does what, and what proves the effect
 

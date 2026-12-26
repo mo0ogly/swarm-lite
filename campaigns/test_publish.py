@@ -50,13 +50,22 @@ class WholeDestination(unittest.TestCase):
             env = {**os.environ, "PUBLISH_MASK_TERMS": ""}
             return subprocess.run([sys.executable, "-B", publish_results.__file__, str(scratch / "out"), *args], env=env,
                                   capture_output=True, text=True)
+        pages = {"STATUS.md": "État des campagnes", "STATUS.en.md": "Campaign status"}
+        for name, title in pages.items():
+            (scratch / "out" / name).write_text(title, encoding="utf-8")
         r = publish(str(scratch / "raw/a"))
         self.assertEqual(r.returncode, 4)
         self.assertIn("b", r.stderr)
         self.assertTrue((scratch / "out/b/RESULTATS.md").exists())
+        for name, title in pages.items():
+            self.assertEqual((scratch / "out" / name).read_text(encoding="utf-8"), title)
         self.assertEqual(publish(str(scratch / "raw/a"), str(scratch / "raw/b")).returncode, 0)
+        for name, title in pages.items():
+            self.assertEqual((scratch / "out" / name).read_text(encoding="utf-8"), title)
         self.assertEqual(publish(str(scratch / "raw/a"), "--replace").returncode, 0)
         self.assertFalse((scratch / "out/b").exists())
+        for name, title in pages.items():
+            self.assertEqual((scratch / "out" / name).read_text(encoding="utf-8"), title)
 
 
 class Episodes(unittest.TestCase):

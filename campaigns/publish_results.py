@@ -55,7 +55,7 @@ EPISODE_FORBIDDEN = [FORBIDDEN, re.compile(
     # after a newline, not the address "n@pkg.attr", while "\\na.b@example.org" still refuses (GW, 21 Dec 2026).
     r"|(?:(?<=\\[nrt])|(?<![\\\w.+-]))[\w.+-]+@(?!anthropic\.com\b)[\w-]+\.[A-Za-z]{2,}"), *(re.compile(re.escape(t), re.I) for t in IDENTITY)]
 
-KEEP = ("STATUS.md", "TRAVAIL-UTILE.md", "AUDIT-20261223.md")  # written by hand, never generated: preserved across publications
+KEEP = ("STATUS.md", "STATUS.en.md", "TRAVAIL-UTILE.md", "AUDIT-20261223.md")  # written by hand, never generated: preserved across publications
 
 
 class Refused(Exception):
