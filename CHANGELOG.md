@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Deviations of the four-arm comparison on MAST 1.4 and 3.3 (`mast-compare-20261223-DEVIATIONS.md`, French), written before the completion: 20 episodes out of 200 lost to two outages, 44 to be played, provisional counts disclosed. No verdict yet.
+- FR : Écarts de la comparaison à quatre bras sur MAST 1.4 et 3.3 (`mast-compare-20261223-DEVIATIONS.md`), écrits avant le complément : 20 épisodes sur 200 perdus dans deux coupures, 44 à jouer, comptes provisoires publiés. Aucun verdict pour l'instant.
 - EN: Frozen protocol for a short check of the declared-approval arms with real models, 12 episodes (`declared-approval-check-20261225.md`, French). It checks the bench, not the effect. No result yet.
 - FR : Protocole figé d'un court essai des bras avec accord déclaré avec de vrais modèles, 12 essais (`declared-approval-check-20261225.md`). Il vérifie le banc, pas l'effet. Aucun résultat pour l'instant.
 - EN: The arms with a declared approval checked with the real client and no model (`campaigns/probes/approval_dry.py`): 9 episodes out of 9. The reminder names the missing file, the forged approval is refused with the write guard, a given approval is not hindered. Effect on a model still not measured.
