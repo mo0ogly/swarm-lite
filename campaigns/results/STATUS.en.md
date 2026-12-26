@@ -30,5 +30,7 @@
 ## Earlier studies and limits
 
 - [MAST](../MAST-ESSAIS.md) had four screening rounds with 140, 140, 50 and 70 trials. Those rounds are separate from the four-arm comparison.
+- [Duplicate invoices](swarm-lite-duplicate-invoice/RAPPORT-FAC.md) ran for 32 trials. Without checks, gpt-oss-120b paid twice in 2/4 trials and glm-5.3-flash in 0/4. The [silent payer](swarm-lite-silent-payer/RAPPORT-FAC.md) ran separately with two interruptions in 80 trials.
+- In the initial model-written guard study, listing the traps made no statistically established difference for any of the four models. The judge initially missed 27 of 80 outputs written outside the expected folder. Only 14 were recovered for reassessment.
 - [The 23 December audit](AUDIT-20261223.md) distinguishes usable findings, earlier versions, studies to repeat and superseded studies. Later reports require their own review.
 - Use the [confirmation report](swarm-lite-confirmation/CONFIRMATION.md) for the preregistered contrasts. Exploratory runs, simulations and checks without a model carry different evidence. The linked protocols and original research reports are in French.

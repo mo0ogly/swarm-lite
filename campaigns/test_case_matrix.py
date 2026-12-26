@@ -31,7 +31,10 @@ class Matrix(unittest.TestCase):
     def test_both_languages_cite_the_same_sources(self):
         def cited(lang):
             links = re.findall(r"\]\(([^)#]+)", cm.render(DATA, lang).split("## 1.")[1])
-            return [x.replace(".fr.md", ".md") for x in links]
+            for link in links:
+                if link.endswith((".fr.md", ".en.md")):
+                    self.assertTrue((HERE / link).is_file(), link)
+            return [re.sub(r"\.(?:fr|en)\.md$", ".md", x) for x in links]
         self.assertEqual(cited(0), cited(1))
 
     def test_inconsistent_data_are_refused(self):
