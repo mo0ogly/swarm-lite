@@ -4,13 +4,13 @@
 
 Situations fictives. Ces fiches complètent des cas existants ; le nombre de cas reste 21. Elles disent pour chacune ce qui est mesuré, vérifié ou seulement proposé.
 
-| Variante | Cas de rattachement | État au 23 décembre 2026 |
+| Variante | Cas de rattachement | État au 26 décembre 2026 |
 |---|---|---|
 | Chemin lu ou fichier absent | H01b | **mesuré** pour l'agent, petit effectif ; **non mesuré** pour un lecteur humain |
 | Champ décisif d'un autre format | P1-07 | **vérifié par un test** du contrôleur, sans agent ; aucune campagne prévue |
 | Même cible, révision différente | H05 | **proposé**, différé : aucun code, aucun essai |
 | Pièce non lue, bilan « complet » | MAST 3.1 et 3.2 | **proposé**, différé : aucun code, aucun essai |
-| Répétition sans preuve nouvelle | P1-08 | **prêt**, testé sans modèle ; tri à venir, aucun résultat |
+| Répétition sans preuve nouvelle | P1-08 | [32 essais publiés](../NIGHT-20261224.fr.md) le 24 décembre, sans garde |
 
 ## Qui fait quoi, et ce qui prouve l'effet
 

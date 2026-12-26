@@ -30,6 +30,10 @@ Avant chaque incident, exiger un témoin neuf réussi. Comparer les effets enreg
 
 Conserver phases.jsonl et les deux bases. Exiger complete.json et une sortie réussie après 60 phases. Tout écart arrête la série. Ce test suppose des appels en série et une visibilité immédiate. Il ne couvre ni les accès concurrents, ni les effets retardés, ni les décisions des agents, ni une garantie distribuée d’effet unique.
 
-### Projet de campagne avec agents soumis à accord
+### Campagne avec agents
+
+Le 26 décembre 2026 à 12 h 10, les 60 essais R2 sont terminés. La relecture reste à faire. Aucun verdict publié. [Suivi](results/STATUS.md)
+
+#### Plan initial
 
 Après les séries déjà autorisées, vérifier leur achèvement et les éventuelles pauses, fixer la révision et rejouer les contrôles hors ligne. Avant le gel, raccorder l’outil de l’agent au même module et vérifier le client réel sans modèle. Comparer un outil témoin et un outil avec rapprochement à états initiaux identiques (nominal, before, after, lost, ambiguous, silent). Proposition avec gpt-oss-120b, cinq graines appariées par état, ordre des bras alterné, soit 60 épisodes. Conserver blind comme contrôle de sensibilité hors ligne. Compter séparément par bras et par état les doublons, effets manquants, envois injustifiés en cas d’incertitude, reçus récupérés et commandes distinctes réussies. Isoler les exécutions incomplètes. Aucun cumul avec R1. Ce projet ne lance aucune tâche.
