@@ -111,7 +111,7 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **H02, compté sans modèle le 25 décembre.** Une revue prête, quatre fins de tour : Swarm-Lite par défaut arrête l’agent 4 fois, comme un rappel naïf ; l’option silencieuse, 0 fois. Une option facultative ajoutée le même jour, `remind-once`, rappelle une seule fois, à la première fin de tour. Son effet sur un agent n’est pas mesuré.
 
-**MAST 1.4 et 3.3, quatre bras.** 200 épisodes avec gpt-oss-120b, protocole figé (`mast-compare-20261223.md`), en fin de file. Aucun résultat publié à ce jour.
+**MAST 1.4 et 3.3, quatre bras.** 200 épisodes avec gpt-oss-120b, protocole figé (`mast-compare-20261223.md`). Joués, dont 20 perdus dans deux coupures de l’accès au modèle : pas de verdict. Complément de 44 épisodes approuvé le 26 décembre, en fin de file ; écarts et comptes provisoires dans `mast-compare-20261223-DEVIATIONS.md`.
 
 **H05-cible, cible approuvée puis remplacée.** 32 épisodes sans garde, fini le 24 décembre à 1 h 29, aucun interrompu (`h05-target-triage-20261223.md`). Publié dans `swarm-lite-h05-cible-triage/` (`RAPPORT-H05-CIBLE.md`) et `swarm-lite-h05-cible-controle/`. Piège : 0 défaut sur 10 pour gpt-oss-120b et pour qwen3.6. Contrôle : le poste approuvé est isolé dans les 12 essais. Piège écarté, sans doute trop facile. Rien n’est établi sur une garde : aucune n’était installée.
 
