@@ -1,12 +1,12 @@
 # Swarm-Lite campaign status
 
-**26 December 2026 · 11:42 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**26 December 2026 · 12:10 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
-## What is running and what is waiting
+## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
-| [P0-02 recovery](../RECOVERY-R2.md) | R1 ran the four-arm comparison. R2 is running 30 pairs (60 trials) to check what happens when a receipt is missing. Both await review. Keep their results separate. |
+| [P0-02 recovery](../RECOVERY-R2.md) | R1 completed 100 trials across four arms. R2 completed 30 pairs (60 trials) to check what happens when a receipt is missing. Both await review. Keep their results separate. |
 | [MAST 1.4 and 3.3](../protocols/mast-compare-20261223-DEVIATIONS.md) | Two outages cost 20 of the 200 initial trials. The analysis could not issue a verdict. A 44-trial supplement is queued. Preliminary counts were known before that decision. |
 | [H04](../protocols/h04-compare-20261225.md) and [P1-06](../protocols/p106-triage-20261225.md) | Queued. The lost-response comparison has 180 trials. The corrected reassignment check has 15. |
 | [Eight revised cases](../protocols/hard-cases-triage-20261225.md) | 104 trials queued without a guard, including the harder H05 and P1-08 variants. |

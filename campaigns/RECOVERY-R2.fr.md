@@ -32,7 +32,7 @@ Conserver phases.jsonl et les deux bases. Exiger complete.json et une sortie ré
 
 ### Campagne avec agents
 
-Au 26 décembre 2026 à 11 h 42, les 60 essais sont en cours. Aucun verdict publié. [Suivi](results/STATUS.md)
+Le 26 décembre 2026 à 12 h 10, les 60 essais R2 sont terminés. La relecture reste à faire. Aucun verdict publié. [Suivi](results/STATUS.md)
 
 #### Plan initial
 

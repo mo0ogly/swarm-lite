@@ -1,12 +1,12 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**26 décembre 2026 · 11 h 42, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**26 décembre 2026 · 12 h 10, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
-## Campagnes en cours et en attente
+## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
-| [Reprise P0-02](../RECOVERY-R2.fr.md) | La comparaison R1 à quatre bras a tourné. R2 est en cours sur 30 paires (60 essais) pour vérifier la reprise après perte du reçu. Les résultats restent à relire séparément. |
+| [Reprise P0-02](../RECOVERY-R2.fr.md) | Essais terminés pour R1 (100 essais, quatre bras) et R2 (30 paires, 60 essais sur la reprise après perte du reçu). Les résultats restent à relire séparément. |
 | [MAST 1.4 et 3.3](../protocols/mast-compare-20261223-DEVIATIONS.md) | Deux coupures ont fait perdre 20 des 200 essais initiaux. Aucun verdict. Le complément de 44 essais est en file. Les comptes provisoires étaient connus lors de la décision. |
 | [H04](../protocols/h04-compare-20261225.md) et [P1-06](../protocols/p106-triage-20261225.md) | En file, 180 essais sur la perte de réponse et 15 sur la réattribution avec juge corrigé. |
 | [Huit cas révisés](../protocols/hard-cases-triage-20261225.md) | 104 essais sans garde en file, dont les variantes renforcées de H05 et P1-08. |

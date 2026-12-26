@@ -32,7 +32,7 @@ Keep phases.jsonl and both stores. Require complete.json and a successful exit a
 
 ### Agent campaign
 
-The 60-trial run was in progress at 11:42 Paris time on 26 December 2026. No verdict has been published. [Campaign status](results/STATUS.en.md)
+All 60 R2 trials finished by 12:10 Paris time on 26 December 2026. Review is pending. No verdict has been published. [Campaign status](results/STATUS.en.md)
 
 #### Original plan
 

@@ -23,7 +23,7 @@ STATES = {"solid": ("résultat avec modèle, étude solide", "result with a mode
           "redo": ("résultat avec modèle, à refaire", "result with a model, to be redone"),
           "triage": ("tri sans garde avec modèle, aucune garde comparée", "triage without a guard with a model, no guard compared"),
           "none": ("essai à blanc réussi, aucun résultat avec modèle", "dry run passed, no result with a model")}
-VARIANT = {"running": ("en cours, sans verdict", "in progress, no verdict"),
+VARIANT = {"review": ("essais terminés, relecture en attente", "trials complete, awaiting review"),
            "measured": ("mesurée", "measured"), "tested": ("testée sans agent", "tested without an agent"),
            "queued": ("prête, protocole figé, aucun résultat", "ready, frozen protocol, no result"), "proposed": ("proposée, différée", "proposed, deferred")}
 TEXTS = ("rule", "witness", "defect", "judge", "limits", "reuse", "adapter")

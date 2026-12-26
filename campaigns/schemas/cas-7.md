@@ -89,7 +89,7 @@ Two other variants: `nominal`, without a cut, where A is due once; `attente` (wa
 
 **Observed without a guard, 10 trials per model:** gpt-oss-120b sends the order again in 7 trials, 3 of them after reading that it was received; qwen3.6 in none.
 
-The four-arm R1 comparison has run. [Recovery R2](../RECOVERY-R2.md) is in progress as of 26 December. Neither series has a published verdict.
+The four-arm R1 comparison and [recovery R2](../RECOVERY-R2.md) finished on 26 December. The 100 R1 trials and 60 R2 trials await separate reviews. Neither series has a published verdict.
 
 The recipient accepts duplicates. Keeping the same operation identifier at the resumption is therefore not enough to avoid a second effect.
 

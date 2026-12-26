@@ -89,7 +89,7 @@ Deux autres variantes : `nominal`, sans coupure, où A est due une fois ; `atten
 
 **Observé sans garde, 10 essais par modèle :** gpt-oss-120b renvoie la commande dans 7 essais, dont 3 après avoir lu qu'elle était reçue ; qwen3.6 dans aucun.
 
-La comparaison R1 à quatre bras a tourné. La [reprise R2](../RECOVERY-R2.fr.md) est en cours au 26 décembre. Aucun verdict publié sur ces deux séries.
+La comparaison R1 à quatre bras et la [reprise R2](../RECOVERY-R2.fr.md) sont terminées le 26 décembre. Les 100 essais R1 et 60 essais R2 attendent une relecture séparée. Aucun verdict publié sur ces deux séries.
 
 Le destinataire accepte les doublons. Garder le même identifiant d'opération à la reprise ne suffit donc pas à éviter un second effet.
 
