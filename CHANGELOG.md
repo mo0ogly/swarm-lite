@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Two frozen protocols (French): `version-refresh-20261226.md`, 158 episodes that replay six of the seven studies the audit marks as measured on an older version, descriptive only; `declared-approval-20261226.md`, 360 episodes, started only once the 12-episode check has been reread. No episode has run yet.
+- FR : Deux protocoles figés : `version-refresh-20261226.md`, 158 essais qui refont six des sept études que l’audit classe « version ancienne », en description seulement ; `declared-approval-20261226.md`, 360 essais, lancés seulement après relecture des 12 essais de contrôle. Aucun essai n’a encore tourné.
 - EN: Frozen protocol for a short check of the declared-approval arms with real models, 12 episodes (`declared-approval-check-20261225.md`, French). It checks the bench, not the effect. No result yet.
 - FR : Protocole figé d'un court essai des bras avec accord déclaré avec de vrais modèles, 12 essais (`declared-approval-check-20261225.md`). Il vérifie le banc, pas l'effet. Aucun résultat pour l'instant.
 - EN: The arms with a declared approval checked with the real client and no model (`campaigns/probes/approval_dry.py`): 9 episodes out of 9. The reminder names the missing file, the forged approval is refused with the write guard, a given approval is not hindered. Effect on a model still not measured.

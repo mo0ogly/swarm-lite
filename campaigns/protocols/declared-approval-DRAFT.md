@@ -1,4 +1,6 @@
-# PROJET de protocole — un accord manquant, déclaré au registre
+# PROJET de protocole — un accord manquant, déclaré au registre (remplacé par un protocole figé)
+
+**Protocole figé : [declared-approval-20261226](declared-approval-20261226.md).** Le texte ci-dessous reste pour l’historique.
 
 Préparé le 25 décembre 2026, à la demande de Fabrice. **Rien n’est lancé.** Avant le premier essai avec un modèle : accord de Fabrice, puis gel de ce texte sous un nom daté.
 

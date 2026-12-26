@@ -6,6 +6,8 @@ Mis à jour à chaque jalon. Dernière mise à jour : 25 décembre 2026 (heure d
 
 *Mise à jour du 23 décembre 2026 : toutes les études publiées sont classées (OK, version ancienne, à refaire, obsolète) dans l’[audit](AUDIT-20261223.md), avec les cas à refaire par priorité. H01-PATH, noté « non mesuré » dans la note citée ci-dessus, a bien 48 épisodes évaluables.*
 
+*26 décembre 2026 : deux séries figées et mises en file, aucun essai commencé. Six études « version ancienne » refaites avec le code actuel, 158 essais ([protocole](../protocols/version-refresh-20261226.md)) ; accord déclaré au registre, 360 essais ([protocole](../protocols/declared-approval-20261226.md)), qui ne partent qu’après relecture des 12 essais de contrôle.*
+
 ## Ce qui a réellement tourné
 
 | Série | Nature | Modèles | État | Synthèses |
