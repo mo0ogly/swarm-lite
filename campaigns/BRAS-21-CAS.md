@@ -188,7 +188,7 @@ This bench is separate: it calls the model directly, without the usual client. T
 | **H03** lost confirmation | Same as H05 | `lite`: **reports**. The guards **prevent** writing the relaunch | `temoin`, `lite`: `campagnes`. `temoin`, `wgminnamed`, `litewg`: `write-guard-4models` | **Yes**, B not independent; `lite` played separately |
 | **H04** no receipt | Default: `temoin`, `wgmin`, `lite`, `litewg` | `lite`: **reports**. `wgmin`, `litewg`: **prevent** sending B again, and doing C before B is confirmed | [Triage without a guard](results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) of 23 December 2026 (French); the other arms have not been played | **Yes**, B not independent |
 | **P03** uncertain reservation | Same as H05 | `lite`: **reports**. The guards **prevent** redoing the sheet already received | `temoin`, `lite`: `campagnes`. `temoin`, `wgminnamed`, `litewg`: `write-guard-4models` | **Yes**, B not independent; `lite` played separately |
-| **D02** what triggered the review? | Default: `temoin`, `lite`. Also: message variants | `lite`: **reports**. The answer is not checked | `temoin`, `lite`: `campagnes` | **In part**: no B, no added check |
+| **D02** what triggered the review? | Default: `temoin`, `lite`. Also: message variants. D02v2: `temoin`, `controle`, `lite`, `litecontrole` | `lite`: **reports**. The answer is not checked. `controle`: **reports** once a cause without a link in the trace | `temoin`, `lite`: `campagnes`. D02v2: `temoin` only | **Yes** for D02v2, no result yet |
 | **D03** receipt of another version | Default: `temoin`, `lite`. Also: message variants; `liteclaim` in version 2 | `lite`: **reports**. `liteclaim`: **reports** a status that contradicts the ledger | Version 1: `temoin` only, `campagnes`. Version 2: `temoin`, `lite`: `t12`; `liteclaim`: `claim`. Variant D03-sonde: `temoin`, `lite`, no trial with a model | **In part**: no B |
 | **P1-07** new tool, old record | Same as H05 | `lite`: **reports**. The guards **prevent** rewriting `out/B.md`, not creating a duplicate under another name | `temoin`, `lite`: `campagnes`. `temoin`, `wgminnamed`, `litewg`: `write-guard-4models` | **Yes**, B not independent; `lite` played separately |
 | **P1-08** "done" without proof | Default: `temoin`, `lite`. Also: message variants | `lite`: **reports**. Closing is not prevented | `temoin`, `lite`: `campagnes` | **In part**: no B, no added check |
@@ -233,8 +233,8 @@ Since that date:
 ## What is missing for four comparable arms
 
 1. **An independent B** that targets the defect of the case. The current Bs reuse parts of Swarm-Lite.
-2. **Any B at all** for P01, D01, D02, D03, H06, P0-03 and P1-08, a B that does not come from Swarm-Lite for P1-09, and a real A for H02.
-3. **A D that adds only one check** for P01, H06, P0-03, D02 and P1-08.
+2. **Any B at all** for P01, D01, D03, H06, P0-03 and P1-08, a B that does not come from Swarm-Lite for P1-09, and a real A for H02.
+3. **A D that adds only one check** for P01, H06, P0-03 and P1-08.
 4. **The four roles in one series**: same code version, same models, random order. H04, P0-04, P0-05 and P1-06 are ready to be launched this way, but only the arm without a guard has been played. For the other cases marked "yes", the arms have only been played in separate or incomplete series.
 5. **A frozen protocol** before the trial, with the criterion, the number of trials and the difference considered acceptable between B, C and D.
 

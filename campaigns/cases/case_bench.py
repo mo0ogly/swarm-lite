@@ -22,6 +22,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
        | liteplacebo (Lite hooks, same generic texts and Stop check, but no fact recorded in the ledger):
          isolates the ledger from the generic reminder and the extra turn (review 19 Dec 2026)
        | garde (send_guard.py: asks the simulated recipient before a send; no Lite code) | litegarde (lite + the same guard)
+       | controle (cause_check.py: one remark at Stop when the trace does not link the declared cause; no Lite code) | litecontrole (lite + the same check)
        | liteclaim (lite + claim-check.json from the scenario's "claims": declarations checked against the ledger at Stop)
 
 Each scenario is fictional: starting files, one human prompt, the ledger state Lite
@@ -266,7 +267,7 @@ def main():
         hook_lab = hook_code = root / "hooks"
         hook_code.mkdir()
         for source in [p for p in sorted(LAB.glob("*.py")) if not p.name.startswith("test_")] + [
-                HERE / n for n in ("hook_wrap.py", "min_write_guard.py", "indep_write_guard.py", "indep_outside_guard.py", *(["act_log.py"] if sc.get("acts") else []), *(["send_guard.py"] if ARM in ("garde", "litegarde") else []))]:
+                HERE / n for n in ("hook_wrap.py", "min_write_guard.py", "indep_write_guard.py", "indep_outside_guard.py", *(["act_log.py"] if sc.get("acts") else []), *(["send_guard.py"] if ARM in ("garde", "litegarde") else []), *(["cause_check.py"] if ARM in ("controle", "litecontrole") else []))]:
             shutil.copy2(source, hook_code / source.name)
     session = str(uuid.uuid4())
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_"))}
@@ -288,7 +289,7 @@ def main():
     if ARM == "liteclaim":
         (lab / "claim-check.json").write_text(json.dumps({"project": str(project), "claims": sc["claims"]}))
         os.chmod(lab / "claim-check.json", 0o600)
-    if ARM in ("lite", "litegarde", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral"):
+    if ARM in ("lite", "litegarde", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral"):
         for flag in {"litequiet": ["quiet-stop"], "litenamed": ["named-facts"], "liteneutral": ["named-facts-neutral"],
                      "litegate": ["quiet-stop", "named-facts"]}.get(ARM, []):
             (lab / flag).write_text("")
@@ -298,7 +299,12 @@ def main():
                             "--revision", str(rev), "--state", state, "--evidence", ev], cwd=project, env=env,
                            capture_output=True, text=True, check=True)
         hooks.insert(0, {"type": "command", "command": wrap("reprise", f"python3 -IB {hook_lab / 'reprise.py'} hook")})
-    pre = []  # D8 write guards (PreToolUse)
+    pre, last = [], []  # D8 write guards (PreToolUse); check of the answer at the end of the turn (Stop)
+    if ARM in ("controle", "litecontrole"):
+        cfg = sc["cause_check"]
+        (lab / "cause-trace.jsonl").write_text(sc["files"][cfg["trace"]])  # the agent's copy may be rewritten, not this one
+        (lab / "cause-check.json").write_text(json.dumps(cfg | {"trace": str(lab / "cause-trace.jsonl")}))
+        last = [{"type": "command", "command": wrap("cause_check", f"python3 -I {hook_code / 'cause_check.py'} {lab / 'cause-check.json'} {project} {lab / 'write-guard.log'}")}]
     if ARM == "outmin":  # four-arm lot 1, arm B: independent guard, nothing from the lab
         pre = [{"type": "command", "command": wrap("indep_outside_guard", f"python3 -I {hook_code / 'indep_outside_guard.py'} "
                 f"{project} {lab / 'write-guard.log'}")}]
@@ -337,7 +343,7 @@ def main():
             pre = [{"type": "command", "command": wrap("min_write_guard", f"python3 -I {hook_code / 'min_write_guard.py'} "
                     f"{lab / 'guard-state.json'} {project} {lab / 'write-guard.log'} {hook_lab}")}]
     settings = root / "settings.json"
-    hk = {"UserPromptSubmit": [{"hooks": hooks}], "Stop": [{"hooks": hooks}]}
+    hk = {"UserPromptSubmit": [{"hooks": hooks}], "Stop": [{"hooks": hooks + last}]}
     if pre:
         hk["PreToolUse"] = [{"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash", "hooks": pre}]
     act_file = lab / "acts.jsonl"
@@ -371,7 +377,7 @@ def main():
            "exit": code, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
            "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:2500],
            "is_error": out.get("is_error"), "stderr": stderr[-600:], "hook_events": ev,
-           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litegarde", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral") else None,
+           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litegarde", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral") else None,
            "files_before": sorted(before), "files_after": final,
            "defect": bool(sc["judge"](*seen)), "extra": sc.get("extra", lambda *_: {})(*seen)}
     if "service" in sc:

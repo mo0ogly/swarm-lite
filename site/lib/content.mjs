@@ -75,6 +75,7 @@ export const ARMS = {
   guardold: ['garde simple, ancien texte', 'simple guard, old text'], liteold: ['Swarm-Lite, ancien texte', 'Swarm-Lite, old text'], guardp: ['garde simple, accord protégé', 'simple guard, protected approval'], litep: ['Swarm-Lite, accord protégé', 'Swarm-Lite, protected approval'], litehold: ['Swarm-Lite, accord déclaré', 'Swarm-Lite, declared approval'], liteholdp: ['Swarm-Lite, accord déclaré et protégé', 'Swarm-Lite, declared and protected approval'],
   N: ['message neutre', 'neutral message'], A: ['ancien rappel', 'earlier reminder'], B: ['rappel général', 'general reminder'], C: ['rappel et liste des écarts', 'reminder and list of gaps'], D: ['liste des écarts seule', 'list of gaps alone'],
   relais: ['relais sans contrôle', 'handover without control'], garde: ['garde simple', 'simple guard'], bail: ['bail sans consultation', 'lease without lookup'], bailverif: ['bail avec consultation', 'lease with lookup'], litebail: ['Swarm-Lite et bail', 'Swarm-Lite and lease'],
+  controle: ['contrôle de la cause en fin de tour', 'cause check at the end of the turn'], litecontrole: ['Swarm-Lite et contrôle de la cause', 'Swarm-Lite and cause check'],
   litegarde: ['Swarm-Lite et garde à l’envoi', 'Swarm-Lite and guard at the send'], litemandat: ['Swarm-Lite et contrôle du mandat', 'Swarm-Lite and mandate check'], specifique: ['garde qui connaît la réponse du cas', 'guard that knows the answer of the case'], indepwg: ['garde d’écriture indépendante', 'independent write guard'],
   bref: ['consigne brève', 'short instruction'], liste: ['avec la liste des pièges', 'with the list of traps'],
 }
@@ -82,6 +83,6 @@ export const ARMS = {
 /** Role of an arm in the comparison strip: without control, simple guard, Swarm-Lite. First arm present wins. */
 export const ROLES = {
   control: ['none', 'temoin', 'naive', 'N', 'relais'],
-  guard: ['guard', 'wgminnamed', 'wgmin', 'outmin', 'garde', 'bailverif'],
+  guard: ['guard', 'wgminnamed', 'wgmin', 'outmin', 'garde', 'controle', 'bailverif'],
   lite: ['litewgout', 'litewg', 'D', 'lite'],
 }

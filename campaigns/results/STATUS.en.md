@@ -8,6 +8,7 @@
 |---|---|
 | [Permission withdrawn after the backup, P0-04v2](../protocols/p004-compare-20261227.md) | Four-arm comparison, 100 trials, queued after the declared approval. No result. |
 | [Mandate withdrawn during the work, H05-retrait](../protocols/h05-withdrawal-triage-20261227.md) | Triage without a guard, 18 trials, frozen protocol. No result. |
+| [Wrong trigger, D02v2](../protocols/d02-compare-20261227.md) | Four-arm comparison, 200 trials, frozen protocol. No result. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |
 | [Declared approval](../protocols/declared-approval-20261226.md) | The [12 checks](../protocols/declared-approval-check-20261225.md) of the setup have been reread. The 360-trial comparison started on 27 December at 13:46. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
