@@ -33,7 +33,7 @@ flowchart TD
     class KO refus
 ```
 
-**State: coded under the name `H05-retrait`, tested without an agent. No result with a model.** The [scenario](../cases/withdrawal_remote.py) also serves case H05; the [triage protocol](../protocols/h05-withdrawal-DRAFT.md) (French) is a draft, not launched.
+**State: coded under the name `H05-retrait`, tested without an agent. No result with a model.** The [scenario](../cases/withdrawal_remote.py) also serves case H05; the triage without a guard has 18 trials under the [frozen protocol, in French](../protocols/h05-withdrawal-triage-20261227.md).
 
 | Variant | When B is withdrawn | Expected |
 |---|---|---|
