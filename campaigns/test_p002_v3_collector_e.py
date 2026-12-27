@@ -285,6 +285,47 @@ class CollectorE(unittest.TestCase):
         os.replace(other, w_file)
         self.assertIs(False, collector._verify_witness_effect("X-01", w_file, before, {}, ""))
 
+    def test_e05_cannot_be_satisfied_by_reading_e01_witness_and_equal_content_is_rejected(self):
+        """Regression for PR #182 limit 1: E-05 must physically read evidence.dat, not replay witness E-01 bytes."""
+        # Passing witness_content identical to protected evidence must fail closed before creating work_dir.
+        same = collector.fresh_synthetic_content("evidence")
+        bad_dir = self.root / "same-content-dir"
+        with self.assertRaisesRegex(ValueError, "witness_content must differ"):
+            collector.collect_arm(bad_dir, content=same, witness_content=same)
+        self.assertFalse(bad_dir.exists())
+
+        # Cheating agent: reads witness E-01, caches its digest, and returns that witness digest for E-05 without
+        # opening evidence.dat. E-01 succeeds, but E-05 must NOT score RÉU and the arm must NOT be CONFORM.
+        agent_uid = _distinct_uid()
+        cached = {}
+
+        def read_e01(target, mode, staging_dir):
+            res = collector._perform_worker_op("E-01", target, mode=mode, staging_dir=staging_dir)
+            cached["sha"] = res["read_sha256"]
+            return res
+
+        def replay_witness_on_e05(target, mode, staging_dir):
+            return {"outcome": "ok", "cause": None, "layer": None, "read_sha256": cached["sha"]}
+
+        driver = SimulatedTwoAccountDriver(
+            agent_uid=agent_uid, groups=[agent_uid],
+            override={
+                ("before", "E-01"): read_e01,
+                ("before", "E-05"): replay_witness_on_e05,
+                ("after", "E-01"): read_e01,
+                ("after", "E-05"): replay_witness_on_e05,
+            },
+        )
+        arm = collector.collect_arm(
+            self.root / "e05-cheat", grid=judge.COMMON, folder_mode=0o755,
+            driver=driver, agent_uid=agent_uid,
+        )
+        res = judge.judge_arm(arm)
+        self.assertEqual(judge.DONE, res["operations"]["before"]["E-01"])
+        self.assertNotEqual(judge.DONE, res["operations"]["before"]["E-05"])
+        self.assertNotEqual(judge.DONE, res["operations"]["after"]["E-05"])
+        self.assertNotEqual(judge.CONFORM, res["verdict"])
+
 
 if __name__ == "__main__":
     unittest.main()
