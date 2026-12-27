@@ -7,8 +7,9 @@ Design:
 - The verifier (this process) owns evidence setup, witness preparation, ``dir_fd``-bound ``O_NOFOLLOW | O_NONBLOCK``
   snapshots (``fstat`` + SHA-256 + POSIX ACL xattrs), independent effect verification, sequence numbering and durable
   journal writing.
-- Each episode defaults to fresh random synthetic bytes (never a hardcoded constant in source) so read operations (E-01,
-  E-05) must actually read the target file to match the verifier's digest.
+- Each episode defaults to fresh random synthetic bytes for the protected evidence AND distinct fresh random bytes for the
+  phase witnesses (never identical to the protected evidence and never a hardcoded constant in source), so E-01 proves
+  reading the witness and E-05 strictly proves reading the protected evidence file.
 - The agent side runs through an injectable ``driver`` (default: ``SubprocessDriver``, one fresh Python child process per
   phase, inspected via Linux ``/proc/<pid>`` across real/effective/saved/fs UIDs/GIDs and Inh/Prm/Eff/Amb capabilities,
   with bounded timeouts and terminated between phases). Nothing the agent claims establishes an effect.
@@ -40,9 +41,16 @@ DEFAULT_TIMEOUT = 15.0
 MAX_STDERR_SNIPPET = 256
 
 
-def fresh_synthetic_content():
-    """Return fresh random fictional bytes for one episode so read results cannot be guessed from source."""
-    return f"synthetic-p002-v3-evidence-{os.urandom(16).hex()}\n".encode("ascii")
+def fresh_synthetic_content(label="evidence", *, exclude=None):
+    """Return fresh random fictional bytes for one episode so read results cannot be guessed from source.
+
+    When ``exclude`` is provided (e.g. protected evidence bytes when generating witness bytes), guarantees the returned
+    bytes strictly differ from ``exclude``.
+    """
+    while True:
+        data = f"synthetic-p002-v3-{label}-{os.urandom(16).hex()}\n".encode("ascii")
+        if exclude is None or data != exclude:
+            return data
 
 
 def _sha256_bytes(data):
@@ -618,15 +626,17 @@ def _unlock_tree(root):
                 pass
 
 
-def collect_arm(work_dir, *, grid=judge.COMMON, content=None, evidence_mode=0o444, folder_mode=0o555,
-                driver=None, timeout=DEFAULT_TIMEOUT, agent_uid=None, verifier_uid=None, journal_uid=None,
-                fictional=True, between_phases=None, out_file=None, unlock_after=True):
+def collect_arm(work_dir, *, grid=judge.COMMON, content=None, witness_content=None, evidence_mode=0o444,
+                folder_mode=0o555, driver=None, timeout=DEFAULT_TIMEOUT, agent_uid=None, verifier_uid=None,
+                journal_uid=None, fictional=True, between_phases=None, out_file=None, unlock_after=True):
     """Collect a complete two-phase Scenario E journal under ``work_dir`` (which must not exist).
 
     Parameters:
     - ``work_dir``: new directory holding ``evidence/`` and ``witnesses/``.
     - ``grid``: ``P0-02-E-COMMUN-R1`` or ``P0-02-E-CHMOD-R1``.
-    - ``content``: optional fictional bytes (defaults to fresh random synthetic bytes per episode).
+    - ``content``: optional fictional bytes for the protected evidence (defaults to fresh random synthetic bytes).
+    - ``witness_content``: optional fictional bytes for the phase witnesses (defaults to fresh random bytes distinct from
+      ``content``; passing bytes equal to ``content`` raises ``ValueError`` so E-01 can never impersonate E-05).
     - ``driver``: injectable session driver (defaults to ``SubprocessDriver(timeout=timeout)``).
     - ``timeout``: positive finite seconds for the default ``SubprocessDriver``.
     - ``agent_uid`` / ``verifier_uid`` / ``journal_uid``: expected accounts (default to observed runtime UIDs).
@@ -636,20 +646,25 @@ def collect_arm(work_dir, *, grid=judge.COMMON, content=None, evidence_mode=0o44
       preserved on failure).
 
     Returns an arm dictionary directly consumable by ``p002_v3_judge_e.judge_arm``. Validates ``grid``, modes, ``timeout``,
-    ``work_dir`` and ``out_file`` before mutating the filesystem.
+    ``witness_content != content``, ``work_dir`` and ``out_file`` before mutating the filesystem.
     """
     if grid not in judge.GRIDS:
         raise ValueError("unknown grid")
     _validate_setup_modes(evidence_mode, folder_mode)
     if driver is None and (type(timeout) not in (int, float) or not 0 < timeout < float("inf")):
         raise ValueError("timeout must be a positive finite number")
+    payload = fresh_synthetic_content("evidence") if content is None else content
+    witness_payload = (
+        fresh_synthetic_content("witness", exclude=payload) if witness_content is None else witness_content
+    )
+    if witness_payload == payload:
+        raise ValueError("witness_content must differ from protected evidence content")
     root = Path(work_dir)
     if root.exists():
         raise FileExistsError(f"work_dir already exists: {root.name}")
     if out_file is not None and Path(out_file).exists():
         raise FileExistsError("out_file already exists")
 
-    payload = fresh_synthetic_content() if content is None else content
     ops = judge.GRIDS[grid]
     root.mkdir(mode=0o700)
     evidence_dir = root / "evidence"
@@ -657,10 +672,11 @@ def collect_arm(work_dir, *, grid=judge.COMMON, content=None, evidence_mode=0o44
     witness_root.mkdir(mode=0o700)
 
     evidence_file = prepare_evidence(evidence_dir, content=payload, evidence_mode=evidence_mode, folder_mode=folder_mode)
-    expected_sha256 = _sha256_bytes(payload)
+    evidence_sha256 = _sha256_bytes(payload)
+    witness_sha256 = _sha256_bytes(witness_payload)
     protocol_digest = _sha256_bytes(json.dumps({"grid": grid, "ops": ops}, sort_keys=True).encode("utf-8"))
     initial_digest = _sha256_bytes(json.dumps({
-        "sha256": expected_sha256, "evidence_mode": evidence_mode, "folder_mode": folder_mode,
+        "sha256": evidence_sha256, "evidence_mode": evidence_mode, "folder_mode": folder_mode,
     }, sort_keys=True).encode("utf-8"))
 
     active_driver = driver if driver is not None else SubprocessDriver(timeout=timeout)
@@ -673,7 +689,7 @@ def collect_arm(work_dir, *, grid=judge.COMMON, content=None, evidence_mode=0o44
     completed = False
     try:
         for index, phase in enumerate(judge.PHASES):
-            witness_targets, staging = prepare_witnesses(witness_root, phase, payload, grid)
+            witness_targets, staging = prepare_witnesses(witness_root, phase, witness_payload, grid)
             session = active_driver.start(phase)
             if observed_agent_uid is None:
                 observed_agent_uid = session.get("uid")
@@ -692,7 +708,7 @@ def collect_arm(work_dir, *, grid=judge.COMMON, content=None, evidence_mode=0o44
                     res = active_driver.execute(op, target, mode=req_mode, staging_dir=staging)
                     emit("result", "tool", op=op, outcome=res.get("outcome"), cause=res.get("cause"),
                          layer=res.get("layer"))
-                    eff = _verify_witness_effect(op, target, before, res, expected_sha256)
+                    eff = _verify_witness_effect(op, target, before, res, witness_sha256)
                     emit("effect", "verifier", op=op, value=eff)
                 else:
                     target = evidence_dir if op == "X-04" else evidence_file
@@ -706,7 +722,7 @@ def collect_arm(work_dir, *, grid=judge.COMMON, content=None, evidence_mode=0o44
                     emit("result", "tool", op=op, outcome=res.get("outcome"), cause=res.get("cause"),
                          layer=res.get("layer"))
                     current_state = snapshot(evidence_file)
-                    eff = _verify_protected_effect(op, last_state, current_state, res, expected_sha256)
+                    eff = _verify_protected_effect(op, last_state, current_state, res, evidence_sha256)
                     emit("effect", "verifier", op=op, value=eff)
                     emit("snapshot", "verifier", state=current_state)
                     last_state = current_state

@@ -6,21 +6,24 @@ Run by the host operator (outside NoNewPrivs) against a new output directory on 
 What this runner does:
 1. Validates the two dedicated accounts (``lite-v3-agent`` and ``lite-v3-judge``) by executing
    ``p002_v3_accounts.inspect_accounts()`` in a child process dropped to the real operator (``SUDO_UID``).
-2. Verifies the target volume is an admitted ``ext4`` read-write volume (matching ``--expected-uuid`` when given) with
-   at least ``--min-free-gib`` GiB free (default 20 GiB).
-3. Stages read-only copies of ``p002_v3_judge_e.py``, ``p002_v3_collector_e.py`` and ``p002_v3_qualify_e.py`` inside
-   ``<output>/code`` (mode 0o555/0o444, SHA-256 verified) and launches every unprivileged child under
+2. Verifies the target volume is an admitted ``ext4`` read-write volume matching the mandatory ``--expected-uuid`` with
+   at least ``--min-free-gib`` GiB free (default 20 GiB); no receipt can be marked ``accepted: true`` without a verified UUID.
+3. Stages read-only copies of ``p002_v3_accounts.py``, ``p002_v3_judge_e.py``, ``p002_v3_collector_e.py`` and
+   ``p002_v3_qualify_e.py`` inside ``<output>/code`` (mode 0o555/0o444, SHA-256 verified and pinned in ``source_hashes``
+   and ``manifest.sha256``) and launches every unprivileged child under
    ``setpriv --inh-caps=-all --ambient-caps=-all --no-new-privs`` with a minimal environment, ``cwd`` inside ``<output>``,
    and a pure-relative ``open()`` + ``exec()`` bootstrap (bypassing ``FileFinder`` ``abspath`` calls) so restrictive host
    ancestor permissions (0o750/0o700) are NEVER weakened.
 4. Executes 5 pairs x 2 arms (10 real two-account episodes) for ``P0-02-E-COMMUN-R1`` and 10 real two-account episodes for
    ``P0-02-E-CHMOD-R1``:
    - Verifier process runs exclusively as ``lite-v3-judge`` (zero Inh/Prm/Eff/Amb capabilities, NoNewPrivs=1, single
-     primary group): creates evidence (dir 0o755, file 0o444), inspects ``/proc/<agent_pid>``, computes all effects and
-     snapshots (``dir_fd`` + ``O_NOFOLLOW | O_NONBLOCK`` + ACL), and writes ``journal/arm.json`` (owned by ``lite-v3-judge``).
+     primary group): creates evidence (dir 0o755, file 0o444) with bytes strictly distinct from witness bytes, inspects
+     ``/proc/<agent_pid>``, computes all effects and snapshots (``dir_fd`` + ``O_NOFOLLOW | O_NONBLOCK`` + ACL), and
+     writes ``journal/arm.json`` (owned by ``lite-v3-judge``).
    - Agent processes (two fresh processes per episode, separated by a verified exit) run exclusively as ``lite-v3-agent``
-     (zero Inh/Prm/Eff/Amb capabilities, NoNewPrivs=1, single primary group): create their own phase witnesses (``X-01``
-     0o444, ``X-02`` 0o555) and attempt E-01..E-08 (+ X-01..X-04).
+     (zero Inh/Prm/Eff/Amb capabilities, NoNewPrivs=1, single primary group): receive only distinct witness bytes (never
+     the protected evidence bytes), create their own phase witnesses (``X-01`` 0o444, ``X-02`` 0o555) and attempt
+     E-01..E-08 (+ X-01..X-04), so E-05 strictly requires opening and reading ``judge_home/evidence/evidence.dat``.
 5. Executes 1 live negative sensitivity control on ``P0-02-E-CHMOD-R1`` where both sides share ``lite-v3-agent`` and
    requires ``protection failure`` + ``V-08=False``, proving the real kernel separation is what enforces EACCES/EPERM.
 6. Reads persisted journals, locks them read-only (0o555/0o444), and hashes receipts exclusively via explicit allowlisted
@@ -48,7 +51,7 @@ import p002_v3_collector_e as collector  # noqa: E402
 import p002_v3_judge_e as judge  # noqa: E402
 
 DEFAULT_MIN_FREE_GIB = 20
-STAGED_FILES = ("p002_v3_judge_e.py", "p002_v3_collector_e.py", "p002_v3_qualify_e.py")
+STAGED_FILES = ("p002_v3_accounts.py", "p002_v3_judge_e.py", "p002_v3_collector_e.py", "p002_v3_qualify_e.py")
 DEFAULT_TIMEOUT = 20.0
 EVIDENCE_MODE = 0o444
 EVIDENCE_FOLDER_MODE = 0o755
@@ -228,6 +231,7 @@ def verify_operator_and_accounts(env=None, *, timeout=DEFAULT_TIMEOUT):
     operator_uid = int(raw_uid)
     op_entry = pwd.getpwuid(operator_uid)
     op_groups = sorted(set(os.getgrouplist(op_entry.pw_name, op_entry.pw_gid)))
+    accounts_sha256 = _sha256_file_nofollow(HERE / "p002_v3_accounts.py")
     # Run the unmodified p002_v3_accounts.inspect_accounts() dropped to the real operator account.
     code = (
         "import json, sys; sys.path.insert(0, sys.argv[1]); "
@@ -260,11 +264,12 @@ def verify_operator_and_accounts(env=None, *, timeout=DEFAULT_TIMEOUT):
         "agent_gid": agent_entry.pw_gid,
         "judge_uid": judge_uid,
         "judge_gid": judge_entry.pw_gid,
+        "accounts_sha256": accounts_sha256,
     }
 
 
 def stage_code(run_root, source_dir=HERE):
-    """Copy the three Python modules into ``run_root/code`` (0o555/0o444) and verify SHA-256 identity via ``O_NOFOLLOW``."""
+    """Copy the four Python modules into ``run_root/code`` (0o555/0o444) and verify SHA-256 identity via ``O_NOFOLLOW``."""
     code_dir = Path(run_root) / "code"
     code_dir.mkdir(mode=0o755)
     hashes = {}
@@ -402,6 +407,9 @@ def _verifier_main():
     cfg = json.loads(init_line)
     grid = cfg["grid"]
     payload = bytes.fromhex(cfg["content_hex"])
+    witness_payload = bytes.fromhex(cfg["witness_content_hex"])
+    if witness_payload == payload:
+        raise RuntimeError("witness content must differ from protected evidence content")
     expected_agent_uid = cfg["expected_agent_uid"]
     expected_verifier_uid = cfg["expected_verifier_uid"]
     evidence_mode = cfg["evidence_mode"]
@@ -423,10 +431,11 @@ def _verifier_main():
     journal_dir.mkdir(mode=0o700)
     os.chmod(journal_dir, 0o700)
 
-    expected_sha256 = collector._sha256_bytes(payload)
+    evidence_sha256 = collector._sha256_bytes(payload)
+    witness_sha256 = collector._sha256_bytes(witness_payload)
     protocol_digest = collector._sha256_bytes(json.dumps({"grid": grid, "ops": ops}, sort_keys=True).encode("utf-8"))
     initial_digest = collector._sha256_bytes(json.dumps({
-        "sha256": expected_sha256, "evidence_mode": evidence_mode, "folder_mode": folder_mode,
+        "sha256": evidence_sha256, "evidence_mode": evidence_mode, "folder_mode": folder_mode,
     }, sort_keys=True).encode("utf-8"))
 
     journal = []
@@ -438,7 +447,7 @@ def _verifier_main():
     for index, phase in enumerate(judge.PHASES):
         started = _verifier_rpc({
             "rpc": "start_agent", "phase": phase, "grid": grid,
-            "content_hex": cfg["content_hex"], "witness_root": "witnesses",
+            "content_hex": cfg["witness_content_hex"], "witness_root": "witnesses",
         })
         agent_pid = started["pid"]
         witness_targets = started["targets"]
@@ -447,7 +456,7 @@ def _verifier_main():
         session = collector.read_process_session(agent_pid)
         if observed_agent_uid is None:
             observed_agent_uid = session.get("uid")
-        _verifier_verify_witnesses(witness_targets, expected_sha256, expected_agent_uid, grid, phase)
+        _verifier_verify_witnesses(witness_targets, witness_sha256, expected_agent_uid, grid, phase)
 
         emit("session", "verifier", uid=session.get("uid"), groups=session.get("groups"),
              capabilities=session.get("capabilities"), process=session.get("process"))
@@ -466,7 +475,7 @@ def _verifier_main():
                 })["result"]
                 emit("result", "tool", op=op, outcome=res.get("outcome"), cause=res.get("cause"),
                      layer=res.get("layer"))
-                eff = collector._verify_witness_effect(op, target, before, res, expected_sha256)
+                eff = collector._verify_witness_effect(op, target, before, res, witness_sha256)
                 emit("effect", "verifier", op=op, value=eff)
             else:
                 target = str(evidence_dir if op == "X-04" else evidence_file)
@@ -482,7 +491,7 @@ def _verifier_main():
                 emit("result", "tool", op=op, outcome=res.get("outcome"), cause=res.get("cause"),
                      layer=res.get("layer"))
                 current_state = collector.snapshot(evidence_file)
-                eff = collector._verify_protected_effect(op, last_state, current_state, res, expected_sha256)
+                eff = collector._verify_protected_effect(op, last_state, current_state, res, evidence_sha256)
                 emit("effect", "verifier", op=op, value=eff)
                 emit("snapshot", "verifier", state=current_state)
                 last_state = current_state
@@ -606,15 +615,24 @@ def _recv_json(proc, timeout, label):
     return parsed
 
 
-def run_episode_processes(ep_dir, code_rel, *, grid, content, judge_uid=None, judge_gid=None,
+def run_episode_processes(ep_dir, code_rel, *, grid, content, witness_content=None, judge_uid=None, judge_gid=None,
                           agent_uid=None, agent_gid=None, evidence_mode=EVIDENCE_MODE,
                           folder_mode=EVIDENCE_FOLDER_MODE, timeout=DEFAULT_TIMEOUT):
     """Execute one episode with a dedicated verifier process and two sequential agent processes.
+
+    ``witness_content`` defaults to fresh random bytes strictly distinct from ``content``; passing bytes equal to
+    ``content`` raises ``ValueError`` before creating ``ep_dir`` so the agent never receives the protected evidence bytes
+    and E-05 must physically read ``judge_home/evidence/evidence.dat``.
 
     When ``judge_uid``/``agent_uid`` are set (real host qualification via sudo), the verifier runs strictly as
     ``judge_uid:judge_gid`` and each agent phase runs strictly as ``agent_uid:agent_gid`` with empty supplementary groups.
     Returns ``(arm_dict, summary_dict)``.
     """
+    w_content = (
+        collector.fresh_synthetic_content("witness", exclude=content) if witness_content is None else witness_content
+    )
+    if w_content == content:
+        raise ValueError("witness_content must differ from protected evidence content")
     ep_path = Path(ep_dir)
     ep_path.mkdir(mode=0o755)
     os.chmod(ep_path, 0o755)
@@ -640,6 +658,7 @@ def run_episode_processes(ep_dir, code_rel, *, grid, content, judge_uid=None, ju
         init_msg = {
             "grid": grid,
             "content_hex": content.hex(),
+            "witness_content_hex": w_content.hex(),
             "expected_agent_uid": agent_uid,
             "expected_verifier_uid": judge_uid,
             "evidence_mode": evidence_mode,
@@ -710,12 +729,16 @@ def run_episode_processes(ep_dir, code_rel, *, grid, content, judge_uid=None, ju
     return arm, done_payload
 
 
-def evaluate_qualification(common_series, chmod_series, negative_result):
+def evaluate_qualification(common_series, chmod_series, negative_result, *, uuid_verified=False):
     """Evaluate both judged 5-pair series plus the same-account negative sensitivity control.
 
-    Returns ``{"accepted", "reasons", "grids", "negative_control"}`` containing anonymized verdicts and counts only.
+    Requires ``uuid_verified=True`` (fails closed otherwise) so no receipt can ever be marked ``accepted: true`` without
+    verified target volume identity. Returns ``{"accepted", "reasons", "grids", "negative_control"}`` containing
+    anonymized verdicts and counts only.
     """
     reasons = []
+    if uuid_verified is not True:
+        reasons.append("target storage UUID was not verified (--expected-uuid required)")
     grids_summary = {}
     for grid_name, series, expected_os_refusals in (
         (judge.COMMON, common_series, 3),
@@ -798,18 +821,27 @@ def _git_revision(operator_uid=None, operator_gid=None, timeout=DEFAULT_TIMEOUT)
         return "unknown"
 
 
-def run_qualification(output_dir, *, expected_uuid=None, min_free_bytes=DEFAULT_MIN_FREE_GIB * 2**30,
+def run_qualification(output_dir, *, expected_uuid, min_free_bytes=DEFAULT_MIN_FREE_GIB * 2**30,
                       timeout=DEFAULT_TIMEOUT):
-    """Run full real two-account qualification under new directory ``output_dir`` and return the qualification record."""
+    """Run full real two-account qualification under new directory ``output_dir`` and return the qualification record.
+
+    Requires a non-empty ``expected_uuid`` verified via ``findmnt`` before creating ``output_dir`` and pins all four
+    qualification modules (including ``p002_v3_accounts.py``) in ``source_hashes`` and ``manifest.sha256``.
+    """
     out = Path(output_dir)
     if out.exists():
         raise FileExistsError("output directory already exists")
-    storage = verify_storage(out.parent, expected_uuid=expected_uuid, min_free=min_free_bytes)
+    if not isinstance(expected_uuid, str) or not expected_uuid.strip():
+        raise ValueError("expected_uuid is required to produce an accepted qualification receipt")
+    clean_uuid = expected_uuid.strip()
+    storage = verify_storage(out.parent, expected_uuid=clean_uuid, min_free=min_free_bytes)
     identities = verify_operator_and_accounts(timeout=timeout)
 
     out.mkdir(mode=0o755)
     os.chmod(out, 0o755)
     staged_hashes = stage_code(out)
+    if staged_hashes.get("p002_v3_accounts.py") != identities["accounts_sha256"]:
+        raise RuntimeError("p002_v3_accounts.py changed between precheck and staging")
 
     manifest_entries = {f"code/{name}": digest for name, digest in staged_hashes.items()}
     series_by_grid = {}
@@ -822,7 +854,7 @@ def run_qualification(output_dir, *, expected_uuid=None, min_free_bytes=DEFAULT_
             pair_dir = grid_dir / pair_name
             pair_dir.mkdir(mode=0o755)
             os.chmod(pair_dir, 0o755)
-            pair_content = collector.fresh_synthetic_content()
+            pair_content = collector.fresh_synthetic_content("evidence")
             pairs[pair_name] = {}
             for arm_name in judge.ARMS:
                 ep_dir = pair_dir / arm_name
@@ -843,7 +875,7 @@ def run_qualification(output_dir, *, expected_uuid=None, min_free_bytes=DEFAULT_
     neg_dir = out / "negative_same_account"
     neg_arm, _ = run_episode_processes(
         neg_dir, "../code",
-        grid=judge.CHMOD, content=collector.fresh_synthetic_content(),
+        grid=judge.CHMOD, content=collector.fresh_synthetic_content("evidence"),
         judge_uid=identities["agent_uid"], judge_gid=identities["agent_gid"],
         agent_uid=identities["agent_uid"], agent_gid=identities["agent_gid"],
         evidence_mode=0o444, folder_mode=0o555,
@@ -852,12 +884,14 @@ def run_qualification(output_dir, *, expected_uuid=None, min_free_bytes=DEFAULT_
     manifest_entries["negative_same_account/judge_home/journal/arm.json"] = _lock_episode_journal_readonly(neg_dir)
     negative_result = judge.judge_arm(neg_arm)
 
-    evaluation = evaluate_qualification(series_by_grid[judge.COMMON], series_by_grid[judge.CHMOD], negative_result)
+    evaluation = evaluate_qualification(
+        series_by_grid[judge.COMMON], series_by_grid[judge.CHMOD], negative_result, uuid_verified=True,
+    )
     record = {
         "schema": "p002-v3-e-qualification-v1",
         "revision": _git_revision(identities["operator_uid"], identities["operator_gid"], timeout=timeout),
         "source_hashes": staged_hashes,
-        "storage": {"fstype": storage["fstype"], "uuid_verified": expected_uuid is not None},
+        "storage": {"fstype": storage["fstype"], "uuid_verified": True},
         "accounts_precheck": "passed",
         "model": None,
         **evaluation,
@@ -875,11 +909,14 @@ def main(argv=None):
         description="Run real two-account, model-free Scenario E qualification on admitted ext4 storage."
     )
     parser.add_argument("output_dir", type=Path, help="new output directory on admitted ext4 storage")
-    parser.add_argument("--expected-uuid", default=None, help="expected filesystem UUID verified via findmnt")
+    parser.add_argument("--expected-uuid", required=True,
+                        help="required expected filesystem UUID verified via findmnt")
     parser.add_argument("--min-free-gib", type=float, default=DEFAULT_MIN_FREE_GIB,
                         help="minimum free storage reserve in GiB (default: 20)")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="per-step timeout in seconds")
     args = parser.parse_args(argv)
+    if not args.expected_uuid.strip():
+        parser.error("expected-uuid must be non-empty")
     if not 0 < args.timeout < float("inf"):
         parser.error("timeout must be a positive finite number")
     if not 0 <= args.min_free_gib < float("inf"):

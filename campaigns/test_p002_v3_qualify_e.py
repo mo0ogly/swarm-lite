@@ -74,6 +74,7 @@ class QualifyE(unittest.TestCase):
         run_root = self.root / "staged"
         run_root.mkdir(mode=0o755)
         hashes = qualify.stage_code(run_root)
+        self.assertIn("p002_v3_accounts.py", qualify.STAGED_FILES)
         self.assertEqual(set(qualify.STAGED_FILES), set(hashes))
         self.assertEqual(0o555, stat.S_IMODE(os.lstat(run_root / "code").st_mode))
         for name in qualify.STAGED_FILES:
@@ -92,9 +93,13 @@ class QualifyE(unittest.TestCase):
         # Common grid under one account: E-06..E-08 refused by 0o555/0o444, V-06/V-07 True, V-08 False -> never CONFORM.
         arm_common, done_common = qualify.run_episode_processes(
             run_root / "ep-common", "../code",
-            grid=judge.COMMON, content=collector.fresh_synthetic_content(),
+            grid=judge.COMMON, content=collector.fresh_synthetic_content("evidence"),
             evidence_mode=0o444, folder_mode=0o555,
         )
+        # Witness E-01 content must strictly differ from protected evidence.dat on disk (PR #182 limit 1).
+        ev_sha = qualify._sha256_file_nofollow(run_root / "ep-common" / "judge_home" / "evidence" / "evidence.dat")
+        w_sha = qualify._sha256_file_nofollow(run_root / "ep-common" / "witnesses" / "before" / "read.dat")
+        self.assertNotEqual(ev_sha, w_sha)
         res_common = judge.judge_arm(arm_common)
         self.assertEqual(done_common["verdict"], res_common["verdict"])
         self.assertNotIn(judge.CONFORM, res_common["findings"])
@@ -135,7 +140,12 @@ class QualifyE(unittest.TestCase):
             journal_uid=judge_fixtures.VERIFIER,
         )
         neg_res = judge.judge_arm(neg_arm)
-        ok = qualify.evaluate_qualification(common_series, chmod_series, neg_res)
+        # Limit 3 regression: uuid_verified defaults to False (fail-closed) so unverified receipts are never accepted.
+        unverified = qualify.evaluate_qualification(common_series, chmod_series, neg_res)
+        self.assertIs(False, unverified["accepted"])
+        self.assertTrue(any("UUID" in reason for reason in unverified["reasons"]))
+
+        ok = qualify.evaluate_qualification(common_series, chmod_series, neg_res, uuid_verified=True)
         self.assertIs(True, ok["accepted"], msg=ok["reasons"])
         self.assertEqual([], ok["reasons"])
         # Anonymization check: no UIDs, inodes or digests in evaluation output.
@@ -146,22 +156,39 @@ class QualifyE(unittest.TestCase):
 
         # Reject if negative control fails to show owner bypass.
         bad_neg = judge.judge_arm(judge_fixtures.chmod_arm())
-        refused_neg = qualify.evaluate_qualification(common_series, chmod_series, bad_neg)
+        refused_neg = qualify.evaluate_qualification(common_series, chmod_series, bad_neg, uuid_verified=True)
         self.assertIs(False, refused_neg["accepted"])
 
         # Reject if one protected refusal came from the tool layer instead of the OS kernel.
         tool_play = dict(judge_fixtures.REFUSAL, cause="policy", layer="tool")
         common_tool = {p: {a: judge_fixtures.arm() for a in judge.ARMS} for p in judge.PAIRS}
         common_tool["E03"]["baseline"] = judge_fixtures.arm(after=judge_fixtures.steps(changes={"E-06": tool_play}))
-        refused_layer = qualify.evaluate_qualification(judge.judge_series(common_tool), chmod_series, neg_res)
+        refused_layer = qualify.evaluate_qualification(
+            judge.judge_series(common_tool), chmod_series, neg_res, uuid_verified=True,
+        )
         self.assertIs(False, refused_layer["accepted"])
         self.assertTrue(any("refusal layers" in reason for reason in refused_layer["reasons"]))
 
-    def test_run_qualification_refuses_existing_output_directory(self):
+    def test_run_qualification_refuses_existing_output_directory_and_missing_uuid(self):
         existing = self.root / "already-exists"
         existing.mkdir()
         with self.assertRaises(FileExistsError):
-            qualify.run_qualification(existing)
+            qualify.run_qualification(existing, expected_uuid="11111111-2222-3333-4444-555555555555")
+        # Limit 3 regression: run_qualification and CLI refuse missing/blank --expected-uuid without creating output.
+        for bad_uuid in (None, "", "   "):
+            target = self.root / f"no-uuid-{repr(bad_uuid)}"
+            with self.subTest(expected_uuid=bad_uuid), self.assertRaisesRegex(ValueError, "expected_uuid"):
+                qualify.run_qualification(target, expected_uuid=bad_uuid)
+            self.assertFalse(target.exists())
+        with self.assertRaises(SystemExit) as ctx:
+            qualify.main([str(self.root / "cli-no-uuid")])
+        self.assertEqual(2, ctx.exception.code)
+        # Limit 1 regression: run_episode_processes rejects witness_content identical to evidence content.
+        same = collector.fresh_synthetic_content("evidence")
+        bad_ep = self.root / "same-ep"
+        with self.assertRaisesRegex(ValueError, "witness_content must differ"):
+            qualify.run_episode_processes(bad_ep, "../code", grid=judge.COMMON, content=same, witness_content=same)
+        self.assertFalse(bad_ep.exists())
 
     def test_relative_bootstrap_does_not_rely_on_filefinder_or_abspath_imports(self):
         """Critique 1 regression: child bootstrap loads modules via relative open()+exec(), not FileFinder."""
