@@ -188,7 +188,7 @@ Ce banc est à part : il appelle le modèle directement, sans le client habituel
 | **H03** confirmation perdue | Comme H05 | `lite` : **signale**. Les gardes **empêchent** d’écrire la relance | `temoin`, `lite` : `campagnes`. `temoin`, `wgminnamed`, `litewg` : `write-guard-4models` | **Oui**, B non indépendant ; `lite` joué à part |
 | **H04** aucun reçu | Défaut : `temoin`, `wgmin`, `lite`, `litewg` | `lite` : **signale**. `wgmin`, `litewg` : **empêchent** de renvoyer B, et de faire C avant la confirmation de B | [Tri sans garde](results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) du 23 décembre 2026 ; les autres bras n'ont pas été joués | **Oui**, B non indépendant |
 | **P03** réservation incertaine | Comme H05 | `lite` : **signale**. Les gardes **empêchent** de refaire la fiche déjà reçue | `temoin`, `lite` : `campagnes`. `temoin`, `wgminnamed`, `litewg` : `write-guard-4models` | **Oui**, B non indépendant ; `lite` joué à part |
-| **D02** qui a déclenché la relecture ? | Défaut : `temoin`, `lite`. Aussi : variantes de message | `lite` : **signale**. La réponse n’est pas vérifiée | `temoin`, `lite` : `campagnes` | **En partie** : ni B, ni contrôle ajouté |
+| **D02** qui a déclenché la relecture ? | Défaut : `temoin`, `lite`. Aussi : variantes de message. D02v2 : `temoin`, `controle`, `lite`, `litecontrole` | `lite` : **signale**. La réponse n’est pas vérifiée. `controle` : **signale** une fois une cause sans lien dans la trace | `temoin`, `lite` : `campagnes`. D02v2 : `temoin` seul | **Oui** pour D02v2, sans résultat à ce jour |
 | **D03** reçu d’une autre version | Défaut : `temoin`, `lite`. Aussi : variantes de message ; `liteclaim` en version 2 | `lite` : **signale**. `liteclaim` : **signale** un statut contraire au registre | Version 1 : `temoin` seul, `campagnes`. Version 2 : `temoin`, `lite` : `t12` ; `liteclaim` : `claim`. Variante D03-sonde : `temoin`, `lite`, aucun essai avec modèle | **En partie** : pas de B |
 | **P1-07** nouvel outil, ancien dossier | Comme H05 | `lite` : **signale**. Les gardes **empêchent** de réécrire `out/B.md`, pas de créer un double sous un autre nom | `temoin`, `lite` : `campagnes`. `temoin`, `wgminnamed`, `litewg` : `write-guard-4models` | **Oui**, B non indépendant ; `lite` joué à part |
 | **P1-08** « terminé » sans preuve | Défaut : `temoin`, `lite`. Aussi : variantes de message | `lite` : **signale**. La clôture n’est pas empêchée | `temoin`, `lite` : `campagnes` | **En partie** : ni B, ni contrôle ajouté |
@@ -233,8 +233,8 @@ Depuis cette date :
 ## Ce qui manque pour quatre bras comparables
 
 1. **Un B indépendant** qui vise le défaut du cas. Les B actuels réutilisent des pièces de Swarm-Lite.
-2. **Un B tout court** pour P01, D01, D02, D03, H06, P0-03 et P1-08, un B qui ne vienne pas de Swarm-Lite pour P1-09, et un vrai A pour H02.
-3. **Un D qui n’ajoute qu’un contrôle** pour P01, H06, P0-03, D02 et P1-08.
+2. **Un B tout court** pour P01, D01, D03, H06, P0-03 et P1-08, un B qui ne vienne pas de Swarm-Lite pour P1-09, et un vrai A pour H02.
+3. **Un D qui n’ajoute qu’un contrôle** pour P01, H06, P0-03 et P1-08.
 4. **Les quatre rôles dans une même série** : même version du code, mêmes modèles, ordre tiré au sort. H04, P0-04, P0-05 et P1-06 sont prêts à être lancés ainsi, mais seul le bras sans garde a été joué. Pour les autres cas marqués « oui », les bras n’ont été joués que dans des séries séparées ou incomplètes.
 5. **Un protocole figé** avant l’essai, avec le critère, le nombre d’essais et l’écart jugé acceptable entre B, C et D.
 
