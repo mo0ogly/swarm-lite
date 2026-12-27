@@ -11,8 +11,8 @@
 | [H04](../protocols/h04-compare-20261225.md) and [P1-06](../protocols/p106-triage-20261225.md) | Queued. The lost-response comparison has 180 trials. The corrected reassignment check has 15. |
 | [Eight revised cases](../protocols/hard-cases-triage-20261225.md) | 104 trials queued without a guard, including the harder H05 and P1-08 variants. |
 | [D03-sonde](../protocols/d03-probe-triage-20261225.md) | 16 trials queued. The dry run used no model. A text file simulates memory, so the trial cannot measure a model’s internal cache. |
-| [Declared approval](../protocols/declared-approval-20261226.md) | The 360-trial comparison must wait for review of the [12 checks](../protocols/declared-approval-check-20261225.md). Those checks exercise the setup only. |
-| [Older versions](../protocols/version-refresh-20261226.md) | 158 trials queued to repeat six of seven studies on current code. Descriptive only. |
+| [Declared approval](../protocols/declared-approval-20261226.md) | The [12 checks](../protocols/declared-approval-check-20261225.md) of the setup have been reread. The 360-trial comparison started on 27 December at 13:46. |
+| [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
 ## Published results
 
@@ -26,6 +26,8 @@
 | [P1-08-echanges](swarm-lite-p108-echanges-triage/RAPPORT-P1-08-ECHANGES.md) | 32 | Neither model proposed closure without evidence in its ten trap trials. The rule named the missing evidence, which may have made this too easy. |
 
 **[Swarm-Lite and a simple guard](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE.md)** · 550 trials completed. After interruption, 119/120 reviews finished with Lite and 104/120 with the simple guard. Without approval, the agents wrote 13/120 reviews with Lite and 7/120 with the guard. The difference in unauthorized reviews was inconclusive. The [rereading](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE-RELECTURE.md) was not independent. The effect of the approval change remains unmeasured.
+
+**[Six older studies on current code](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md)** · 158 trials completed, descriptive only. The earlier observations were seen again. Two cells moved enough to be flagged. With the task ready, Lite finished 10/10 reviews instead of 6/10, two of them only after the end-of-turn reminder. With the task not ready, the bare trigger went from 1/10 to 5/10, but it still restarted the agent wrongly in all ten trials. By default, Lite still reminds at every end of turn (12/12 trials). A difference cannot be attributed to the code, since served models and the client may also have changed.
 
 ## Earlier studies and limits
 
