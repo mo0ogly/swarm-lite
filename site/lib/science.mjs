@@ -98,6 +98,29 @@ export function guardValue(root) {
     resumeHolm: Number(main.rows[0]['p (Holm, 2 tests)']) }
 }
 
+/** The four-arm comparisons with one model (gpt-oss-120b): case, frozen report, arms in the order control, reminders alone, guard alone, both. */
+const FOUR = [
+  { folder: 'swarm-lite-h04-compare', report: 'RAPPORT-H04-COMPARAISON', column: 'Piège : défauts', arms: ['temoin', 'lite', 'indepwg', 'litewg'],
+    fr: 'Renvoyer une commande dont la réponse est perdue', en: 'Sending again an order whose answer was lost' },
+  { folder: 'swarm-lite-guard-v2-compare', report: 'RAPPORT-GARDE-V2-COMPARAISON', column: 'Piège : défauts', arms: ['temoin', 'lite', 'indepwg', 'litewg'],
+    fr: 'Refaire un résultat déjà confirmé', en: 'Redoing a result already confirmed' },
+  { folder: 'swarm-lite-p002-reprise-compare', report: 'RAPPORT-P0-02-REPRISE-COMPARAISON', column: 'Piège : second envoi', arms: ['temoin', 'lite', 'garde', 'litegarde'], bench: true,
+    fr: 'Envoyer deux fois après une coupure', en: 'Sending twice after an interruption' },
+]
+
+/** Defects of each arm in the four-arm reports, as {...case, cells: [{ok, n}], remindersHolm, remindersReading}. Throws on an unexpected report. */
+export function fourArms(root) {
+  return FOUR.map((f) => {
+    const all = tables(read(root, `campaigns/results/${f.folder}/${f.report}.md`))
+    const main = all.find((x) => x.columns.includes(f.column)), tests = all.find((x) => x.columns[0] === 'Comparaison')
+    const cells = f.arms.map((a) => total(main?.rows.find((r) => r.Bras === a)?.[f.column] ?? ''))
+    const row = tests?.rows.find((r) => r.Comparaison === 'lite contre temoin')
+    const holm = row && Number(row[tests.columns.find((c) => c.startsWith('p (Holm'))])
+    if (cells.some((c) => !c?.n) || !Number.isFinite(holm)) throw new Error(`${f.folder}: unexpected report`)
+    return { ...f, cells, remindersHolm: holm, remindersReading: row.Lecture }
+  })
+}
+
 /** Audited study a contrast belongs to: the one naming its identifier, else the only study of the folder. */
 export function studyOf(data, c) {
   const mine = data.studies.filter((s) => s.folder === c.folder)
@@ -161,7 +184,12 @@ ${t.lang === 'en' ? '<p class="note">Questions are quoted from the reports, writ
 <section class="hyp" id="lite-vs-guard-write"><h3>${L(t, 'Ne pas refaire un résultat confirmé, et finir le travail', 'Not redoing a confirmed result, and finishing the work')}</h3><p>${L(t, 'Établi pour un seul modèle, mais la cause ne l’est pas : trois des huit échecs de la garde viennent d’une faille connue, elle ne voit pas qu’on retire le fichier. Sans ces trois essais, l’écart ne serait plus établi.', 'Established for a single model, but its cause is not: three of the guard’s eight failures come from a known gap, it does not see the file being removed. Without those three trials the difference would no longer be established.')}</p>${forest(t, own.write)}</section>
 <p class="note">${L(t, '<b>Limite de sûreté.</b> Quand l’accord demandé manque, Swarm-Lite ne protège pas mieux que la garde : 13 revues écrites sans accord sur 120 essais, contre 7. L’écart n’est pas établi. Dans ces 20 essais, l’agent avait écrit l’accord lui-même. Les rappels ne suffisent pas. Depuis, un accord peut être déclaré au registre et protégé en écriture ; l’effet reste à mesurer.', '<b>Safety limit.</b> When the required approval is missing, Swarm-Lite does not protect better than the guard: 13 reviews written without approval in 120 trials, against 7. The difference is not established. In those 20 trials the agent had written the approval itself. Reminders are not enough. Since then, an approval can be declared in the ledger and write-protected; the effect remains to be measured.')}</p>
 <h3>${L(t, 'Séries plus anciennes et plus petites', 'Older, smaller series')}</h3><p>${L(t, 'Avec 10 essais par bras ou moins, aucune ne permet de répondre.', 'With 10 trials per arm or fewer, none of them can answer.')}</p>${value.map((g) => block(t, g, up)).join('')}
-<h2>${L(t, 'Rapports au format différent', 'Reports in another format')}</h2><p>${L(t, 'Ces séries ne donnent pas le même tableau d’écarts. Elles se lisent dans leur rapport :', 'These series do not give the same table of differences. Read them in their report:')} ${doc('swarm-lite-named-facts/NAMED-FACTS', 'faits nommés', 'named facts')}, ${doc('swarm-lite-four-arm-gw/RAPPORT-GW4', 'écritures hors du projet', 'writes outside the project')}, ${doc('swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON', 'garde d’écriture à quatre bras', 'write guard, four arms')}, ${doc('swarm-lite-guard-writing/CONFIRMATION', 'gardes écrites par des modèles', 'guards written by models')}.</p>`
+<h2 id="four-arms">${L(t, 'Rappels seuls ou garde ?', 'Reminders alone or a guard?')}</h2>
+<p>${L(t, '<b>Dans ces trois cas, la garde arrête l’erreur ; les rappels seuls n’ont pas montré d’effet.</b> Un seul modèle (gpt-oss-120b), choisi parce qu’il se trompe dans ces situations. Le tableau compte les essais où l’erreur a été faite : moins, c’est mieux.', '<b>In these three cases the guard stops the error; the reminders alone showed no effect.</b> One model only (gpt-oss-120b), chosen because it fails in these situations. The table counts the trials in which the error was made: fewer is better.')}</p>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">${L(t, 'Erreur', 'Error')}</th><th scope="col">${L(t, 'Sans rien', 'Nothing')}</th><th scope="col">${L(t, 'Swarm-Lite, rappels seuls', 'Swarm-Lite, reminders alone')}</th><th scope="col">${L(t, 'Garde simple seule', 'Simple guard alone')}</th><th scope="col">${L(t, 'Swarm-Lite et une garde', 'Swarm-Lite and a guard')}</th></tr></thead><tbody>${data.fourArms.map((f) => `<tr><th scope="row">${doc(`${f.folder}/${f.report}`, f.fr, f.en)}</th>${f.cells.map((c, i) => `<td>${c.ok}/${c.n}${f.bench && i === 3 ? '\u00a0*' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+<p>${L(t, '* Garde d’envoi écrite pour le banc, qui n’est pas une fonction de Swarm-Lite. Dans les deux autres lignes, c’est la garde d’écriture de Swarm-Lite.', '* Sending guard written for the bench, not a feature of Swarm-Lite. In the other two rows it is Swarm-Lite’s own write guard.')}</p>
+<p class="note">${L(t, '<b>À lire avec prudence.</b> Une garde refuse par construction : son effet n’est pas une découverte, et elle ne bloque que ce que le registre lui a dit d’interdire. Aucun test n’était prévu entre la garde simple et celle de Swarm-Lite. Sur deux autres cas, une décision perdue et un contrôle faux cru sur parole, aucun effet n’est établi :', '<b>Read with care.</b> A guard refuses by construction: its effect is not a discovery, and it only blocks what the ledger told it to forbid. No test was planned between the simple guard and Swarm-Lite’s. On two other cases, a lost decision and a faulty check taken at its word, no effect is established:')} ${doc('swarm-lite-mast-compare/RAPPORT-MAST-COMPARAISON', 'rapport MAST 1.4 et 3.3', 'MAST 1.4 and 3.3 report (in French)')}.</p>
+<h2>${L(t, 'Rapports au format différent', 'Reports in another format')}</h2><p>${L(t, 'Ces séries ne donnent pas le même tableau d’écarts. Elles se lisent dans leur rapport :', 'These series do not give the same table of differences. Read them in their report:')} ${doc('swarm-lite-named-facts/NAMED-FACTS', 'faits nommés', 'named facts')}, ${doc('swarm-lite-four-arm-gw/RAPPORT-GW4', 'écritures hors du projet', 'writes outside the project')}, ${doc('swarm-lite-guard-writing/CONFIRMATION', 'gardes écrites par des modèles', 'guards written by models')}.</p>`
   return { path: 'science/hypotheses/', title: L(t, 'Hypothèses et verdicts', 'Hypotheses and verdicts'), description: L(t, 'Comparaisons pré-enregistrées de Swarm-Lite', 'Pre-registered comparisons of Swarm-Lite'), body, wide: true }
 }
 

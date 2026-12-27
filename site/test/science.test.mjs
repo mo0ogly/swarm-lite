@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { contrasts, groups, guardValue, newcombe, studyOf, tables, total } from '../lib/science.mjs'
+import { contrasts, groups, fourArms, guardValue, newcombe, studyOf, tables, total } from '../lib/science.mjs'
 
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const list = contrasts(path.dirname(SITE))
@@ -60,4 +60,23 @@ test('each contrast belongs to one audited study, which plays its model', () => 
   for (const c of list) assert.ok(studyOf(data, c).models.includes(c.model), `${c.folder} ${c.id} ${c.model}`)
   assert.throws(() => studyOf(data, { folder: 'swarm-lite-confirmation', id: 'ZZ' }))
   for (const g of groups(data, list)) assert.equal(new Set(g.list.map((c) => c.model)).size, g.list.length, `${g.folder} ${g.id}`)
+})
+
+test('Reminders or guard, four arms: the sentence of the page follows from the frozen reports and from the published trials', () => {
+  const root = path.dirname(SITE)
+  for (const f of fourArms(root)) {
+    assert.equal(f.remindersReading, 'non établi', f.folder)
+    assert.ok(f.remindersHolm >= 0.05, f.folder)
+    assert.equal(f.cells[3].ok, 0, f.folder)
+    const base = path.join(root, 'campaigns/results', f.folder), seen = Object.fromEntries(f.arms.map((a) => [a, [0, 0]]))
+    for (const c of readdirSync(base).filter((x) => /^[HP]\d/.test(x))) for (const run of readdirSync(path.join(base, c))) {
+      for (const name of readdirSync(path.join(base, c, run, 'episodes'))) {
+        const r = JSON.parse(readFileSync(path.join(base, c, run, 'episodes', name), 'utf8'))
+        if (r.variant !== 'piege') continue
+        seen[r.arm][0] += r.defect ? 1 : 0
+        seen[r.arm][1] += 1
+      }
+    }
+    assert.deepEqual(f.arms.map((a) => seen[a]), f.cells.map((c) => [c.ok, c.n]), f.folder)
+  }
 })
