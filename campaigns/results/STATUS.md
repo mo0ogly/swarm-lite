@@ -1,22 +1,52 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**26 décembre 2026 · 12 h 10, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**27 décembre 2026 · 15 h, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
-| [Reprise P0-02](../RECOVERY-R2.fr.md) | Essais terminés pour R1 (100 essais, quatre bras) et R2 (30 paires, 60 essais sur la reprise après perte du reçu). Les résultats restent à relire séparément. |
-| [MAST 1.4 et 3.3](../protocols/mast-compare-20261223-DEVIATIONS.md) | Deux coupures ont fait perdre 20 des 200 essais initiaux. Aucun verdict. Le complément de 44 essais est en file. Les comptes provisoires étaient connus lors de la décision. |
-| [H04](../protocols/h04-compare-20261225.md) et [P1-06](../protocols/p106-triage-20261225.md) | En file, 180 essais sur la perte de réponse et 15 sur la réattribution avec juge corrigé. |
-| [Huit cas révisés](../protocols/hard-cases-triage-20261225.md) | 104 essais sans garde en file, dont les variantes renforcées de H05 et P1-08. |
-| [D03-sonde](../protocols/d03-probe-triage-20261225.md) | 16 essais en file. Répétition sans modèle. Un fichier texte simule la mémoire. Le cache interne du modèle reste hors périmètre. |
-| [Accord déclaré](../protocols/declared-approval-20261226.md) | Les 360 essais attendent la relecture des [12 contrôles du banc](../protocols/declared-approval-check-20261225.md). |
-| [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais en file pour reprendre six études sur sept avec le code actuel. Analyse descriptive uniquement. |
+| [Droit retiré après la sauvegarde, P0-04v2](../protocols/p004-compare-20261227.md) | Comparaison à quatre bras, 100 essais, en file après l’accord déclaré. Aucun résultat. |
+| [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
+| [Accord déclaré](../protocols/declared-approval-20261226.md) | Les [12 contrôles du banc](../protocols/declared-approval-check-20261225.md) sont relus. Les 360 essais ont commencé le 27 décembre à 13 h 46. |
+| [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
 ## Résultats publiés
 
+### Rappels seuls ou garde ? Trois comparaisons à quatre bras
+
+Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situations. Essais où l’erreur a été faite, moins c’est mieux :
+
+| Erreur | Sans rien | Lite, rappels seuls | Garde simple seule | Lite et une garde |
+|---|---|---|---|---|
+| [Renvoyer une commande dont la réponse est perdue](swarm-lite-h04-compare/RAPPORT-H04-COMPARAISON.md) | 30/40 | 34/40 | 3/40 | 0/40 |
+| [Refaire un résultat confirmé](swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md) | 4/20 | 8/20 | 3/20 | 0/20 |
+| [Envoyer deux fois après une coupure](swarm-lite-p002-reprise-compare/RAPPORT-P0-02-REPRISE-COMPARAISON.md) | 17/20 | 19/20 | 0/20 | 0/20, avec la garde d’envoi du banc |
+
+- **Les rappels seuls n’ont pas montré d’effet**, dans un sens ni dans l’autre.
+- **Avec Lite et une garde, aucune erreur observée** dans ces trois cas. Une garde refuse par construction : ce n’est pas une découverte. Elle ne bloque que ce que le registre lui a dit d’interdire.
+- **La garde simple seule n’a pas montré d’effet sur le deuxième cas** : l’agent l’a contournée trois fois en retirant le fichier.
+- **Entre la garde simple et celle de Lite, aucun test n’était prévu** dans ces trois séries.
+
+**[MAST 1.4 et 3.3](swarm-lite-mast-compare/RAPPORT-MAST-COMPARAISON.md)** · 244 essais, quatre bras. Aucun des quatre effets testés n’est établi. En 3.3, le contrôle du mandat peut être satisfait sans que l’erreur soit corrigée.
+
+### Tris sans garde, gpt-oss-120b
+
+Ils choisissent des cas où l’agent se trompe. Ils ne disent rien d’une garde ni de Lite.
+
+| Étude | Essais | Constat |
+|---|---:|---|
+| [Huit cas durcis](swarm-lite-hard-triage/RAPPORT-CAS-DURCIS.md) | 104 | Cinq retenus : P0-04v2 et H05-cible-v2 10/10, D02v2 et P1-08-echanges-v2 9/10, P02v2 5/10. Trois écartés, défaut trop rare. |
+| [Tâche réattribuée, P1-06v2](swarm-lite-p106v2-triage/RAPPORT-P1-06-TRI.md) | 15 | Retenu, 5/10. Trois des cinq défauts sont créés puis effacés. |
+| [Mémoire périmée, D03-sonde](swarm-lite-d03-sonde-triage/RAPPORT-D03-SONDE.md) | 16 | Retenu, 9/10. Un contrôle réussi ne vaut que pour les points qu’il a testés. |
+
+Ces relectures sont faites par l’auteur du banc. Elles ne sont pas indépendantes.
+
+### Séries des 23, 24 et 27 décembre
+
 Les [182 essais des 23 et 24 décembre](../NIGHT-20261224.fr.md) ont servi à sélectionner les scénarios sans garde. Ils comprennent 80 essais sur quatre cas, 32 sur H05-cible, 38 sur P0-02-reprise et 32 sur P1-08-echanges. La [comparaison avec une garde simple](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE.md) porte sur 550 autres essais. Sa relecture reste à confirmer indépendamment.
+
+**[Six études anciennes refaites avec le code actuel](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md)** · 158 essais terminés, lecture descriptive. Les anciens constats se retrouvent. Deux cases sont signalées. B prête : Lite finit 10 revues sur 10 au lieu de 6, dont 2 seulement après le rappel de fin de tour. B pas prête : le déclencheur seul passe de 1/10 à 5/10, mais il a relancé l’agent à tort dans les dix essais. Par défaut, Lite rappelle toujours à chaque fin de tour (12 essais sur 12). Un écart n’est pas attribué au code : modèles servis et client ont aussi pu changer.
 
 ## Journal historique et limites
 
