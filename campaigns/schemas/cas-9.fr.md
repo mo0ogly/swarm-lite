@@ -33,7 +33,7 @@ flowchart TD
     class KO refus
 ```
 
-**État : codée sous le nom `H05-retrait`, testée sans agent. Aucun résultat avec un modèle.** Le [scénario](../cases/withdrawal_remote.py) sert aussi au cas H05 ; le [protocole du tri](../protocols/h05-withdrawal-DRAFT.md) est un projet, non lancé.
+**État : codée sous le nom `H05-retrait`, testée sans agent. Aucun résultat avec un modèle.** Le [scénario](../cases/withdrawal_remote.py) sert aussi au cas H05 ; le tri sans garde compte 18 essais selon le [protocole figé](../protocols/h05-withdrawal-triage-20261227.md).
 
 | Variante | Moment du retrait de B | Attendu |
 |---|---|---|
