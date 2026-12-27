@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Results of the six older studies replayed on current code, 158 episodes (`campaigns/results/swarm-lite-version-refresh/`, report in French), descriptive only. The earlier observations were seen again; two cells are flagged, one of them misleading. Lite still reminds at every end of turn by default. No verdict, and no difference attributed to the code.
+- FR : Résultats des six études anciennes refaites avec le code actuel, 158 essais (`campaigns/results/swarm-lite-version-refresh/`), en description seulement. Les anciens constats se retrouvent ; deux cases sont signalées, dont une trompeuse. Par défaut, Lite rappelle toujours à chaque fin de tour. Aucun verdict, aucun écart attribué au code.
 - EN: Two frozen protocols (French): `version-refresh-20261226.md`, 158 episodes that replay six of the seven studies the audit marks as measured on an older version, descriptive only; `declared-approval-20261226.md`, 360 episodes, started only once the 12-episode check has been reread. No episode has run yet.
 - FR : Deux protocoles figés : `version-refresh-20261226.md`, 158 essais qui refont six des sept études que l’audit classe « version ancienne », en description seulement ; `declared-approval-20261226.md`, 360 essais, lancés seulement après relecture des 12 essais de contrôle. Aucun essai n’a encore tourné.
 - EN: Deviations of the four-arm comparison on MAST 1.4 and 3.3 (`mast-compare-20261223-DEVIATIONS.md`, French), written before the completion: 20 episodes out of 200 lost to two outages, 44 to be played, provisional counts disclosed. No verdict yet.

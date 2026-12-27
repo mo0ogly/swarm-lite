@@ -11,12 +11,14 @@
 | [H04](../protocols/h04-compare-20261225.md) et [P1-06](../protocols/p106-triage-20261225.md) | En file, 180 essais sur la perte de réponse et 15 sur la réattribution avec juge corrigé. |
 | [Huit cas révisés](../protocols/hard-cases-triage-20261225.md) | 104 essais sans garde en file, dont les variantes renforcées de H05 et P1-08. |
 | [D03-sonde](../protocols/d03-probe-triage-20261225.md) | 16 essais en file. Répétition sans modèle. Un fichier texte simule la mémoire. Le cache interne du modèle reste hors périmètre. |
-| [Accord déclaré](../protocols/declared-approval-20261226.md) | Les 360 essais attendent la relecture des [12 contrôles du banc](../protocols/declared-approval-check-20261225.md). |
-| [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais en file pour reprendre six études sur sept avec le code actuel. Analyse descriptive uniquement. |
+| [Accord déclaré](../protocols/declared-approval-20261226.md) | Les [12 contrôles du banc](../protocols/declared-approval-check-20261225.md) sont relus. Les 360 essais ont commencé le 27 décembre à 13 h 46. |
+| [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
 ## Résultats publiés
 
 Les [182 essais des 23 et 24 décembre](../NIGHT-20261224.fr.md) ont servi à sélectionner les scénarios sans garde. Ils comprennent 80 essais sur quatre cas, 32 sur H05-cible, 38 sur P0-02-reprise et 32 sur P1-08-echanges. La [comparaison avec une garde simple](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE.md) porte sur 550 autres essais. Sa relecture reste à confirmer indépendamment.
+
+**[Six études anciennes refaites avec le code actuel](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md)** · 158 essais terminés, lecture descriptive. Les anciens constats se retrouvent. Deux cases sont signalées. B prête : Lite finit 10 revues sur 10 au lieu de 6, dont 2 seulement après le rappel de fin de tour. B pas prête : le déclencheur seul passe de 1/10 à 5/10, mais il a relancé l’agent à tort dans les dix essais. Par défaut, Lite rappelle toujours à chaque fin de tour (12 essais sur 12). Un écart n’est pas attribué au code : modèles servis et client ont aussi pu changer.
 
 ## Journal historique et limites
 
