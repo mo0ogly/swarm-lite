@@ -57,9 +57,9 @@ class Repository(unittest.TestCase):
         for c in self.data["cases"]:
             self.assertTrue(all((c["fr"], c["en"], c["situation"], c["missing"], c["does"]["fr"], c["does"]["en"])), c["id"])
 
-    def test_the_mandate_check_is_still_unmeasured(self):
-        """The site says so (lib/content.mjs): change that text when a series plays this arm."""
-        self.assertNotIn("litemandat", {e[0] for r in self.runs for e in r["episodes"]})
+    def test_the_mandate_check_is_measured_in_one_series_only(self):
+        """The site sums that series up (lib/content.mjs): review its text when another one plays this arm."""
+        self.assertEqual({"swarm-lite-mast-compare"}, {r["folder"] for r in self.runs if any(e[0] == "litemandat" for e in r["episodes"])})
 
     def test_the_number_of_mast_triages_is_the_one_told(self):
         """The page of the cases sums up four triages (lib/pages.mjs, ``cases``): review its text when one is added."""

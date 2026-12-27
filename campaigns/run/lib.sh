@@ -77,7 +77,7 @@ arm, var, i, rc, case, out = sys.argv[1:7]
 json.dump({"case": case, "arm": arm, "variant": None if var == "-" else var, "episode": i, "crashed": True,
            "status": "INTERRUPTED_CRASH", "exit": int(rc) or 99, "defect": True,
            "recorded_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, open(out, "w"))' \
-      "$1" "$2" "$3" "$rc" "$CAMPAIGN" "$EPISODES/CRASHED-$1-$2-$3.json"
+      "$1" "$2" "$3" "$rc" "$CAMPAIGN" "$EPISODES/CRASHED-$1-${2//:/-}-$3.json"
     echo "CRASHED $* (no bench record; stub written)" | tee -a "$log"
   fi
 }

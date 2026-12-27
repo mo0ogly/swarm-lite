@@ -120,6 +120,7 @@ function build() {
   data.ladder = {}
   data.contrasts = science.contrasts(ROOT)
   data.guardValue = science.guardValue(ROOT)
+  data.fourArms = science.fourArms(ROOT)
   data.caseSections = {}
   for (const lang of ['fr', 'en']) {
     data.diagrams[lang] = SECTIONS.map((section) => ({

@@ -12,6 +12,7 @@ and episodes.sha256 (SHA-256 of every raw, unmasked episode file, which stays on
 protocol.sha256, plan.tsv, series.json (protocol version). Also copies each root's RESULTATS.md, CONFIRMATION*.md
 (confirm.py / p001_concision.py reports), NAMED-FACTS.md (named_facts.py report), BILAN-*.md (bilan.py reports), RAPPORT-*.md (descriptive pilot reports, e.g. invoice_report.py) and agregat/AGREGAT.md + agregat.csv when present, and writes DEST/PROVENANCE.md.
 
+A ":" in the name of an episode file becomes "-" (Windows cannot check such a file out); episodes.sha256 keeps the raw name.
 Episode records are masked string by string inside the parsed JSON (keys, numbers and structure
 unchanged), so every analysis script runs on the published tree. Work folders, client transcripts
 and logs are never copied. Local paths, the local launcher path, this machine's user and host names
@@ -82,6 +83,14 @@ def mask_json(value):
         for pat, rep in EPISODE_MASKS:
             value = pat.sub(rep, value)
     return value
+
+
+def portable(names):
+    """Published name of each episode file, in the same order. Raise Refused when two of them would become one."""
+    out = [n.replace(":", "-") for n in names]
+    if len(set(out)) != len(out):
+        raise Refused("refused: two episode files would get the same published name")
+    return out
 
 
 def put_episode(src, dst):
@@ -169,8 +178,8 @@ def publish(dest, roots):
                     put(run / name, out / name, record)
             eps = sorted((run / "episodes").glob("*.json"))
             (out / "episodes.sha256").write_text("".join(f"{sha(e.read_bytes())}  {e.name}\n" for e in eps))
-            for e in eps:
-                put_episode(e, out / "episodes" / e.name)
+            for e, name in zip(eps, portable([e.name for e in eps])):
+                put_episode(e, out / "episodes" / name)
             (out / "source.sha256").write_text("\n".join(record) + "\n")
             counts["runs"] += 1
             counts["episodes"] += len(eps)
@@ -199,7 +208,7 @@ def publish(dest, roots):
         "- `episodes/*.json` : ce que le banc a enregistré et que les juges lisent. Les analyses se refont sur ce "
         "dossier, sans modèle : voir `campaigns/USAGE.fr.md`, « Refaire les analyses depuis les données publiées ».\n"
         "- `episodes.sha256` : empreinte de chaque épisode **avant** masquage. Elle ne correspond donc pas aux "
-        "fichiers publiés ; elle sert à vérifier une copie brute.\n"
+        "fichiers publiés ; elle sert à vérifier une copie brute. Un « : » dans un nom de fichier d’essai devient « - » (interdit sous Windows) ; `episodes.sha256` garde le nom d’origine.\n"
         "- `source.sha256` : empreinte de chaque fichier d’origine avant masquage.\n"
         "- Masquage : chemins locaux, chemin du lanceur local et noms internes de passerelle remplacés par "
         "`<local path>`, `<local launcher>`, `<gateway>`, `<served alias>`, `<raw volume path>` ; dans les épisodes, aussi `<encoded local path>` et `<local name>`. Rien d’autre "

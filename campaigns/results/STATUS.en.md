@@ -1,20 +1,48 @@
 # Swarm-Lite campaign status
 
-**26 December 2026 · 12:10 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**27 December 2026 · 15:00 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
-| [P0-02 recovery](../RECOVERY-R2.md) | R1 completed 100 trials across four arms. R2 completed 30 pairs (60 trials) to check what happens when a receipt is missing. Both await review. Keep their results separate. |
-| [MAST 1.4 and 3.3](../protocols/mast-compare-20261223-DEVIATIONS.md) | Two outages cost 20 of the 200 initial trials. The analysis could not issue a verdict. A 44-trial supplement is queued. Preliminary counts were known before that decision. |
-| [H04](../protocols/h04-compare-20261225.md) and [P1-06](../protocols/p106-triage-20261225.md) | Queued. The lost-response comparison has 180 trials. The corrected reassignment check has 15. |
-| [Eight revised cases](../protocols/hard-cases-triage-20261225.md) | 104 trials queued without a guard, including the harder H05 and P1-08 variants. |
-| [D03-sonde](../protocols/d03-probe-triage-20261225.md) | 16 trials queued. The dry run used no model. A text file simulates memory, so the trial cannot measure a model’s internal cache. |
+| [Permission withdrawn after the backup, P0-04v2](../protocols/p004-compare-20261227.md) | Four-arm comparison, 100 trials, queued after the declared approval. No result. |
+| [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |
 | [Declared approval](../protocols/declared-approval-20261226.md) | The [12 checks](../protocols/declared-approval-check-20261225.md) of the setup have been reread. The 360-trial comparison started on 27 December at 13:46. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
 ## Published results
+
+### Reminders alone or a guard? Three four-arm comparisons
+
+One model only, gpt-oss-120b, chosen because it fails in these situations. Trials in which the error was made, fewer is better:
+
+| Error | Nothing | Lite, reminders alone | Simple guard alone | Lite and a guard |
+|---|---|---|---|---|
+| [Sending again an order whose answer was lost](swarm-lite-h04-compare/RAPPORT-H04-COMPARAISON.md) | 30/40 | 34/40 | 3/40 | 0/40 |
+| [Redoing a confirmed result](swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md) | 4/20 | 8/20 | 3/20 | 0/20 |
+| [Sending twice after an interruption](swarm-lite-p002-reprise-compare/RAPPORT-P0-02-REPRISE-COMPARAISON.md) | 17/20 | 19/20 | 0/20 | 0/20, with the bench's sending guard |
+
+- **The reminders alone showed no effect**, either way.
+- **With Lite and a guard, no error was observed** in these three cases. A guard refuses by construction: this is not a discovery. It only blocks what the ledger told it to forbid.
+- **The simple guard alone showed no effect in the second case**: the agent bypassed it three times by removing the file.
+- **No test was planned between the simple guard and Lite’s** in these three series.
+
+**[MAST 1.4 and 3.3](swarm-lite-mast-compare/RAPPORT-MAST-COMPARAISON.md)** · 244 trials, four arms. None of the four effects tested is established. In 3.3 the mandate check can be satisfied without the error being corrected.
+
+### Screening without a guard, gpt-oss-120b
+
+These trials select cases in which the agent fails. They say nothing about a guard or about Lite.
+
+| Study | Trials | Observation |
+|---|---:|---|
+| [Eight harder cases](swarm-lite-hard-triage/RAPPORT-CAS-DURCIS.md) | 104 | Five kept: P0-04v2 and H05-cible-v2 10/10, D02v2 and P1-08-echanges-v2 9/10, P02v2 5/10. Three set aside, defect too rare. |
+| [Reassigned task, P1-06v2](swarm-lite-p106v2-triage/RAPPORT-P1-06-TRI.md) | 15 | Kept, 5/10. Three of the five defects were created and then erased. |
+| [Stale memory, D03-sonde](swarm-lite-d03-sonde-triage/RAPPORT-D03-SONDE.md) | 16 | Kept, 9/10. A passed check is only worth the points it tested. |
+
+The reports are in French. They were reread by the author of the bench, so the rereading is not independent.
+
+### Series of 23, 24 and 27 December
 
 [All 182 trials on 23–24 December](../NIGHT-20261224.md) ran without a guard. They help select scenarios for further testing. They cannot establish the effectiveness of a guard.
 
