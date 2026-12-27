@@ -36,6 +36,16 @@ class RootReports(unittest.TestCase):
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+class PortableNames(unittest.TestCase):
+    def test_no_published_file_has_a_name_that_windows_refuses(self):
+        """27 Dec 2026: 18 stubs named CRASHED-lite-1.4:piege-1.json stopped every Windows checkout."""
+        self.assertEqual(["CRASHED-lite-1.4-piege-1.json", "a.json"], publish_results.portable(["CRASHED-lite-1.4:piege-1.json", "a.json"]))
+        with self.assertRaises(publish_results.Refused):
+            publish_results.portable(["a:b.json", "a-b.json"])
+        listed = subprocess.run(["git", "ls-files", "-z"], cwd=Path(__file__).resolve().parents[1], capture_output=True, check=True).stdout.decode("utf-8")
+        self.assertEqual([], [n for n in listed.split("\0") if set(n) & set('<>:"|?*\\')])
+
+
 class WholeDestination(unittest.TestCase):
     def test_a_published_folder_is_never_dropped_silently(self):
         """20 Dec 2026 audit: publishing one root replaced the whole destination and removed the others."""
