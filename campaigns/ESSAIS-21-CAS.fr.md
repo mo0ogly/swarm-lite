@@ -30,6 +30,6 @@ Sources : [`case_bench.py`](cases/case_bench.py), [`mech_bench.py`](cases/mech_b
 
 **Une variante de D03**, vérifiée sans modèle, ajoutée le 25 décembre 2026 : [D03-sonde, le contrôle est bon mais la décision a changé](schemas/cas-7.fr.md#d03-sonde--le-contrôle-est-bon-la-décision-a-changé).
 
-**Quatre variantes reportées**, ni codées ni essayées : [retrait, mémoire, réponse tardive, remboursement](schemas/cas-9.fr.md).
+**Retrait du mandat pendant le travail**, codé et testé sans agent, et **trois variantes reportées**, ni codées ni essayées : [retrait, mémoire, réponse tardive, remboursement](schemas/cas-9.fr.md).
 
 Les schémas sont répartis sur plusieurs pages, car GitHub n’en affiche que quelques-uns par page.

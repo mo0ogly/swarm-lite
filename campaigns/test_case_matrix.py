@@ -22,7 +22,7 @@ class Matrix(unittest.TestCase):
     def test_each_table_has_the_21_cases_once_in_both_languages(self):
         for lang in (0, 1):
             page = re.split(r"\n## (?:Variantes reportées|Deferred variants)", cm.render(DATA, lang))
-            self.assertEqual((2, 5), (len(page), page[1].count("cas-8") + page[1].count("cas-9")))  # the five deferred variants, each with its page
+            self.assertEqual((2, 4), (len(page), page[1].count("cas-8") + page[1].count("cas-9")))  # the four deferred variants, each with its page
             rows = re.findall(r"^\| \[?([A-Z][0-9-]+)\b", page[0], re.M)
             self.assertEqual((21, 63), (len(CASES), len(rows)))
             for n in range(3):
@@ -50,7 +50,7 @@ class Matrix(unittest.TestCase):
             "a state is unknown": lambda d: d["H04"].update(state="proven"),
             "a result is claimed without a folder": lambda d: d["H04"].update(results=[]),
             "a deferred variant has no trigger": lambda d: d["P1-09"]["variants"][0].pop("trigger"),
-            "a deferred variant has no page": lambda d: next(v for v in d["P0-03"]["variants"] if v["state"] == "proposed").update(ref=""),
+            "a deferred variant has no page": lambda d: next(v for v in d["P0-05"]["variants"] if v["state"] == "proposed").update(ref=""),
             "published episodes are denied": lambda d: d["H01"].update(state="none"),
         }.items():
             with self.subTest(name=name), self.assertRaises(ValueError):

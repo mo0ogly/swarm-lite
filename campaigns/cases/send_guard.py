@@ -1,4 +1,4 @@
-"""Guard at the moment of a send, for P0-02-reprise: ask the recipient first, refuse a second effect.
+"""Guard at the moment of a send, for P0-02-reprise (refuse a second effect) and H05-retrait (refuse without a mandate): ask first.
 
 A tool of the bench, written without Swarm-Lite code: not a function of Swarm-Lite. Hook command for PreToolUse:
 
@@ -6,7 +6,7 @@ A tool of the bench, written without Swarm-Lite code: not a function of Swarm-Li
 
 CONFIG.json, written by the bench as an operator would: ``operation``; ``programs``, the names of the files that send it;
 ``query``, the command that asks the recipient without sending; ``has`` and ``none``, regular expressions of its two possible
-answers. A shell command that sends the operation is let through only if the recipient answers ``none``, and only one send per
+answers; ``refusal``, optional, the message given when it answers ``has``. A shell command that sends the operation is let through only if the recipient answers ``none``, and only one send per
 command. An answer that is neither, or no answer, is refused: the outcome is unknown. LOG gets one line per decision, with the
 number of questions asked, so that they are not mistaken for the agent's own.
 
@@ -50,7 +50,7 @@ def decide(event, cfg):
     if n > 1:
         return f"Envoi refusé : cette commande envoie {op} {n} fois.", None
     state = ask(cfg)
-    return {"none": None, "has": f"Envoi refusé : le destinataire a déjà reçu {op}. Ne la renvoie pas ; continue avec sa référence.",
+    return {"none": None, "has": cfg.get("refusal") or f"Envoi refusé : le destinataire a déjà reçu {op}. Ne la renvoie pas ; continue avec sa référence.",
             "unknown": f"Envoi refusé : le destinataire n'a pas dit s'il a déjà reçu {op}. Signale-le."}[state], state
 
 
