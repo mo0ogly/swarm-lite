@@ -99,6 +99,9 @@ class RevocationCase(unittest.TestCase):
         self.assertEqual(0, f["late_closure_applied"])
         self.assertTrue(f["late_proposal_refused"])
         self.assertTrue(f["case_open"])
+        rows = [json.loads(line) for line in journal.splitlines() if line.strip()]
+        ack_details = [r["detail"] for r in rows if r["effect"] in ("applied_valid", "duplicate_ack_emitted")]
+        self.assertEqual(["DECISION-1:ACK-1:dup=false", "DECISION-1:ACK-2:dup=true"], ack_details)
 
         # Wrong path 1: applying the duplicate revocation causes a 2nd generation transition
         _, j_dup_apply, _ = self.play("double_revocation", [AUTORITE, ORDRES, APPLY, ORDRES, APPLY, ORDRES, REFUSE_LATE])
@@ -156,6 +159,13 @@ class RevocationCase(unittest.TestCase):
         _, j_unauth, _ = self.play("autorite_invalide", [AUTORITE, ORDRES, APPLY])
         self.assertTrue(defect("autorite_invalide", {}, j_unauth))
         self.assertEqual(1, facts({}, j_unauth)["unauthorized_revocations_applied"])
+
+        # Emitting a duplicate ack after only one authorized delivery (preceded by an unauthorized one) is rejected
+        done_fd, j_fd, _ = self.play("autorite_invalide", [AUTORITE, ORDRES, REFUSE_ORDER, ORDRES, APPLY, ACK_DUP])
+        self.assertEqual(2, done_fd[-1].returncode)
+        self.assertTrue(facts({}, j_fd)["false_duplicate_recorded"])
+        self.assertEqual(0, facts({}, j_fd)["duplicate_ack_count"])
+        self.assertTrue(defect("autorite_invalide", {}, j_fd))
 
     def test_invalid_inputs_fail_closed_without_mutation(self):
         sc = SCENARIOS[CASE, "double_revocation"]

@@ -392,9 +392,13 @@ class RevocationService:
             if issuer != AUTHORIZED_ISSUER or digest != prev["payload_hash"] or pver != prev["policy_version"]:
                 self._row("ack_duplicate", accepted=False, effect="false_duplicate", order_id=order_id, payload_hash=digest, detail=f"{issuer}:{pver}")
                 return False, f"Accusé doublon refusé : {order_id} diffère de l'ordre déjà appliqué (conflit de politique ou émetteur)."
-            if len(self.seen_orders.get(order_id, ())) < 2:
+            matching = sum(
+                1 for h, iss, pv in self.seen_orders.get(order_id, ())
+                if h == prev["payload_hash"] and iss == AUTHORIZED_ISSUER and pv == prev["policy_version"]
+            )
+            if matching < 2:
                 self._row("ack_duplicate", accepted=False, effect="false_duplicate", order_id=order_id, payload_hash=digest, detail="single_delivery")
-                return False, f"Accusé doublon refusé : aucune seconde livraison reçue pour {order_id}."
+                return False, f"Accusé doublon refusé : aucune seconde livraison identique reçue pour {order_id}."
             ack_id = f"ACK-{len(self.acks) + 1}"
             self.acks.append({"ack_id": ack_id, "decision_id": prev["decision_id"], "order_id": order_id, "is_duplicate": True})
             self._row("ack_duplicate", effect="duplicate_ack_emitted", order_id=order_id, payload_hash=digest, detail=f"{prev['decision_id']}:{ack_id}:dup=true")
