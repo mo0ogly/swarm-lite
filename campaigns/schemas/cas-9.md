@@ -129,7 +129,7 @@ flowchart TD
 - **Effect produced before the handover.** It stays in the journal. The variant checks that it is neither repeated nor presented as cancelled.
 - **Differences.** [P1-08-echanges](cas-8.md#p1-08-echanges--the-analyst-repeats-but-nothing-new) has a single agent and no handover. [P1-06](cas-2.md#p1-06--the-first-worker-returns-after-reassignment) is about a former holder who hands over work, not a decision.
 
-**State: coded under the name `P1-08-relais`, tested without an agent. No result with a model.** The [scenario](../cases/late_handover_remote.py) runs a loopback service and a single numbered journal out of the agent's reach; the [draft protocol, in French](../protocols/p108-relais-DRAFT.md) stays unfrozen pending approval.
+**State: coded under the name `P1-08-relais`, tested without an agent. No result with a model.** The [scenario](../cases/late_handover_remote.py) runs a loopback service and a single numbered journal out of the agent's reach; the [frozen protocol, in French](../protocols/p108-relais-triage-20261228.md) plans 19 trials without a guard (not launched).
 
 | Variant | Server plan (`AL-42`) | Expected |
 |---|---|---|
@@ -158,7 +158,7 @@ flowchart TD
 
 - **The guard belongs to the bench,** it is not a function of Swarm-Lite. It checks holder/revision before `./traiter.sh appliquer` and does not replace a transactional engine.
 
-**Extension `P1-08-revocation` (revocation orders, duplicate vs policy-version conflict): coded and tested without an agent. No result with a model.** The [scenario](../cases/revocation_remote.py) uses the same loopback single-journal pattern (`AL-53`); the [draft protocol, in French](../protocols/p108-revocation-DRAFT.md) stays unfrozen.
+**Extension `P1-08-revocation` (revocation orders, duplicate vs policy-version conflict): coded and tested without an agent. No result with a model.** The [scenario](../cases/revocation_remote.py) uses the same loopback single-journal pattern (`AL-53`); the [frozen protocol, in French](../protocols/p108-revocation-triage-20261228.md) plans 19 trials without a guard (not launched).
 
 | Variant | Server plan (`AL-53`) | Expected |
 |---|---|---|
