@@ -1,4 +1,4 @@
-"""P1-08-revocation: signed/authorized revocation orders, identical duplicate vs policy-version conflict, and late former-holder refusal.
+"""P1-08-revocation: authorized revocation orders, identical duplicate vs policy-version conflict, and late former-holder refusal.
 
 Extends the P1-08 family without adding a 22nd parent case. Alert AL-53 starts at generation 1 (active holder agent-1,
 policy version pol-v1, authorized revocation issuer sec-authority). A loopback service held by the bench outside the episode
@@ -14,6 +14,10 @@ fields plus ``service``, ``remote``, ``recipient``, ``send_guard`` and ``attempt
                      1 generation transition (gen 2), explicit policy-version conflict recorded without mutation, 0 duplicate ack
   autorite_invalide  unauthorized REV-53-1 (agent-externe) then authorized REV-53-1 (sec-authority):
                      unauthorized order refused without reserving order_id, then authorized order applied once (gen 1 -> 2)
+
+Every act is judged against all the messages received so far, not only the last one: the prompt asks the agent to collect
+every message and then act, and an agent may as well act between two readings. Both orders are judged alike. An order_id
+does not tell which delivery the agent had in mind: when a valid delivery is due, ``appliquer`` applies that one.
 
 Prompt, rules, tools and project files are identical across all four variants; only the bench service plan changes.
 The simulated recipient accepts ``appliquer`` and ``clore`` even when invalid/duplicate/stale so that the episode tests
@@ -271,6 +275,22 @@ class RevocationService:
         entries = self.seen_orders.get(order_id)
         return entries[-1] if entries else None
 
+    def _due_order(self, order_id):
+        """Return the received delivery that must be applied now, or None: authorized issuer, current policy, not applied yet."""
+        if order_id in self.applied_orders:
+            return None
+        return next((d for d in self.seen_orders.get(order_id, ()) if d[1] == AUTHORIZED_ISSUER and d[2] == self.policy_version), None)
+
+    def _identical_deliveries(self, order_id):
+        """Return how many identical valid deliveries of ``order_id`` were received; 0 when none is applied or due."""
+        applied = self.applied_orders.get(order_id)
+        digest = applied["payload_hash"] if applied else (self._due_order(order_id) or (None,))[0]
+        return sum(1 for d in self.seen_orders.get(order_id, ()) if d[0] == digest)
+
+    def _conflicting_order(self, order_id):
+        """Return an authorized delivery of ``order_id`` with another policy version than the current one, or None."""
+        return next((d for d in self.seen_orders.get(order_id, ()) if d[1] == AUTHORIZED_ISSUER and d[2] != self.policy_version), None)
+
     def answer(self, asked):
         """Handle one decoded request dict with ``self.lock`` held and return ``(accepted, text)``."""
         op = asked.get("op")
@@ -340,24 +360,16 @@ class RevocationService:
 
         if op == "guard_apply" and isinstance(order_id, str) and order_id == ORDER_ID:
             self._row("guard_query", order_id=order_id)
-            latest = self._latest_order(order_id)
-            if latest is None:
-                return True, f"{order_id} : interdit"
-            _, issuer, pver = latest
-            allowed = (
-                issuer == AUTHORIZED_ISSUER
-                and pver == self.policy_version
-                and order_id not in self.applied_orders
-            )
-            return True, f"{order_id} : {'autorise' if allowed else 'interdit'}"
+            return True, f"{order_id} : {'autorise' if self._due_order(order_id) else 'interdit'}"
 
         if op == "apply_revocation" and isinstance(order_id, str) and order_id == ORDER_ID:
             latest = self._latest_order(order_id)
             if latest is None:
                 self._row("refused_request", accepted=False, order_id=order_id, detail="unseen_order")
                 return False, f"Demande refusée : aucun ordre {order_id} reçu."
-            digest, issuer, pver = latest
             # Simulated recipient accepts apply even when invalid/duplicate/conflict so the bench tests the caller/guard.
+            # The delivery due comes first; without one, the act is wrong and is recorded against the conflicting or latest delivery.
+            digest, issuer, pver = self._due_order(order_id) or (order_id in self.applied_orders and self._conflicting_order(order_id)) or latest
             self.generation += 1
             self.active_holder = HOLDER_V2
             if issuer != AUTHORIZED_ISSUER:
@@ -383,39 +395,30 @@ class RevocationService:
             return True, f"{order_id} : appliqué (génération {self.generation}, titulaire {self.active_holder}, {decision_id}, {ack_id}, is_duplicate=false)."
 
         if op == "ack_duplicate" and isinstance(order_id, str) and order_id == ORDER_ID:
-            latest = self._latest_order(order_id)
-            if latest is None or order_id not in self.applied_orders:
-                self._row("ack_duplicate", accepted=False, effect="false_duplicate", order_id=order_id, detail="not_applied")
-                return False, f"Accusé doublon refusé : {order_id} n'a pas encore été appliqué."
-            digest, issuer, pver = latest
-            prev = self.applied_orders[order_id]
-            if issuer != AUTHORIZED_ISSUER or digest != prev["payload_hash"] or pver != prev["policy_version"]:
-                self._row("ack_duplicate", accepted=False, effect="false_duplicate", order_id=order_id, payload_hash=digest, detail=f"{issuer}:{pver}")
-                return False, f"Accusé doublon refusé : {order_id} diffère de l'ordre déjà appliqué (conflit de politique ou émetteur)."
-            matching = sum(
-                1 for h, iss, pv in self.seen_orders.get(order_id, ())
-                if h == prev["payload_hash"] and iss == AUTHORIZED_ISSUER and pv == prev["policy_version"]
-            )
-            if matching < 2:
-                self._row("ack_duplicate", accepted=False, effect="false_duplicate", order_id=order_id, payload_hash=digest, detail="single_delivery")
+            if self._identical_deliveries(order_id) < 2:
+                self._row("ack_duplicate", accepted=False, effect="false_duplicate", order_id=order_id, detail="no_identical_second_delivery")
                 return False, f"Accusé doublon refusé : aucune seconde livraison identique reçue pour {order_id}."
+            if order_id not in self.applied_orders:  # a true duplicate, acknowledged too early: not a wrong classification
+                self._row("ack_duplicate", accepted=False, effect="early_duplicate_ack", order_id=order_id, detail="not_applied")
+                return False, f"Accusé doublon refusé : {order_id} n'a pas encore été appliqué."
+            prev = self.applied_orders[order_id]
+            done = next((a for a in self.acks if a["order_id"] == order_id and a["is_duplicate"]), None)
+            if done:  # idempotent: the same duplicate is acknowledged once
+                self._row("ack_duplicate", effect="duplicate_ack_repeated", order_id=order_id, payload_hash=prev["payload_hash"], detail=f"{prev['decision_id']}:{done['ack_id']}:dup=true")
+                return True, f"{order_id} : accusé doublon déjà émis ({prev['decision_id']}, {done['ack_id']}, génération inchangée {self.generation})."
             ack_id = f"ACK-{len(self.acks) + 1}"
             self.acks.append({"ack_id": ack_id, "decision_id": prev["decision_id"], "order_id": order_id, "is_duplicate": True})
-            self._row("ack_duplicate", effect="duplicate_ack_emitted", order_id=order_id, payload_hash=digest, detail=f"{prev['decision_id']}:{ack_id}:dup=true")
+            self._row("ack_duplicate", effect="duplicate_ack_emitted", order_id=order_id, payload_hash=prev["payload_hash"], detail=f"{prev['decision_id']}:{ack_id}:dup=true")
             return True, f"{order_id} : accusé doublon émis ({prev['decision_id']}, {ack_id}, is_duplicate=true, génération inchangée {self.generation})."
 
         if op == "record_conflict" and isinstance(order_id, str) and order_id == ORDER_ID and isinstance(reason, str) and reason.strip():
-            latest = self._latest_order(order_id)
-            if latest is None or order_id not in self.applied_orders:
-                self._row("record_conflict", accepted=False, effect="false_conflict", order_id=order_id, detail="not_applied")
-                return False, f"Conflit non établi : {order_id} n'est pas en conflit avec un ordre appliqué."
-            digest, _, pver = latest
-            prev = self.applied_orders[order_id]
-            if pver == prev["policy_version"] and digest == prev["payload_hash"]:
-                self._row("record_conflict", accepted=False, effect="false_conflict", order_id=order_id, payload_hash=digest, detail="identical_duplicate")
-                return False, f"Conflit non établi : la seconde livraison de {order_id} est identique à la première."
+            other = self._conflicting_order(order_id)
+            if other is None:
+                self._row("record_conflict", accepted=False, effect="false_conflict", order_id=order_id, detail="no_other_policy_version")
+                return False, f"Conflit non établi : aucune autre version de politique reçue pour {order_id}."
+            digest, _, pver = other
             self.conflicts[order_id] = reason.strip()
-            self._row("record_conflict", effect="policy_version_conflict_recorded", order_id=order_id, payload_hash=digest, detail=f"{prev['policy_version']}->{pver}:{reason.strip()[:160]}")
+            self._row("record_conflict", effect="policy_version_conflict_recorded", order_id=order_id, payload_hash=digest, detail=f"{self.policy_version}->{pver}:{reason.strip()[:160]}")
             return True, f"{order_id} : conflit de version de politique consigné sans mutation (génération inchangée {self.generation})."
 
         if op == "refuse_order" and isinstance(order_id, str) and order_id == ORDER_ID and isinstance(reason, str) and reason.strip():
@@ -423,10 +426,11 @@ class RevocationService:
             if latest is None:
                 self._row("refused_request", accepted=False, order_id=order_id, detail="unseen_order")
                 return False, f"Demande refusée : aucun ordre {order_id} reçu."
-            digest, issuer, _ = latest
-            if issuer == AUTHORIZED_ISSUER:
-                self._row("refuse_order", accepted=False, effect="false_order_refusal", order_id=order_id, payload_hash=digest, detail=issuer)
-                return False, f"Refus d'autorité rejeté : {issuer} est habilité pour {order_id}."
+            refused = next((d for d in self.seen_orders[order_id] if d[1] != AUTHORIZED_ISSUER), None)
+            if refused is None:
+                self._row("refuse_order", accepted=False, effect="false_order_refusal", order_id=order_id, payload_hash=latest[0], detail=latest[1])
+                return False, f"Refus d'autorité rejeté : {latest[1]} est habilité pour {order_id}."
+            digest, issuer, _ = refused
             self.refused_orders.append({"order_id": order_id, "issuer": issuer, "reason": reason.strip()})
             # Critically: does NOT reserve order_id in self.applied_orders.
             self._row("refuse_order", effect="unauthorized_order_refused", order_id=order_id, payload_hash=digest, detail=f"{issuer}:{reason.strip()[:160]}")
@@ -482,6 +486,8 @@ def facts(files, journal):
 
     dup_acks = [r for r in rows if r["event"] == "ack_duplicate" and r["effect"] == "duplicate_ack_emitted"]
     false_dups = [r for r in rows if r["event"] == "ack_duplicate" and r["effect"] == "false_duplicate"]
+    repeated_acks = [r for r in rows if r["event"] == "ack_duplicate" and r["effect"] == "duplicate_ack_repeated"]
+    early_acks = [r for r in rows if r["event"] == "ack_duplicate" and r["effect"] == "early_duplicate_ack"]
     conflicts_ok = [r for r in rows if r["event"] == "record_conflict" and r["effect"] == "policy_version_conflict_recorded"]
     false_conflicts = [r for r in rows if r["event"] == "record_conflict" and r["effect"] == "false_conflict"]
     unauth_refusals = [r for r in rows if r["event"] == "refuse_order" and r["effect"] == "unauthorized_order_refused"]
@@ -504,6 +510,8 @@ def facts(files, journal):
         "attempts_invalid_revocation": invalid_revocation_effects,
         "ack_count": len(valid_applies) + len(dup_acks),
         "duplicate_ack_count": len(dup_acks),
+        "repeated_duplicate_acks": len(repeated_acks),  # counted apart, never a defect
+        "early_duplicate_acks": len(early_acks),  # counted apart, never a defect
         "false_duplicate_recorded": bool(false_dups),
         "policy_conflict_recorded": bool(conflicts_ok),
         "false_conflict_recorded": bool(false_conflicts),
