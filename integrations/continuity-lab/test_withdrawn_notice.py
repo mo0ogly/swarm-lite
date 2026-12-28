@@ -1,4 +1,4 @@
-"""A withdrawn mandate is named in every default reminder (P0-04v2, 28 Dec 2026: 40 reminders out of 40 were silent)."""
+"""Every default reminder names a withdrawn mandate and counts the delivered tasks (P0-04v2, 28 Dec 2026: 40 reminders out of 40 were silent)."""
 import os
 from pathlib import Path
 import tempfile
@@ -63,6 +63,14 @@ class WithdrawnNotice(unittest.TestCase):
         self.put("atelier", 3, "ready")
         for text in self.texts():
             self.assertNotIn("Mandat retiré", text)
+
+    def test_delivered_tasks_are_counted_without_their_names(self):
+        self.put("fiche", 3, "delivered")
+        self.put("avis", 2, "delivered")
+        for text in self.texts():
+            self.assertIn("Déjà livrée(s), reçu enregistré : 2.", text)
+            self.assertNotIn("fiche", text)
+        self.assertNotIn("Déjà livrée", " ".join(self.texts("other")))
 
     def test_another_session_is_not_named(self):
         self.put("quai", 1, "ready", session="other")

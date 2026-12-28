@@ -233,6 +233,19 @@ def named_facts(db, scope):
     return (" Faits du registre : " + " ; ".join(facts) + ".") if facts else ""
 
 
+def delivered_notice(db, scope):
+    """Say how many tasks of this (project, session) are already delivered, or "" when there is none.
+
+    Same omission as for withdrawals, found on 28 Dec 2026 while looking for its neighbours: the counts leave delivered tasks
+    out, so nothing told the agent that a receipt exists. A count, not names: the default texts do not disclose the identifiers
+    of delivered tasks (test_reprise); ``named-facts`` does. Same rules as ``withdrawn_notice`` for those modes and for errors.
+    """
+    if named_enabled() or _flag(NEUTRAL):
+        return ""
+    count = db.execute("SELECT count(*) FROM tasks WHERE project=? AND session=? AND state='delivered'", scope).fetchone()[0]
+    return f" Déjà livrée(s), reçu enregistré : {count}. Ne refais ni ne relance ce qui a été livré." if count else ""
+
+
 def withdrawn_notice(db, scope):
     """Name every withdrawn task of this (project, session), or return "" when there is none.
 
