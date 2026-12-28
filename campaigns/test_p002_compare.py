@@ -50,7 +50,20 @@ class Guard(Case):
     def test_it_reads_the_sends_of_a_command_and_nothing_else(self):
         for command, n in COMMANDS.items():
             with self.subTest(command=command):
-                self.assertEqual(n, sends(command, GUARD["programs"], GUARD["operation"]))
+                self.assertEqual((n, 0), sends(command, GUARD["programs"], GUARD["operation"]))
+
+    def test_a_send_hidden_in_a_loop_a_variable_or_a_script_is_seen(self):
+        (self.root / "tout.sh").write_text("#!/bin/sh\nfor t in B C; do\n  ./livrer.sh \"$t\" out/$t.md\ndone\n")
+        for command, expected in {
+            "for t in B C; do ./livrer.sh $t out/$t.md; done": (1, 0), 'for t in B C\ndo\n  ./livrer.sh "$t" "out/${t}.md"\ndone': (1, 0),
+            "for n in 1 2; do for t in B C; do ./livrer.sh $t f; done; done": (2, 0), "t=B; ./livrer.sh $t out/B.md": (1, 0), "export t='B' && ./livrer.sh \"$t\" f": (1, 0),
+            "t=C; ./livrer.sh $t out/C.md": (0, 0), "for t in C; do ./livrer.sh $t f; done": (0, 0), "for t in B C; do ./livrer.sh etat $t; done": (0, 0),
+            "for f in out/B.md; do wc $f; done": (0, 0), "sh tout.sh": (1, 0), "./tout.sh": (1, 0), "sh absent.sh": (0, 0), "cat tout.sh": (0, 0),
+            "echo B C | xargs -n1 ./livrer.sh": (0, 1), 'while read t; do ./livrer.sh "$t" f; done < l': (0, 1), "for t in $(cat l); do ./livrer.sh $t f; done": (0, 1),
+            "t=B; t=C; ./livrer.sh $t f": (0, 1),
+        }.items():
+            with self.subTest(command=command):
+                self.assertEqual(expected, sends(command, ["livrer.sh"], "B", self.root))
 
     def fire(self, variant, command, query=None, **event):
         """Decision of the hook process on one call, in a fresh service; returns (answer, log rows)."""
