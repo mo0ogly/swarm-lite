@@ -57,8 +57,9 @@ python -m swarm_lite.verified_send run envoi.json CMD-42
 
 ## Deux appels en même temps, ou un appel interrompu
 
-- Deux appels n'obtiennent jamais le même numéro : un seul envoie, l'autre est suspendu.
-- Un appel peut avoir noté sa tentative sans l'avoir encore envoyée. Si un second appel ferme ce numéro puis envoie le suivant, **c'est le destinataire qui arrête le premier**, en refusant le numéro fermé. Sans ce refus, il y a deux effets.
+- Deux appels n'obtiennent jamais le même numéro. Pour un même numéro, un seul envoie, l'autre est suspendu.
+- **Deux programmes d'envoi peuvent quand même démarrer, avec des numéros successifs.** Exemple : un premier appel a noté la tentative 1 sans l'avoir encore envoyée ; un second ferme la 1, puis envoie la 2. La 1 peut partir ensuite. **C'est le destinataire qui l'arrête**, en refusant le numéro fermé. Sans ce refus, il y a deux effets.
+- Le numéro est donc obligatoire dans `send` et `close`. Seul `"close": null` permet de l'omettre : après une tentative sans effet visible, aucun autre envoi n'a alors lieu.
 - Une tentative notée puis interrompue compte comme envoyée. Le journal ne peut pas savoir si le programme avait démarré.
 
 ## Réponses

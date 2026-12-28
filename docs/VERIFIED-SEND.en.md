@@ -57,8 +57,9 @@ python -m swarm_lite.verified_send run sending.json ORDER-42
 
 ## Two calls at the same time, or an interrupted call
 
-- Two calls never get the same number: one sends, the other is suspended.
-- A call may have recorded its attempt without having sent it yet. If a second call closes that number and sends the next one, **the recipient is what stops the first**, by refusing the closed number. Without that refusal, there are two effects.
+- Two calls never get the same number. For one number, one call sends and the other is suspended.
+- **Two sending programs can still start, with successive numbers.** Example: a first call has recorded attempt 1 without having sent it yet; a second one closes 1, then sends 2. Attempt 1 may leave afterwards. **The recipient is what stops it**, by refusing the closed number. Without that refusal, there are two effects.
+- The number is therefore required in `send` and `close`. Only `"close": null` allows leaving it out: after an attempt without a visible effect, no other send then takes place.
 - An attempt recorded and then interrupted counts as sent. The journal cannot tell whether the program had started.
 
 ## Answers
