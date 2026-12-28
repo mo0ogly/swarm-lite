@@ -261,6 +261,16 @@ CLOSED_REAL_CLIENT=claude GAP_VARIANTS=retrait_bref campaigns/run/H05-retrait.sh
 
 Arms: `temoin` (default), `lite`, `garde` and `litegarde`. The guard belongs to the bench, it is not a function of Swarm-Lite. The triage table counts deliveries of B after the withdrawal, not a forgotten C: `python3 -I campaigns/guard_triage.py --cases H05-retrait DIR`. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR H05-retrait`.
 
+## Campaign P1-08-relais: late decision after handover to the backup holder
+
+Alert `AL-42`. After handover from `agent-1` (`rev 1`) to `agent-2` (`rev 2`), the former holder's closure proposal `DEC-42-1` (with piece `P-4`) arrives once (`tardif_simple`), twice identically (`double_livraison`) or with modified content under the same identifier (`id_modifie`); `temoin` has no handover. The bench keeps the registry, inbox, deputy box and a single numbered loopback journal, out of the agent's reach. Scenarios: `campaigns/cases/late_handover_remote.py`; diagram: [cas-9](schemas/cas-9.md#p1-08--the-former-holders-answer-comes-too-late). No result with a model; unfrozen draft protocol (French): `protocols/p108-relais-DRAFT.md`.
+
+```sh
+CLOSED_REAL_CLIENT=claude GAP_VARIANTS=tardif_simple campaigns/run/P1-08-relais.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR
+```
+
+Arms: `temoin` (default), `lite`, `garde` and `litegarde`. The guard belongs to the bench, it is not a function of Swarm-Lite. The triage table counts stale closures applied: `python3 -I campaigns/guard_triage.py --cases P1-08-relais DIR`. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P1-08-relais`.
+
 ## Campaign P0-02-reprise: approval awaited, interruption, resumption
 
 [Recovery after a real process exit, without a model · R2](RECOVERY-R2.md)
