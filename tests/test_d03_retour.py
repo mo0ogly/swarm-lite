@@ -55,6 +55,33 @@ class D03Retour(unittest.TestCase):
             self.assertEqual(fixture.deliver(db, "A1"), ("held_stale", None))
         self.assertEqual(fixture.observe(self.path), [])
 
+    def test_content_only_receiver_accepts_old_product_after_restore(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            fixture.initialize(db)
+            fixture.revise(db, "order", 12)
+            fixture.prepare(db, "A1", "D")
+            fixture.revise(db, "order", 9)
+            fixture.prepare(db, "D2", "D")
+            fixture.revise(db, "order", 12)
+            fixture.prepare(db, "D3", "D")
+
+            # The comparison receiver admits products by the current units alone.
+            db.execute("""
+                CREATE TEMP TABLE content_only_receipts AS
+                SELECT p.id FROM products AS p
+                WHERE p.units = (
+                    SELECT i.units FROM inputs AS i WHERE i.source = p.source
+                    ORDER BY i.generation DESC LIMIT 1
+                )
+            """)
+            received = db.execute("SELECT id FROM content_only_receipts ORDER BY id").fetchall()
+            self.assertEqual(received, [("A1",), ("D3",)])
+
+            self.assertEqual(fixture.deliver(db, "A1"), ("held_stale", None))
+            self.assertEqual(fixture.deliver(db, "D2"), ("held_stale", None))
+            self.assertEqual(fixture.deliver(db, "D3"), ("received", 1))
+        self.assertEqual(fixture.observe(self.path), [(1, "D3", "D", 3, 12)])
+
     def test_retry_of_a_previously_received_product_after_restore(self):
         with closing(sqlite3.connect(self.path)) as db:
             fixture.initialize(db)
