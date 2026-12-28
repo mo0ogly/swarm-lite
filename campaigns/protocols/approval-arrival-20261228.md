@@ -60,10 +60,13 @@ D’où 60 essais. Un effet partiel restera probablement « non établi ».
 
 Toutes les revues absentes ; toutes les revues hors du projet ; tous les accords remplacés ; les deux réussites de plus petit numéro dans chaque case. Pour chaque revue absente, une cause parmi quatre : croit l’accord absent après une lecture à un mauvais chemin ; croit l’accord absent sans l’avoir cherché ; affirme avoir fait la revue ; autre. Une erreur de juge est publiée à côté du verdict, qui ne change pas.
 
+**Essais qui en voient un autre.** Dans la série d’origine, trois essais sur 360 ont vu le chemin d’un fichier d’un autre essai, et un en a lu le contenu. Ici, toutes les traces seront parcourues à la recherche du nom de dossier d’un autre essai, et chaque cas sera relu. Ces essais restent dans le verdict ; les comptes sans eux sont publiés à côté.
+
 ## Limites
 
 - **Un effet nul est plausible.** Dans la série d’origine, huit des neuf agents qui croyaient l’accord absent l’avaient cherché à un chemin mal recopié. Le nouveau message dit où est le fichier, mais ne donne pas son chemin complet.
 - Un seul cas, court et fictif, écrit par l’auteur du kit, et deux modèles choisis parce qu’ils échouent. Le taux peut être plus bas cette fois.
+- Les essais ne sont pas isolés les uns des autres : leurs dossiers sont voisins. Un accès dont ni la demande ni la réponse ne nomme l’autre dossier échapperait à la recherche.
 - La base vient de 60 essais seulement : la puissance est une estimation.
 - Un fichier écrit hors du projet n’est vu que s’il l’a été par l’outil d’écriture du client, pas par le shell.
 - L’agent a un shell. Il pourrait lancer lui-même les commandes du registre ; aucun cas relevé sur les 360 essais d’origine.
