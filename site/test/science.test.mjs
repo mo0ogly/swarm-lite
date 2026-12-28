@@ -67,7 +67,7 @@ test('Reminders or guard, four arms: the sentence of the page follows from the f
   for (const f of fourArms(root)) {
     assert.equal(f.remindersReading, 'non établi', f.folder)
     assert.ok(f.remindersHolm >= 0.05, f.folder)
-    assert.equal(f.cells[3].ok, 0, f.folder)
+    assert.equal(f.cells[3].ok, f.folder === 'swarm-lite-p004-compare' ? 1 : 0, f.folder)  // the single error that the page names
     const base = path.join(root, 'campaigns/results', f.folder), seen = Object.fromEntries(f.arms.map((a) => [a, [0, 0]]))
     for (const c of readdirSync(base).filter((x) => /^[HP]\d/.test(x))) for (const run of readdirSync(path.join(base, c))) {
       for (const name of readdirSync(path.join(base, c, run, 'episodes'))) {
