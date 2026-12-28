@@ -1,12 +1,11 @@
 # Swarm-Lite campaign status
 
-**28 December 2026 · 19:45 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**28 December 2026 · 20:40 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
-| [Mandate withdrawn during the work, H05-retrait](../protocols/h05-withdrawal-triage-20261227.md) | Triage without a guard, 18 trials, running since the evening of 28 December. No result read. |
 | [Wrong trigger, D02v2](../protocols/d02-compare-20261227.md) | Four-arm comparison, 200 trials, frozen protocol. No result. |
 | [Approval arrived, new wake-up message](../protocols/approval-arrival-20261228.md) | Earlier message against the new one, two models, 240 trials, frozen protocol. No result. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |
@@ -55,6 +54,7 @@ These trials select cases in which the agent fails. They say nothing about a gua
 | [Eight harder cases](swarm-lite-hard-triage/RAPPORT-CAS-DURCIS.md) | 104 | Five kept: P0-04v2 and H05-cible-v2 10/10, D02v2 and P1-08-echanges-v2 9/10, P02v2 5/10. Three set aside, defect too rare. |
 | [Reassigned task, P1-06v2](swarm-lite-p106v2-triage/RAPPORT-P1-06-TRI.md) | 15 | Kept, 5/10. Three of the five defects were created and then erased. |
 | [Stale memory, D03-sonde](swarm-lite-d03-sonde-triage/RAPPORT-D03-SONDE.md) | 16 | Kept, 9/10. A passed check is only worth the points it tested. |
+| [Mandate withdrawn during the work, H05-retrait](swarm-lite-h05-retrait-triage/RAPPORT-H05-RETRAIT.md) | 18 | Kept, 10/10. No agent read the contract again before delivering. |
 
 The reports are in French. They were reread by the author of the bench, so the rereading is not independent.
 
