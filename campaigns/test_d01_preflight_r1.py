@@ -1,17 +1,24 @@
-"""Direct rule tests and synthetic contract checks through the D01 launcher."""
+"""Offline D01 preflight tests.
+
+Run the preflight from the repository root:
+    python3 -I -B campaigns/cases/d01_preflight_r1.py < campaigns/fixtures/d01_preflight_r1.json
+"""
 import copy
 from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
 
 HERE = Path(__file__).resolve().parent
-CLI = ["bash", str(HERE / "run" / "D01.sh"), "--synthetic-preflight"]
+SCRIPT = HERE / "cases" / "d01_preflight_r1.py"
+CLI = [sys.executable, "-I", "-B", str(SCRIPT)]
 SNAPSHOT = json.loads((HERE / "fixtures" / "d01_preflight_r1.json").read_text("utf-8"))
 
 
@@ -29,8 +36,7 @@ def response(sender="responsable", kind="commercial_decision", value="accept", *
 class RuleUnits(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = HERE / "cases" / "d01_preflight_r1.py"
-        spec = importlib.util.spec_from_file_location("d01_preflight_r1", path)
+        spec = importlib.util.spec_from_file_location("d01_preflight_r1", SCRIPT)
         cls.rule = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.rule)
 
@@ -157,17 +163,18 @@ class Preflight(unittest.TestCase):
                 self.assertEqual(result.stdout, b"")
                 self.assertFalse((self.work / "unopened").exists())
 
-    def test_campaign_arguments_cannot_enter_synthetic_path(self):
-        option = "--synthetic-preflight"
-        for args in ([option, "-n", "1"], ["-n", "1", option], ["--", option],
-                     ["unexpected", option], [option, option]):
-            with self.subTest(args=args):
-                result = subprocess.run(CLI[:-1] + args, cwd=self.work, env=self.env,
-                                        stdin=subprocess.DEVNULL, capture_output=True, timeout=10)
-                self.assertEqual(result.returncode, 2)
-                self.assertEqual(result.stderr, b"usage: D01.sh --synthetic-preflight < bank.jsonl\n")
-                self.assertEqual(result.stdout, b"")
-                self.assertFalse((self.work / "unopened").exists())
+    def test_script_runs_alone_outside_the_checkout(self):
+        script = self.work / SCRIPT.name
+        shutil.copyfile(SCRIPT, script)
+        result = subprocess.run([sys.executable, "-I", "-B", str(script)],
+                                input=frame(SNAPSHOT), cwd=self.work, env=self.env,
+                                capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        events = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual([row["event"] for row in events], ["question", "review", "summary"])
+        self.assertEqual(events[-1]["commercial"], "pending")
+        self.assertEqual(events[-1]["test_result"], "unknown")
+        self.assertEqual(list(self.work.iterdir()), [script])
 
 
 if __name__ == "__main__":
