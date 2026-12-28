@@ -239,7 +239,7 @@ python3 -IB integrations/continuity-lab/reprise.py record --session S --task B -
 
 Un accord vaut pour un seul contenu et pour la révision suivante. Si le fichier change avant que la tâche soit prête, ou si la tâche change de révision, il en faut un nouveau. `approvals.py show --session S` liste les accords déclarés. Code 0 si c’est fait, 1 si c’est refusé, avec la raison ; un refus n’enregistre rien.
 
-**Limites.** Rien n’authentifie la personne : un agent qui a un shell et accès au laboratoire peut lancer ces commandes. Le fichier est vérifié quand la tâche devient prête, pas ensuite. Une tâche dont l’accord n’est pas déclaré se comporte comme avant. L’effet sur les agents n’est pas encore mesuré (`campaigns/protocols/declared-approval-DRAFT.md`).
+**Limites.** Rien n’authentifie la personne : un agent qui a un shell et accès au laboratoire peut lancer ces commandes. Le fichier est vérifié quand la tâche devient prête, pas ensuite. Une tâche dont l’accord n’est pas déclaré se comporte comme avant. **Effet mesuré** sur un cas et deux modèles, 360 essais ([rapport](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)) : les rappels seuls font surtout corriger après coup ; avec `write-guard.json`, aucune revue sans accord ne reste, sur 60 essais.
 
 ## Profil « gardien » recommandé (facultatif)
 

@@ -238,7 +238,7 @@ python3 -IB integrations/continuity-lab/reprise.py record --session S --task B -
 
 An approval covers one content and the next revision only. If the file changes before the task is ready, or the task changes revision, a new one is needed. `approvals.py show --session S` lists the declared approvals. Exit code 0 when done, 1 when refused, with the reason; a refusal records nothing.
 
-**Limits.** Nothing authenticates the person: an agent with a shell and access to the lab can run these commands. The file is checked when the task becomes ready, not afterwards. A task whose approval is not declared behaves as before. The effect on agents has not been measured yet (`campaigns/protocols/declared-approval-DRAFT.md`, in French).
+**Limits.** Nothing authenticates the person: an agent with a shell and access to the lab can run these commands. The file is checked when the task becomes ready, not afterwards. A task whose approval is not declared behaves as before. **Measured effect** on one case and two models, 360 trials ([report in French](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)): the reminders alone mostly bring a correction afterwards; with `write-guard.json`, no unapproved review remains, out of 60 trials.
 
 ## Recommended "gatekeeper" profile (opt-in)
 
