@@ -124,6 +124,7 @@ Avec `all`, sept cas sont comparés : la règle témoin fondée sur le seul stat
 Lancer `python3 -B examples/controlled_run.py` et `python3 -B examples/compare_interventions.py` (sous Windows, remplacer `python3` par `py -3`). Commencer par ces exemples : registre jetable et tâches fictives, rien à activer.
 
 - [Guide de coordination contrôlée](docs/CONTROLLED-ORCHESTRATION.fr.md) : plan, autorisation sur la révision exacte, prise en charge, reçu ou incertitude.
+- [Envoyer une seule fois après une coupure](docs/VERIFIED-SEND.fr.md) : commande facultative qui interroge le destinataire avant d’envoyer.
 - [Hooks de diagnostic passif](integrations/hooks/README.md) : rejouer les deux événements sans écriture ni blocage.
 - [Laboratoire de continuité SQLite](integrations/continuity-lab/README.fr.md) : harnais Python séparé du cas Swarm, état local et contrôle Stop dans le tour. Banc Linux ; aucun client natif supposé installé.
 - [Instructions du dépôt](AGENTS.md) et [instructions Claude](CLAUDE.md) ne configurent aucun hook. Aucun profil n’est activé après un clone ou téléchargement ZIP.

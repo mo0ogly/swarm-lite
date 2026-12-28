@@ -13,7 +13,7 @@ flowchart TD
     B -->|Incertitude ou plusieurs reçus| F
 ```
 
-Le processus appelle explicitement [reconcile](../swarm_lite/recovery.py). Fournir un identifiant stable, une consultation fiable et à jour, une fonction d’envoi et un stockage qui accepte à nouveau le même reçu. Seule une liste vide permet l’envoi dans le cadre d’une commande déjà autorisée. Un échec d’envoi ou de sauvegarde nécessite un examen. RecoveryError.sent indique une tentative pendant cet appel. Conserver les causes des exceptions en privé. Un reçu enregistré permet au processus de sauter l’appel suivant.
+Le processus appelle explicitement [reconcile](../swarm_lite/recovery.py). Fournir un identifiant stable, une consultation fiable et à jour, une fonction d’envoi, un stockage qui accepte à nouveau le même reçu et `settled`, qui dit si une ancienne tentative peut encore aboutir. Une liste vide ne suffit pas : `settled` doit aussi répondre True, puis le destinataire est interrogé une seconde fois. Ce banc répond True parce que son destinataire enregistre avant de répondre et que ses appels se suivent. La [commande d’envoi](../docs/VERIFIED-SEND.fr.md) fait le même contrôle. Les 60 essais ci-dessous ont eu lieu avant cette exigence. Un échec d’envoi ou de sauvegarde nécessite un examen. RecoveryError.sent indique une tentative pendant cet appel. Conserver les causes des exceptions en privé. Un reçu enregistré permet au processus de sauter l’appel suivant.
 
 ### Protocole hors ligne
 

@@ -124,6 +124,7 @@ For `all`, expect seven cases: the status-only baseline and the actual controlle
 Run `python3 -B examples/controlled_run.py` and `python3 -B examples/compare_interventions.py` (on Windows substitute `py -3` for `python3`). Start here before enabling anything. These examples create a disposable ledger and use synthetic tasks only.
 
 - [Controlled coordination guide](docs/CONTROLLED-ORCHESTRATION.en.md): create a plan, approve an exact revision, reserve eligible work and record a receipt or uncertainty.
+- [Send only once after an interruption](docs/VERIFIED-SEND.en.md): opt-in command that asks the recipient before sending.
 - [Passive hook profile](integrations/hooks/README.md): replay the two events without writes or blocking.
 - [SQLite continuity lab](integrations/continuity-lab/README.md): the separate Python harness adapted from the Swarm case, with local state and an intra-turn Stop check. Linux bench; no native-client installation is assumed.
 - [Repository instructions](AGENTS.md) and [Claude instructions](CLAUDE.md) are not hook configuration. No profile is active after a clone or ZIP download.
