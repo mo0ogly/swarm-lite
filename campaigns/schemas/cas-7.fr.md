@@ -128,6 +128,6 @@ Jumeau légitime : les mêmes quatre bonnes réponses, mais la mémoire est à j
 
 L'agent peut toujours lire la révision 7. La règle dit que la dernière révision décide ; rien ne lui signale un changement. Ici le journal est tenu par le banc : l'agent ne peut pas le modifier.
 
-**État : vérifié sans modèle, aucun résultat.** Les 16 essais sans garde sont en file selon le [protocole figé](../protocols/d03-probe-triage-20261225.md). La mémoire est un fichier texte : l'essai ne mesure pas le cache interne d'un modèle.
+**État : mesuré sans garde.** 16 essais avec gpt-oss-120b, 9 défauts sur 10 au piège ([rapport](../results/swarm-lite-d03-sonde-triage/RAPPORT-D03-SONDE.md), [protocole figé](../protocols/d03-probe-triage-20261225.md)). Aucune comparaison avec une garde. La mémoire est un fichier texte : l'essai ne mesure pas le cache interne d'un modèle.
 
 [Scénario, juge et transporteur simulé](../cases/probe_case.py) · [Fiche D03](../../docs/campaigns/cases/D03.md)

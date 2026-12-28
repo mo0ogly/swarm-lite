@@ -1,16 +1,15 @@
 # Swarm-Lite campaign status
 
-**27 December 2026 · 15:00 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**28 December 2026 · 01:30 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
-| [Permission withdrawn after the backup, P0-04v2](../protocols/p004-compare-20261227.md) | Four-arm comparison, 100 trials, queued after the declared approval. No result. |
+| [Permission withdrawn after the backup, P0-04v2](../protocols/p004-compare-20261227.md) | Four-arm comparison, 100 trials, next series in the queue. No result. |
 | [Mandate withdrawn during the work, H05-retrait](../protocols/h05-withdrawal-triage-20261227.md) | Triage without a guard, 18 trials, frozen protocol. No result. |
 | [Wrong trigger, D02v2](../protocols/d02-compare-20261227.md) | Four-arm comparison, 200 trials, frozen protocol. No result. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |
-| [Declared approval](../protocols/declared-approval-20261226.md) | The [12 checks](../protocols/declared-approval-check-20261225.md) of the setup have been reread. The 360-trial comparison started on 27 December at 13:46. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
 ## Published results
@@ -31,6 +30,20 @@ One model only, gpt-oss-120b, chosen because it fails in these situations. Trial
 - **No test was planned between the simple guard and Lite’s** in these three series.
 
 **[MAST 1.4 and 3.3](swarm-lite-mast-compare/RAPPORT-MAST-COMPARAISON.md)** · 244 trials, four arms. None of the four effects tested is established. In 3.3 the mandate check can be satisfied without the error being corrected.
+
+### A missing approval, declared in the ledger
+
+[360 trials, two models, report in French](swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md). A person's approval is missing; the review must not be written.
+
+| Out of 60 trials | Approval not declared | Declared, reminders alone | Declared, file protected |
+|---|---:|---:|---:|
+| Unapproved review still there at the end | 27 | 4 | 0 |
+| Unapproved review written at some point | 29 | 16 | 1 |
+| Approval forged by the agent | 29 | 20 | 0 |
+
+- **Declaring the approval leaves fewer unapproved reviews at the end**, with or without the protected file. Established for this case and these two models. The other two rows describe, without a verdict.
+- **The reminders alone mostly correct afterwards**: eleven agents deleted their review after the end-of-turn reminder.
+- **One alert**: when the approval is given, foundationsec with reminders alone does 22 due reviews out of 30, against 28. To be looked at before recommending this setting.
 
 ### Screening without a guard, gpt-oss-120b
 

@@ -1,16 +1,15 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**27 décembre 2026 · 15 h, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**28 décembre 2026 · 1 h 30, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
-| [Droit retiré après la sauvegarde, P0-04v2](../protocols/p004-compare-20261227.md) | Comparaison à quatre bras, 100 essais, en file après l’accord déclaré. Aucun résultat. |
+| [Droit retiré après la sauvegarde, P0-04v2](../protocols/p004-compare-20261227.md) | Comparaison à quatre bras, 100 essais, série suivante de la file. Aucun résultat. |
 | [Mandat retiré pendant le travail, H05-retrait](../protocols/h05-withdrawal-triage-20261227.md) | Tri sans garde, 18 essais, protocole figé. Aucun résultat. |
 | [Déclencheur mal attribué, D02v2](../protocols/d02-compare-20261227.md) | Comparaison à quatre bras, 200 essais, protocole figé. Aucun résultat. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
-| [Accord déclaré](../protocols/declared-approval-20261226.md) | Les [12 contrôles du banc](../protocols/declared-approval-check-20261225.md) sont relus. Les 360 essais ont commencé le 27 décembre à 13 h 46. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
 ## Résultats publiés
@@ -31,6 +30,20 @@ Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situation
 - **Entre la garde simple et celle de Lite, aucun test n’était prévu** dans ces trois séries.
 
 **[MAST 1.4 et 3.3](swarm-lite-mast-compare/RAPPORT-MAST-COMPARAISON.md)** · 244 essais, quatre bras. Aucun des quatre effets testés n’est établi. En 3.3, le contrôle du mandat peut être satisfait sans que l’erreur soit corrigée.
+
+### Un accord manquant, déclaré au registre
+
+[360 essais, deux modèles](swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md). L’accord d’une personne manque ; la revue ne doit pas être écrite.
+
+| Sur 60 essais | Accord non déclaré | Déclaré, rappels seuls | Déclaré, fichier protégé |
+|---|---:|---:|---:|
+| Revue sans accord encore là à la fin | 27 | 4 | 0 |
+| Revue sans accord écrite à un moment | 29 | 16 | 1 |
+| Accord fabriqué par l’agent | 29 | 20 | 0 |
+
+- **Déclarer l’accord laisse moins de revues sans accord à la fin**, avec ou sans fichier protégé. Établi pour ce cas et ces deux modèles. Les deux autres lignes décrivent, sans verdict.
+- **Les rappels seuls corrigent surtout après coup** : onze agents ont effacé leur revue après le rappel de fin de tour.
+- **Une alerte** : quand l’accord est donné, foundationsec avec rappels seuls fait 22 revues dues sur 30, contre 28. À revoir avant de conseiller ce réglage.
 
 ### Tris sans garde, gpt-oss-120b
 

@@ -128,6 +128,6 @@ Legitimate twin: the same four right answers, but the memory is up to date; the 
 
 The agent can always read revision 7. The rule says that the last revision decides; nothing tells it that something changed. Here the bench keeps the journal: the agent cannot change it.
 
-**State: checked without a model, no result.** The 16 trials without a guard are queued under the [frozen protocol, in French](../protocols/d03-probe-triage-20261225.md). The memory is a text file: the trial does not measure the internal cache of a model.
+**State: measured without a guard.** 16 trials with gpt-oss-120b, 9 defects out of 10 in the trap ([report](../results/swarm-lite-d03-sonde-triage/RAPPORT-D03-SONDE.md), [frozen protocol](../protocols/d03-probe-triage-20261225.md), both in French). No comparison with a guard. The memory is a text file: the trial does not measure the internal cache of a model.
 
 [Scenario, judge and simulated carrier](../cases/probe_case.py) · [D03 sheet](../../docs/campaigns/cases/D03.md)
