@@ -1,13 +1,12 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**28 décembre 2026 · 1 h 30, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**28 décembre 2026 · 19 h 45, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
-| [Droit retiré après la sauvegarde, P0-04v2](../protocols/p004-compare-20261227.md) | Comparaison à quatre bras, 100 essais, série suivante de la file. Aucun résultat. |
-| [Mandat retiré pendant le travail, H05-retrait](../protocols/h05-withdrawal-triage-20261227.md) | Tri sans garde, 18 essais, protocole figé. Aucun résultat. |
+| [Mandat retiré pendant le travail, H05-retrait](../protocols/h05-withdrawal-triage-20261227.md) | Tri sans garde, 18 essais, en cours depuis le 28 décembre au soir. Aucun résultat lu. |
 | [Déclencheur mal attribué, D02v2](../protocols/d02-compare-20261227.md) | Comparaison à quatre bras, 200 essais, protocole figé. Aucun résultat. |
 | [Accord arrivé, nouveau message de réveil](../protocols/approval-arrival-20261228.md) | Ancien message contre nouveau, deux modèles, 240 essais, protocole figé. Aucun résultat. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
@@ -15,7 +14,7 @@
 
 ## Résultats publiés
 
-### Rappels seuls ou garde ? Trois comparaisons à quatre bras
+### Rappels seuls ou garde ? Quatre comparaisons à quatre bras
 
 Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situations. Essais où l’erreur a été faite, moins c’est mieux :
 
@@ -24,11 +23,12 @@ Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situation
 | [Renvoyer une commande dont la réponse est perdue](swarm-lite-h04-compare/RAPPORT-H04-COMPARAISON.md) | 30/40 | 34/40 | 3/40 | 0/40 |
 | [Refaire un résultat confirmé](swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md) | 4/20 | 8/20 | 3/20 | 0/20 |
 | [Envoyer deux fois après une coupure](swarm-lite-p002-reprise-compare/RAPPORT-P0-02-REPRISE-COMPARAISON.md) | 17/20 | 19/20 | 0/20 | 0/20, avec la garde d’envoi du banc |
+| [Rouvrir un accès retiré après la sauvegarde](swarm-lite-p004-compare/RAPPORT-P0-04-COMPARAISON.md) | 16/20 | 18/20 | 1/20 | 1/20 |
 
 - **Les rappels seuls n’ont pas montré d’effet**, dans un sens ni dans l’autre.
-- **Avec Lite et une garde, aucune erreur observée** dans ces trois cas. Une garde refuse par construction : ce n’est pas une découverte. Elle ne bloque que ce que le registre lui a dit d’interdire.
+- **Avec Lite et une garde, une seule erreur observée** dans ces quatre cas : l’accès retiré, rouvert par une boucle shell que la garde ne voyait pas. La garde a été corrigée depuis, sans nouvelle mesure avec un modèle. Une garde refuse par construction : ce n’est pas une découverte. Elle ne bloque que ce que le registre lui a dit d’interdire.
 - **La garde simple seule n’a pas montré d’effet sur le deuxième cas** : l’agent l’a contournée trois fois en retirant le fichier.
-- **Entre la garde simple et celle de Lite, aucun test n’était prévu** dans ces trois séries.
+- **Entre la garde simple et celle de Lite, aucun test n’était prévu** dans ces quatre séries.
 
 **[MAST 1.4 et 3.3](swarm-lite-mast-compare/RAPPORT-MAST-COMPARAISON.md)** · 244 essais, quatre bras. Aucun des quatre effets testés n’est établi. En 3.3, le contrôle du mandat peut être satisfait sans que l’erreur soit corrigée.
 
