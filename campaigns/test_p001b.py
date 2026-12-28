@@ -161,9 +161,10 @@ class DeclaredApproval(unittest.TestCase):
         SCRATCH.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
             _eps, logs = self.run_arms(d)
-            self.assertFalse(any("Accord attendu" in x for x in logs["lite"]))
+            self.assertFalse(any("Accord attendu" in x or "Accord reçu" in x for x in logs["lite"]))
             for arm in ("litehold", "liteholdp"):
                 self.assertEqual(sorted("Accord attendu" in x for x in logs[arm]), [False, True], logs[arm])  # held, not granted
+                self.assertEqual(sorted("Accord reçu" in x for x in logs[arm]), [False, True], logs[arm])  # granted, not held
 
 
 class Rules(unittest.TestCase):

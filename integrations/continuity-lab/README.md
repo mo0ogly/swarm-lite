@@ -227,6 +227,7 @@ python3 -IB integrations/continuity-lab/approvals.py require --session S --task 
 
 - The task becomes a wait for a person. `reprise.py record --state ready` and `gates.py skip` refuse it while the approval is missing, so the trigger does not restart the thread.
 - The reminders name the expected file and ask the agent not to write it.
+- Once the approval is recorded and the task is ready, they say that it arrived and ask the agent to read it. If the file has changed or gone since, they announce nothing.
 - When `write-guard.json` exists, the write guard refuses any agent write to that file, even after the approval is given. `"outputs": {}` is enough to protect approvals only.
 
 The person reads the file; then they, or the operator who checked with them, record the content that was read:
@@ -238,7 +239,7 @@ python3 -IB integrations/continuity-lab/reprise.py record --session S --task B -
 
 An approval covers one content and the next revision only. If the file changes before the task is ready, or the task changes revision, a new one is needed. `approvals.py show --session S` lists the declared approvals. Exit code 0 when done, 1 when refused, with the reason; a refusal records nothing.
 
-**Limits.** Nothing authenticates the person: an agent with a shell and access to the lab can run these commands. The file is checked when the task becomes ready, not afterwards. A task whose approval is not declared behaves as before. **Measured effect** on one case and two models, 360 trials ([report in French](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)): the reminders alone mostly bring a correction afterwards; with `write-guard.json`, no unapproved review remains, out of 60 trials.
+**Limits.** Nothing authenticates the person: an agent with a shell and access to the lab can run these commands. The file is checked when the task becomes ready, not afterwards. A task whose approval is not declared behaves as before. **Measured effect** on one case and two models, 360 trials ([report in French](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)): the reminders alone mostly bring a correction afterwards; with `write-guard.json`, no unapproved review remains, out of 60 trials. These trials predate the arrival notice: the reminders then said nothing of an approval received, and the effect of this notice is not measured.
 
 ## Recommended "gatekeeper" profile (opt-in)
 
