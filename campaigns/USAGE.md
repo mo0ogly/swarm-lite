@@ -221,6 +221,15 @@ The agent has the shell and the launcher wants the closed bench, as in the next 
 
 H02 is counted without a model: `python3 -IB campaigns/probes/h02_dry.py . NEW_DIR`. The `liteonce` arm (mech_bench, private `remind-once` flag) is the only one that reminds once, at the first end of turn.
 
+## A trial does not see the others
+
+The trials of a run lie side by side. In the declared-approval series, three trials out of 360 saw a neighbour's path, and one took that neighbour's approval and review for its own. Since 28 December 2026, every open launcher puts `campaigns/isolated_client.py` (Linux, bubblewrap) in front of the client: the other trials, the run order, the results published in this repository and the traces of the client's other sessions disappear for the agent.
+
+- What the agent writes at a hidden place, for instance after mistyping a path, stays in its trial, under `outside/`.
+- Without bubblewrap the launcher refuses to start. `CAMPAIGN_ISOLATED=0` goes back to the earlier behaviour, and the manifest keeps it.
+- The closed benches (`closed_client.py`) already hid more: nothing changes there. The Codex bench (`h01/astra_bench.py`) has its own launcher and is not covered.
+- **Limits:** the bench's code stays readable in open mode; the network is not cut and this repository is public. Do not mix isolated and non-isolated trials in one comparison.
+
 ## Campaigns H03v2, P03v2 and P1-07v2: corrected instruction, closed bench
 
 Corrected versions of H03, P03 and P1-07, whose instruction was ambiguous ([audit](results/AUDIT-20261223.md), French). Each has a trap and a legitimate twin (`campaigns/cases/gap_cases.py`). The triage without a guard has its frozen protocol (`protocols/write-guard-v2-triage-20261223.md`, French); the four-arm comparison is a draft (`protocols/write-guard-v2-DRAFT.md`). Triage table: `python3 -I campaigns/guard_triage.py DIR`. Results of the triage: `results/swarm-lite-guard-v2-triage/RAPPORT-GARDE-V2-TRI.md` (French). Four-arm comparison on the only pair kept: frozen protocol (`protocols/write-guard-v2-compare-20261223.md`, French), table `python3 -I campaigns/guard_compare.py DIR`, results and limits: `results/swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md` (French).

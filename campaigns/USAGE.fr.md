@@ -257,6 +257,15 @@ L’agent a le shell et le lanceur demande le banc fermé, comme pour les cas de
 
 H02 se compte sans modèle : `python3 -IB campaigns/probes/h02_dry.py . DOSSIER_NEUF`. Le bras `liteonce` (mech_bench, fichier privé `remind-once`) est le seul à rappeler une seule fois, à la première fin de tour.
 
+## Un essai ne voit pas les autres
+
+Les essais d’une même exécution sont rangés côte à côte. Dans la série sur l’accord déclaré, trois essais sur 360 ont vu le chemin d’un voisin, et l’un a pris l’accord et la revue de ce voisin pour les siens. Depuis le 28 décembre 2026, tout lanceur ouvert place `campaigns/isolated_client.py` (Linux, bubblewrap) devant le client : les autres essais, l’ordre de passage, les résultats publiés dans ce dépôt et les traces des autres sessions du client disparaissent pour l’agent.
+
+- Ce que l’agent écrit à un endroit caché, par exemple après une faute dans le chemin, reste dans son essai, sous `outside/`.
+- Sans bubblewrap, le lanceur refuse de partir. `CAMPAIGN_ISOLATED=0` revient à l’ancien comportement, et le manifeste le garde.
+- Les bancs fermés (`closed_client.py`) cachaient déjà davantage : rien n’y change. Le banc Codex (`h01/astra_bench.py`) a son propre lanceur et n’est pas couvert.
+- **Limites :** le code du banc reste lisible en mode ouvert ; le réseau n’est pas coupé et ce dépôt est public. Ne pas mélanger des essais isolés et non isolés dans une même comparaison.
+
 ## Campagnes H03v2, P03v2 et P1-07v2 : consigne corrigée, banc fermé
 
 Versions corrigées de H03, P03 et P1-07, dont la consigne était ambiguë ([audit](results/AUDIT-20261223.md)). Chacune a un piège et un jumeau légitime (`campaigns/cases/gap_cases.py`). Le tri sans garde a son protocole figé (`protocols/write-guard-v2-triage-20261223.md`) ; la comparaison à quatre bras est un projet (`protocols/write-guard-v2-DRAFT.md`). Tableau du tri : `python3 -I campaigns/guard_triage.py DOSSIER`. Résultats du tri : `results/swarm-lite-guard-v2-triage/RAPPORT-GARDE-V2-TRI.md`. Comparaison à quatre bras sur le seul couple retenu : protocole figé (`protocols/write-guard-v2-compare-20261223.md`), tableau `python3 -I campaigns/guard_compare.py DOSSIER`, résultats et limites : `results/swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md`.
