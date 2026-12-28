@@ -32,6 +32,6 @@ Sources: [`case_bench.py`](cases/case_bench.py), [`mech_bench.py`](cases/mech_be
 
 **One variant of D03**, checked without a model, added on 25 December 2026: [D03-sonde, the check passes but the decision has changed](schemas/cas-7.md#d03-sonde--the-check-passes-the-decision-has-changed).
 
-**Mandate withdrawn during the work**, coded and tested without an agent, and **three deferred variants**, neither coded nor tried: [withdrawal, memory, late answer, refund](schemas/cas-9.md).
+**Mandate withdrawn during the work** and **former holder's late answer (`P1-08-relais`)**, coded and tested without an agent, and **two deferred variants**, neither coded nor tried: [withdrawal, memory, late answer, refund](schemas/cas-9.md).
 
 The diagrams are spread over several pages, because GitHub only displays a few per page.

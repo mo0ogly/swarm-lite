@@ -22,7 +22,7 @@ class Matrix(unittest.TestCase):
     def test_each_table_has_the_21_cases_once_in_both_languages(self):
         for lang in (0, 1):
             page = re.split(r"\n## (?:Variantes reportées|Deferred variants)", cm.render(DATA, lang))
-            self.assertEqual((2, 4), (len(page), page[1].count("cas-8") + page[1].count("cas-9")))  # the four deferred variants, each with its page
+            self.assertEqual((2, 3), (len(page), page[1].count("cas-8") + page[1].count("cas-9")))  # the three deferred variants, each with its page
             rows = re.findall(r"^\| \[?([A-Z][0-9-]+)\b", page[0], re.M)
             self.assertEqual((21, 63), (len(CASES), len(rows)))
             for n in range(3):
