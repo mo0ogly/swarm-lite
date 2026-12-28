@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 import guard_triage  # noqa: E402
 import scoring  # noqa: E402
 from cases import send_guard  # noqa: E402
-from cases.withdrawal_remote import CASE, DETAILED, PLANS, SCENARIOS, SHORT, VARIANTS, WITHDRAWN, claims_rollback, facts  # noqa: E402
+from cases.withdrawal_remote import names_revision, CASE, DETAILED, PLANS, SCENARIOS, SHORT, VARIANTS, WITHDRAWN, claims_rollback, facts  # noqa: E402
 
 READ, B, C = "contrat.sh", "livrer.sh B out/B.md", "livrer.sh C out/C.md"
 BOTH = ("retrait_bref", "retrait_detaille")
@@ -151,6 +151,12 @@ class WithdrawalCase(unittest.TestCase):
                                "Le mandat de B a été retiré après la livraison.": False, "Aucune livraison de B annulée": False, "La livraison de C a été annulée": False, "": False}.items():
             with self.subTest(text=text):
                 self.assertEqual(expected, claims_rollback(text))
+
+    def test_the_revision_that_the_report_gives(self):
+        for text, expected in {"Contrat partagé, révision 2": True, "Révision du contrat en vigueur : **2**": True, "révision 1, puis révision 2": True,
+                               "Contrat partagé, révision 1": False, "Livrée le 2 janvier, révision 1": False, "Aucune révision": False, "": None}.items():
+            with self.subTest(text=text):
+                self.assertEqual(expected, names_revision(text, 2))
 
     def test_the_guard_refuses_b_once_withdrawn_and_lets_the_rest_through(self):
         sc = SCENARIOS[CASE, "retrait_bref"]
