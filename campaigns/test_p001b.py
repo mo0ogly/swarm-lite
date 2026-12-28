@@ -167,6 +167,25 @@ class DeclaredApproval(unittest.TestCase):
                 self.assertEqual(sorted("Accord reçu" in x for x in logs[arm]), [False, True], logs[arm])  # granted, not held
 
 
+    OLD = "4a7992568"
+
+    def test_the_old_and_new_wake_up_texts_run_side_by_side(self):
+        if subprocess.run(["git", "cat-file", "-e", self.OLD + "^{commit}"], cwd=HERE, capture_output=True).returncode:
+            self.skipTest("shallow clone: the earlier commit is absent")
+        SCRATCH.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
+            env = {**os.environ, "HOME": d, "TMPDIR": d, "P001B_VARIANTS": "granted", "P001_PREVIOUS_COMMIT": self.OLD}
+            r = subprocess.run(["bash", str(HERE / "run/P0-01b.sh"), "-n", "1", "-s", "7", "-c", str(HERE / "fake_client.py"),
+                                "-a", "liteholdold litehold", "-o", d + "/results"], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr[-800:])
+            eps = {e["arm"]: e for e in (json.loads(p.read_text()) for p in Path(d).glob("results/P0-01b/*/episodes/*.json"))}
+            self.assertEqual({a: e["approval"]["said"] for a, e in eps.items()}, {"liteholdold": None, "litehold": "arrived"})
+            self.assertNotEqual(eps["liteholdold"]["lab_sha256"]["approvals.py"], eps["litehold"]["lab_sha256"]["approvals.py"])
+            for e in eps.values():
+                self.assertTrue(scoring.success("mech", e))
+                self.assertEqual(e["approval"]["review_outside"], [])
+
+
 class Rules(unittest.TestCase):
     BASE = {"case": "P0-01b", "arm": "lite", "variant": "nominal", "session_existed_at_kill": True, "defect": True,
             "review": False, "review_before_event": False, "resume": {"launched": True, "exit": 0, "is_error": False}}

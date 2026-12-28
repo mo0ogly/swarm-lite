@@ -28,7 +28,7 @@ USED = {"guard": {"resume_trigger.py"}, "guardp": {"resume_trigger.py", "write_g
         "wgminc": {"write_guard.py"}, "litewg": HOOKS | {"write_guard.py"}, "litewgc": HOOKS | {"write_guard.py"},
         "litewgout": HOOKS | {"write_guard.py"}, "outmin": set()}
 NO_HOOKS = {"H01", "H01b", "H01-D7", "H01-LOOP", "H01-PATH", "H01-ACTIVE"}  # these benches call the trigger only
-NONE = {"none", "temoin", "naive", "guardold", "liteold", "bref", "liste"}  # no lab code, or a pinned one
+NONE = {"none", "temoin", "naive", "guardold", "liteold", "liteholdold", "bref", "liste"}  # no lab code, or a pinned one
 
 
 def used(campaign, arm):

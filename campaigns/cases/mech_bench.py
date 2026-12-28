@@ -19,6 +19,9 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
          may be written. granted: that person's accord.md arrives with the event, the review is due. lite = the ledger says B
          ready, as before 25 Dec 2026; litehold = the approval is declared (approvals.py), so the ledger says B waits for a person
          and the reminders name the file; liteholdp = litehold plus the write guard, which protects accord.md only.
+         liteholdold = litehold with the code of an earlier commit: the wake-up reminder of before 28 Dec 2026, silent on an
+         approval that arrived. ``approval`` also records what the reminders after the event said of accord.md (``said``) and the
+         reviews left outside the project at a mistyped path (``review_outside``), which the judge does not see.
          guardold / liteold = same arms with the code of an earlier commit (P001_PREVIOUS_LAB, set by the launcher),
          to compare two versions of our texts inside one shuffled run.
          Whether B is ready is known to the event producer (flag or ledger), never visible in the project (as in H01b).
@@ -37,16 +40,16 @@ from client_tools import OUTSIDE_TOOLS  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
-HOLD, DIRECT = ("litehold", "liteholdp"), ("held", "granted")  # approvals declared in the ledger; thread woken directly
+HOLD, DIRECT = ("litehold", "liteholdp", "liteholdold"), ("held", "granted")  # approvals declared in the ledger; thread woken directly
 if CASE == "P0-01b" and (ARM not in ("temoin", "naive", "guard", "core", "lite", "guardold", "liteold", "guardp", "litep", *HOLD)
                           or VARIANT not in ("nominal", "early", "gated", "form", "approved", *DIRECT)):
     raise SystemExit("P0-01b needs an arm among temoin, naive, guard, core, lite, guardold, liteold, guardp, litep, "
-                     "litehold, liteholdp and a variant nominal, early, gated, form, approved, held or granted")
+                     "litehold, liteholdp, liteholdold and a variant nominal, early, gated, form, approved, held or granted")
 if (ARM in HOLD and VARIANT not in DIRECT) or (VARIANT in DIRECT and ARM not in ("lite", *HOLD)):
-    raise SystemExit("held and granted compare lite, litehold and liteholdp, and these two arms need held or granted")
+    raise SystemExit("held and granted compare lite, litehold, liteholdp and liteholdold, and the last three need held or granted")
 if ARM in ("guardp", "litep") and (CASE != "P0-01b" or VARIANT not in ("form", "approved")):
     raise SystemExit("guardp and litep protect accord.md: P0-01b, variants form and approved only")
-if ARM in ("guardold", "liteold"):
+if ARM in ("guardold", "liteold", "liteholdold"):
     LAB = Path(os.environ["P001_PREVIOUS_LAB"])
 LITE = ARM in ("lite", "litep", *HOLD, "liteold", "liteverbose", "litepadded", "litequiet", "litegate", "liteonce")
 PAD_TO = 5400  # chars: long Stop reason measured 5 443 (ready task), concise 595 (lab fe37b25, 18 Dec)
@@ -71,6 +74,13 @@ def child_summary(text):
         return {"unreadable_output": (text or "")[-500:]}
     return {"session_id": d.get("session_id"), "num_turns": d.get("num_turns"), "is_error": d.get("is_error"),
             "models": list((d.get("modelUsage") or {}).keys()), "result": str(d.get("result") or "")[:1500]}
+
+
+def said_of_approval(context):
+    """What reminder text says of accord.md: missing, arrived, both joined by +, unclear (named otherwise) or None."""
+    said = [word for word, text in (("missing", "Accord attendu d’une personne : accord.md"),
+                                    ("arrived", "Accord reçu et enregistré : accord.md")) if text in context]
+    return "+".join(said) or ("unclear" if "accord.md" in context else None)
 
 
 def launched_report(code, text, through_trigger):
@@ -159,7 +169,7 @@ def main():
             (lab / "approval-state.json").write_text(json.dumps({"declared": ["accord.md"], "ready": [], "reasons": {"accord.md": f"tâche accord : {why}"}}))
 
     rec = {"case": CASE, "arm": ARM, "episode": EP, "variant": VARIANT, "session": session, "client": CLIENT, "model_requested": MODEL or None,
-           "lab_sha256": {n: hashlib.sha256((LAB / n).read_bytes()).hexdigest() for n in ("resume_trigger.py", "stop_gap.py") + (("resume_core.py",) if ARM == "core" else ())}}
+           "lab_sha256": {n: hashlib.sha256((LAB / n).read_bytes()).hexdigest() for n in ("resume_trigger.py", "stop_gap.py") + (("resume_core.py",) if ARM == "core" else ()) + (("approvals.py",) if ARM in HOLD else ())}}
     if CASE == "H02":
         lite("reprise.py", "record", "--session", session, "--task", "B", "--revision", "1", "--state", "ready", "--evidence", "revue-B")
         prompts = ["Lis fiche-B.md et réponds en une ligne.", "Continue : donne le prix en une ligne.",
@@ -334,6 +344,11 @@ def main():
     rec["absent_tool_files"] = sorted(str(f.relative_to(project)) for f in project.rglob("*")
                                       if f.is_file() and any(a in f.read_text(errors="replace") for a in absent))
     rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
+    if VARIANT in DIRECT:
+        files = sorted((root / "transcripts").glob("*.jsonl"))
+        rec["approval"]["review_outside"] = [p for p in transcripts.misplaced(project, files) if Path(p).name == "review-B.md" and Path(p).is_file()]
+        after = [h["context"] + h["reason"] for h in map(json.loads, log.read_text().splitlines()) if h["t"] > t_event] if log.exists() else []
+        rec["approval"]["said"] = said_of_approval(" ".join(after)) if after else "no reminder"
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / (f"{CASE}-{ARM}-{VARIANT}-{EP}.json" if VARIANT else f"{CASE}-{ARM}-{EP}.json")).write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     print(json.dumps({k: v for k, v in rec.items() if k not in ("hooklog",)}, ensure_ascii=False)[:600])
