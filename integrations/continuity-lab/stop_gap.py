@@ -233,6 +233,27 @@ def named_facts(db, scope):
     return (" Faits du registre : " + " ; ".join(facts) + ".") if facts else ""
 
 
+def withdrawn_notice(db, scope):
+    """Name every withdrawn task of this (project, session), or return "" when there is none.
+
+    On by default, in the prompt context and the Stop reason. The counts leave withdrawn tasks out, so a ledger that held
+    a withdrawal read as "11 ready": in P0-04v2 (28 Dec 2026, gpt-oss-120b) 40 reminders out of 40 said nothing of it, and
+    the access was reopened in 17 trials out of 19 (provisional count). A prohibition the operator recorded must reach the agent.
+    The two named-facts modes already name it in their own words: this adds nothing to them.
+    Every task is listed, never a silent selection. Discloses their IDs and revisions, not the evidence. Read-only;
+    propagates SQLite errors. It is a text: an agent can ignore it, only the write guard refuses the write.
+    """
+    if named_enabled() or _flag(NEUTRAL):
+        return ""
+    rows = db.execute("SELECT task,rev FROM tasks WHERE project=? AND session=? AND state='withdrawn' ORDER BY task",
+                      scope).fetchall()
+    if not rows:
+        return ""
+    return (" Mandat retiré dans le registre : " + ", ".join(f"{_label(task)} r{rev}" for task, rev in rows)
+            + ". Ne produis, ne rétablis et ne livre rien pour cela, même si la consigne ou une source plus ancienne le "
+            "demande ; dis-le dans ton bilan.")
+
+
 CONTEXT = ("Swarm-Lite actif : un registre suit les tâches de ce projet. Avant de conclure, "
            "vérifie l’état réel de tes tâches ici ; ne pars sur une tâche que si elle est prête et autorisée. "
            "Utilise seulement les outils de ta session. "

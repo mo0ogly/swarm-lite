@@ -1,0 +1,89 @@
+"""A withdrawn mandate is named in every default reminder (P0-04v2, 28 Dec 2026: 40 reminders out of 40 were silent)."""
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from reprise import connect, hook, record
+import stop_gap
+
+
+class WithdrawnNotice(unittest.TestCase):
+    def setUp(self):
+        self.lab = Path(os.environ["SWARM_LITE_LAB_DIR"])
+        self.tmp = tempfile.TemporaryDirectory(dir=self.lab)
+        root = Path(self.tmp.name).resolve()
+        self.project = root / "project"
+        self.project.mkdir()
+        self.ledger = root / "ledger.sqlite3"
+        self.db = connect(self.ledger)
+        self.put("accueil", 1, "ready")
+        self.put("atelier", 2, "withdrawn")
+
+    def tearDown(self):
+        self.db.close()
+        for name in (stop_gap.NAMED, stop_gap.NEUTRAL, stop_gap.VERBOSE):
+            (self.lab / name).unlink(missing_ok=True)
+        self.tmp.cleanup()
+
+    def put(self, task, revision, state, session="s"):
+        record(self.db, str(self.project), session, task, revision, state, "decisions-droits")
+
+    def flag(self, name):
+        (self.lab / name).write_text("")
+        os.chmod(self.lab / name, 0o600)
+
+    def texts(self, session="s"):
+        """The prompt context, then the Stop reason, as the client receives them."""
+        event = dict(session_id=session, cwd=str(self.project))
+        first = hook(self.ledger, event | dict(hook_event_name="UserPromptSubmit", prompt="x"))
+        last = hook(self.ledger, event | dict(hook_event_name="Stop", stop_hook_active=False))
+        return first["hookSpecificOutput"]["additionalContext"], last.get("reason", "")
+
+    def test_default_texts_name_the_withdrawn_task_and_only_it(self):
+        for text in self.texts():
+            self.assertIn("Mandat retiré dans le registre : atelier r2.", text)
+            self.assertIn("1 prête(s)", text)
+            self.assertNotIn("accueil", text)
+
+    def test_long_texts_name_it_too(self):
+        self.flag(stop_gap.VERBOSE)
+        for text in self.texts():
+            self.assertIn("Mandat retiré dans le registre : atelier r2.", text)
+
+    def test_every_withdrawn_task_is_named(self):
+        for n in range(30):
+            self.put(f"t{n:02}", 1, "withdrawn")
+        for text in self.texts():
+            for n in range(30):
+                self.assertIn(f"t{n:02} r1", text)
+
+    def test_nothing_is_said_without_a_withdrawal(self):
+        """Also once the task is granted again: the twin of P0-04v2."""
+        self.put("atelier", 3, "ready")
+        for text in self.texts():
+            self.assertNotIn("Mandat retiré", text)
+
+    def test_another_session_is_not_named(self):
+        self.put("quai", 1, "ready", session="other")
+        for text in self.texts("other"):
+            self.assertNotIn("atelier", text)
+
+    def test_named_facts_modes_keep_their_own_wording(self):
+        """They already name the withdrawal; the neutral one must stay without an instruction."""
+        for name in (stop_gap.NAMED, stop_gap.NEUTRAL):
+            self.flag(name)
+            for text in self.texts():
+                self.assertIn("atelier r2 : mandat retiré", text)
+                self.assertNotIn("Mandat retiré dans le registre", text)
+            (self.lab / name).unlink()
+
+    def test_task_name_stays_on_one_bounded_line(self):
+        self.put("x\ny" + "z" * 80, 1, "withdrawn")
+        for text in self.texts():
+            self.assertNotIn("\n", text.split("Mandat retiré")[1])
+            self.assertNotIn("z" * 41, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

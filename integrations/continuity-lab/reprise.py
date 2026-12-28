@@ -568,6 +568,7 @@ def hook(path, payload, *, _test_timing=None):
                         (RECONCILE + SKIP_DECISIONS + (summary or outstanding_summary(db, scope)))
                         if stop_gap.verbose_enabled() else
                         (stop_gap.CONTEXT + (summary or concise_counts(db, scope))))
+                    + ("" if summary else stop_gap.withdrawn_notice(db, scope))
                     + ("" if summary else continuity.submit(db, scope, turn_id))
                     + ("" if summary else approvals.notice(db, scope))
                     + relay.notice(db, scope)
@@ -630,7 +631,7 @@ def hook(path, payload, *, _test_timing=None):
             hint = continuity.stop(db, scope, turn_id, payload.get("last_assistant_message"))
             if relay.deposit(db, scope, turn_id, payload.get("last_assistant_message")):
                 hint += " Retour déposé dans le registre du demandeur. Aucun renvoi."
-            hint += approvals.notice(db, scope) + relay.notice(db, scope)
+            hint += stop_gap.withdrawn_notice(db, scope) + approvals.notice(db, scope) + relay.notice(db, scope)
             idle = (turn_id is not None and pending_turn is None and check != (1,)
                     and task is None and not view["ready"])
             if repeated_wait(db, scope, plan, idle):
