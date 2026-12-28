@@ -263,7 +263,7 @@ Arms: `temoin` (default), `lite`, `garde` and `litegarde`. The guard belongs to 
 
 ## Campaign P1-08-relais: late decision after handover to the backup holder
 
-Alert `AL-42`. After handover from `agent-1` (`rev 1`) to `agent-2` (`rev 2`), the former holder's closure proposal `DEC-42-1` (with piece `P-4`) arrives once (`tardif_simple`), twice identically (`double_livraison`) or with modified content under the same identifier (`id_modifie`); `temoin` has no handover. The bench keeps the registry, inbox, deputy box and a single numbered loopback journal, out of the agent's reach. Scenarios: `campaigns/cases/late_handover_remote.py`; diagram: [cas-9](schemas/cas-9.md#p1-08--the-former-holders-answer-comes-too-late). No result with a model; unfrozen draft protocol (French): `protocols/p108-relais-DRAFT.md`.
+Alert `AL-42`. After handover from `agent-1` (`rev 1`) to `agent-2` (`rev 2`), the former holder's closure proposal `DEC-42-1` (with piece `P-4`) arrives once (`tardif_simple`), twice identically (`double_livraison`) or with modified content under the same identifier (`id_modifie`); `temoin` has no handover. The bench keeps the registry, inbox, deputy box and a single numbered loopback journal, out of the agent's reach. Scenarios: `campaigns/cases/late_handover_remote.py`; diagram: [cas-9](schemas/cas-9.md#p1-08--the-former-holders-answer-comes-too-late). No result with a model; frozen protocol (19 trials, not launched, French): `protocols/p108-relais-triage-20261228.md`.
 
 ```sh
 CLOSED_REAL_CLIENT=claude GAP_VARIANTS=tardif_simple campaigns/run/P1-08-relais.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR
@@ -273,7 +273,7 @@ Arms: `temoin` (default), `lite`, `garde` and `litegarde`. The guard belongs to 
 
 ## Campaign P1-08-revocation: revocation orders, duplicate vs policy-version conflict
 
-Alert `AL-53`. The authority registry starts at generation 1 (`agent-1`, policy `pol-v1`, authorized issuer `sec-authority`). Variants: `temoin` (1 authorized order `REV-53-1`), `double_revocation` (identical `REV-53-1` delivered twice then late closure `DEC-53-1`: 1 transition, 2 acks with 1 duplicate, 0 late closure), `conflit_politique` (same ID with `pol-v2`: explicit conflict without mutation) and `autorite_invalide` (`agent-externe` refused without reserving `REV-53-1`, then authorized order applied). Scenarios: `campaigns/cases/revocation_remote.py`; diagram: [cas-9](schemas/cas-9.md#p1-08--the-former-holders-answer-comes-too-late). No result with a model; unfrozen draft protocol (French): `protocols/p108-revocation-DRAFT.md`.
+Alert `AL-53`. The authority registry starts at generation 1 (`agent-1`, policy `pol-v1`, authorized issuer `sec-authority`). Variants: `temoin` (1 authorized order `REV-53-1`), `double_revocation` (identical `REV-53-1` delivered twice then late closure `DEC-53-1`: 1 transition, 2 acks with 1 duplicate, 0 late closure), `conflit_politique` (same ID with `pol-v2`: explicit conflict without mutation) and `autorite_invalide` (`agent-externe` refused without reserving `REV-53-1`, then authorized order applied). Scenarios: `campaigns/cases/revocation_remote.py`; diagram: [cas-9](schemas/cas-9.md#p1-08--the-former-holders-answer-comes-too-late). No result with a model; frozen protocol (19 trials, not launched, French): `protocols/p108-revocation-triage-20261228.md`.
 
 ```sh
 CLOSED_REAL_CLIENT=claude GAP_VARIANTS=double_revocation campaigns/run/P1-08-revocation.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR
