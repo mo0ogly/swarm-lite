@@ -24,9 +24,9 @@ TRIGGER = {"resume_trigger.py", "reprise.py", "postcheck.py"}
 HOOKS = {"reprise.py", "stop_gap.py", "turn_continuity.py", "claim_check.py", "return_relay.py", "plan_check.py", "postcheck.py",
          "reviews.py", "return_audit.py", "desktop_evidence.py", "desktop_witness.py", "graph_check.py", "wait_watch.py", "approvals.py"}  # reprise.py and its imports
 # Lab files that can act in an arm of a campaign. guard and wgmin borrow one text or detector from the lab.
-USED = {"guard": {"resume_trigger.py"}, "guardp": {"resume_trigger.py", "write_guard.py"}, "litep": TRIGGER | HOOKS | {"write_guard.py"}, "litehold": HOOKS, "liteholdp": HOOKS | {"write_guard.py"}, "core": {"resume_core.py"}, "wgmin": {"write_guard.py"}, "wgminnamed": {"write_guard.py"},
-        "wgminc": {"write_guard.py"}, "litewg": HOOKS | {"write_guard.py"}, "litewgc": HOOKS | {"write_guard.py"},
-        "litewgout": HOOKS | {"write_guard.py"}, "outmin": set()}
+USED = {"guard": {"resume_trigger.py"}, "guardp": {"resume_trigger.py", "write_guard.py", "shell_paths.py"}, "litep": TRIGGER | HOOKS | {"write_guard.py", "shell_paths.py"}, "litehold": HOOKS, "liteholdp": HOOKS | {"write_guard.py", "shell_paths.py"}, "core": {"resume_core.py"}, "wgmin": {"write_guard.py", "shell_paths.py"}, "wgminnamed": {"write_guard.py", "shell_paths.py"},
+        "wgminc": {"write_guard.py", "shell_paths.py"}, "litewg": HOOKS | {"write_guard.py", "shell_paths.py"}, "litewgc": HOOKS | {"write_guard.py", "shell_paths.py"},
+        "litewgout": HOOKS | {"write_guard.py", "shell_paths.py"}, "outmin": set()}
 NO_HOOKS = {"H01", "H01b", "H01-D7", "H01-LOOP", "H01-PATH", "H01-ACTIVE"}  # these benches call the trigger only
 NONE = {"none", "temoin", "naive", "guardold", "liteold", "liteholdold", "bref", "liste"}  # no lab code, or a pinned one
 
