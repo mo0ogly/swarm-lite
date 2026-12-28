@@ -37,6 +37,9 @@ jobs:
       - name: Campaign tools and bench with a fake client
         if: runner.os == 'Linux' && matrix.python-version == '3.12'
         run: |
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+          python -B campaigns/isolated_client.py --check
           python -B campaigns/replicate.py smoke
           python -B -m unittest discover -s campaigns -p 'test_*.py'
       - name: Run the Windows PowerShell launcher

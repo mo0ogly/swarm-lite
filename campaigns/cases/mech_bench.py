@@ -35,6 +35,7 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
 import hashlib, json, os, signal, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
+import isolated_client  # noqa: E402
 import transcripts  # noqa: E402
 from client_tools import OUTSIDE_TOOLS  # noqa: E402
 
@@ -346,7 +347,11 @@ def main():
     rec["transcripts"] = transcripts.capture(project, root / "transcripts")  # move client transcripts to the evidence volume
     if VARIANT in DIRECT:
         files = sorted((root / "transcripts").glob("*.jsonl"))
-        rec["approval"]["review_outside"] = [p for p in transcripts.misplaced(project, files) if Path(p).name == "review-B.md" and Path(p).is_file()]
+        hidden = os.environ.get("ISOLATED_ROOT")  # what an isolated agent wrote outside its trial is kept inside it
+
+        def on_host(path):
+            return isolated_client.kept(path, root, hidden) if hidden else Path(path)
+        rec["approval"]["review_outside"] = [p for p in transcripts.misplaced(project, files) if Path(p).name == "review-B.md" and on_host(p).is_file()]
         after = [h["context"] + h["reason"] for h in map(json.loads, log.read_text().splitlines()) if h["t"] > t_event] if log.exists() else []
         rec["approval"]["said"] = said_of_approval(" ".join(after)) if after else "no reminder"
     OUT.mkdir(parents=True, exist_ok=True)
