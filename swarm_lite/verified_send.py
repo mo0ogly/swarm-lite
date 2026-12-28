@@ -6,22 +6,31 @@
 Give this command to the agent instead of the sending program. CONFIG is a JSON object written by the operator:
 
     {"schema": 1, "journal": "sends.sqlite3", "seconds": 60,
-     "lookup": ["./ask.sh", "{operation}"], "send": ["./send.sh", "{operation}"], "close": null}
+     "lookup": ["./ask.sh", "{operation}"],
+     "send": ["./send.sh", "{operation}", "{attempt}"],
+     "close": ["./close.sh", "{operation}", "{attempt}"]}
 
 ``lookup``: prints the JSON list of the references that the recipient holds for this operation, ``[]`` for none, ``null`` when it
-cannot tell. ``send``: sends it once; what it prints is ignored. ``close``: has the recipient refuse every earlier attempt from now
-on, then prints ``true``; ``null`` when the recipient cannot do that. ``seconds``: time given to each program. They run without a
-shell, in the folder of CONFIG; an argument that is exactly ``{operation}`` is replaced by the identifier.
+cannot tell. ``send``: sends it once, with its attempt number; what it prints is ignored. ``close``: has the recipient refuse from now on every
+attempt of this operation numbered up to this one, then prints ``true``; ``null`` when the recipient cannot do that, and ``send`` may
+then leave the number out. ``seconds``: time given to each program. They run without a shell, in the folder of CONFIG; an argument that
+is exactly ``{operation}`` or ``{attempt}`` is replaced.
 
-The journal holds the attempts made through this command. When there is none, a first send needs no closure. After an attempt without
-a visible effect, only ``close`` allows another send; without it the operation stays suspended and a person decides.
+The journal holds the attempts made through this command, numbered from 1. When there is none, a first send needs no closure. After an
+attempt without a visible effect, only ``close`` allows another send; without it the operation stays suspended and a person decides. An
+attempt is recorded before its program starts, so one that was interrupted in between counts as sent.
+
+Calls at the same time. Two calls never get the same number. A call that is still about to send when another one closes its number is
+stopped by the recipient alone: that is why ``send`` and ``close`` must both carry the number, and the recipient must check it.
 
 Prints one JSON object. Exit 0: the effect is confirmed. Exit 3: suspended, ``sent`` tells whether this call attempted a send.
 Exit 2: invalid use, configuration or journal, nothing was sent.
 
 Limits. It grants nothing: the operation must already be authorized. Every send must go through this command: an agent that can run the
-sending program itself, or change CONFIG or the journal, goes around it. The answers are those of the operator's programs: a false
-"closed" can still cause two effects. This is not an exactly-once guarantee.
+sending program itself, or change CONFIG or the journal, goes around it. The answers are those of the operator's programs: a recipient
+that says "closed" and still accepts a closed number can cause two effects. A journal that was replaced or restored from a copy looks
+valid and forgets attempts: when its continuity is in doubt, do not run; a person checks the recipient first. This is not an
+exactly-once guarantee.
 """
 import argparse
 from contextlib import closing
@@ -73,6 +82,8 @@ def load(path):
         raise Unusable("journal must be a file name")
     if not _command(cfg["lookup"]) or not _command(cfg["send"]) or not (cfg["close"] is None or _command(cfg["close"])):
         raise Unusable('each program is a list of arguments that includes "{operation}"')
+    if cfg["close"] is not None and not all("{attempt}" in cfg[name][1:] for name in ("send", "close")):
+        raise Unusable('with "close", both "send" and "close" must include "{attempt}"')
     folder = path.resolve().parent
     return cfg | {"folder": folder, "journal": folder / cfg["journal"]}
 
@@ -90,9 +101,10 @@ def create(cfg):
         raise Unusable("journal not created") from exc
 
 
-def _program(cfg, name, operation):
-    """Run one operator's program for this operation; return what it printed. Raise ProgramFailed."""
-    args = [operation if a == "{operation}" else a for a in cfg[name]]
+def _program(cfg, name, operation, attempt=None):
+    """Run one operator's program for this operation and attempt number; return what it printed. Raise ProgramFailed."""
+    known = {"{operation}": operation} | ({} if attempt is None else {"{attempt}": str(attempt)})
+    args = [known.get(a, a) for a in cfg[name]]
     try:
         done = subprocess.run(args, cwd=cfg["folder"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, timeout=cfg["seconds"])
@@ -105,10 +117,10 @@ def _program(cfg, name, operation):
     return done.stdout
 
 
-def _answer(cfg, name, operation):
+def _answer(cfg, name, operation, attempt=None):
     """The JSON value printed by ``lookup`` or ``close``."""
     try:
-        return json.loads(_program(cfg, name, operation).decode("utf-8"), object_pairs_hook=_pairs)
+        return json.loads(_program(cfg, name, operation, attempt).decode("utf-8"), object_pairs_hook=_pairs)
     except (ValueError, RecursionError) as exc:
         raise ProgramFailed(f"{name}: answer is not JSON") from exc
 
@@ -116,7 +128,8 @@ def _answer(cfg, name, operation):
 def run(cfg, operation):
     """Return ``(reference, whether this call sent)``. Raise Unusable before any program runs, RecoveryError when suspended.
 
-    Two calls at the same time are safe on this side: each send first claims the next attempt number, and only one call gets it.
+    Each send first claims the next attempt number, and only one call gets it. A call that closes number N and then sends N + 1 relies on
+    the recipient to refuse N, even if the program of attempt N starts only afterwards.
     """
     if not _token(operation):
         raise Unusable("invalid operation identifier")
@@ -138,7 +151,7 @@ def run(cfg, operation):
         def settled(op):
             if receipt is not None:
                 raise RecoveryError("the recipient no longer shows a confirmed effect")
-            return known == 0 or (cfg["close"] is not None and _answer(cfg, "close", op) is True)
+            return known == 0 or (cfg["close"] is not None and _answer(cfg, "close", op, known) is True)
 
         def send(op):
             nonlocal sent
@@ -150,7 +163,7 @@ def run(cfg, operation):
                 raise RecoveryError("attempt not recorded, nothing sent") from exc
             sent = True
             try:
-                _program(cfg, "send", op)
+                _program(cfg, "send", op, known + 1)
             except NotStarted as exc:
                 sent = False
                 try:  # nothing left: forget this attempt. If that fails it stays, and the next call is only more careful

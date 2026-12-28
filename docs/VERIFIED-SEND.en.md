@@ -32,19 +32,19 @@ The operator writes a configuration file, for example `sending.json`:
 ```json
 {"schema": 1, "journal": "sends.sqlite3", "seconds": 60,
  "lookup": ["./ask.sh", "{operation}"],
- "send": ["./send.sh", "{operation}"],
- "close": null}
+ "send": ["./send.sh", "{operation}", "{attempt}"],
+ "close": ["./close.sh", "{operation}", "{attempt}"]}
 ```
 
 | Field | Role |
 |---|---|
 | `lookup` | Prints the JSON list of the references that the recipient holds for this operation: `[]` for none, `null` when it cannot tell |
-| `send` | Sends the operation once. What it prints is ignored |
-| `close` | Has the recipient refuse every earlier attempt, then prints `true`. `null` when the recipient cannot do that |
+| `send` | Sends the operation once, with its attempt number. What it prints is ignored |
+| `close` | Has the recipient refuse, for this operation, every attempt numbered up to this one, then prints `true`. `null` when the recipient cannot do that: `send` may then leave the number out |
 | `seconds` | Time given to each program. After it, the outcome of a send is unknown |
 | `journal` | SQLite file of the attempts and receipts, in the folder of the configuration |
 
-The programs run without a shell, in the folder of the configuration. `{operation}` is replaced by the identifier.
+The programs run without a shell, in the folder of the configuration. `{operation}` is replaced by the identifier, `{attempt}` by the attempt number, from 1.
 
 ```sh
 python -m swarm_lite.verified_send init sending.json
@@ -54,6 +54,12 @@ python -m swarm_lite.verified_send run sending.json ORDER-42
 `init` creates the journal once. A missing journal is an error, never an empty journal: earlier attempts would be forgotten.
 
 **Give this command to the agent instead of the sending program.** An agent that can run the program itself goes around the check.
+
+## Two calls at the same time, or an interrupted call
+
+- Two calls never get the same number: one sends, the other is suspended.
+- A call may have recorded its attempt without having sent it yet. If a second call closes that number and sends the next one, **the recipient is what stops the first**, by refusing the closed number. Without that refusal, there are two effects.
+- An attempt recorded and then interrupted counts as sent. The journal cannot tell whether the program had started.
 
 ## Answers
 
@@ -66,7 +72,8 @@ python -m swarm_lite.verified_send run sending.json ORDER-42
 ## Limits
 
 - The command grants nothing: the operation must already be authorized.
-- It believes the operator's programs. A `close` that wrongly answers `true` can still cause two effects.
+- It believes the operator's programs. A recipient that answers `true` to `close` and still accepts a closed number can cause two effects.
+- A journal that was replaced or restored from a copy looks valid but has forgotten attempts. When its continuity is in doubt, do not run the command: a person checks with the recipient first.
 - Every send must go through it. With no attempt in its journal, it considers that there was none.
 - The agent often has the same rights as the command: it could change the configuration or the journal. This is not a sandbox.
 - This is not an exactly-once guarantee.

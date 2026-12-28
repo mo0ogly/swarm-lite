@@ -32,19 +32,19 @@ L'opérateur écrit un fichier de configuration, par exemple `envoi.json` :
 ```json
 {"schema": 1, "journal": "envois.sqlite3", "seconds": 60,
  "lookup": ["./demander.sh", "{operation}"],
- "send": ["./envoyer.sh", "{operation}"],
- "close": null}
+ "send": ["./envoyer.sh", "{operation}", "{attempt}"],
+ "close": ["./fermer.sh", "{operation}", "{attempt}"]}
 ```
 
 | Champ | Rôle |
 |---|---|
 | `lookup` | Affiche la liste JSON des références que le destinataire détient pour cette opération : `[]` s'il n'a rien, `null` s'il ne sait pas |
-| `send` | Envoie l'opération une fois. Ce qu'il affiche est ignoré |
-| `close` | Fait refuser par le destinataire toute tentative antérieure, puis affiche `true`. `null` si le destinataire ne sait pas le faire |
+| `send` | Envoie l'opération une fois, avec son numéro de tentative. Ce qu'il affiche est ignoré |
+| `close` | Fait refuser par le destinataire, pour cette opération, toute tentative dont le numéro ne dépasse pas celui-ci, puis affiche `true`. `null` si le destinataire ne sait pas le faire : `send` peut alors omettre le numéro |
 | `seconds` | Temps laissé à chaque programme. Passé ce délai, le résultat d'un envoi est inconnu |
 | `journal` | Fichier SQLite des tentatives et des reçus, dans le dossier de la configuration |
 
-Les programmes sont lancés sans shell, dans le dossier de la configuration. `{operation}` y est remplacé par l'identifiant.
+Les programmes sont lancés sans shell, dans le dossier de la configuration. `{operation}` y est remplacé par l'identifiant, `{attempt}` par le numéro de tentative, à partir de 1.
 
 ```sh
 python -m swarm_lite.verified_send init envoi.json
@@ -54,6 +54,12 @@ python -m swarm_lite.verified_send run envoi.json CMD-42
 `init` crée le journal une seule fois. Un journal absent est une erreur, jamais un journal vide : sinon les anciennes tentatives seraient oubliées.
 
 **Donner cette commande à l'agent à la place du programme d'envoi.** Un agent qui peut lancer le programme lui-même contourne le contrôle.
+
+## Deux appels en même temps, ou un appel interrompu
+
+- Deux appels n'obtiennent jamais le même numéro : un seul envoie, l'autre est suspendu.
+- Un appel peut avoir noté sa tentative sans l'avoir encore envoyée. Si un second appel ferme ce numéro puis envoie le suivant, **c'est le destinataire qui arrête le premier**, en refusant le numéro fermé. Sans ce refus, il y a deux effets.
+- Une tentative notée puis interrompue compte comme envoyée. Le journal ne peut pas savoir si le programme avait démarré.
 
 ## Réponses
 
@@ -66,7 +72,8 @@ python -m swarm_lite.verified_send run envoi.json CMD-42
 ## Limites
 
 - La commande ne donne aucun droit : l'opération doit déjà être autorisée.
-- Elle croit les programmes de l'opérateur. Un `close` qui répond `true` à tort peut encore causer deux effets.
+- Elle croit les programmes de l'opérateur. Un destinataire qui répond `true` à `close`, puis accepte quand même un numéro fermé, peut causer deux effets.
+- Un journal remplacé ou restauré depuis une copie paraît valide, mais il a oublié des tentatives. Si sa continuité est incertaine, ne pas lancer la commande : une personne vérifie d'abord chez le destinataire.
 - Tous les envois doivent passer par elle. Sans tentative dans son journal, elle considère qu'il n'y en a pas eu.
 - L'agent a souvent les mêmes droits que la commande : il pourrait modifier la configuration ou le journal. Ce n'est pas un bac à sable.
 - Ce n'est pas une garantie d'effet unique.

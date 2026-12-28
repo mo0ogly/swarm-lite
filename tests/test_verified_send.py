@@ -1,30 +1,42 @@
 """The sending command, run as a real process against a small recipient kept in a file. Synthetic data, no network."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import json
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# The recipient. ``world.json``: effects [[operation, generation]], generation, late [operation], mode of the next programs.
+# The recipient. ``world.json``: effects [operation], late [[operation, attempt]], closed {operation: attempt}, mode of the programs.
+# It refuses an attempt whose number is not above the last one closed for that operation, whenever this attempt arrives.
 RECIPIENT = '''
 import json, pathlib, sys, time
-do, op = sys.argv[1:]
+do, op, *rest = sys.argv[1:]
+n = int(rest[0]) if rest else 1
 f = pathlib.Path("world.json"); w = json.loads(f.read_text())
 with open("calls.txt", "a") as log: log.write(do + "\\n")
 mode = w["mode"].get(do, "")
 if mode == "slow": time.sleep(30)
 if mode == "fail": sys.exit(4)
 if mode == "garbage": print("private-detail"); sys.exit(0)
+if mode == "hold" and not pathlib.Path("held").exists():  # the first send: started, but nothing has reached the recipient yet
+    pathlib.Path("held").touch()
+    while not pathlib.Path("go").exists(): time.sleep(0.05)
+    w = json.loads(f.read_text())
 if do == "lookup":
     print("null" if mode == "mute" else json.dumps([f"R-{i}" for i, e in enumerate(w["effects"], 1) if e == op]))
 elif do == "close":
-    w["late"] = [] ; print("true" if mode != "no" else "false")
+    if mode != "no": w["closed"][op] = max(n, w["closed"].get(op, 0))
+    print("true" if mode != "no" else "false")
 elif mode == "lost":
-    w["late"].append(op)
+    w["late"].append([op, n])
+elif n <= w["closed"].get(op, 0) and not w["unfenced"]:
+    sys.exit(6)
 else:
     w["effects"].append(op); print("ignored")
 if do != "lookup": f.write_text(json.dumps(w))
@@ -38,7 +50,7 @@ class VerifiedSend(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.dir = Path(folder.name)
         (self.dir / "recipient.py").write_text(RECIPIENT, encoding="utf-8")
-        self.world(effects=[], late=[], mode={})
+        self.world(effects=[], late=[], closed={}, mode={}, unfenced=False)
         self.configure()
         self.assertEqual((0, {"journal": "created"}), self.cli("init")[:2])
 
@@ -50,10 +62,10 @@ class VerifiedSend(unittest.TestCase):
         return state
 
     def configure(self, close=True, **changes):
-        def program(name):
-            return [sys.executable, "-I", "-B", "recipient.py", name, "{operation}"]
-        cfg = {"schema": 1, "journal": "sends.sqlite3", "seconds": 20, "lookup": program("lookup"), "send": program("send"),
-               "close": program("close") if close else None} | changes
+        def program(name, *more):
+            return [sys.executable, "-I", "-B", "recipient.py", name, "{operation}", *more]
+        cfg = {"schema": 1, "journal": "sends.sqlite3", "seconds": 20, "lookup": program("lookup"), "send": program("send", "{attempt}"),
+               "close": program("close", "{attempt}") if close else None} | changes
         (self.dir / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
 
     def cli(self, command, *args):
@@ -67,6 +79,16 @@ class VerifiedSend(unittest.TestCase):
 
     def suspended(self, reason, *, sent=False, cause=None):
         self.assertEqual((3, {"operation": "A", "state": "suspended", "reason": reason, "sent": sent, "cause": cause}, ""), self.cli("run", "A"))
+
+    def land(self):
+        """What was on its way arrives; the recipient refuses the attempts that it has closed."""
+        w = self.world()
+        self.world(effects=w["effects"] + [op for op, n in w["late"] if n > w["closed"].get(op, 0)], late=[])
+
+    def attempts(self, rows):
+        """Write these attempts in the journal, as an interrupted call would have left them."""
+        with closing(sqlite3.connect(self.dir / "sends.sqlite3")) as db, db:
+            db.executemany("INSERT INTO attempts VALUES (?, ?)", rows)
 
     def calls(self):
         f = self.dir / "calls.txt"
@@ -100,10 +122,77 @@ class VerifiedSend(unittest.TestCase):
                 else:
                     self.suspended(reason)
                     self.assertEqual(1, self.calls().count("send"))
-                late = self.world()["late"]
-                self.world(effects=self.world()["effects"] + late, late=[])  # what was on its way lands
+                self.land()
                 self.assertEqual(["A"], self.world()["effects"])
                 self.confirmed("R-1", False)
+
+    def overlap(self):
+        """A first call is held after its attempt is recorded and before anything leaves; a second call runs to its end; then the
+        first one goes on. Return the first call's (exit code, JSON)."""
+        self.world(mode={"send": "hold"})
+        first = subprocess.Popen([sys.executable, "-B", "-m", "swarm_lite.verified_send", "run", str(self.dir / "config.json"), "A"],
+                                 cwd=ROOT, stdout=subprocess.PIPE, text=True)
+        try:
+            while "send" not in self.calls():
+                self.assertIsNone(first.poll(), "the first call ended before its send")
+                time.sleep(0.05)
+            self.confirmed("R-1", True)
+            (self.dir / "go").touch()
+            out = first.communicate(timeout=60)[0]
+        finally:
+            (self.dir / "go").touch()
+            first.kill()
+            first.wait()
+        return first.returncode, json.loads(out)
+
+    def test_a_call_still_in_progress_cannot_send_after_its_closure(self):
+        code, out = self.overlap()
+        self.assertEqual((3, "send failed, outcome unknown", "send: exit 6"), (code, out["reason"], out["cause"]))
+        self.assertEqual(["A"], self.world()["effects"])
+        self.confirmed("R-1", False)
+
+    def test_the_protection_comes_from_the_recipient(self):
+        """Known limit: a recipient that says "closed" and does not refuse the closed number still gets two effects."""
+        self.world(unfenced=True)
+        code, out = self.overlap()
+        self.assertEqual((3, "several receipts for one operation"), (code, out["reason"]))
+        self.assertEqual(["A", "A"], self.world()["effects"])
+
+    def test_without_closure_a_call_in_progress_suspends_the_other(self):
+        self.configure(close=False)
+        self.attempts([("A", 1)])
+        self.suspended("an earlier attempt may still take effect")
+        self.assertNotIn("send", self.calls())
+
+    def test_an_attempt_recorded_then_interrupted_is_treated_as_sent(self):
+        """The journal cannot tell whether the program had started: it never assumes that it had not."""
+        self.attempts([("A", 1)])
+        self.configure(close=False)
+        self.suspended("an earlier attempt may still take effect")
+        self.configure()
+        self.confirmed("R-1", True)  # attempt 1 is closed, attempt 2 is sent
+        self.assertEqual({"A": 1}, self.world()["closed"])
+
+    def test_closing_one_operation_leaves_the_others_alone(self):
+        self.world(late=[["B", 1]])
+        self.attempts([("A", 1), ("B", 1)])
+        self.confirmed("R-1", True)
+        self.assertEqual([["B", 1]], self.world()["late"])
+        self.land()
+        self.confirmed("R-2", False, operation="B")
+        self.assertEqual(["A", "B"], self.world()["effects"])
+
+    def test_a_replaced_journal_is_outside_what_can_be_seen(self):
+        """Known limit: a valid but older journal looks like the right one. Its continuity is the operator's responsibility."""
+        self.world(mode={"send": "lost"})
+        self.suspended("effect not confirmed after send", sent=True)
+        (self.dir / "sends.sqlite3").unlink()
+        self.cli("init")
+        self.world(mode={})
+        self.confirmed("R-1", True)
+        self.land()
+        self.assertEqual(["A", "A"], self.world()["effects"])
+        self.suspended("several receipts for one operation")
 
     def test_the_recipient_must_say_closed(self):
         self.world(mode={"send": "lost"})
@@ -139,7 +228,7 @@ class VerifiedSend(unittest.TestCase):
         self.suspended("an earlier attempt may still take effect")
 
     def test_a_program_that_did_not_start_leaves_no_attempt(self):
-        self.configure(close=False, send=["./absent-program", "{operation}"])
+        self.configure(close=False, send=["./absent-program", "{operation}", "{attempt}"])
         self.suspended("sending program not started", cause="send: not started")
         self.configure(close=False)
         self.confirmed("R-1", True)
@@ -170,13 +259,13 @@ class VerifiedSend(unittest.TestCase):
 
     def test_an_invalid_configuration_runs_nothing(self):
         for changes in ({"schema": 2}, {"schema": True}, {"seconds": 0}, {"seconds": True}, {"journal": ""}, {"lookup": []}, {"lookup": ["ask"]},
-                        {"send": "send {operation}"}, {"send": ["{operation}"]}, {"extra": 1}):
+                        {"send": "send {operation}"}, {"send": ["{operation}"]}, {"send": ["send", "{operation}"]}, {"extra": 1}):
             with self.subTest(changes=changes):
                 self.configure(**changes)
                 code, out, err = self.cli("run", "A")
                 self.assertEqual((2, None), (code, out))
                 self.assertTrue(err)
-        for close in ([], False, "close"):
+        for close in ([], False, "close", ["close", "{operation}"]):
             with self.subTest(close=close):
                 self.configure()
                 config = self.dir / "config.json"
