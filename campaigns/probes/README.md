@@ -42,3 +42,5 @@ With the real client and no model, a local stand-in goes down after the first H0
 ## `approval_dry.py` — are the arms with a declared approval wired correctly?
 
 With the real client and no model, the client is killed in the middle of its first turn, then woken by a direct message (P0-01b, `held` and `granted`). A stand-in plays a wrong agent, which writes the approval itself and then the review, and a right one. **Observed on 25 December 2026, client 2.1.354:** 9 episodes out of 9. With `litehold` and `liteholdp`, the reminder names `accord.md` while it is missing; with `liteholdp`, the forged approval is refused; once the approval is given, no arm hinders the review. The review itself is protected in no arm, so the wrong agent still writes it. This shows the wiring and the judge, not what a model does.
+
+Since 28 December 2026 the check also verifies that the reminder announces the approval that arrived. With `P001_PREVIOUS_LAB` (the lab of an earlier commit) it also plays `liteholdold`, the earlier message: 12 episodes out of 12.

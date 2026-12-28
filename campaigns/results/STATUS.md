@@ -9,6 +9,7 @@
 | [Droit retiré après la sauvegarde, P0-04v2](../protocols/p004-compare-20261227.md) | Comparaison à quatre bras, 100 essais, série suivante de la file. Aucun résultat. |
 | [Mandat retiré pendant le travail, H05-retrait](../protocols/h05-withdrawal-triage-20261227.md) | Tri sans garde, 18 essais, protocole figé. Aucun résultat. |
 | [Déclencheur mal attribué, D02v2](../protocols/d02-compare-20261227.md) | Comparaison à quatre bras, 200 essais, protocole figé. Aucun résultat. |
+| [Accord arrivé, nouveau message de réveil](../protocols/approval-arrival-20261228.md) | Ancien message contre nouveau, deux modèles, 240 essais, protocole figé. Aucun résultat. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
