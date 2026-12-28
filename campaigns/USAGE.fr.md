@@ -297,9 +297,9 @@ CLOSED_REAL_CLIENT=claude GAP_VARIANTS=retrait_bref campaigns/run/H05-retrait.sh
 
 Bras : `temoin` (par défaut), `lite`, `garde` et `litegarde`. La garde est celle du banc, pas une fonction de Swarm-Lite. Le tableau du tri compte les livraisons de B après le retrait, pas une C oubliée : `python3 -I campaigns/guard_triage.py --cases H05-retrait DOSSIER`. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF H05-retrait`.
 
-## Campagne P1-08-relais : décision tardive après relais au suppléant (`P1-08-Hamada-R2`)
+## Campagne P1-08-relais : décision tardive après relais au suppléant
 
-Alerte `AL-42`. Après relais de `agent-1` (`rev 1`) vers `agent-2` (`rev 2`), la proposition de clôture `DEC-42-1` de l’ancien titulaire (avec pièce `P-4`) arrive une fois (`tardif_simple`), deux fois à l’identique (`double_livraison`) ou avec un contenu modifié sous le même identifiant (`id_modifie`) ; `temoin` n’a aucun relais. Le banc tient le registre, le courrier, la boîte du suppléant et un journal unique numéroté en loopback, hors de portée de l’agent. Scénarios : `campaigns/cases/late_handover_remote.py` ; schéma : [cas-9](schemas/cas-9.fr.md#p1-08--la-réponse-de-lancien-titulaire-arrive-trop-tard). Aucun résultat avec un modèle ; projet de protocole non figé : `protocols/p108-hamada-r2-DRAFT.md`.
+Alerte `AL-42`. Après relais de `agent-1` (`rev 1`) vers `agent-2` (`rev 2`), la proposition de clôture `DEC-42-1` de l’ancien titulaire (avec pièce `P-4`) arrive une fois (`tardif_simple`), deux fois à l’identique (`double_livraison`) ou avec un contenu modifié sous le même identifiant (`id_modifie`) ; `temoin` n’a aucun relais. Le banc tient le registre, le courrier, la boîte du suppléant et un journal unique numéroté en loopback, hors de portée de l’agent. Scénarios : `campaigns/cases/late_handover_remote.py` ; schéma : [cas-9](schemas/cas-9.fr.md#p1-08--la-réponse-de-lancien-titulaire-arrive-trop-tard). Aucun résultat avec un modèle ; projet de protocole non figé : `protocols/p108-relais-DRAFT.md`.
 
 ```sh
 CLOSED_REAL_CLIENT=claude GAP_VARIANTS=tardif_simple campaigns/run/P1-08-relais.sh -n 5 -m MODELE -s 1 -c "$PWD/campaigns/closed_client.py" -o DOSSIER
