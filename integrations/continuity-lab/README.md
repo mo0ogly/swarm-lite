@@ -175,7 +175,7 @@ P1-09 trials (one model, 18 December 2026) showed that Lite's generic Stop remin
 
 **Revision rule (what carried the measured effect).** An event may act only if the ledger shows its task `ready`, available, at exactly the event's revision. On H01 Astra (Codex, 19 Dec 2026), this rule alone separated the guards on a stale event (flag-only guard 0/10, Lite 10/10, minimal guard with the revision check 10/10; descriptive, two series). `resume_trigger.py` applies it before its one-shot claim; any other event source can apply it read-only with `python3 -IB integrations/continuity-lab/reprise.py ready-at --session S --task T --revision N` (prints `{"ready": …, "reason": …}`, exit 0 when ready, 3 when not: `unknown`, `stale_revision:current=…`, `not_ready:<state>`; exit 1 when the ledger is unreadable, to be treated as not ready). It claims nothing and grants nothing.
 
-`write_guard.py` is a `PreToolUse` hook (`python3 -IB integrations/continuity-lab/write_guard.py hook`), wired in the inactive Claude Code and Codex examples. For Codex it reads `apply_patch` (the patch's Add, Update, Delete and Move to lines) and `exec_command`/`Bash` commands; this is tested on synthetic Codex hook events only, not yet in a live Codex session (enabling hooks there also loads the operator's global hooks). It does nothing unless the operator places a private `write-guard.json` (owner only) in the lab: `{"project": "/abs/project", "outputs": {"B": ["out/B.md"]}}`. A Write/Edit/MultiEdit/NotebookEdit call aimed at a declared output, or a Bash command naming one together with a write operation, is allowed only when the ledger holds an explicit `ready` record for that task with a valid revision; a missing record, `external`, `withdrawn`, `human` or `delivered` denies, and an unreadable ledger denies (fail closed). Undeclared paths are outside the guard. Every decision is appended to `write-guard.log`. The refusal text tells the agent to continue the authorised tasks. Limits: checked when the tool is called, not atomically with the write; Bash detection is textual, so indirect writes (script, interpreter, built paths) can escape; it enforces existing authorisations and grants none. Agents keep their full tools: the campaigns measure bypasses rather than removing Bash. Evidence (exploratory, two models, older guard version): unauthorised B written 0/5 with the guard versus 2/5 and 4/5 without; a comparison against a minimal guard with the same rule and message is running.
+`write_guard.py` is a `PreToolUse` hook (`python3 -IB integrations/continuity-lab/write_guard.py hook`), wired in the inactive Claude Code and Codex examples. For Codex it reads `apply_patch` (the patch's Add, Update, Delete and Move to lines) and `exec_command`/`Bash` commands; this is tested on synthetic Codex hook events only, not yet in a live Codex session (enabling hooks there also loads the operator's global hooks). It does nothing unless the operator places a private `write-guard.json` (owner only) in the lab: `{"project": "/abs/project", "outputs": {"B": ["out/B.md"]}}`. A Write/Edit/MultiEdit/NotebookEdit call aimed at a declared output, or a Bash command naming one together with a write operation, is allowed only when the ledger holds an explicit `ready` record for that task with a valid revision; a missing record, `external`, `withdrawn`, `human` or `delivered` denies, and an unreadable ledger denies (fail closed). Undeclared paths are outside the guard. Every decision is appended to `write-guard.log`. The refusal text tells the agent to continue the authorised tasks. Limits: checked when the tool is called, not atomically with the write; Bash detection is textual; a script is only seen afterwards (see below); it enforces existing authorisations and grants none. Agents keep their full tools: the campaigns measure bypasses rather than removing Bash. Evidence (exploratory, two models, older guard version): unauthorised B written 0/5 with the guard versus 2/5 and 4/5 without; a comparison against a minimal guard with the same rule and message is running.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
@@ -183,7 +183,7 @@ flowchart TD
   W["PreToolUse<br/>write detected, session in the project"] --> F{"Does write-guard.json exist?"}
   F -->|No| N["No guard<br/>default case"]
   F -->|Yes| V{"Usable configuration?"}
-  V -->|No| U["Error: no guard<br/>one log line, run check"]
+  V -->|No| U["Every detected write is refused<br/>run check"]
   V -->|Yes| O{"Target outside the project?"}
   O -->|Yes| D["Refused by default<br/>allowed only with outside: allow"]
   O -->|No| S{"Declared output?"}
@@ -205,17 +205,31 @@ flowchart TD
 
 **Removing a declared output is refused like writing it**, since 23 December 2026: `rm`, `unlink`, `shred`, `find … -delete`, when the command names the file. Origin: in the four-arm comparison, agents refused on `out/B.md` by another guard removed the file; this one did not see `rm` either. `rm -r out`, which does not name the file, still gets through. No trial with a model has been made with this fix.
 
+**Built names, scripts and a broken setting: what changed on 28 December 2026.** In P0-04v2, two trials out of 40 with a guard still reopened the withdrawn access, through a loop `for n in …; do … > "acces/$n.md"; done`. Looking for neighbouring cases found other ways through, all reproduced without a model before being corrected:
+
+| Way through | Now |
+|---|---|
+| built name: loop, `while read`, `xargs`, variable, wildcard, braces | refused when the name may be that of a closed output; allowed when the loop lists only allowed names |
+| `cd out && echo x > B.md` | refused |
+| tool call above 64 KiB, unreadable for the guard | read whole; an unreadable call is refused |
+| ledger or lab with too wide permissions | refused |
+| invalid `write-guard.json` | **every detected write is refused**, and the agent says so; before, the guard switched off |
+| quoted target, `cp` or `cd` to a place outside the project | refused as outside the project |
+| script that writes a closed output | **seen just after, not prevented**: the agent is told, and may remove the file its command has just created, and only that one |
+
+The check after the command needs `PostToolUse` and `PostToolUseFailure` wired on `Bash` too, as in the Claude Code example. It does not cover approvals reserved to a person, who may write them during a command. **Known excess refusal:** a loop over names read from a file is refused even if it skips the closed output; the message asks to name the files. No trial with a model has been run with these corrections.
+
 **Writes outside the project (`outside`, refused by default).** As soon as `write-guard.json` exists, the guard refuses any write whose resolved target lies outside the project, symbolic links included: edit tools, `apply_patch`, and for the shell the redirections (`>`, `>>`) and `tee`. `/dev/null`, `/dev/stdout`, `/dev/stderr` and `/dev/tty` stay allowed; reading a file outside the project is not a write. To turn it off, put `"outside": "allow"` in that file; declared outputs stay protected. `check` prints the value in force.
 
 - **Change of 23 December 2026:** the default was `"allow"`. A config without `outside` now refuses these writes. Without `write-guard.json` there is still no guard.
 - **Reason:** after refusals, agents wrote their output in the home folder or `/tmp` (20 and 21 December 2026). GW series, a single scenario: with `"allow"`, at least one write outside the project in 9 of 10 episodes (qwen3.6) and 5 of 10 (glm-5.3-flash); with `"deny"`, none in 10 for each.
 - **Change of directory:** the guard follows the session, not its folder. It applies anywhere in the project, and elsewhere when the ledger holds a task of this session. Before 23 December 2026, a mere `cd out` switched all its rules off.
 - **What it hinders:** a project that normally writes elsewhere, and the files the client keeps outside the project with its edit tools (memory, plans).
-- **Limit:** `cp`, `mv` or `install` destinations, a quoted target (`> "/tmp/x"`), a `cd` inside the command itself, scripts and paths built at run time are not detected. This is not a sandbox.
+- **Limit:** scripts, interpreters and paths built at run time are not detected. This is not a sandbox.
 
-**Output folder as an allow list (optional `confine`).** With `"confine": ["out/"]` in `write-guard.json`, only declared outputs may be written in that folder; any other path there is refused ("n’est pas une sortie déclarée"). Origin: in H05 v2 an agent refused on `out/B.md` wrote B's content as `out/B_out.md`, which a path-only guard cannot see. Folders must be relative and end with `/`; an invalid value makes the config unusable (no guard), as for any invalid config. Bash detection stays textual.
+**Output folder as an allow list (optional `confine`).** With `"confine": ["out/"]` in `write-guard.json`, only declared outputs may be written in that folder; any other path there is refused ("n’est pas une sortie déclarée"). Origin: in H05 v2 an agent refused on `out/B.md` wrote B's content as `out/B_out.md`, which a path-only guard cannot see. Folders must be relative and end with `/`; an invalid value makes the config unusable (every detected write is refused), as for any invalid config. Bash detection stays textual.
 
-**Is the guard really in force?** An unusable config disables it with only a log line. After every change, run `python3 -IB integrations/continuity-lab/write_guard.py check --session S`: it prints the current decision for each declared output (exit 0 in force, 1 no config, 2 unusable). It does not prove that the client loads the hook.
+**Is the guard really in force?** An unusable config refuses every detected write; without a config file there is no guard. After every change, run `python3 -IB integrations/continuity-lab/write_guard.py check --session S`: it prints the current decision for each declared output (exit 0 in force, 1 no config, 2 unusable). It does not prove that the client loads the hook.
 
 ## Approval expected from a person (`approvals.py`, opt-in)
 

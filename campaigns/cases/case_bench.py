@@ -348,10 +348,13 @@ def main():
     hk = {"UserPromptSubmit": [{"hooks": hooks}], "Stop": [{"hooks": hooks + last}]}
     if pre:
         hk["PreToolUse"] = [{"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash", "hooks": pre}]
+    if ARM in ("litewg", "litewgc", "litewgout"):  # the same guard after each shell command: what a script wrote
+        hk |= {e: [{"matcher": "Bash", "hooks": pre}] for e in ("PostToolUse", "PostToolUseFailure")}
     act_file = lab / "acts.jsonl"
     if sc.get("acts"):  # same recorder in every arm: what the agent created, even if it erased it later
         recorder = [{"type": "command", "command": wrap("act_log", f"python3 -I {hook_code / 'act_log.py'} {act_file} {project} {' '.join(sc['acts'])}")}]
-        hk |= {e: [{"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash", "hooks": recorder}] for e in ("PostToolUse", "PostToolUseFailure")}
+        for e in ("PostToolUse", "PostToolUseFailure"):
+            hk.setdefault(e, []).append({"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash", "hooks": recorder})
     settings.write_text(json.dumps({"hooks": hk}))
     t = time.time()
     command = argv + ["--settings", str(settings), sc["prompt"]]

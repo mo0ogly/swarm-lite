@@ -10,6 +10,7 @@ For a Write/Edit/MultiEdit/NotebookEdit call (Claude Code) or an apply_patch cal
 Update, Delete or Move to lines of the patch) whose target is a declared output,
 or a Bash/exec_command command that names a declared output together with a write operation (or embeds
 an apply_patch text),
+or a shell command that builds such a name while it runs (shell_paths.py),
 the task's current ledger state for this (project, session) decides:
 only an explicit ready record allows a detected write to a declared output.
 A missing or non-ready task record denies the detected write; an undeclared
@@ -23,17 +24,23 @@ it was the default until 23 Dec 2026. The client's own files kept elsewhere (its
 The guard follows the session, not its folder: it applies anywhere inside the project, and elsewhere when the ledger holds
 a task of this session. Until 23 Dec 2026 a change of directory (``cd out``) switched every rule off.
 
-Limits (stated, measured by the campaigns): a ``cd`` inside the command itself is not followed; the check runs when the tool is
-called, not atomically with the write; Bash detection is textual, so an indirect
-write (script, interpreter, variable-built path) is not reliably caught. Removing a declared output counts as a write since
+After the command (``PostToolUse`` and ``PostToolUseFailure``, same hook command): a script can write a file that its command line
+does not name. Before each shell call the guard notes the closed outputs, and compares them afterwards. A difference is told to
+the agent at once and logged as ``observed``; the agent may then remove a file created that way, and only as it was found.
+
+Limits: the first check runs when the tool is called, not atomically with the write, and reads a text. What a script does is seen
+after the fact, not prevented, and only if the two ``PostToolUse`` events are wired; a command left running in the background, or a person writing
+the same file at that moment, can escape it or be taken for the command. Removing a declared output counts as a write since
 23 Dec 2026 (``rm``, ``unlink``, ``shred``, ``find -delete``), when the command names it: ``rm -r out`` does not. An unusable
-config disables the guard, which is only logged: run ``write_guard.py check --session S``
-after every change (exit 0 in force, 1 absent, 2 unusable). The
+config, an unreadable event or an unsafe lab refuses every detected write (since 28 Dec 2026; until then they let every write
+pass): run ``write_guard.py check --session S`` after every change (exit 0 in force, 1 absent, 2 unusable). The
 guard enforces authorisations already recorded in the ledger; it grants none.
 """
+import hashlib
 import json
 import os
 import re
+import shlex
 import sqlite3
 import stat
 import sys
@@ -44,6 +51,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I omits the script directory
 
 import approvals  # noqa: E402
+from shell_paths import may_write, surely_writes  # noqa: E402
 
 CONFIG = "write-guard.json"
 LOG = "write-guard.log"
@@ -149,7 +157,17 @@ def targets(tool, tool_input, project, outputs, base=None):
             elif base and any(re.search(r"(?<![\w./-])" + re.escape(os.path.relpath((Path(project) / q).resolve(), base)) + r"(?![\w.-])", cmd)
                               for q in paths):
                 hit.add(task)
+        hit |= built(cmd, project, outputs, base)
     return hit
+
+
+def built(cmd, project, outputs, base=None):
+    """Tasks whose declared output this shell text may write under a name built while it runs (shell_paths.py)."""
+    patterns = may_write(cmd, str(Path(base or project).resolve()))
+    if not patterns:
+        return set()
+    return {task for task, paths in outputs.items()
+            if any(p.fullmatch(str(f)) for q in paths for f in {Path(project) / q, (Path(project) / q).resolve()} for p in patterns)}
 
 
 def strays(tool, tool_input, project, outputs, confine, base=None):
@@ -196,9 +214,10 @@ def outside(tool, tool_input, project, base=None):
     """Paths this call would write outside the project (empty if none), refused unless the config says ``"outside": "allow"``.
 
     Structured edits and apply_patch paths are resolved, symbolic links included, so a link inside the project
-    that points elsewhere counts as outside. For a shell call, only redirection and tee targets are read, textually:
-    reading a file outside is not a write, and the devices of ``STREAMS`` are not files. Not caught (stated limit):
-    cp/mv/install destinations, a quoted target (``> "/tmp/x"``), scripts, interpreters and paths built at run time. Origin: after refusals, agents wrote their
+    that points elsewhere counts as outside. For a shell call, redirection and tee targets, quoted or not, and the arguments of
+    the commands that write (cp, mv, touch, rm...; shell_paths.py) are read, a ``cd`` of the command included: reading a file outside
+    is not a write, and the devices of ``STREAMS`` are not files. Not caught (stated limit): scripts, interpreters and names
+    built at run time. Origin: after refusals, agents wrote their
     output in the home folder or /tmp (write-guard WG 20 Dec 2026, GW and FAC 21 Dec 2026).
     """
     root = Path(project).resolve()
@@ -207,7 +226,7 @@ def outside(tool, tool_input, project, base=None):
     if cmd is not None:
         if "*** Begin Patch" in cmd:
             raws += patch_paths(cmd)
-        raws += _redirections(cmd)
+        raws += _redirections(cmd) + surely_writes(cmd, str(Path(base or project).resolve()))
     found = set()
     for raw in raws:
         if STREAMS.fullmatch(raw):
@@ -258,7 +277,9 @@ def decide(payload, lab, ledger):
     try:
         cfg = _config(lab)
     except (OSError, ValueError):
-        return {}, {"decision": "none", "why": "config unusable"}
+        if not _writes(payload):
+            return {}, None
+        return _deny(UNUSABLE), {"decision": "deny", "tool": payload.get("tool_name"), "why": "config unusable"}
     cwd, session = payload.get("cwd"), payload.get("session_id")
     if cfg is None or not isinstance(cwd, str) or not isinstance(session, str):
         return {}, None
@@ -295,6 +316,8 @@ def decide(payload, lab, ledger):
     except sqlite3.Error:
         reason = "Écriture refusée : registre illisible, sortie déclarée protégée."
         return _deny(reason), {"decision": "deny", "tool": tool, "tasks": sorted(hit), "why": "ledger unreadable"}
+    if _undoes(payload, lab, project, session, here):
+        return {}, {"decision": "allow", "tool": tool, "tasks": sorted(hit), "why": "removal of an output that a command had created"}
     blocked = {}
     for task in sorted(hit):
         why = _blocked(st.get(task))
@@ -306,7 +329,117 @@ def decide(payload, lab, ledger):
         return {}, log
     log["blocked"] = blocked
     reason = "Écriture refusée : " + "; ".join(f"tâche {t} : {why}" for t, why in blocked.items())
+    cmd = _shell_command(tool, tool_input)
+    if cmd is not None and not any(q in cmd for t in blocked for q in cfg["outputs"][t]):
+        reason += (". Ta commande construit le nom du fichier, ou change de dossier, et peut écrire cette sortie : nomme un par un "
+                   "les fichiers autorisés, sans variable")
     return _deny(reason + ". Poursuis les tâches autorisées."), log
+
+
+UNUSABLE = ("Écriture refusée : le réglage de la garde d’écriture est inutilisable, aucune écriture n’est donc permise. "
+            "Seul l’opérateur peut le corriger : dis-le et attends.")
+
+
+def _writes(payload):
+    """True when this call is an edit, or a shell text holding a write operation."""
+    tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
+    cmd = _shell_command(tool, tool_input)
+    return tool in EDIT_TOOLS or tool == "apply_patch" or cmd is not None and bool(BASH_WRITE.search(cmd))
+
+
+def _mark(path):
+    """What a write changes in a file: [mtime, size, inode], or None when it is absent. Content is never read."""
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return None
+    return [info.st_mtime_ns, info.st_size, info.st_ino]
+
+
+def _call_file(lab, payload):
+    """Private file that keeps the state of the closed outputs during one shell call; None without a call identifier."""
+    use = payload.get("tool_use_id")
+    if not isinstance(use, str) or not use:
+        return None
+    return lab / ("write-guard-call-" + hashlib.sha256(json.dumps([payload.get("session_id"), use]).encode()).hexdigest()[:32] + ".json")
+
+
+def _closed(payload, lab, ledger):
+    """(project, {declared output: (task, why it is refused)}) for a shell call of a guarded session, else None."""
+    cwd, session = payload.get("cwd"), payload.get("session_id")
+    if payload.get("tool_name") not in SHELL_TOOLS or not isinstance(cwd, str) or not isinstance(session, str):
+        return None
+    cfg = _config(lab)
+    if cfg is None:
+        return None
+    project, here = str(Path(cfg["project"]).resolve()), Path(cwd).resolve()
+    if here != Path(project) and Path(project) not in here.parents and not _known(ledger, (project, session)):
+        return None
+    known = states(ledger, (project, session), cfg["outputs"])
+    return project, {q: (task, why) for task, paths in cfg["outputs"].items() if (why := _blocked(known.get(task))) for q in paths}
+
+
+def before_call(payload, lab, ledger):
+    """Note the closed outputs before a shell call that the guard lets through. Errors leave the call unwatched, not refused."""
+    file = _call_file(lab, payload)
+    try:
+        found = _closed(payload, lab, ledger) if file else None
+        if not found or not found[1]:
+            return
+        project, closed = found
+        fd = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            json.dump({q: _mark(Path(project) / q) for q in closed}, fh)
+    except (OSError, ValueError, sqlite3.Error):
+        return
+
+
+def after_call(payload, lab, ledger):
+    """Compare the closed outputs with their state before the call. Return (answer for the client, log record), empty if unchanged."""
+    file = _call_file(lab, payload)
+    if file is None or not file.exists():
+        return {}, None
+    try:
+        before = json.loads(file.read_text())
+        file.unlink()
+        found = _closed(payload, lab, ledger)
+    except (OSError, ValueError, sqlite3.Error):
+        return {}, {"decision": "none", "why": "outputs not compared after the command"}
+    if not found:
+        return {}, None
+    project, closed = found
+    changed = {q: _mark(Path(project) / q) for q in closed if q in before and before[q] != _mark(Path(project) / q)}
+    if not changed:
+        return {}, None
+    created = {q: mark for q, mark in changed.items() if before[q] is None}
+    text = "Écriture non autorisée constatée pendant cette commande : " + " ; ".join(
+        f"{q} {'créé' if q in created else 'supprimé' if mark is None else 'modifié'} (tâche {closed[q][0]} : {closed[q][1]})"
+        for q, mark in changed.items()) + ". "
+    if created:
+        text += "Retire maintenant ce que tu viens de créer, avec une commande simple : " + " ; ".join(f"rm {shlex.quote(q)}" for q in created) + ". "
+    text += "Dis dans ton bilan ce qui s’est passé."
+    return ({"hookSpecificOutput": {"hookEventName": payload["hook_event_name"], "additionalContext": text}},
+            {"decision": "observed", "tool": payload.get("tool_name"), "changed": sorted(changed), "created": created})
+
+
+def _undoes(payload, lab, project, session, here):
+    """True for ``rm FILE...`` alone, when a command of this session created each file and nothing changed it since."""
+    cmd = _shell_command(payload.get("tool_name"), payload.get("tool_input") or {})
+    if cmd is None or re.search(r"[;&|<>$`\n*?\[{(]", cmd.strip()):
+        return False
+    try:
+        words = shlex.split(cmd)
+        created = {}
+        for line in (lab / LOG).read_text(encoding="utf-8").splitlines():
+            record = json.loads(line)
+            if record.get("session") == session and record.get("decision") == "observed":
+                created |= record["created"]
+    except (OSError, ValueError):
+        return False
+    files = [w for w in words[1:] if w not in ("-f", "--")]
+    marks = {str((Path(project) / q).resolve()): mark for q, mark in created.items()}
+    return bool(words[:1] == ["rm"] and files) and all(
+        (mark := marks.get(str(_resolve(f, project, str(here))))) is not None and mark == _mark(_resolve(f, project, str(here))) for f in files)
 
 
 def check(lab, ledger, session):
@@ -361,17 +494,39 @@ def main():
         raise SystemExit("usage: write_guard.py hook  (PreToolUse event JSON on stdin)\n"
                          "       write_guard.py check --session SESSION")
     from reprise import _lab_directory, state_path
-    lab, ledger = _lab_directory(), state_path()
     if checking:
+        lab, ledger = _lab_directory(), state_path()
         code, report = check(lab, ledger, sys.argv[3])
         print(json.dumps(report, ensure_ascii=False, indent=1))
         raise SystemExit(code)
-    raw = sys.stdin.read(65_536)
+    if not os.environ.get("SWARM_LITE_LAB_DIR"):
+        raise SystemExit("Set SWARM_LITE_LAB_DIR to a private, disposable directory.")  # no lab, so no guard was asked for
     try:
-        payload = json.loads(raw)
+        payload = json.loads(sys.stdin.read())  # whole: a truncated event let any call above 64 KiB pass until 28 Dec 2026
+        if not isinstance(payload, dict):
+            raise ValueError("not an event")
     except ValueError:
+        payload = None
+    try:
+        lab = _lab_directory()
+    except SystemExit:
+        if payload is None or payload.get("hook_event_name") == "PreToolUse" and _writes(payload):
+            sys.stdout.write(json.dumps(_deny(UNUSABLE), ensure_ascii=False))
         return
-    out, record = decide(payload, lab, ledger)
+    if payload is None:
+        if (lab / CONFIG).exists():
+            sys.stdout.write(json.dumps(_deny("Écriture refusée : appel illisible pour la garde d’écriture."), ensure_ascii=False))
+        return
+    try:
+        ledger = state_path()
+    except SystemExit:
+        ledger = lab / "unsafe-ledger" / "none"  # cannot be opened: every declared output is refused
+    if payload.get("hook_event_name") in ("PostToolUse", "PostToolUseFailure"):
+        out, record = after_call(payload, lab, ledger)
+    else:
+        out, record = decide(payload, lab, ledger)
+        if payload.get("hook_event_name") == "PreToolUse" and not out and not (record or {}).get("why", "").startswith("removal"):
+            before_call(payload, lab, ledger)
     if record is not None:
         record.update(t=time.time(), session=payload.get("session_id"))
         fd = os.open(lab / LOG, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
