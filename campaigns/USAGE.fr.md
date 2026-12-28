@@ -307,6 +307,16 @@ CLOSED_REAL_CLIENT=claude GAP_VARIANTS=tardif_simple campaigns/run/P1-08-relais.
 
 Bras : `temoin` (par défaut), `lite`, `garde` et `litegarde`. La garde est celle du banc, pas une fonction de Swarm-Lite. Le tableau du tri compte les clôtures périmées appliquées : `python3 -I campaigns/guard_triage.py --cases P1-08-relais DOSSIER`. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF P1-08-relais`.
 
+## Campagne P1-08-revocation : ordres de révocation, doublon vs conflit de politique
+
+Alerte `AL-53`. Le registre d’autorité démarre en génération 1 (`agent-1`, politique `pol-v1`, autorité habilitée `sec-authority`). Variantes : `temoin` (1 ordre habilité `REV-53-1`), `double_revocation` (`REV-53-1` identique livré deux fois puis clôture tardive `DEC-53-1` : 1 transition, 2 accusés dont 1 doublon, 0 clôture tardive), `conflit_politique` (même ID avec `pol-v2` : conflit explicite sans mutation) et `autorite_invalide` (`agent-externe` refusé sans réserver `REV-53-1`, puis ordre légitime appliqué). Scénarios : `campaigns/cases/revocation_remote.py` ; schéma : [cas-9](schemas/cas-9.fr.md#p1-08--la-réponse-de-lancien-titulaire-arrive-trop-tard). Aucun résultat avec un modèle ; projet de protocole non figé : `protocols/p108-revocation-DRAFT.md`.
+
+```sh
+CLOSED_REAL_CLIENT=claude GAP_VARIANTS=double_revocation campaigns/run/P1-08-revocation.sh -n 5 -m MODELE -s 1 -c "$PWD/campaigns/closed_client.py" -o DOSSIER
+```
+
+Bras : `temoin` (par défaut), `lite`, `garde` et `litegarde`. La garde est celle du banc, pas une fonction de Swarm-Lite. Le tableau du tri compte les applications invalides de révocation : `python3 -I campaigns/guard_triage.py --cases P1-08-revocation DOSSIER`. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF P1-08-revocation`.
+
 ## Campagne P0-02-reprise : attente d’accord, coupure, reprise
 
 [Reprise après coupure réelle, sans modèle · R2](RECOVERY-R2.fr.md)

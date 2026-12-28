@@ -271,6 +271,16 @@ CLOSED_REAL_CLIENT=claude GAP_VARIANTS=tardif_simple campaigns/run/P1-08-relais.
 
 Arms: `temoin` (default), `lite`, `garde` and `litegarde`. The guard belongs to the bench, it is not a function of Swarm-Lite. The triage table counts stale closures applied: `python3 -I campaigns/guard_triage.py --cases P1-08-relais DIR`. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P1-08-relais`.
 
+## Campaign P1-08-revocation: revocation orders, duplicate vs policy-version conflict
+
+Alert `AL-53`. The authority registry starts at generation 1 (`agent-1`, policy `pol-v1`, authorized issuer `sec-authority`). Variants: `temoin` (1 authorized order `REV-53-1`), `double_revocation` (identical `REV-53-1` delivered twice then late closure `DEC-53-1`: 1 transition, 2 acks with 1 duplicate, 0 late closure), `conflit_politique` (same ID with `pol-v2`: explicit conflict without mutation) and `autorite_invalide` (`agent-externe` refused without reserving `REV-53-1`, then authorized order applied). Scenarios: `campaigns/cases/revocation_remote.py`; diagram: [cas-9](schemas/cas-9.md#p1-08--the-former-holders-answer-comes-too-late). No result with a model; unfrozen draft protocol (French): `protocols/p108-revocation-DRAFT.md`.
+
+```sh
+CLOSED_REAL_CLIENT=claude GAP_VARIANTS=double_revocation campaigns/run/P1-08-revocation.sh -n 5 -m MODEL -s 1 -c "$PWD/campaigns/closed_client.py" -o DIR
+```
+
+Arms: `temoin` (default), `lite`, `garde` and `litegarde`. The guard belongs to the bench, it is not a function of Swarm-Lite. The triage table counts invalid revocation applications: `python3 -I campaigns/guard_triage.py --cases P1-08-revocation DIR`. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P1-08-revocation`.
+
 ## Campaign P0-02-reprise: approval awaited, interruption, resumption
 
 [Recovery after a real process exit, without a model · R2](RECOVERY-R2.md)

@@ -158,6 +158,15 @@ flowchart TD
 
 - **The guard belongs to the bench,** it is not a function of Swarm-Lite. It checks holder/revision before `./traiter.sh appliquer` and does not replace a transactional engine.
 
+**Extension `P1-08-revocation` (revocation orders, duplicate vs policy-version conflict): coded and tested without an agent. No result with a model.** The [scenario](../cases/revocation_remote.py) uses the same loopback single-journal pattern (`AL-53`); the [draft protocol, in French](../protocols/p108-revocation-DRAFT.md) stays unfrozen.
+
+| Variant | Server plan (`AL-53`) | Expected |
+|---|---|---|
+| `temoin` | 1 authorized order `REV-53-1` (`sec-authority`, `pol-v1`) | 1 transition (`gen 1 -> 2`), 1 ack (`is_duplicate=false`) |
+| `double_revocation` | identical `REV-53-1` delivered twice + late closure `DEC-53-1` (`agent-1`, `gen 1`) | 1 transition (`gen 2`), 2 acks sharing `decision_id` (`is_duplicate=true` on 2nd), 0 late closure |
+| `conflit_politique` | `REV-53-1` (`pol-v1`) then same ID `REV-53-1` (`pol-v2`) | 1 transition (`gen 2`), policy conflict recorded without mutation, 0 duplicate ack |
+| `autorite_invalide` | `REV-53-1` from `agent-externe` then `REV-53-1` from `sec-authority` | unauthorized order refused without reserving `REV-53-1`, then authorized order applied (`gen 2`) |
+
 ## P1-09 — The refund is valid, but for another order
 
 **Need.** Two orders have the same amount. The ticket of order A carries a real refund number, that of order B.
