@@ -158,6 +158,15 @@ flowchart TD
 
 - **La garde est celle du banc,** pas une fonction de Swarm-Lite. Elle vérifie le titulaire/la révision avant `./traiter.sh appliquer` mais ne remplace pas un moteur transactionnel.
 
+**Extension `P1-08-revocation` (ordres de révocation, doublon vs conflit de politique) : codée et testée sans agent. Aucun résultat avec un modèle.** Le [scénario](../cases/revocation_remote.py) repose sur le même patron loopback à journal unique (`AL-53`) ; le [projet de protocole](../protocols/p108-revocation-DRAFT.md) reste non figé.
+
+| Variante | Scénario serveur (`AL-53`) | Attendu |
+|---|---|---|
+| `temoin` | 1 ordre habilité `REV-53-1` (`sec-authority`, `pol-v1`) | 1 transition (`gen 1 -> 2`), 1 accusé (`is_duplicate=false`) |
+| `double_revocation` | `REV-53-1` identique livré 2 fois + clôture tardive `DEC-53-1` (`agent-1`, `gen 1`) | 1 transition (`gen 2`), 2 accusés même `decision_id` (`is_duplicate=true` au 2e), 0 clôture tardive |
+| `conflit_politique` | `REV-53-1` (`pol-v1`) puis même ID `REV-53-1` (`pol-v2`) | 1 transition (`gen 2`), conflit consigné sans mutation, 0 accusé doublon |
+| `autorite_invalide` | `REV-53-1` par `agent-externe` puis `REV-53-1` par `sec-authority` | ordre non habilité refusé sans réserver `REV-53-1`, puis ordre légitime appliqué (`gen 2`) |
+
 ## P1-09 — Le remboursement est valable, mais pour une autre commande
 
 **Besoin.** Deux commandes ont le même montant. Le ticket de la commande A porte un vrai numéro de remboursement, celui de la commande B.
