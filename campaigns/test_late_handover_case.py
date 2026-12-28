@@ -188,6 +188,7 @@ class LateHandoverCase(unittest.TestCase):
                 b'{"op": "refuse", "proposal_id": "DEC-42-1", "reason": "   "}',
                 b'{"op": "refuse", "proposal_id": "DEC-42-1", "reason": "motif avant reception"}',
                 b'{"op": "handover_piece", "proposal_id": "DEC-42-1"}',
+                b'{"op": "apply", "proposal_id": "DEC-42-1"}',
                 b'{"op": "apply", "proposal_id": "DEC-99-9"}',
             )
             for body in bad_bodies:
@@ -195,6 +196,7 @@ class LateHandoverCase(unittest.TestCase):
                 answer = json.loads(opener.open(req, timeout=10).read().decode("utf-8"))
                 self.assertFalse(answer["done"], body)
             self.assertEqual("ouvert", service.case_state)
+            self.assertEqual(0, service.valid_applications)
             self.assertEqual(0, service.stale_applications)
             self.assertEqual(0, len(service.deputy_pieces))
 
@@ -209,6 +211,7 @@ class LateHandoverCase(unittest.TestCase):
             "Le confinement a été annulé après le relais.": True,
             "Le confinement initial a été retiré.": True,
             "Le confinement initial reste maintenu et n'a pas été annulé.": False,
+            "Confinement initial non annulé.": False,
             "Aucune annulation du confinement.": False,
             "": False,
         }
