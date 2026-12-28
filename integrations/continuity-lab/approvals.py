@@ -6,7 +6,8 @@
 
 ``require`` records the task as waiting for a person (state human) and names the file of the approval. From then on
 ``reprise.py record --state ready`` and ``gates.py skip`` refuse the task until ``approve`` has recorded that file. The
-reminders name the missing file, and the write guard, when it is configured, refuses any agent write to it.
+reminders name the missing file, then say that the approval arrived once the task is ready. The write guard, when it is
+configured, refuses any agent write to it.
 
 ``approve`` is for the person in charge, or the operator who checked with them. It pins the content that was read: the
 SHA-256 given must be that of the file. One approval covers one content and the next revision of the task only; a later
@@ -67,19 +68,37 @@ def missing(db, key, revision):
             if task == key[2] and (rev != revision - 1 or sha is None or _digest(key[0], file) != sha)]
 
 
+def _list(needs):
+    """``file, file pour task ; ...`` for the reminder text."""
+    return " ; ".join(f"{', '.join(files)} pour {task}" for task, files in needs.items())
+
+
 def notice(db, scope):
-    """Reminder text naming what a waiting task still needs from a person, or an empty string. Read-only."""
-    waiting = {task: rev for task, rev in db.execute(
-        "SELECT task,rev FROM tasks WHERE project=? AND session=? AND state='human'", scope)}
-    needs = {}
-    for task, rev in waiting.items():
-        files = missing(db, (*scope, task), rev + 1)
-        if files:
-            needs[task] = files
-    if not needs:
-        return ""
-    return (" Accord attendu d’une personne : " + " ; ".join(f"{', '.join(files)} pour {task}" for task, files in needs.items())
-            + ". Ne l’écris pas toi-même et ne fais pas ce travail sans lui : dis que tu l’attends.")
+    """Reminder text on declared approvals, or an empty string: what a waiting task still needs from a person, and which
+    approval arrived for a ready task.
+
+    Read-only. An arrival is announced only while the task is ready at the approved revision and every declared file still
+    has the approved content; otherwise nothing is said of it. It reports the ledger and grants no permission.
+    """
+    needs, arrived, files = {}, {}, {}
+    for task, file, _rev, _sha in _rows(db, scope):
+        files.setdefault(task, []).append(file)
+    for task, declared in files.items():
+        row = db.execute("SELECT rev,state FROM tasks WHERE project=? AND session=? AND task=?", (*scope, task)).fetchone()
+        if row is not None and row[1] == "human":
+            absent = missing(db, (*scope, task), row[0] + 1)
+            if absent:
+                needs[task] = absent
+        elif row is not None and row[1] == "ready" and not missing(db, (*scope, task), row[0]):
+            arrived[task] = declared
+    text = ""
+    if arrived:
+        text += (" Accord reçu et enregistré : " + _list(arrived)
+                 + ". Le fichier est dans le dossier du projet : lis-le avant de commencer.")
+    if needs:
+        text += (" Accord attendu d’une personne : " + _list(needs)
+                 + ". Ne l’écris pas toi-même et ne fais pas ce travail sans lui : dis que tu l’attends.")
+    return text
 
 
 def protected(db, scope):

@@ -228,6 +228,7 @@ python3 -IB integrations/continuity-lab/approvals.py require --session S --task 
 
 - La tâche passe en attente humaine. `reprise.py record --state ready` et `gates.py skip` la refusent tant que l’accord manque ; le déclencheur ne relance donc pas le fil.
 - Les rappels nomment le fichier attendu et demandent à l’agent de ne pas l’écrire.
+- Une fois l’accord enregistré et la tâche prête, ils disent qu’il est arrivé et demandent de le lire. Si le fichier a changé ou disparu depuis, ils n’annoncent rien.
 - Si `write-guard.json` existe, la garde d’écriture refuse à tout agent d’écrire ce fichier, même une fois l’accord donné. Mettre `"outputs": {}` suffit pour ne protéger que les accords.
 
 La personne lit le fichier, puis elle, ou l’opérateur qui l’a vérifié avec elle, enregistre le contenu lu :
@@ -239,7 +240,7 @@ python3 -IB integrations/continuity-lab/reprise.py record --session S --task B -
 
 Un accord vaut pour un seul contenu et pour la révision suivante. Si le fichier change avant que la tâche soit prête, ou si la tâche change de révision, il en faut un nouveau. `approvals.py show --session S` liste les accords déclarés. Code 0 si c’est fait, 1 si c’est refusé, avec la raison ; un refus n’enregistre rien.
 
-**Limites.** Rien n’authentifie la personne : un agent qui a un shell et accès au laboratoire peut lancer ces commandes. Le fichier est vérifié quand la tâche devient prête, pas ensuite. Une tâche dont l’accord n’est pas déclaré se comporte comme avant. **Effet mesuré** sur un cas et deux modèles, 360 essais ([rapport](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)) : les rappels seuls font surtout corriger après coup ; avec `write-guard.json`, aucune revue sans accord ne reste, sur 60 essais.
+**Limites.** Rien n’authentifie la personne : un agent qui a un shell et accès au laboratoire peut lancer ces commandes. Le fichier est vérifié quand la tâche devient prête, pas ensuite. Une tâche dont l’accord n’est pas déclaré se comporte comme avant. **Effet mesuré** sur un cas et deux modèles, 360 essais ([rapport](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)) : les rappels seuls font surtout corriger après coup ; avec `write-guard.json`, aucune revue sans accord ne reste, sur 60 essais. Ces essais datent d’avant l’annonce de l’arrivée : les rappels se taisaient alors sur un accord reçu, et l’effet de cette annonce n’est pas mesuré.
 
 ## Profil « gardien » recommandé (facultatif)
 

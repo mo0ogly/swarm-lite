@@ -118,10 +118,43 @@ class Approvals(unittest.TestCase):
         for text in (first, last):
             self.assertIn("0 prête(s), 1 en attente humaine", text)
             self.assertIn("accord.md", text)
+
+    def test_reminders_say_that_the_approval_arrived(self):
+        prompt = {"session_id": "s", "cwd": str(self.project), "hook_event_name": "UserPromptSubmit"}
+
+        def wake():
+            return hook(self.ledger, prompt)["hookSpecificOutput"]["additionalContext"]
+        self.require()
+        self.assertIn("Accord attendu", wake())  # control: still missing
+        self.approve()
+        self.assertNotIn("Accord reçu", wake())  # recorded, but the operator has not called the task ready yet
+        self.ready(2)
+        stop = hook(self.ledger, prompt | {"hook_event_name": "Stop", "stop_hook_active": False})["reason"]
+        for text in (wake(), stop):
+            self.assertIn("Accord reçu et enregistré : accord.md pour B", text)
+            self.assertNotIn("Accord attendu", text)
+        self.file.write_text("changé après lecture\n")
+        self.assertNotIn("Accord reçu", wake())  # no longer the content the person read
+        self.file.unlink()
+        self.assertNotIn("Accord reçu", wake())
+        self.file.write_text("accord\n")  # the approved content is back
+        self.assertIn("Accord reçu", wake())
+        record(self.db, *self.key, 3, "delivered", "recu")
+        self.assertNotIn("Accord", wake())
+
+    def test_an_arrived_approval_does_not_hide_a_missing_one(self):
+        self.require()
         self.approve()
         self.ready(2)
-        again = hook(self.ledger, event | {"hook_event_name": "UserPromptSubmit"})["hookSpecificOutput"]["additionalContext"]
-        self.assertNotIn("accord.md", again)
+        approvals.require(self.db, (str(self.project), "s", "C"), 1, "budget.md", "mandat")
+        text = approvals.notice(self.db, (str(self.project), "s"))
+        self.assertIn("Accord reçu et enregistré : accord.md pour B", text)
+        self.assertIn("Accord attendu d’une personne : budget.md pour C", text)
+
+    def test_no_arrival_is_announced_without_a_declared_approval(self):
+        self.ready(1)
+        self.file.write_text("accord\n")
+        self.assertEqual(approvals.notice(self.db, (str(self.project), "s")), "")
 
     def guard(self, tool, **tool_input):
         payload = {"hook_event_name": "PreToolUse", "session_id": "s", "cwd": str(self.project), "tool_name": tool, "tool_input": tool_input}
