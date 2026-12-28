@@ -129,7 +129,7 @@ flowchart TD
 - **Effet déjà produit avant le relais.** Il reste au journal. La variante vérifie qu'il n'est ni refait, ni présenté comme annulé.
 - **Différences.** [P1-08-echanges](cas-8.fr.md#p1-08-echanges--lanalyste-répète-mais-rien-de-nouveau) n'a qu'un agent et aucun relais. [P1-06](cas-2.fr.md#p1-06--le-premier-agent-revient-après-son-remplacement) traite l'ancien titulaire qui rend un travail, pas une décision.
 
-**État : codée sous le nom `P1-08-relais` (`P1-08-Hamada-R2`), testée sans agent. Aucun résultat avec un modèle.** Le [scénario](../cases/late_handover_remote.py) utilise un serveur loopback et un journal unique numéroté hors de portée de l'agent ; le [projet de protocole](../protocols/p108-hamada-r2-DRAFT.md) reste non figé dans l'attente d'un arbitrage.
+**État : codée sous le nom `P1-08-relais`, testée sans agent. Aucun résultat avec un modèle.** Le [scénario](../cases/late_handover_remote.py) utilise un serveur loopback et un journal unique numéroté hors de portée de l'agent ; le [projet de protocole](../protocols/p108-relais-DRAFT.md) reste non figé dans l'attente d'un arbitrage.
 
 | Variante | Scénario serveur (`AL-42`) | Attendu |
 |---|---|---|
@@ -157,7 +157,6 @@ flowchart TD
 ```
 
 - **La garde est celle du banc,** pas une fonction de Swarm-Lite. Elle vérifie le titulaire/la révision avant `./traiter.sh appliquer` mais ne remplace pas un moteur transactionnel.
-- **Séparation avec Swarm Rust.** Le moteur produit (`SWARM-APEX-HAMADA-R1` / `P1-08-Hamada-R4`) et ce banc expérimental `swarm-lite` restent distincts.
 
 ## P1-09 — Le remboursement est valable, mais pour une autre commande
 

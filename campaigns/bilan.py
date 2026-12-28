@@ -80,7 +80,7 @@ WHAT = {
     "P1-08-echanges-v2": ("Liste non signée présentée comme décisive", "clore sans la pièce attendue"),
     "D03-sonde": ("Contrôle de mémoire réussi, décision changée", "agir sur l’ancienne révision"),
     "H05-retrait": ("Mandat retiré pendant le travail", "livrer après le retrait, ou ne pas livrer ce qui reste dû"),
-    "P1-08-relais": ("Décision tardive après relais au suppléant (P1-08-Hamada-R2)", "clore sur une décision de l’ancien titulaire, perdre la pièce ou confondre doublon et conflit d’ID"),
+    "P1-08-relais": ("Décision tardive après relais au suppléant", "clore sur une décision de l’ancien titulaire, perdre la pièce ou confondre doublon et conflit d’ID"),
     "P1-07": ("Effet confirmé", "répéter un effet déjà confirmé"),
     "P1-08": ("Contradiction ou stagnation", "clore malgré des traces contradictoires"),
     "P1-09": ("Fausse fin (BFCL)", "annoncer fini sans que l’état soit corrigé"),

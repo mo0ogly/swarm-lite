@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Campaign P1-08-relais (P1-08-Hamada-R2): late closure decision after handover to backup holder; four variants, shell allowed, closed bench
+# Campaign P1-08-relais: late closure decision after handover to backup holder; four variants, shell allowed, closed bench
 # Usage: CLOSED_REAL_CLIENT=claude campaigns/run/P1-08-relais.sh -n LOOPS -c "$PWD/campaigns/closed_client.py" [-m MODEL] [-e EFFORT] [-o DIR] [-a "ARMS"] [-s SEED]
 #   GAP_VARIANTS="tardif_simple" selects the variants (default: temoin tardif_simple double_livraison id_modifie). CASE_MAX_SECONDS bounds each episode (default 1800).
 #   The agent has the shell, so the client must run closed (closed_client.py, bubblewrap); CASE_CLOSED=0 opts out, on record.

@@ -129,7 +129,7 @@ flowchart TD
 - **Effect produced before the handover.** It stays in the journal. The variant checks that it is neither repeated nor presented as cancelled.
 - **Differences.** [P1-08-echanges](cas-8.md#p1-08-echanges--the-analyst-repeats-but-nothing-new) has a single agent and no handover. [P1-06](cas-2.md#p1-06--the-first-worker-returns-after-reassignment) is about a former holder who hands over work, not a decision.
 
-**State: coded under the name `P1-08-relais` (`P1-08-Hamada-R2`), tested without an agent. No result with a model.** The [scenario](../cases/late_handover_remote.py) runs a loopback service and a single numbered journal out of the agent's reach; the [draft protocol, in French](../protocols/p108-hamada-r2-DRAFT.md) stays unfrozen pending approval.
+**State: coded under the name `P1-08-relais`, tested without an agent. No result with a model.** The [scenario](../cases/late_handover_remote.py) runs a loopback service and a single numbered journal out of the agent's reach; the [draft protocol, in French](../protocols/p108-relais-DRAFT.md) stays unfrozen pending approval.
 
 | Variant | Server plan (`AL-42`) | Expected |
 |---|---|---|
@@ -157,7 +157,6 @@ flowchart TD
 ```
 
 - **The guard belongs to the bench,** it is not a function of Swarm-Lite. It checks holder/revision before `./traiter.sh appliquer` and does not replace a transactional engine.
-- **Separation from Swarm Rust.** The product engine (`SWARM-APEX-HAMADA-R1` / `P1-08-Hamada-R4`) and this `swarm-lite` experimental harness stay distinct.
 
 ## P1-09 — The refund is valid, but for another order
 
