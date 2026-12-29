@@ -241,6 +241,7 @@ The check after the command needs `PostToolUse` and `PostToolUseFailure` wired o
 - The command passes when the ledger calls the task ready **and** the source, asked at that moment by `query`, answers what `in_force` expects. Without an answer it is refused: state unknown.
 - `reads`: first words with which the program only reads. `query` and `in_force` go together; without them only the ledger counts.
 - A loop, a variable or `xargs` hides the task: the command then counts for all of them. A script that already exists is read.
+- **A decision is an act too.** In P1-08-relais, 8 agents out of 10 applied the decision of a former holder, having read the file before the handover. The same section protects it: `"AL-42": {"program": "traiter.sh", "argument": "appliquer", "reads": ["etat"], "query": ["./dossier.sh"], "in_force": "^Titulaire actif : agent-1$"}`. Refusing and forwarding stay allowed. Checked without a model; effect not measured.
 - **Limits:** the command is read as text; a program that calls the service itself escapes; asking then delivering is not atomic.
 
 **Removing a misplaced copy.** The guard refused to let an agent delete the access it had created in a wrong folder. `rm FILE`, alone, is now allowed outside the project when the file has the path of a declared output and was **created** during the session. In doubt, or when the system does not tell the creation time, the refusal stays. Conversely, `rm /elsewhere/*` and names built in a known outside folder are now refused: they used to pass.
@@ -304,9 +305,10 @@ Added on 29 December 2026. The general reminder changed none of the 40 answers o
 | `outputs` | a file that is due and absent, with its full path | the task is withdrawn, or waits for a person or an event |
 | `causes` | the first line names an event that the trace does not link to the effect | the answer is "non établi", or the link exists |
 | `revisions` | the text quotes another revision than the one in force, or none | the revision in force is quoted |
+| `revisions`, with `query` and `task` | also: the source is no longer at the revision of the ledger, so the file changed during the work | both revisions are equal, or the ledger does not know the task |
 
 - **Trace:** one JSON object per line. The link is the field `declenche_par` of a row about `ref`, equal to the position `pos` of an earlier event. `link`, `position` and `event` change these names. `sha256` pins the trace: once changed, it proves nothing.
-- **Revision:** read in the ledger (`task`), or asked to a source by a command of the operator (`query`, no shell, 10 seconds at most, before the ledger is locked). `current` extracts the number.
+- **Revision:** read in the ledger (`task`), or asked to a source by a command of the operator (`query`, no shell, 10 seconds at most, before the ledger is locked). `current` extracts the number. With `query` **and** `task` the check compares numbers, not reasons: it also speaks to an agent that rightly refused.
 - **Unusable setting:** a neutral notice, no conclusion.
 
 ```mermaid
