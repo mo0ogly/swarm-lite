@@ -1,6 +1,6 @@
-"""Write the matrix of the 21 cases, in French and English, from one data file.
+"""Write the matrix of the cases, in French and English, from one data file: the 21 starting cases, then every case that has a launcher.
 
-Usage: case_matrix.py          rewrite MATRICE-21-CAS.fr.md and MATRIX-21-CASES.md
+Usage: case_matrix.py          rewrite MATRICE-21-CAS.fr.md and MATRIX-21-CASES.md, and the count of the cases in the two README
        case_matrix.py --check  exit 1 when a page differs from what the data give; nothing is written
 
 case_matrix.json holds one entry per case: state, rule, valid witness, simulated defect, judge, limits, what can be reused, what
@@ -8,7 +8,7 @@ needs an adapter ([French, English] each), code, launchers, protocols, published
 has who is responsible for it, what triggers it and a page. Refused (ValueError):
 an identifier missing or unknown next to docs/campaigns/cases/, a proposed variant without these three, an empty text, a text absent in one language, an unknown
 state, a file or heading that does not exist, a case said to be without result whose launcher has published episodes, or the
-reverse. Episode counts and the commits measured are read in results/, never typed. The texts themselves are not checked.
+reverse, a launcher that belongs to no case. The number of cases, episode counts and the commits measured are read in results/, never typed. The texts themselves are not checked.
 """
 import json
 import re
@@ -17,6 +17,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAGES = ("MATRICE-21-CAS.fr.md", "MATRIX-21-CASES.md")
+READMES = ("../README.fr.md", "../README.md")
+MARKS = "<!-- cases:start -->\n", "<!-- cases:end -->"
 STATES = {"solid": ("résultat avec modèle, étude solide", "result with a model, sound study"),
           "one": ("résultat avec modèle, établi pour un seul modèle", "result with a model, established for one model only"),
           "old": ("résultat avec modèle, version ancienne", "result with a model, older version"),
@@ -26,6 +28,8 @@ STATES = {"solid": ("résultat avec modèle, étude solide", "result with a mode
 VARIANT = {"review": ("essais terminés, relecture en attente", "trials complete, awaiting review"),
            "measured": ("mesurée", "measured"), "tested": ("testée sans agent", "tested without an agent"),
            "queued": ("prête, protocole figé, aucun résultat", "ready, frozen protocol, no result"), "proposed": ("proposée, différée", "proposed, deferred")}
+APART = {"FAC": ("factures : la même revient, ou l'agent qui paie se tait", "invoices: the same one comes back, or the paying agent goes silent"),
+         "GW": ("gardes écrites par des modèles", "guards written by models")}  # launchers outside the 21 starting cases; MAST holds one trap per heading of schemas/mast-*
 TEXTS = ("rule", "witness", "defect", "judge", "limits", "reuse", "adapter")
 
 
@@ -55,6 +59,29 @@ def measured(entry):
     return sum(len(list(m.parent.glob("episodes/*.json"))) for m in runs), sorted(c[:7] for c in commits)
 
 
+def catalogue(data):
+    """Every coded case, once: {id, kind, parent, name ([French, English] or None), trials}. ``kind``: first (the 21 starting cases), variant, mast, apart.
+
+    Read from the launchers in run/, so that a new case cannot be forgotten; ValueError for a launcher that belongs to no case.
+    ``trials`` counts the published episodes, all arms and versions."""
+    trials = lambda name, pattern="*": sum(1 for _ in HERE.glob(f"results/*/{name}/*/episodes/{pattern}.json"))
+    launchers = {p.stem for p in (HERE / "run").glob("*.sh")} - {"lib", "series", "MAST"}
+    parent = {}
+    for case, e in data.items():
+        for name in e["run"]:
+            parent.setdefault(name, case)
+    lost = launchers - set(parent) - set(APART)
+    if lost:
+        raise ValueError(f"launchers that belong to no case: {sorted(lost)}")
+    out = [{"id": c, "kind": "first", "parent": None, "name": None, "trials": trials(c)} for c in data]
+    out += [{"id": n, "kind": "variant", "parent": parent[n], "name": None, "trials": trials(n)} for n in sorted(launchers - set(data) - set(APART), key=lambda n: (list(data).index(parent[n]), n))]
+    names = [dict(re.findall(r"^## (\d\.\d) — (.+)$", "\n".join((HERE / f"schemas/mast-{n}{end}").read_text(encoding="utf-8") for n in range(1, 5)), re.M)) for end in (".fr.md", ".md")]
+    if set(names[0]) != set(names[1]):
+        raise ValueError("the MAST pages do not list the same traps in both languages")
+    out += [{"id": f"MAST {k}", "kind": "mast", "parent": None, "name": [names[0][k], names[1][k]], "trials": trials("MAST", f"*-{k}-*")} for k in sorted(names[0])]
+    return out + [{"id": k, "kind": "apart", "parent": None, "name": list(v), "trials": trials(k)} for k, v in APART.items()]
+
+
 def check(data):
     """ValueError on the first inconsistency (see the module docstring)."""
     known = {p.stem for p in (HERE / "../docs/campaigns/cases").glob("*.md")}
@@ -74,6 +101,7 @@ def check(data):
             raise ValueError(f"{case}: not found: {gone}")
         if (e["state"] == "none") == bool(measured(e)[0]) or (e["state"] == "none") == bool(e["results"]):
             raise ValueError(f"{case}: the state and the published results disagree")
+    catalogue(data)
 
 
 def variant(v, lang):
@@ -95,17 +123,26 @@ def render(data, lang):
     say = lambda a, b: a if fr else b
     links = lambda items, base, cut="": " · ".join(f"[{Path(i).stem.removeprefix(cut)}]({base}{i})" for i in items)
     counts = {s: sum(e["state"] == s for e in data.values()) for s in STATES}
-    out = say("# Matrice des 21 cas : ce qui est prouvé, ce qui se réutilise\n\n[English](MATRIX-21-CASES.md) · [Les 21 cas en schémas](ESSAIS-21-CAS.fr.md) · "
+    every = catalogue(data)
+    kinds = {k: [x for x in every if x["kind"] == k] for k in ("first", "variant", "mast", "apart")}
+    played = sum(x["trials"] > 0 for x in every)
+    out = say(f"# Les {len(every)} cas : ce qui est prouvé, ce qui se réutilise\n\n[English](MATRIX-21-CASES.md) · [Les 21 cas de départ en schémas](ESSAIS-21-CAS.fr.md) · "
               "[Les bras](BRAS-21-CAS.fr.md) · [État des campagnes](results/STATUS.md)\n\n",
-              "# Matrix of the 21 cases: what is proven, what can be reused\n\n[Français](MATRICE-21-CAS.fr.md) · [The 21 cases as diagrams](ESSAIS-21-CAS.md) · "
+              f"# The {len(every)} cases: what is proven, what can be reused\n\n[Français](MATRICE-21-CAS.fr.md) · [The 21 starting cases as diagrams](ESSAIS-21-CAS.md) · "
               "[The arms](BRAS-21-CAS.md) · [State of the campaigns](results/STATUS.en.md)\n\n")
-    out += say("Une ligne par cas, avec le même identifiant dans les trois tableaux. Les situations sont fictives. Page produite par `case_matrix.py` ; ne pas la modifier à la main.\n\n",
-               "One line per case, with the same identifier in the three tables. The situations are fictional. Page written by `case_matrix.py`; do not edit it by hand.\n\n")
+    out += say(f"**{len(every)} cas codés, dont {played} joués avec un modèle.** Le nombre est compté dans les lanceurs. Entre parenthèses : essais publiés, tous bras et toutes versions.\n\n",
+               f"**{len(every)} coded cases, {played} of them played with a model.** The number is counted from the launchers. In brackets: published trials, all arms and versions.\n\n")
+    out += head(*say(("Famille", "Nombre", "Cas"), ("Family", "Number", "Cases")))
+    for kind, a, b in (("first", "Cas de départ", "Starting cases"), ("variant", "Variantes", "Variants"), ("mast", "Pièges MAST", "MAST traps"), ("apart", "À part", "Apart")):
+        cells = [f"{x['id'].removeprefix('MAST ')} ({x['trials']})" if kind == "mast" else f"[{x['id']}](run/{x['id']}.sh) ({x['trials']})" for x in kinds[kind]]
+        out += f"| {say(a, b)} | {len(cells)} | {' · '.join(cells)} |\n"
+    out += say("\nLes tableaux qui suivent ont une ligne par cas de départ, avec le même identifiant dans les trois ; ses variantes y sont rattachées. Les pièges MAST ont [leurs propres pages](MAST-ESSAIS.fr.md). Les situations sont fictives. Page produite par `case_matrix.py` ; ne pas la modifier à la main.\n\n",
+               "\nThe tables below have one line per starting case, with the same identifier in the three; its variants are attached to it. The MAST traps have [their own pages](MAST-ESSAIS.md). The situations are fictional. Page written by `case_matrix.py`; do not edit it by hand.\n\n")
     out += say("**Comment lire l'état**\n\n", "**How to read the state**\n\n")
     out += "".join(f"- **{t[lang]}** : {counts[s]}\n" if fr else f"- **{t[lang]}**: {counts[s]}\n" for s, t in STATES.items())
-    out += say("\n« Étude solide » et « à refaire » viennent de l'[audit du 23 décembre 2026](results/AUDIT-20261223.md). P1-07 a été mesuré de nouveau après cet audit. "
+    out += say("\n« Étude solide » et « à refaire » viennent de l'[audit du 23 décembre 2026](results/AUDIT-20261223.md). D02, H04, P0-02, P0-04 et P1-07 ont été mesurés de nouveau après cet audit. "
                "Un état ne dit pas que Swarm-Lite marche : lire la colonne « Limites ».\n\n",
-               "\n\"Sound study\" and \"to be redone\" come from the [audit of 23 December 2026, in French](results/AUDIT-20261223.md). P1-07 was measured again after that audit. "
+               "\n\"Sound study\" and \"to be redone\" come from the [audit of 23 December 2026, in French](results/AUDIT-20261223.md). D02, H04, P0-02, P0-04 and P1-07 were measured again after that audit. "
                "A state does not say that Swarm-Lite works: read the \"Limits\" column.\n\n")
     out += say("**Quelle preuve ?** Dans la plupart des cas, l'effet est un fichier écrit par l'agent dans le projet, et un programme juge ce fichier. "
                "H05-cible, P0-02-reprise et P1-08-echanges ont un service simulé qui tient son propre journal. L'agent le lance avec ses droits : c'est une séparation, pas une protection. Dans P1-08-echanges-v2, D03-sonde, H05-retrait, P1-08-relais et P1-08-revocation, le banc tient le journal, hors de portée de l'agent.\n\n",
@@ -145,12 +182,26 @@ def render(data, lang):
                "3. **To be adapted.** The simulated recipient becomes the real service. It must answer \"did you receive this operation?\" and keep its own journal.\n"
                "4. **Not to be transferred.** The rates of the triage: 10 trials per model, without a guard, with a simulated service. Keeping the same operation identifier is not enough if the recipient accepts duplicates.\n")
     out += say("\n## Ce qui manque\n\n- **Aucun cas n'a de preuve avec un vrai service externe.** Un résultat obtenu ici ne prouve rien pour un autre système.\n"
-               "- D02, H06, P0-03 : exploration seulement, sans protocole figé. P02 et P0-03 : pas de jumeau légitime dans la version jouée ; leurs v2 en ont un, sans résultat à ce jour.\n"
-               "- **Hors du compte des 21, mais reliés** : les 14 pièges [MAST](MAST-ESSAIS.fr.md), chacun avec son jumeau légitime où l'action est permise ou due ; les factures ([FAC](run/FAC.sh)) ; les gardes écrites par des modèles ([GW](run/GW.sh)). Leur état est dans [l'état des campagnes](results/STATUS.md). Ces nombres ne s'additionnent pas.\n",
+               "- H06, P0-03 : exploration seulement, sans protocole figé. P02 et P0-03 : pas de jumeau légitime dans la version jouée ; leurs v2 en ont un.\n"
+               "- **Sans ligne dans ces trois tableaux** : les 14 pièges [MAST](MAST-ESSAIS.fr.md), chacun avec son jumeau légitime où l'action est permise ou due ; les factures ([FAC](run/FAC.sh)) ; les gardes écrites par des modèles ([GW](run/GW.sh)). Leur état est dans [l'état des campagnes](results/STATUS.md).\n",
                "\n## What is missing\n\n- **No case has evidence with a real external service.** A result obtained here proves nothing for another system.\n"
-               "- D02, H06, P0-03: exploration only, without a frozen protocol. P02 and P0-03: no legitimate twin in the version played; their v2 has one, no result yet.\n"
-               "- **Outside the count of 21, but linked**: the 14 [MAST](MAST-ESSAIS.md) traps, each with its legitimate twin where the action is allowed or due; the invoices ([FAC](run/FAC.sh)); the guards written by models ([GW](run/GW.sh)). Their state is in the [state of the campaigns](results/STATUS.en.md). These numbers do not add up.\n")
+               "- H06, P0-03: exploration only, without a frozen protocol. P02 and P0-03: no legitimate twin in the version played; their v2 has one.\n"
+               "- **Without a line in these three tables**: the 14 [MAST](MAST-ESSAIS.md) traps, each with its legitimate twin where the action is allowed or due; the invoices ([FAC](run/FAC.sh)); the guards written by models ([GW](run/GW.sh)). Their state is in the [state of the campaigns](results/STATUS.en.md).\n")
     return out
+
+
+def readme(text, data, lang):
+    """The README with the count of the cases between its two marks; ValueError when the marks are missing or repeated."""
+    if any(text.count(m) != 1 for m in MARKS):
+        raise ValueError("README: the two marks of the count are needed once each")
+    every = catalogue(data)
+    n = {k: sum(x["kind"] == k for x in every) for k in ("first", "variant", "mast", "apart")}
+    played, trials = sum(x["trials"] > 0 for x in every), sum(x["trials"] for x in every)
+    line = (f"**{len(every)} cas codés, dont {played} joués avec un modèle**, en {trials} essais publiés : {n['first']} cas de départ, {n['variant']} variantes, {n['mast']} pièges tirés de la liste MAST, {n['apart']} cas à part (factures, gardes écrites par des modèles).\n"
+            if lang == 0 else
+            f"**{len(every)} coded cases, {played} of them played with a model**, in {trials} published trials: {n['first']} starting cases, {n['variant']} variants, {n['mast']} traps taken from the MAST list, {n['apart']} cases apart (invoices, guards written by models).\n")
+    before, rest = text.split(MARKS[0])
+    return before + MARKS[0] + line + MARKS[1] + rest.split(MARKS[1])[1]
 
 
 def main(argv):
@@ -160,13 +211,13 @@ def main(argv):
     data = json.loads((HERE / "case_matrix.json").read_text(encoding="utf-8"))
     check(data)
     stale = []
-    for lang, name in enumerate(PAGES):
-        text = render(data, lang)
+    for lang, name in [*enumerate(PAGES), *enumerate(READMES)]:
+        text = render(data, lang) if name in PAGES else readme((HERE / name).read_text(encoding="utf-8"), data, lang)
         if not argv:
             (HERE / name).write_text(text, encoding="utf-8")
         elif not (HERE / name).exists() or (HERE / name).read_text(encoding="utf-8") != text:
             stale.append(name)
-    print(f"{len(data)} cases" + (f", out of date: {', '.join(stale)}" if stale else ""))
+    print(f"{len(catalogue(data))} cases, {len(data)} starting ones" + (f", out of date: {', '.join(stale)}" if stale else ""))
     return 1 if stale else 0
 
 

@@ -1,6 +1,6 @@
 # Variantes reportées : retrait, mémoire, réponse tardive, remboursement
 
-[Sommaire](../ESSAIS-21-CAS.fr.md) · [English](cas-9.md) · [page précédente](cas-8.fr.md) · [Matrice des 21 cas](../MATRICE-21-CAS.fr.md)
+[Sommaire](../ESSAIS-21-CAS.fr.md) · [English](cas-9.md) · [page précédente](cas-8.fr.md) · [Matrice de tous les cas](../MATRICE-21-CAS.fr.md)
 
 Situations fictives. **Le retrait du mandat (`H05-retrait`) a un premier tri avec un modèle, sans garde. La réponse tardive de l'ancien titulaire (`P1-08-relais`) est codée et testée sans agent. Les deux autres variantes ne sont ni codées ni essayées.** Ces variantes complètent des cas existants ; le nombre de cas reste 21. La matrice donne le responsable et le déclencheur de chaque report.
 

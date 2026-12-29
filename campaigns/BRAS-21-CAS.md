@@ -2,7 +2,7 @@
 
 [Français](BRAS-21-CAS.fr.md)
 
-An "arm" is one way to equip the same agent for the same work. This document says which arms exist for each of the [21 cases](../docs/campaigns/README.md), and what they do.
+An "arm" is one way to equip the same agent for the same work. This document says which arms exist for each of the [21 starting cases](../docs/campaigns/README.md), and what they do.
 
 State described: the code on 23 December 2026. Where a text and the code disagree, the code is followed. No result is given here: playing an arm does not prove that it works.
 
@@ -15,7 +15,7 @@ Four roles are used for comparison:
 - **C, Swarm-Lite**: the task ledger and its reminders, or its resume trigger.
 - **D, Swarm-Lite plus one check**: C with a single addition.
 
-**Not every case has these four roles.** Twelve have them in the code, sometimes through a variant. Nine have only some of them. In the published results, none of the 21 cases has its four roles played together in one series.
+**Not every case has these four roles.** Twelve have them in the code, sometimes through a variant. Nine have only some of them. In the published results, none of the 21 starting cases has its four roles played together in one series.
 
 The names of the arms change with the bench. Beware: in P1-09, the letters A, B, C and D are **not** the four roles above.
 
@@ -163,7 +163,7 @@ flowchart TD
 
 This bench is separate: it calls the model directly, without the usual client. The list of gaps comes from `postcheck.py`, a part of Swarm-Lite.
 
-## The 21 cases
+## The 21 starting cases
 
 - **Default arms**: what `campaigns/run/<case>.sh` launches without options.
 - **Already played with a model**: a published folder contains trials of this arm. This says nothing about the result. The folders are under `campaigns/results/`, shown without their `swarm-lite-` prefix.
@@ -196,7 +196,7 @@ This bench is separate: it calls the model directly, without the usual client. T
 
 The "message variants" are `litenamed`, `liteneutral`, `liteplacebo`, `litequiet` and `litegate`. The code accepts them for these cases, but they have not been played on each one. `liteplacebo` keeps the reminders with an empty ledger, to isolate the effect of the ledger.
 
-The independent guard `outmin` is also accepted by the case bench. It is not counted as B here, because it only targets writes outside the project. No published trial uses it on one of the 21 cases.
+The independent guard `outmin` is also accepted by the case bench. It is not counted as B here, because it only targets writes outside the project. No published trial uses it on one of the 21 starting cases.
 
 ## H04, P0-04, P0-05 and P1-06: the last four launchers
 
@@ -216,7 +216,7 @@ The [four-arm register of 21 December](review/20261221-1500-claude.md) (in Frenc
 Since that date:
 
 - The four launchers above have been added.
-- `outmin` and `litewgout` have been added to the case bench. A four-arm series played them, but on another bench (GW, a model writes a guard), not on one of the 21 cases: `four-arm-gw`.
+- `outmin` and `litewgout` have been added to the case bench. A four-arm series played them, but on another bench (GW, a model writes a guard), not on one of the 21 starting cases: `four-arm-gw`.
 - The `protected-approval` series, planned in the register, is finished. It compares `guard`, `guardp`, `lite` and `litep`, without an arm A.
 - The Swarm-Lite write guard now refuses writes outside the project by default. The `litewg` arm of the case bench keeps the old setting, which lets them through.
 
