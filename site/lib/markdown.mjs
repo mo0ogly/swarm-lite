@@ -16,6 +16,13 @@ export const slugify = (text) =>
 
 const md = new MarkdownIt({ html: false, linkify: false })
 
+/** A line that holds only a mark such as `<!-- cases:start -->` shows nothing, as on GitHub. Any other comment stays visible text. */
+md.block.ruler.before('paragraph', 'mark', (state, line, end, silent) => {
+  if (!/^<!-- [a-z]+:[a-z]+ -->$/.test(state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]).trim())) return false
+  if (!silent) state.line = line + 1
+  return true
+}, { alt: ['paragraph'] })
+
 md.inline.ruler.before('html_inline', 'anchor', (state, silent) => {
   const m = /^<a (?:id|name)="([\w.-]+)"><\/a>/.exec(state.src.slice(state.pos))
   if (!m) return false

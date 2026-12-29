@@ -1,4 +1,4 @@
-"""Matrix of the 21 cases: pages up to date, same content in both languages, inconsistent data refused."""
+"""Matrix of the cases: pages up to date, same content in both languages, inconsistent data refused."""
 import copy
 import json
 from pathlib import Path
@@ -24,9 +24,40 @@ class Matrix(unittest.TestCase):
             page = re.split(r"\n## (?:Variantes reportées|Deferred variants)", cm.render(DATA, lang))
             self.assertEqual((2, 3), (len(page), page[1].count("cas-8") + page[1].count("cas-9")))  # the three deferred variants, each with its page
             rows = re.findall(r"^\| \[?([A-Z][0-9-]+)\b", page[0], re.M)
-            self.assertEqual((21, 63), (len(CASES), len(rows)))
+            self.assertEqual((21, 63), (len(CASES), len(rows)))  # the starting cases; the count of all of them is tested below
             for n in range(3):
                 self.assertEqual(CASES, set(rows[21 * n:21 * n + 21]))
+
+    def test_every_launcher_is_a_case_and_the_number_is_never_typed(self):
+        every = cm.catalogue(DATA)
+        launchers = {p.stem for p in (HERE / "run").glob("*.sh")} - {"lib", "series"}
+        ids = [x["id"] for x in every]
+        self.assertEqual(len(set(ids)), len(ids))
+        self.assertEqual(launchers, {i.split()[0] for i in ids})
+        self.assertEqual(len(launchers) - 1 + 14, len(every))  # MAST is one launcher for 14 traps
+        self.assertEqual(sum(1 for _ in HERE.glob("results/*/*/*/episodes/*.json")), sum(x["trials"] for x in every))  # interrupted ones included
+        for lang, title in ((0, f"# Les {len(every)} cas"), (1, f"# The {len(every)} cases")):
+            page = cm.render(DATA, lang)
+            self.assertTrue(page.startswith(title))
+            self.assertEqual([], [i for i in ids if f"[{i}](run/{i}.sh) (" not in page and not i.startswith("MAST")])
+        lone = copy.deepcopy(DATA)
+        lone["H05"]["run"] = [r for r in lone["H05"]["run"] if r != "H05-cible"]
+        with self.assertRaisesRegex(ValueError, "belong to no case.*H05-cible"):
+            cm.catalogue(lone)
+
+    def test_the_readme_gives_the_count_and_figures_that_its_reports_hold(self):
+        for lang, name in enumerate(cm.READMES):
+            text = (HERE / name).read_text(encoding="utf-8")
+            self.assertEqual(text, cm.readme(text, DATA, lang))
+            self.assertIn(f"**{len(cm.catalogue(DATA))} ", text)
+            rows = re.findall(r"^\| \[[^]]+\]\((campaigns/results/[^)]+)\) \| ([^|]+) \|", text, re.M)
+            self.assertEqual(4, len(rows))
+            for report, result in rows:
+                source = (HERE.parent / report).read_text(encoding="utf-8")
+                for a, b in re.findall(r"(\d+)/(\d+)", result):
+                    self.assertTrue(re.search(rf"(?<!\d){a}(?:/| sur ){b}(?!\d)", source), (report, a, b))
+            with self.assertRaises(ValueError):
+                cm.readme(text.replace(cm.MARKS[1], ""), DATA, lang)
 
     def test_both_languages_cite_the_same_sources(self):
         def cited(lang):

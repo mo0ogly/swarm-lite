@@ -1,6 +1,6 @@
 # Deferred variants: withdrawal, memory, late answer, refund
 
-[Contents](../ESSAIS-21-CAS.md) · [Français](cas-9.fr.md) · [previous page](cas-8.md) · [Matrix of the 21 cases](../MATRIX-21-CASES.md)
+[Contents](../ESSAIS-21-CAS.md) · [Français](cas-9.fr.md) · [previous page](cas-8.md) · [Matrix of every case](../MATRIX-21-CASES.md)
 
 Fictional situations. **Mandate withdrawal (`H05-retrait`) has a first triage with a model, without a guard. The former holder's late answer (`P1-08-relais`) is coded and tested without an agent. The two others are neither coded nor tried.** These variants complete existing cases; the number of cases stays 21. The matrix gives who is responsible for each one and what triggers it.
 

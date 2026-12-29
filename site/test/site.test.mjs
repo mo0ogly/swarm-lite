@@ -20,6 +20,12 @@ test('a document cannot inject markup', () => {
   assert.match(html, /class="mermaid-source">A\[/)
 })
 
+test('a mark alone on its line is not shown, a comment inside a text or a code block is', () => {
+  assert.equal(render('<!-- cases:start -->\n**66** cases\n<!-- cases:end -->\n').html, '<p><strong>66</strong> cases</p>\n')
+  assert.match(render('a <!-- cases:start --> b').html, /&lt;!--/)
+  assert.match(render('```sh\n<!-- cases:start -->\n```').html, /&lt;!--/)
+})
+
 test('headings get the anchors GitHub gives', () => {
   assert.deepEqual(render('## H05 — Même cible, contenu modifié après l\'accord\n## A\n## A').headings.map((h) => h.id), ['h05--même-cible-contenu-modifié-après-laccord', 'a', 'a-1'])
 })

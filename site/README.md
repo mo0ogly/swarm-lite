@@ -2,7 +2,7 @@
 
 [Français](#français)
 
-A static website in French and English: what the kit handles, the campaigns, the 21 cases, the scientific pages, every diagram and the documentation. It is separate from the kit: Swarm-Lite itself still needs nothing but Python.
+A static website in French and English: what the kit handles, the campaigns, the 21 starting cases, the scientific pages, every diagram and the documentation. It is separate from the kit: Swarm-Lite itself still needs nothing but Python.
 
 ```sh
 cd site
@@ -35,7 +35,7 @@ Node 22 or later and Python 3.10 or later. The result is in `site/dist`, which i
 
 ## Français
 
-Un site statique en français et en anglais : ce que le kit gère, les campagnes, les 21 cas, les pages scientifiques, tous les schémas et la documentation. Il est séparé du kit : Swarm-Lite n'a toujours besoin que de Python.
+Un site statique en français et en anglais : ce que le kit gère, les campagnes, les 21 cas de départ, les pages scientifiques, tous les schémas et la documentation. Il est séparé du kit : Swarm-Lite n'a toujours besoin que de Python.
 
 Les commandes sont ci-dessus. Il faut Node 22 ou plus récent et Python 3.10 ou plus récent. Le résultat va dans `site/dist`, qui n'est pas versionné.
 
