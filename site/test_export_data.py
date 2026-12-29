@@ -33,6 +33,11 @@ class Parsing(unittest.TestCase):
         self.assertEqual([x.case_of(c) for c in ("H01b", "H01-D7", "P0-01b", "P01", "P1-07v2", "MAST")],
                          ["H01", "H01", "P0-01", "P01", "P1-07", None])
 
+    def test_a_complement_joins_one_campaign_or_stops_the_export(self):
+        self.assertEqual({"a-refaits": "a", "b-controle": "b-triage"}, x.complements({"a", "a-refaits", "b-triage", "b-controle", "c"}))
+        with self.assertRaisesRegex(ValueError, "lone-refaits"):
+            x.complements({"a", "lone-refaits"})
+
 
 class Repository(unittest.TestCase):
     @classmethod
@@ -51,6 +56,17 @@ class Repository(unittest.TestCase):
         self.assertEqual(self.data["totals"]["classes"], {"ok": 10, "old": 7, "redo": 26, "obsolete": 35})
         files = sum(1 for _ in x.RESULTS.glob("*/*/*/episodes/*.json"))
         self.assertEqual(self.data["totals"]["episodes"], files)
+
+    def test_a_campaign_counts_its_redone_trial_like_its_report(self):
+        """P0-04v2: the frozen report gives 18 defects out of 20 with the reminders; one of them was redone in a folder of its own."""
+        study = next(s for s in self.data["studies"] if s["id"] == "p004-compare")
+        states = [e[2] for r in x.runs_of(study, self.runs) for e in r["episodes"] if e[0] == "lite" and e[1] == "piege"]
+        self.assertEqual((18, 2, 1), (states.count(0), states.count(1), states.count("i")))
+        self.assertNotIn("p004-compare-refaits", [s["id"] for s in self.data["studies"]])
+
+    def test_every_published_folder_belongs_to_a_study(self):
+        shown = {f for s in self.data["studies"] for f in s["folders"]}
+        self.assertEqual({p.name for p in x.RESULTS.iterdir() if p.is_dir()}, shown)
 
     def test_the_21_cases_are_complete(self):
         self.assertEqual([c["id"] for c in self.data["cases"]], x.CASES)

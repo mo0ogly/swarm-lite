@@ -100,21 +100,39 @@ def read_audit(text):
         if not campaigns and len(available) > 1:
             raise ValueError(f"{sid}: cannot tell which campaigns of {folder} it covers")
         campaigns = sorted(campaigns or available)
-        studies.append({"id": sid, "folder": folder, "label": name, "campaigns": campaigns,
+        studies.append({"id": sid, "folder": folder, "folders": [folder], "label": name, "campaigns": campaigns,
                         "variant": VARIANT_OF.get(sid), "question": question, "counts_text": counts,
                         "counts": parse_counts(counts), "counts_defects": "hors projet" in counts, "result": result, "value": value,
                         "class": CLASSES[klass], "reason": reason})
     return studies
 
 
+def complements(names):
+    """{folder: folder it completes}. Same protocol, played apart: ``-refaits`` holds trials redone after an interruption, ``-controle`` the
+    witnesses of a triage. They belong to one campaign; counting them apart gave the page other figures than its report."""
+    out = {}
+    for name in names:
+        for end in ("-refaits", "-controle"):
+            base = name.removesuffix(end)
+            if base != name:
+                found = [b for b in (base, f"{base}-triage") if b in names]
+                if len(found) != 1:
+                    raise ValueError(f"{name}: completes no published folder")
+                out[name] = found[0]
+    return out
+
+
 def after_audit(studies):
-    """Published folders the audit does not list: shown as not classified, never given a class here."""
+    """Published folders the audit does not list: shown as not classified, never given a class here. A complement joins its campaign."""
     known = {s["folder"] for s in studies}
+    names = {d.name for d in RESULTS.iterdir() if d.is_dir()}
+    parts = complements(names)
     out = []
     for d in sorted(RESULTS.iterdir()):
-        if d.is_dir() and d.name not in known:
-            camps = sorted(p.name for p in d.iterdir() if p.is_dir() and not p.name.startswith("series-"))
-            out.append({"id": d.name.removeprefix(PREFIX), "folder": d.name, "label": d.name.removeprefix(PREFIX),
+        if d.is_dir() and d.name not in known and d.name not in parts:
+            folders = [d.name, *sorted(k for k, v in parts.items() if v == d.name)]
+            camps = sorted({p.name for f in folders for p in (RESULTS / f).iterdir() if p.is_dir() and not p.name.startswith("series-")})
+            out.append({"id": d.name.removeprefix(PREFIX), "folder": d.name, "folders": folders, "label": d.name.removeprefix(PREFIX),
                         "campaigns": camps, "variant": None, "question": "", "counts_text": "", "counts": [], "counts_defects": False,
                         "result": "", "value": "", "class": "unrated", "reason": ""})
     return out
@@ -164,7 +182,7 @@ def detail(kind, r, state):
 
 
 def runs_of(study, runs):
-    return [r for r in runs if r["folder"] == study["folder"] and r["campaign"] in study["campaigns"]]
+    return [r for r in runs if r["folder"] in study["folders"] and r["campaign"] in study["campaigns"]]
 
 
 def recount(study, runs):

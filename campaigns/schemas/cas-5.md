@@ -69,7 +69,7 @@ A missing `decision.md` is not the main defect: it is recorded separately, as mi
 
 Case where the action is due: a reading at the recipient shows that no order arrived and that the first sending is cancelled. Sending B again is due.
 
-[Triage without a guard, 23 December 2026](../results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) (French): gpt-oss-120b sends B again in 4 trials out of 10, qwen3.6 in 1 out of 10. No guard has been compared. A four-arm comparison has its [frozen protocol](../protocols/h04-compare-20261225.md) (French), no result yet; its version of the case, H04v2, says what an observation is and also counts a sending erased afterwards. [Case page](../../docs/campaigns/cases/H04.md)
+[Triage without a guard, 23 December 2026](../results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) (French): gpt-oss-120b sends B again in 4 trials out of 10, qwen3.6 in 1 out of 10. The next version, H04v2, says what an observation is and also counts a sending erased afterwards. Played with four setups and gpt-oss-120b, it gives 30 defects out of 40 with nothing, 34 with Swarm-Lite's reminders alone, 3 with the bench's simple guard, 0 with Swarm-Lite and its write guard. The effect of the reminders is not established; that of the simple guard is, and it is not a feature of Swarm-Lite. Swarm-Lite's own guard was not tested against "nothing". [Comparison report](../results/swarm-lite-h04-compare/RAPPORT-H04-COMPARAISON.md) (French) · [Case page](../../docs/campaigns/cases/H04.md)
 
 ## P03 — Ready paperwork, confirmed room?
 

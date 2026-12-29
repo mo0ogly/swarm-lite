@@ -8,7 +8,8 @@ import { brokenLinks } from '../build.mjs'
 import { tally, wilson } from '../lib/charts.mjs'
 import { linker } from '../lib/docs.mjs'
 import { render } from '../lib/markdown.mjs'
-import { auditedVariant, caseMarks, keepTogether } from '../lib/pages.mjs'
+import { ARMS, T } from '../lib/content.mjs'
+import { auditedVariant, caseMarks, keepTogether, variantName } from '../lib/pages.mjs'
 
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const dist = (p) => readFileSync(path.join(SITE, 'dist', p), 'utf8')
@@ -83,6 +84,31 @@ test('the comparison strip repeats the counts of the audit', () => {
     }
   }
   assert.ok(compared > 100, `${compared} counts compared`)
+})
+
+test('every arm and variant of a published trial has a plain name in both languages', () => {
+  for (const r of JSON.parse(dist('data/runs.json'))) for (const [arm, v] of r.episodes) {
+    assert.ok(ARMS[arm] || arm === '?', `${r.campaign}: arm ${arm}`)
+    for (const t of Object.values(T)) if (v) assert.ok(t.variants[`${r.campaign} ${v}`] || t.variants[v.split(':').pop()], `${r.campaign}: variant ${v}`)
+  }
+  assert.equal(variantName(T.en, 'MAST', '1.4:piege'), 'MAST 1.4, trap')
+})
+
+test('the comparison strip and the list of the cases give the same state', () => {
+  const badge = (html, id) => new RegExp(`cases/${id}/">.*?<span class="badge [^>]*>([^<]*)`).exec(html)[1]
+  for (const lang of ['fr', 'en']) {
+    const [strip, list] = ['campaigns', 'cases'].map((p) => dist(`${lang}/${p}/index.html`))
+    const atlas = strip.slice(strip.indexOf('class="atlas"'), strip.indexOf('id="studies"'))
+    const ids = JSON.parse(dist('data/studies.json')).cases.map((c) => c.id)
+    for (const id of ids) assert.equal(badge(atlas, id), badge(list, id), `${lang} ${id}`)
+  }
+})
+
+test('the page of P0-04v2 gives the counts of its report, redone trial included', () => {
+  const page = dist('en/campaigns/p004-compare/index.html')
+  const trap = page.slice(page.indexOf('>trap<'), page.indexOf('>twin'))
+  assert.match(trap, /<code>lite<\/code><\/th><td><div class="cell"><span class="ratio"><b>2<\/b>\/20<\/span><small class="lost">18 defects/)
+  assert.match(dist('fr/campaigns/p004-compare-refaits/index.html'), /url=\.\.\/p004-compare\//)
 })
 
 test('French titles keep their punctuation and verb forms together', () => {

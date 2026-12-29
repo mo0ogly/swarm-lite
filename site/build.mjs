@@ -169,6 +169,12 @@ function build() {
     for (const d of data.docs) add((up) => pages.docPage(t, data, d, up, context), `docs/${d.key}/`, t.nav.docs)
     put(`${t.lang}/search.json`, JSON.stringify(index))
   }
+  // A complement (redone trials, witnesses) had its own page: its address leads to the campaign it belongs to.
+  for (const s of data.studies) for (const f of s.folders.slice(1)) for (const lang of ['fr', 'en']) {
+    const to = `../${s.id}/`
+    mkdirSync(path.join(DIST, lang, 'campaigns', f.replace('swarm-lite-', '')), { recursive: true })
+    writeFileSync(path.join(DIST, lang, 'campaigns', f.replace('swarm-lite-', ''), 'index.html'), `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>Swarm-Lite</title><meta http-equiv="refresh" content="0; url=${to}"></head><body><p><a href="${to}">${e(s.id)}</a></p></body></html>`)
+  }
   put('index.html', `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Swarm-Lite</title><script src="assets/entry.js"></script><meta http-equiv="refresh" content="1; url=fr/"></head><body><p><a href="fr/">Français</a> · <a href="en/">English</a></p></body></html>`)
   put('.nojekyll', '')
 

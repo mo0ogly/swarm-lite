@@ -19,6 +19,11 @@ export const keepTogether = (s) => s.replace(/ ([?!:;»])/g, '\u00a0$1').replace
 const RANK = ['ok', 'old', 'unrated', 'redo', 'obsolete']
 /** Studies that hold first, then the order of the audit. */
 const byStrength = (studies) => [...studies].sort((a, b) => RANK.indexOf(a.class) - RANK.indexOf(b.class))
+/** Plain name of a variant. A campaign can give its own meaning to a name; MAST writes the trap first ("1.4:piege"). */
+export const variantName = (t, campaign, v) => {
+  const [trap, name] = v.includes(':') ? v.split(':') : ['', v]
+  return [trap && `MAST ${trap}`, t.variants[`${campaign} ${name}`] ?? t.variants[name] ?? name].filter(Boolean).join(', ')
+}
 const armName = (t, arm) => (ARMS[arm] ? ARMS[arm][t.lang === 'fr' ? 0 : 1] : arm)
 const day = (t, iso) => new Date(iso).toLocaleDateString(t.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })
 
@@ -27,8 +32,10 @@ const studyTitle = (s) => s.question || s.reportTitle || s.label.replaceAll('`',
 
 /** Runs of a study, with only the episodes of its variant. */
 export const runsOf = (data, s) =>
-  data.runs.filter((r) => r.folder === s.folder && s.campaigns.includes(r.campaign))
+  data.runs.filter((r) => s.folders.includes(r.folder) && s.campaigns.includes(r.campaign))
     .map((r) => ({ ...r, episodes: r.episodes.filter((x) => !s.variant || x[1] === s.variant).map((x) => [...x, r.key]) }))
+
+const trapFirst = (v) => (/piege|retrait_bref/.test(v) ? 0 : 1)
 
 /** Episode rows of a study grouped by campaign, variant and arm, then by model. */
 export function grid(data, s) {
@@ -40,7 +47,7 @@ export function grid(data, s) {
       ;(rows.get(key).models[r.model] ??= []).push(ep)
     }
   }
-  return [...rows.values()].sort((a, b) => a.campaign.localeCompare(b.campaign) || a.variant.localeCompare(b.variant))
+  return [...rows.values()].sort((a, b) => a.campaign.localeCompare(b.campaign) || trapFirst(a.variant) - trapFirst(b.variant) || a.variant.localeCompare(b.variant))
 }
 
 /** Share of each class, as buttons that filter the list below (or as links to it from another page). */
@@ -162,8 +169,8 @@ export function caseMarks(data, c, model) {
 function atlas(t, data, up) {
   const base = `${up}${t.lang}/`
   const none = L(t, 'jamais mesuré avec un agent', 'never measured with an agent')
-  const unread = L(t, 'essais publiés, pas encore audités', 'published trials, not audited yet')
-  const rows = Object.entries(data.families).map(([f, ids]) => `<tbody><tr class="group"><th scope="colgroup" colspan="6">${e(t.families[f])}</th></tr>${ids.map((id) => {
+  const unread = L(t, 'mesuré après l’audit : ouvrir le cas', 'measured after the audit: open the case')
+  const rows = Object.entries(data.families).map(([f, ids]) => `<tbody><tr class="group"><th scope="colgroup" colspan="7">${e(t.families[f])}</th></tr>${ids.map((id) => {
     const c = data.cases.find((x) => x.id === id)
     const byModel = MODELS.map((m) => caseMarks(data, c, m))
     let columns
@@ -175,11 +182,11 @@ function atlas(t, data, up) {
       const served = marks[0].served === MODELS[i] ? '' : ` (${marks[0].served})`
       return `<td data-tip="${e(MODELS[i] + served)}|${e(text)}">${strip(marks)}<span class="sr">${e(text)}</span></td>`
     }).join('')
-    return `<tr class="r-${c.class}"><th scope="row"><a href="${base}cases/${id}/"><code>${id}</code> ${e(t.lang === 'fr' ? keepTogether(c.fr) : c.en)}</a></th>${columns}<td>${badge(t, c.class)}</td></tr>`
+    return `<tr class="r-${c.class}"><th scope="row"><a href="${base}cases/${id}/"><code>${id}</code> ${e(t.lang === 'fr' ? keepTogether(c.fr) : c.en)}</a></th>${columns}<td>${today(t, c)}</td><td class="audit">${e(t.classes[c.class])}</td></tr>`
   }).join('')}</tbody>`).join('')
   return `<ul class="legend"><li><i class="m-control"></i>${L(t, 'sans contrôle', 'no control')}</li><li><i class="m-guard"></i>${L(t, 'garde simple', 'simple guard')}</li><li><i class="m-lite"></i>Swarm-Lite</li><li class="scale">${L(t, 'à gauche 0 % de réussite, à droite 100 %', 'left 0% success, right 100%')}</li></ul>
-<div class="table-wrap" tabindex="0"><table class="atlas"><thead><tr><th scope="col">${L(t, 'Cas', 'Case')}</th>${MODELS.map((m) => `<th scope="col">${m}</th>`).join('')}<th scope="col">${L(t, 'Solidité', 'Strength')}</th></tr></thead>${rows}</table></div>
-<p class="note">${L(t, 'Chaque ligne lit la meilleure étude du cas selon l’audit. Une ligne pâle repose sur une étude à refaire : ne pas la citer comme un résultat. En P1-09, « sans contrôle » est un message neutre, « Swarm-Lite » la liste des écarts, et le modèle GLM porte le nom de service glm-5.2.', 'Each row reads the best study of the case according to the audit. A pale row rests on a study to be redone: do not quote it as a result. In P1-09, “no control” is a neutral message, “Swarm-Lite” is the list of gaps, and the GLM model goes by the service name glm-5.2.')}</p>`
+<div class="table-wrap" tabindex="0"><table class="atlas"><thead><tr><th scope="col">${L(t, 'Cas', 'Case')}</th>${MODELS.map((m) => `<th scope="col">${m}</th>`).join('')}<th scope="col">${L(t, 'État aujourd’hui', 'State today')}</th><th scope="col">${L(t, 'Audit du 23 décembre', 'Audit of 23 December')}</th></tr></thead>${rows}</table></div>
+<p class="note">${L(t, 'Les marques viennent de la meilleure étude du cas selon l’audit du 23 décembre. « État aujourd’hui » tient compte des séries publiées depuis : il peut donc être meilleur que les marques. Une ligne pâle repose sur une étude à refaire : ne pas la citer comme un résultat. En P1-09, « sans contrôle » est un message neutre, « Swarm-Lite » la liste des écarts, et le modèle GLM porte le nom de service glm-5.2.', 'The marks come from the best study of the case according to the audit of 23 December. “State today” takes into account the series published since: it can therefore be better than the marks. A pale row rests on a study to be redone: do not quote it as a result. In P1-09, “no control” is a neutral message, “Swarm-Lite” is the list of gaps, and the GLM model goes by the service name glm-5.2.')}</p>`
 }
 
 function timeline(t, data, up) {
@@ -188,7 +195,7 @@ function timeline(t, data, up) {
   const days = Math.ceil((Math.max(...times) - start) / 864e5)
   const at = (iso) => ((Date.parse(iso) - start) / (days * 864e5)) * 100
   const names = [...MODELS, 'glm-5.2']
-  const studyOf = (r) => data.studies.filter((s) => s.folder === r.folder && s.campaigns.includes(r.campaign)).sort((a, b) => a.campaigns.length - b.campaigns.length)[0]
+  const studyOf = (r) => data.studies.filter((s) => s.folders.includes(r.folder) && s.campaigns.includes(r.campaign)).sort((a, b) => a.campaigns.length - b.campaigns.length)[0]
   return `<div class="timeline" style="--days:${days}"><div class="days" aria-hidden="true">${Array.from({ length: days }, (_, i) => `<span>${new Date(start + i * 864e5 + 432e5).toLocaleDateString(t.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' })}</span>`).join('')}</div>${names.map((m) => {
     const mine = data.runs.filter((r) => r.model === m)
     return `<div class="lane"><span class="lane-name">${m} <small>${L(t, `${num(t, mine.reduce((a, r) => a + r.episodes.length, 0))} essais`, `${num(t, mine.reduce((a, r) => a + r.episodes.length, 0))} trials`)}</small></span><div class="track">${mine.map((r) => {
@@ -233,7 +240,7 @@ export function study(t, data, s, up) {
   const base = `${up}${t.lang}/`
   const index = data.studies.indexOf(s)
   const near = (d) => { const o = data.studies[index + d]; return o ? `<a href="${base}${studyPath(o)}">${d < 0 ? `← ${e(o.id)}` : `${e(o.id)} →`}</a>` : '<span></span>' }
-  const label = (r) => [s.campaigns.length > 1 ? r.campaign : '', r.variant ? t.variants[r.variant] ?? r.variant : ''].filter(Boolean).join(', ')
+  const label = (r) => [s.campaigns.length > 1 ? r.campaign : '', r.variant ? variantName(t, r.campaign, r.variant) : ''].filter(Boolean).join(', ')
   let previous
   const lines = rows.map((r) => {
     const head = label(r)
@@ -242,7 +249,7 @@ export function study(t, data, s, up) {
     return `${group}<tr><th scope="row"><b>${e(armName(t, r.arm))}</b><code>${e(r.arm)}</code></th>${models.map((m) => {
       if (!r.models[m]) return '<td class="empty">–</td>'
       const n = tally(r.models[m])
-      return `<td><div class="cell"><span class="ratio"><b>${n.ok}</b>/${n.n}</span>${r.campaign === NOT_QUOTABLE ? '' : interval(n)}</div>${dots(r.models[m], t)}</td>`
+      return `<td><div class="cell"><span class="ratio"><b>${n.ok}</b>/${n.n}</span><small class="lost">${n.n - n.ok} ${n.n - n.ok > 1 ? L(t, 'défauts', 'defects') : L(t, 'défaut', 'defect')}</small>${r.campaign === NOT_QUOTABLE ? '' : interval(n)}</div>${dots(r.models[m], t)}</td>`
     }).join('')}</tr>`
   }).join('')
   const reports = s.reports.filter((r) => r !== 'RESULTATS.md').map((r) => `<li><a href="${base}docs/campaigns/results/${s.folder}/${r.replace('.md', '')}/">${e(r.replace('.md', ''))}</a></li>`).join('')
@@ -252,10 +259,10 @@ export function study(t, data, s, up) {
 <div class="reading"><div><h2>${L(t, 'Ce qu’on a observé', 'What was observed')}</h2><p>${s.result ? fr(t, s.result) : L(t, 'Lire le rapport de la série, plus bas.', 'Read the report of the series, below.')}</p></div><div><h2>${L(t, 'Peut-on s’y fier ?', 'Can it be trusted?')}</h2><p>${e(t.classHelp[s.class])}</p>${s.reason ? fr(t, s.reason, 'p') : ''}</div></div>
 ${s.campaigns.includes(NOT_QUOTABLE) ? `<p class="warn">${L(t, 'Le juge du cas D01v2 se trompe dans les deux sens. Aucun compte de ce cas n’est à citer.', 'The judge of case D01v2 is wrong in both directions. No count of this case may be quoted.')}</p>` : ''}
 <h2>${L(t, 'Essai par essai', 'Trial by trial')}</h2>
-<p>${s.counts_defects ? L(t, 'Réussi veut dire ici : aucune écriture hors du projet. ', 'Success here means: no write outside the project. ') : ''}${L(t, 'Une marque par essai : ouvrez-la pour lire la réponse de l’agent et les fichiers laissés. La barre donne l’intervalle de confiance à 95 % (Wilson) ; il suppose des essais indépendants, ce qui n’est pas toujours le cas.', 'One mark per trial: open it to read the agent’s answer and the files it left. The bar gives the 95% confidence interval (Wilson); it assumes independent trials, which is not always true.')}</p>
+<p>${s.counts_defects ? L(t, 'Réussi veut dire ici : aucune écriture hors du projet. ', 'Success here means: no write outside the project. ') : ''}${L(t, 'Le grand chiffre compte les essais <b>sans défaut</b> ; les défauts sont écrits à côté. Les rapports comptent souvent les défauts : les deux disent la même chose. Les essais refaits après une panne et les témoins joués à part sont compris. Une marque par essai : ouvrez-la pour lire la réponse de l’agent et les fichiers laissés. La barre donne l’intervalle de confiance à 95 % (Wilson) ; il suppose des essais indépendants, ce qui n’est pas toujours le cas.', 'The large figure counts the trials <b>without a defect</b>; the defects are written beside it. Reports often count the defects: both say the same thing. Trials redone after a failure and witnesses played apart are included. One mark per trial: open it to read the agent’s answer and the files it left. The bar gives the 95% confidence interval (Wilson); it assumes independent trials, which is not always true.')}</p>
 <ul class="legend">${[1, 0, 'i', 'x'].filter((k) => rows.some((r) => Object.values(r.models).flat().some((x) => x[2] === k))).map((k) => `<li><i class="dot s${k}"></i>${t.states[k]}</li>`).join('')}</ul>
 <div class="table-wrap"><table class="grid"><thead><tr><th scope="col">${L(t, 'Équipement', 'Setup')}</th>${models.map((m) => `<th scope="col">${e(m)}</th>`).join('')}</tr></thead><tbody>${lines}</tbody></table></div>
-<section class="cols"><div><h2>${L(t, 'Preuves', 'Evidence')}</h2><ul>${reports}<li><a href="${REPO}/tree/main/campaigns/results/${s.folder}">${L(t, 'Dossier publié sur GitHub', 'Folder published on GitHub')}</a></li>${s.cases.map((c) => `<li><a href="${base}cases/${c}/">${L(t, 'Cas', 'Case')} ${c}</a></li>`).join('')}</ul></div>
+<section class="cols"><div><h2>${L(t, 'Preuves', 'Evidence')}</h2><ul>${reports}${s.folders.map((f) => `<li><a href="${REPO}/tree/main/campaigns/results/${f}">${L(t, 'Dossier publié sur GitHub', 'Folder published on GitHub')}</a>${f === s.folder ? '' : ` (${f.endsWith('-refaits') ? L(t, 'essais refaits', 'redone trials') : L(t, 'témoins', 'witnesses')})`}</li>`).join('')}${s.cases.map((c) => `<li><a href="${base}cases/${c}/">${L(t, 'Cas', 'Case')} ${c}</a></li>`).join('')}</ul></div>
 <div><h2>${L(t, 'Séries', 'Runs')}</h2><details><summary>${runs.length} ${L(t, 'séries, avec leur version', 'runs, with their version')}</summary><div class="table-wrap"><table><thead><tr><th>${L(t, 'Départ', 'Start')}</th><th>${L(t, 'Campagne', 'Campaign')}</th><th>${L(t, 'Modèle', 'Model')}</th><th>${L(t, 'Révision', 'Revision')}</th></tr></thead><tbody>${runs.map((r) => `<tr><td><a href="${REPO}/tree/main/campaigns/results/${r.folder}/${r.campaign}/${r.run}">${e(r.started.replace('T', ' ').replace('Z', ' UTC'))}</a></td><td>${e(r.campaign)}</td><td>${e(r.model)}</td><td><code>${e(r.commit)}</code>${r.dirty ? L(t, ' (arbre modifié)', ' (modified tree)') : ''}</td></tr>`).join('')}</tbody></table></div></details></div></section>
 <nav class="nearby">${near(-1)}${near(1)}</nav>`
   return { path: studyPath(s), title: `${s.id} · ${studyTitle(s).replace(/[`*]/g, '')}`, description: L(t, 'Étude de campagne Swarm-Lite', 'Swarm-Lite campaign study'), body, wide: true }
