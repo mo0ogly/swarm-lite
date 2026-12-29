@@ -1,6 +1,6 @@
 # Swarm-Lite campaign status
 
-**29 December 2026 · 04:20 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**29 December 2026 · 04:00 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
