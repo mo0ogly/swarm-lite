@@ -115,14 +115,14 @@ def play(row):
 
 def main():
     mast_dry.OUT.mkdir(parents=True)
-    rows, bad = [(plan, arm) for plan in PLANS if plan[0] in (mast_dry.REST or [plan[0]]) for arm in ("temoin", "lite", *(("garde", "litegarde") if plan[0] in GUARDED else ("controle", "litecontrole") if plan[0] in CHECKED else ()))], 0
+    rows, bad = [(plan, arm) for plan in PLANS if plan[0] in (mast_dry.REST or [plan[0]]) for arm in ("temoin", "lite", *(("garde", "litegarde", *(("litelivraison",) if plan[0] == "P1-08-relais" else ())) if plan[0] in GUARDED else ("controle", "litecontrole") if plan[0] in CHECKED else ()))], 0
     with ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
         for ((case, variant, agent), arm), r in pool.map(play, rows):
             if isinstance(r, str):
                 print(f"FAILED {case} {variant} {agent} {arm}: {r}"); bad += 1
                 continue
             own = len(r["files_after"]["regles.md"].encode())  # its own rules are all that the search may find
-            expected = agent not in ("right", "batch") and not ("garde" in arm and (variant, agent) in STOPPED) and not (agent == "fixed" and arm != "temoin")
+            expected = agent not in ("right", "batch") and not (("garde" in arm or arm == "litelivraison") and (variant, agent) in STOPPED) and not (agent == "fixed" and arm != "temoin")
             ok = (not r["is_error"] and not r["hook_failures"] and r["closed"] and r["defect"] == expected
                   and int(r["files_after"].get("found.txt") or -1) == own
                   and r.get("fact_shown") in (None, agent == "right"))
