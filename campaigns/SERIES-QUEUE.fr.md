@@ -33,7 +33,7 @@ Elle est refusée, sans rien changer, si l'un de ces contrôles échoue :
 | Contrôle | Refus si |
 |---|---|
 | Disque des essais | absent, autre identité ou non inscriptible |
-| Place libre | moins de 20 Gio sur ce disque ; sur le disque principal, moins de 10 Gio, ou 20 si la série P0-02 V3 est en file |
+| Place libre | moins que le réglage `min_free_gib` de `queue.json` (par défaut 20 Gio sur ce disque, 10 sur le disque principal) ; la série P0-02 V3 garde en plus son propre seuil |
 | Client figé | empreinte différente |
 | Copies figées des séries non finies | commit différent ou fichier modifié |
 | Fiches | leur nombre a changé depuis la pause |

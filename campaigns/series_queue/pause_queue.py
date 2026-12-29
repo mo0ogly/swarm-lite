@@ -246,7 +246,7 @@ def problems(data):
         return ["the pause is not recorded as finished: run ``pause`` again first"]
     bad, free = [], lambda p: os.statvfs(p).f_bavail * os.statvfs(p).f_frsize / 2**30
     v3 = [a for a in data["units"].values() if any(x.endswith("/" + V3_LAUNCHER) for x in a)]
-    for path, least in ((q.VOLUME["path"], 20), ("/", 20 if v3 else 10)):
+    for path, least in ((q.VOLUME["path"], q.FREE["volume"]), ("/", q.FREE["main"])):
         if free(path) < least:
             bad.append(f"{free(path):.1f} GiB free on {path}, {least} needed")
     if hashlib.sha256(Path(q.CONF["client"]["path"]).read_bytes()).hexdigest() != q.CONF["client"]["sha256"]:

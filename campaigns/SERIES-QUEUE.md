@@ -33,7 +33,7 @@ It is refused, changing nothing, when one of these checks fails:
 | Check | Refused when |
 |---|---|
 | Disk of the trials | absent, another identity, or not writable |
-| Free space | under 20 GiB on that disk; on the main disk, under 10 GiB, or 20 when the P0-02 V3 series is queued |
+| Free space | under `min_free_gib` in `queue.json` (default 20 GiB on that disk, 10 on the main one); the P0-02 V3 series also keeps its own threshold |
 | Frozen client | another hash |
 | Frozen copies of unfinished series | another commit, or a changed file |
 | Records | their number changed since the pause |
