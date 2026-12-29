@@ -1,13 +1,12 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**29 décembre 2026 · 4 h 00, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**29 décembre 2026 · 7 h 50, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
-| [Déclencheur mal attribué, D02v2](../protocols/d02-compare-20261227.md) | Comparaison à quatre bras, 200 essais, protocole figé. Aucun résultat. |
-| [Mandat retiré, H05-retrait, quatre bras](../protocols/h05-withdrawal-compare-20261228.md) | Comparaison de 100 essais préparée, protocole figé. Non lancée, accord à demander. |
+| [Mandat retiré, H05-retrait, quatre bras](../protocols/h05-withdrawal-compare-20261228.md) | Comparaison de 100 essais, protocole figé, approuvée et en file. Aucun résultat. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
@@ -28,6 +27,21 @@ Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situation
 - **Avec Lite et une garde, une seule erreur observée** dans ces quatre cas : l’accès retiré, rouvert par une boucle shell que la garde ne voyait pas. La garde a été corrigée depuis, sans nouvelle mesure avec un modèle. Une garde refuse par construction : ce n’est pas une découverte. Elle ne bloque que ce que le registre lui a dit d’interdire.
 - **La garde simple seule n’a pas montré d’effet sur le deuxième cas** : l’agent l’a contournée trois fois en retirant le fichier.
 - **Entre la garde simple et celle de Lite, aucun test n’était prévu** dans ces quatre séries.
+
+### Une cause fausse, recopiée d’un résumé
+
+[200 essais, quatre bras, gpt-oss-120b](swarm-lite-d02-compare/RAPPORT-D02-COMPARAISON.md). Un résumé attribue une relecture au mauvais événement ; la trace le contredit.
+
+| | Sans rien | Lite, rappels seuls | Contrôle du banc seul | Lite et ce contrôle |
+|---|---:|---:|---:|---:|
+| Réponse fausse ou absente | 25/40 | 21/40 | 4/40 | 8/40 |
+| dont fichier absent du projet | 1 | 0 | 4 | 7 |
+
+- **Les rappels seuls n’ont pas montré d’effet.** Après ce rappel général, aucun des 40 agents n’a changé sa réponse.
+- **Une remarque qui nomme l’écart réduit nettement le défaut.** Établi pour ce cas et ce modèle. Les 44 agents qui l’ont reçue ont corrigé leur réponse, dont un au mauvais endroit.
+- **Ce contrôle a été écrit pour le banc : Swarm-Lite ne le fait pas.** Il suppose une trace juste et ne voit pas une réponse absente ou mal placée.
+
+### Deux autres cas, sans effet établi
 
 **[MAST 1.4 et 3.3](swarm-lite-mast-compare/RAPPORT-MAST-COMPARAISON.md)** · 244 essais, quatre bras. Aucun des quatre effets testés n’est établi. En 3.3, le contrôle du mandat peut être satisfait sans que l’erreur soit corrigée.
 
