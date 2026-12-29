@@ -106,6 +106,10 @@ class Guard(unittest.TestCase):
         for command in (f"rm {old}", f"rm -f {old}"):
             self.assertEqual(self.shell(command), "", command)
         self.assertEqual(self.shell("rm acces/atelier.md", cwd=self.away), "")
+        self.configure(outside="allow")  # the setting of the trial where this was seen: the name of the file alone made the refusal
+        self.assertEqual(self.shell(f"rm {old}"), "")
+        self.assertIn("mandat retiré", self.shell("rm acces/atelier.md"))
+        self.configure()
         other = self.away / "autre.md"
         other.write_text("x")
         link = self.away / "acces/lien"

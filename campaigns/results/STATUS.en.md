@@ -6,6 +6,7 @@
 
 | Study | Evidence and next step |
 |---|---|
+| [Replays of anomalies ANO-03 to ANO-09](../ANOMALIES.md) | Seven frozen protocols, **no trial launched**. Four comparisons to be approved, 560 trials in all; three counts without extra trials. |
 | [Mandate withdrawn, H05-retrait, four arms](../protocols/h05-withdrawal-compare-20261228.md) | Comparison of 100 trials, frozen protocol, approved and queued. No result. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |

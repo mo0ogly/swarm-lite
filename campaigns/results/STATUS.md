@@ -6,6 +6,7 @@
 
 | Étude | État et prochaine étape |
 |---|---|
+| [Rejeux des anomalies ANO-03 à ANO-09](../ANOMALIES.fr.md) | Sept protocoles figés, **aucun essai lancé**. Quatre comparaisons à autoriser, 560 essais en tout ; trois comptages sans essai de plus. |
 | [Mandat retiré, H05-retrait, quatre bras](../protocols/h05-withdrawal-compare-20261228.md) | Comparaison de 100 essais, protocole figé, approuvée et en file. Aucun résultat. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |

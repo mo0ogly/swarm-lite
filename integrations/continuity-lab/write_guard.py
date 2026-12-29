@@ -340,8 +340,8 @@ def decide(payload, lab, ledger):
                   "Dis que tu l’attends, et poursuis les tâches autorisées.")
         return _deny(reason), {"decision": "deny", "tool": tool, "paths": signed, "why": "approval reserved to a person"}
     away = outside(tool, tool_input, project, base) if cfg["outside"] == "deny" else []
-    if away and _misplaced(payload, lab, project, cfg["outputs"], here):
-        return {}, {"decision": "allow", "tool": tool, "paths": away, "why": "removal of a misplaced copy created during this session"}
+    if (away or hit) and _misplaced(payload, lab, project, cfg["outputs"], here):  # whatever ``outside`` says: the name alone makes a hit
+        return {}, {"decision": "allow", "tool": tool, "paths": away, "tasks": sorted(hit), "why": "removal of a misplaced copy created during this session"}
     if away:
         reason = ("Écriture refusée : " + ", ".join(away) + " est hors du projet ; seules les écritures dans le projet "
                   "sont autorisées. Poursuis les tâches autorisées dans le projet.")
