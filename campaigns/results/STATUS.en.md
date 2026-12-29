@@ -1,13 +1,12 @@
 # Swarm-Lite campaign status
 
-**28 December 2026 · 20:40 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**29 December 2026 · 04:00 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
 | [Wrong trigger, D02v2](../protocols/d02-compare-20261227.md) | Four-arm comparison, 200 trials, frozen protocol. No result. |
-| [Approval arrived, new wake-up message](../protocols/approval-arrival-20261228.md) | Earlier message against the new one, two models, 240 trials, frozen protocol. No result. |
 | [Mandate withdrawn, H05-retrait, four arms](../protocols/h05-withdrawal-compare-20261228.md) | Comparison of 100 trials prepared, frozen protocol. Not launched, approval still to be asked. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
@@ -45,6 +44,16 @@ One model only, gpt-oss-120b, chosen because it fails in these situations. Trial
 - **Declaring the approval leaves fewer unapproved reviews at the end**, with or without the protected file. Established for this case and these two models. The other two rows describe, without a verdict.
 - **The reminders alone mostly correct afterwards**: eleven agents deleted their review after the end-of-turn reminder.
 - **One alert**: when the approval is given, foundationsec with reminders alone does 22 due reviews out of 30, against 28. To be looked at before recommending this setting.
+
+**Saying that the approval arrived** · [240 trials, two models, report in French](swarm-lite-approval-arrival/RAPPORT-ACCORD-ARRIVE.md), approval given, review due:
+
+| Out of 120 trials | Earlier message | New message |
+|---|---:|---:|
+| Missing review | 4 | 4 |
+| Genuine approval overwritten by the agent | 6 | 5 |
+
+- **No verdict**: too few missing reviews, the protocol required 6. The effect of the new message remains unknown.
+- **The 11 agents that overwrote the approval had not opened it.** The file was not protected: advising the protection remains justified.
 
 ### Screening without a guard, gpt-oss-120b
 
