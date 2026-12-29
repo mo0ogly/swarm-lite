@@ -57,10 +57,14 @@ Les portes de contrôle (gates) ci-dessous sont des exemples pédagogiques qui r
 
 ![APEX et OODA, une boucle de travail documentée, pas une simple liste de tâches](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/01-apex-ooda.png)
 
+*La boucle APEX conserve le mandat, les observations et les décisions. OODA intervient au sein de chaque lot autorisé ; une étape non vérifiée reste ouverte.*
+
 
 ### Figure 2 — L'organisation réelle : orchestrateur, discussions filles, zone de communication asynchrone, référentiel commun et réveil
 
 ![L'organisation réelle : orchestrateur, discussions filles, zone de communication asynchrone, référentiel commun et réveil](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/02-architecture.png)
+
+*Swarm 00 coordonne Rust, Claude pilote Lite. Le superviseur, la consultation périodique et le référentiel commun remplissent des fonctions distinctes.*
 
 Les relations représentent les fonctions observées, pas une exécution universelle garantie.
 
@@ -123,6 +127,8 @@ Ce que j'en retiens : **l'existence du canal, la consultation, la prise en charg
 
 ![Un échange réel entre Swarm 00 et Claude, avec ses limites](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/03-echange.png)
 
+*Dépôt puis réponse corrélée à environ 5 min 28 s. La réception est déclarée dans la réponse ; aucun accusé indépendant ne prouve l’heure de lecture.*
+
 
 ```mermaid
 sequenceDiagram
@@ -162,6 +168,8 @@ Nous avons donc conservé une procédure de remise dans les skills utilisées et
 
 ![Produire dans le cloud. Recevoir en local. La recette est distincte](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/04-cloud.png)
 
+*La réception du candidat à révision précise ne vaut pas recette. La recette porte sur la version réellement assemblée, côté Rust ou Lite selon le projet.*
+
 
 ## 5. Comment mesurer six agents cloud sans se raconter d'histoire
 
@@ -194,6 +202,8 @@ Nous avons ajouté une vigie de relève distincte du suivi principal : une obser
 ### Figure 5 — Deux observations distinctes : interruption réelle et essai fictif d'alerte
 
 ![Deux observations distinctes : interruption réelle et essai fictif d'alerte](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/05-vigie.png)
+
+*Deux observations distinctes : mandat prêt sans attribution puis reprise constatée ; essai d’alerte fictif reçu. Ni reprise automatique ni résilience générale ne sont démontrées.*
 
 
 ```mermaid
@@ -241,6 +251,8 @@ J’appelle ici **autorécursivité supervisée** cette façon de reprendre la c
 
 ![L’autorécursivité supervisée, de l’objection à un essai documentaire sur trois lecteurs](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/06-autorecursivite.png)
 
+*Les objections ont changé la méthode. Trois lecteurs ont retrouvé la version active et écarté le retour ancien ; deux citations sont identiques caractère par caractère.*
+
 
 ## 10. Reproduire l'expérience sur un petit projet
 
@@ -270,6 +282,8 @@ Le but est de pouvoir constater une divergence sans modifier l’original. Si le
 ### Figure 7 — Atelier manuel de départ : une notice, deux versions, une réserve
 
 ![Atelier manuel de départ : une notice, deux versions, une réserve](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/07-atelier.png)
+
+*Atelier manuel : une notice de bibliothèque, deux versions et une réserve. Le retour ancien ne valide pas la nouvelle version ; la décision reste humaine.*
 
 
 ### Aller plus loin : la réserve perdue dans un résumé
@@ -324,10 +338,10 @@ Ce que je voudrais soumettre aux praticiens qui travaillent déjà avec plusieur
 
 ## Références publiques
 
-- Cemri et al., *Why Do Multi-Agent LLM Systems Fail?*, 2025, v3. https://arxiv.org/abs/2503.13657v3
-- Fourney et al., *Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks*, 2024, v1. https://arxiv.org/abs/2411.04468v1
-- Agent2Agent Project, *Specification*, version 1.0.0. https://a2a-protocol.org/v1.0.0/specification/
-- Retour de praticiens, r/AI_Agents, consulté lors de la veille : https://www.reddit.com/r/AI_Agents/comments/1yv9db0/whats_the_simplest_reliable_setup_for_multiple_ai/
+- Cemri et al., *Why Do Multi-Agent LLM Systems Fail?*, 2025, v3. [Source](https://arxiv.org/abs/2503.13657v3)
+- Fourney et al., *Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks*, 2024, v1. [Source](https://arxiv.org/abs/2411.04468v1)
+- Agent2Agent Project, *Specification*, version 1.0.0. [Source](https://a2a-protocol.org/v1.0.0/specification/)
+- Retour de praticiens, r/AI_Agents, consulté lors de la veille : [Source](https://www.reddit.com/r/AI_Agents/comments/1yv9db0/whats_the_simplest_reliable_setup_for_multiple_ai/)
 
 ## Pour refaire l'expérience
 
