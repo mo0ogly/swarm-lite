@@ -39,7 +39,9 @@ It is refused, changing nothing, when one of these checks fails:
 | Records | their number changed since the pause |
 | Series | one is no longer frozen, or another one runs |
 
-After a reboot, `resume` starts the service, which plays only the trials without a record. A series missing from `queue.json` is printed with its command, to be started by hand.
+**Disk unplugged during a pause.** The frozen programs still hold the old mount: letting them go on would make trials fail. `resume` ends them, between two trials, then starts the series again. Never thaw them with `systemctl`.
+
+After a reboot or an unplugged disk, `resume` starts the service, which plays only the trials without a record. A series missing from `queue.json` is printed with its command, to be started by hand.
 
 ## Install
 
@@ -63,10 +65,10 @@ If the terminal is killed during `pause`, `resume` refuses: run `pause` again, t
 
 ## What is verified
 
-Seven tests on real systemd services with made-up series, without a model. They need a private folder on a mounted disk; without it they are skipped, continuous integration included.
+Eight tests on real systemd services with made-up series, without a model. They need a private folder on a mounted disk; without it they are skipped, continuous integration included.
 
 ```sh
 LQ_TEST_DIR=FOLDER python3 -B campaigns/test_pause_queue.py
 ```
 
-**Limits.** The reboot is simulated. Freezing P0-02 V3 is verified on a made-up series. The check counts records, it does not read them again. A trial cut by a sudden stop, without a pause, starts from zero.
+**Limits.** The reboot and the unplugged disk are simulated. Freezing P0-02 V3 is verified on a made-up series. The check counts records, it does not read them again. A trial cut by a sudden stop, without a pause, starts from zero.

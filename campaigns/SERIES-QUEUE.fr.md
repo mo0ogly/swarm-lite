@@ -39,7 +39,9 @@ Elle est refusée, sans rien changer, si l'un de ces contrôles échoue :
 | Fiches | leur nombre a changé depuis la pause |
 | Séries | l'une n'est plus gelée, ou une autre tourne |
 
-Après un redémarrage, `resume` relance le service, qui ne rejoue que les essais sans fiche. Une série absente de `queue.json` est affichée avec sa commande, à relancer à la main.
+**Disque débranché pendant une pause.** Les programmes gelés tiennent encore l'ancien montage : les laisser continuer ferait échouer les essais. `resume` les arrête, entre deux essais, puis relance les séries. Ne jamais les dégeler avec `systemctl`.
+
+Après un redémarrage ou un disque débranché, `resume` relance le service, qui ne rejoue que les essais sans fiche. Une série absente de `queue.json` est affichée avec sa commande, à relancer à la main.
 
 ## Installer
 
@@ -63,10 +65,10 @@ Si le terminal est tué pendant `pause`, `resume` refuse : relancer `pause`, pui
 
 ## Ce qui est vérifié
 
-Sept tests sur de vrais services systemd avec des séries factices, sans modèle. Ils demandent un dossier privé sur un disque monté ; sans lui, ils sont sautés, y compris en intégration continue.
+Huit tests sur de vrais services systemd avec des séries factices, sans modèle. Ils demandent un dossier privé sur un disque monté ; sans lui, ils sont sautés, y compris en intégration continue.
 
 ```sh
 LQ_TEST_DIR=DOSSIER python3 -B campaigns/test_pause_queue.py
 ```
 
-**Limites.** Le redémarrage est simulé. Le gel de P0-02 V3 est vérifié sur une fausse série. Le contrôle compte les fiches, il ne relit pas leur contenu. Un essai coupé par un arrêt brutal, sans pause, repart de zéro.
+**Limites.** Le redémarrage et le débranchement du disque sont simulés. Le gel de P0-02 V3 est vérifié sur une fausse série. Le contrôle compte les fiches, il ne relit pas leur contenu. Un essai coupé par un arrêt brutal, sans pause, repart de zéro.
