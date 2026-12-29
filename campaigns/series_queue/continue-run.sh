@@ -16,7 +16,9 @@ resume_setup() {   # what lib.sh computes from its options, read back from the m
   eval "$(sed -n '/^episode() {/,$p' "$HERE/lib.sh")"
   eval "$(declare -f episode | sed '1s/^episode/play_episode/')"
   eval "$(declare -f run_plan | sed '1s/^run_plan/new_plan/')"
-  if [ -e "$RUN/previous-lab" ]; then mv "$RUN/previous-lab" "$RUN/previous-lab.cut-$(date +%s)"; fi   # may be half extracted: the script extracts it again
+  local l; for l in previous-lab named-lab; do   # may be half extracted: the script extracts it again
+    if [ -e "$RUN/$l" ]; then mv "$RUN/$l" "$RUN/$l.cut-$(date +%s)"; fi
+  done
   python3 -I - "$RUN" > "$RUN/recorded.txt" <<'PY'
 import json, sys
 from pathlib import Path
