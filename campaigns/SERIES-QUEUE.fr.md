@@ -1,0 +1,72 @@
+# File des séries d'essais : pause, reprise, redémarrage
+
+[English](SERIES-QUEUE.md) · [Lancer une campagne](USAGE.fr.md)
+
+Pour les longues séries, sous Linux avec systemd. Code : [`series_queue/`](series_queue/). Un seul client tourne à la fois.
+
+| Besoin | Commande |
+|---|---|
+| Voir l'état | `python3 -IB ~/.local/share/lite-queue/lite_queue.py status` |
+| Mettre en pause | `python3 -IB ~/.local/share/lite-queue/lite_queue.py pause` |
+| Contrôler avant la reprise, sans rien changer | `python3 -IB ~/.local/share/lite-queue/lite_queue.py check` |
+| Reprendre | `python3 -IB ~/.local/share/lite-queue/lite_queue.py resume` |
+| Laisser repartir une série arrêtée sur erreur, après examen | `python3 -IB ~/.local/share/lite-queue/lite_queue.py release NOM` |
+
+## Pause
+
+Aucun nouvel essai ne démarre. L'essai en cours se termine et sa fiche est écrite, puis toutes les séries sont gelées : la suivante ne part pas à la place. Rien n'est tué. Ctrl-C avant la fin remet tout comme avant. La pause tient après un redémarrage, et la commande peut être répétée.
+
+```mermaid
+flowchart LR
+  A[pause] --> B[les séries en attente sont gelées]
+  B --> C[l'essai en cours se termine]
+  C --> D[sa série est gelée]
+  D --> E{resume : contrôles}
+  E -->|un contrôle échoue| D
+  E -->|tout est conforme| F[essai suivant]
+```
+
+## Reprise
+
+Elle est refusée, sans rien changer, si l'un de ces contrôles échoue :
+
+| Contrôle | Refus si |
+|---|---|
+| Disque des essais | absent, autre identité ou non inscriptible |
+| Place libre | moins de 20 Gio sur ce disque ; sur le disque principal, moins de 10 Gio, ou 20 si la série P0-02 V3 est en file |
+| Client figé | empreinte différente |
+| Copies figées des séries non finies | commit différent ou fichier modifié |
+| Fiches | leur nombre a changé depuis la pause |
+| Séries | l'une n'est plus gelée, ou une autre tourne |
+
+Après un redémarrage, `resume` relance le service, qui ne rejoue que les essais sans fiche. Une série absente de `queue.json` est affichée avec sa commande, à relancer à la main.
+
+## Installer
+
+```sh
+mkdir -p ~/.local/share/lite-queue ~/.config/systemd/user
+cp campaigns/series_queue/*.py campaigns/series_queue/continue-run.sh ~/.local/share/lite-queue/
+cp campaigns/series_queue/queue.example.json ~/.local/share/lite-queue/queue.json   # à remplir
+cp campaigns/series_queue/lite-queue.service ~/.config/systemd/user/
+systemctl --user enable lite-queue
+```
+
+Chaque série tourne dans un service `lite-NOM`. Son lanceur reçoit le commit figé, attend les séries précédentes, et écrit `TAG END …` ou `TAG STOP …` avec la date dans `NOM.log`.
+
+## À ne pas faire
+
+- Effacer le fichier `hold` à la main : il contient l'état de la pause et les séries resteraient gelées.
+- Arrêter ou geler un service pendant un essai : l'essai serait perdu.
+- Pour P0-02 V3, créer `PAUSE-P002` : ce fichier arrête la série pour de bon.
+
+Si le terminal est tué pendant `pause`, `resume` refuse : relancer `pause`, puis `resume`.
+
+## Ce qui est vérifié
+
+Sept tests sur de vrais services systemd avec des séries factices, sans modèle. Ils demandent un dossier privé sur un disque monté ; sans lui, ils sont sautés, y compris en intégration continue.
+
+```sh
+LQ_TEST_DIR=DOSSIER python3 -B campaigns/test_pause_queue.py
+```
+
+**Limites.** Le redémarrage est simulé. Le gel de P0-02 V3 est vérifié sur une fausse série. Le contrôle compte les fiches, il ne relit pas leur contenu. Un essai coupé par un arrêt brutal, sans pause, repart de zéro.

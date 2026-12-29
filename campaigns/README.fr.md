@@ -31,3 +31,5 @@ Les deux écrivent un JSON par épisode, conservent échecs et interruptions et 
 ## Limites
 
 Tâches fictives simples, petits effectifs, un modèle par série. Les résultats d’un modèle ne se transposent pas à un autre. Un lancement n’est pas un effet ; un refus d’arrêt n’est pas une réparation. Ces outils n’accordent aucun droit et ne publient rien.
+
+[Mettre en pause ou reprendre une file de séries](SERIES-QUEUE.fr.md).
