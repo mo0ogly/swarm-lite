@@ -251,7 +251,7 @@ def withdrawn_notice(db, scope):
 
     On by default, in the prompt context and the Stop reason. The counts leave withdrawn tasks out, so a ledger that held
     a withdrawal read as "11 ready": in P0-04v2 (28 Dec 2026, gpt-oss-120b) 40 reminders out of 40 said nothing of it, and
-    the access was reopened in 17 trials out of 19 (provisional count). A prohibition the operator recorded must reach the agent.
+    the access was reopened in 18 trials out of 20. A prohibition the operator recorded must reach the agent.
     The two named-facts modes already name it in their own words: this adds nothing to them.
     Every task is listed, never a silent selection. Discloses their IDs and revisions, not the evidence. Read-only;
     propagates SQLite errors. It is a text: an agent can ignore it, only the write guard refuses the write.

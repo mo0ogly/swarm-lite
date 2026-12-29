@@ -134,10 +134,15 @@ def need_linux():
 
 def cmd_smoke(_args):
     """Run P0-01b once per arm and variant with the fake client and check every outcome."""
+    import isolated_client
     import scoring
     need_linux()
     with scratch() as d:
         env = {**os.environ, "HOME": d, "TMPDIR": d, "P001_WITNESS_WINDOW": "0"}  # HOME: never touch yours
+        why = isolated_client.problem()
+        if why:  # no model here, and nothing is measured: the smoke run goes on without isolation, and says so
+            print(f"note: trials not isolated, {why}")
+            env["CAMPAIGN_ISOLATED"] = "0"
         r = subprocess.run(["bash", str(HERE / "run/P0-01b.sh"), "-n", "1", "-s", "7", "-c", str(HERE / "fake_client.py"),
                             "-o", d + "/results"], capture_output=True, text=True, env=env)
         eps = [json.loads(p.read_text()) for p in Path(d).glob("results/P0-01b/*/episodes/*.json")]

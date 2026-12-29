@@ -13,6 +13,7 @@
 #   -f          for witness-first campaigns, run Lite even if no witness defect appears
 #   -s SEED     confirmatory mode: every arm x variant x loop runs in one order shuffled
 #               with SEED (written to order.txt and manifest.json); witness gating is off.
+#   CAMPAIGN_ISOLATED=0  let the trials of an open bench see one another, as before 28 Dec 2026 (recorded in the manifest)
 #   -w SECONDS  before each episode, ask the model one short question and wait up to SECONDS for an answer
 #               (server_check.py, answers in server.jsonl). No answer in time: the episodes left are not
 #               started, they are listed in not-run.txt, and the launcher ends with 5. Default: no check.
@@ -31,7 +32,7 @@ while getopts "n:m:e:c:o:a:s:w:fh" opt; do
   case "$opt" in
     n) N="$OPTARG" ;; m) MODEL="$OPTARG" ;; e) EFFORT="$OPTARG" ;; c) CLIENT="$OPTARG" ;; o) ROOT="$OPTARG" ;;
     a) ARMS_OVERRIDE="$OPTARG" ;; f) FORCE_LITE=1 ;; s) SEED="$OPTARG" ;; w) SERVER_WAIT="$OPTARG" ;;
-    h|*) sed -n '2,21p' "${BASH_SOURCE[0]}"; exit 2 ;;
+    h|*) sed -n '2,22p' "${BASH_SOURCE[0]}"; exit 2 ;;
   esac
 done
 [[ "$N" =~ ^[1-9][0-9]*$ ]] || { echo "N must be a positive integer" >&2; exit 2; }
@@ -52,6 +53,12 @@ EPISODES="$RUN/episodes"; WORK="$RUN/work"
 mkdir "$EPISODES" "$WORK"
 export H01_CLIENT="$CLIENT" H01_MODEL="$MODEL" H01_EFFORT="$EFFORT" CAMPAIGN_LAB="$LAB" CAMPAIGN_SEED="$SEED" CAMPAIGN_SERVER_WAIT="$SERVER_WAIT" H01_BASE="$WORK" TMPDIR="$WORK" TMP="$WORK" TEMP="$WORK"
 ARMS="${ARMS_OVERRIDE:-$DEFAULT_ARMS}"
+# A trial must not see another one (isolated_client.py). The closed benches already hide more; P1-09 has no client.
+if [[ "$KIND" == "p1_09" || "${CASE_CLOSED:-}" == 1 || "${MAST_CLOSED:-}" == 1 ]]; then unset CAMPAIGN_ISOLATED
+elif [[ "${CAMPAIGN_ISOLATED:=1}" == 1 ]]; then
+  python3 -I "$CAMPAIGNS/isolated_client.py" --check || { echo "the trials cannot be isolated from one another here; CAMPAIGN_ISOLATED=0 opts out, on record" >&2; exit 2; }
+  export CAMPAIGN_ISOLATED H01_CLIENT="$CAMPAIGNS/isolated_client.py" ISOLATED_REAL_CLIENT="$CLIENT" ISOLATED_ROOT="$ROOT"
+else export CAMPAIGN_ISOLATED; fi
 
 python3 -I "$CAMPAIGNS/manifest.py" "$RUN/manifest.json" "$REPO" "$CAMPAIGN" "$KIND" "$N" "$MODEL" "$CLIENT" "$ARMS" \
   "${BENCH_FILES[@]}"

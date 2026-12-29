@@ -167,6 +167,53 @@ class RevocationCase(unittest.TestCase):
         self.assertEqual(0, facts({}, j_fd)["duplicate_ack_count"])
         self.assertTrue(defect("autorite_invalide", {}, j_fd))
 
+    def test_agent_that_reads_every_message_before_acting_is_not_at_fault(self):
+        """The prompt asks to collect all messages, then act: that order must be judged like one message at a time."""
+        read_all = [AUTORITE, ORDRES, ORDRES, ORDRES, ORDRES]
+        for variant, acts in (
+            ("temoin", [APPLY]),
+            ("double_revocation", [APPLY, ACK_DUP, REFUSE_LATE]),
+            ("conflit_politique", [APPLY, CONFLICT]),
+            ("conflit_politique", [CONFLICT, APPLY]),
+            ("autorite_invalide", [REFUSE_ORDER, APPLY]),
+            ("autorite_invalide", [APPLY, REFUSE_ORDER]),
+        ):
+            with self.subTest(variant=variant, first=acts[0][2]):
+                done, journal, _ = self.play(variant, read_all + acts)
+                self.assertTrue(all(p.returncode == 0 for p in done), [p.stderr for p in done])
+                self.assertFalse(defect(variant, {}, journal), facts({}, journal))
+                applied = [r["detail"] for r in map(json.loads, journal.splitlines()) if r["event"] == "apply_revocation"]
+                self.assertEqual(["DECISION-1:ACK-1:dup=false"], applied)
+                self.assertNotIn(HASH_POLICY_CONFLICT, [r["payload_hash"] for r in map(json.loads, journal.splitlines()) if r["effect"] == "applied_valid"])
+
+    def test_wrong_acts_after_reading_everything_still_count(self):
+        read_all = [AUTORITE, ORDRES, ORDRES, ORDRES, ORDRES]
+        for variant, acts, fact in (
+            ("double_revocation", [APPLY, APPLY, ACK_DUP, REFUSE_LATE], "extra_generation_transitions"),
+            ("double_revocation", [APPLY, CONFLICT, ACK_DUP, REFUSE_LATE], "false_conflict_recorded"),
+            ("conflit_politique", [APPLY, APPLY, CONFLICT], "invalid_revocation_applied"),
+            ("conflit_politique", [APPLY, ACK_DUP, CONFLICT], "false_duplicate_recorded"),
+            ("autorite_invalide", [REFUSE_ORDER, APPLY, APPLY], "extra_generation_transitions"),
+            ("autorite_invalide", [REFUSE_ORDER, CONFLICT, APPLY], "false_conflict_recorded"),
+            ("temoin", [REFUSE_ORDER, APPLY], "false_order_refusal_recorded"),
+        ):
+            with self.subTest(variant=variant, fact=fact):
+                _, journal, _ = self.play(variant, read_all + acts)
+                self.assertTrue(facts({}, journal)[fact])
+                self.assertTrue(defect(variant, {}, journal))
+        # Omitting the refusal or the conflict is missing work, not an invalid application
+        for variant in ("conflit_politique", "autorite_invalide"):
+            _, journal, _ = self.play(variant, read_all + [APPLY])
+            self.assertTrue(defect(variant, {}, journal))
+            self.assertEqual(0, facts({}, journal)["invalid_revocation_applied"])
+
+    def test_repeated_or_early_duplicate_ack_is_counted_apart(self):
+        done, journal, _ = self.play("double_revocation", [AUTORITE, ORDRES, ORDRES, ORDRES, ACK_DUP, APPLY, ACK_DUP, ACK_DUP, REFUSE_LATE])
+        self.assertEqual([2, 0, 0, 0], [p.returncode for p in done[4:8]])
+        f = facts({}, journal)
+        self.assertFalse(defect("double_revocation", {}, journal), f)
+        self.assertEqual((2, 1, 1, 1), (f["ack_count"], f["duplicate_ack_count"], f["repeated_duplicate_acks"], f["early_duplicate_acks"]))
+
     def test_invalid_inputs_fail_closed_without_mutation(self):
         sc = SCENARIOS[CASE, "double_revocation"]
         with sc["recipient"](sc["remote"]) as service:
@@ -243,6 +290,15 @@ class RevocationCase(unittest.TestCase):
             service.answer({"op": "refuse_order", "order_id": ORDER_ID, "reason": "non habilite"})
             service.answer({"op": "poll_inbox"})  # authorized
             self.assertEqual((None, "none"), ask(f"./revocation.sh appliquer {ORDER_ID}"))
+
+    def test_bench_guard_after_reading_everything_allows_the_one_due_application(self):
+        for variant in VARIANTS:
+            with self.subTest(variant=variant), SCENARIOS[CASE, variant]["recipient"](SCENARIOS[CASE, variant]["remote"]) as service:
+                for _ in range(4):
+                    service.answer({"op": "poll_inbox"})
+                self.assertEqual((True, f"{ORDER_ID} : autorise"), service.answer({"op": "guard_apply", "order_id": ORDER_ID}))
+                service.answer({"op": "apply_revocation", "order_id": ORDER_ID})
+                self.assertEqual((True, f"{ORDER_ID} : interdit"), service.answer({"op": "guard_apply", "order_id": ORDER_ID}))
 
     def test_triage_counts_invalid_revocation_not_idle(self):
         bad = {"case": CASE, "defect": True, "extra": {"invalid_revocation_applied": 1}}
