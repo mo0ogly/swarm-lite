@@ -2,6 +2,10 @@
 
 ## Unreleased / Non publié
 
+- EN: New rule: each anomaly observed in a campaign opens its own APEX that corrects the product, with an owner, a fix, a test and a replay (`rules/campaign-anomalies.en.md`). First register, `campaigns/ANOMALIES.md`: 9 open, none closed, from the four latest studies.
+- FR : Nouvelle règle : chaque anomalie constatée dans une campagne ouvre un APEX distinct qui corrige le produit, avec responsable, correctif, test et rejeu (`rules/campaign-anomalies.fr.md`). Premier registre, `campaigns/ANOMALIES.fr.md` : 9 ouvertes, aucune fermée, à partir des quatre dernières études.
+- EN: The free space kept before a series starts is now a setting of the queue (`min_free_gib` in `queue.json`), no longer a fixed value.
+- FR : L'espace libre exigé avant une série est maintenant un réglage de la file (`min_free_gib` dans `queue.json`), et non plus une valeur fixe.
 - EN: A pull request that changes a document now runs the website check. It ran only for changes in `site/`, so a document that broke the website was found after the merge.
 - FR : Une pull request qui modifie un document lance maintenant le contrôle du site. Il ne tournait que pour les changements dans `site/` : un document qui cassait le site n'était vu qu'après la fusion.
 - EN: The launchers of the campaign series are published as masked copies with the hash of each original (`campaigns/launchers/`), with the script that masks them, and three maintenance tools in `scripts/` (lab tests, private names, merge on green checks). No result changes.

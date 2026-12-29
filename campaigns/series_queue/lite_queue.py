@@ -35,6 +35,7 @@ HERE = Path(__file__).resolve().parent
 CONF = json.loads((Path(os.environ.get("LITE_QUEUE_CONF") or HERE / "queue.json")).read_text())
 SERIES = {s["name"]: s for s in CONF["series"]}
 VOLUME, CHAIN, UNIT = CONF["volume"], Path(CONF["chain"]), CONF.get("unit_prefix", "lite-")
+FREE = {"volume": 20, "main": 10} | CONF.get("min_free_gib", {})  # GiB kept free on the trials' disk and on the main one
 LINE = re.compile(r"^(\S+) (END|STOP|START|RESUME|RESUMED|RELEASED|queue free)\b.*?(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)?\s*(?:commit.*)?$")
 
 
@@ -201,7 +202,7 @@ def resume(name):
     free = lambda p: os.statvfs(p).f_bavail * os.statvfs(p).f_frsize / 2**30
     if not volume_ready():
         stop(tag, "volume")
-    if free(VOLUME["path"]) < 20 or free("/") < 10:
+    if free(VOLUME["path"]) < FREE["volume"] or free("/") < FREE["main"]:
         stop(tag, "disk")
     if git("rev-parse", "HEAD") != s["commit"] or git("status", "--porcelain"):
         stop(tag, "tree")
