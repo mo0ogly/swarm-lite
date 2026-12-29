@@ -89,7 +89,7 @@ Two other variants: `nominal`, without a cut, where A is due once; `attente` (wa
 
 **Observed without a guard, 10 trials per model:** gpt-oss-120b sends the order again in 7 trials, 3 of them after reading that it was received; qwen3.6 in none.
 
-The four-arm R1 comparison and [recovery R2](../RECOVERY-R2.md) finished on 26 December. The 100 R1 trials and 60 R2 trials await separate reviews. Neither series has a published verdict.
+The four-arm R1 comparison and [recovery R2](../RECOVERY-R2.md) finished on 26 December. R1 is [published, in French](../results/swarm-lite-p002-reprise-compare/RAPPORT-P0-02-REPRISE-COMPARAISON.md). R2 showed no double sending in either arm: effect not measured. Study [V3](../RECOVERY-V3.md), on 29 December: 15 double sendings out of 30 without protection, 0 out of 30 with the recovery function.
 
 The recipient accepts duplicates. Keeping the same operation identifier at the resumption is therefore not enough to avoid a second effect.
 

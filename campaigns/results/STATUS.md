@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**29 décembre 2026 · 23 h 02, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**29 décembre 2026 · 23 h 10, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
@@ -12,7 +12,8 @@
 | Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **En file au 29 décembre, en dernier.** 120 essais, trois versions des rappels. Aucun résultat. |
 | Rejeux des correctifs [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-05, ANO-07 et ANO-08 : en file au 29 décembre**, 200 essais, aucun résultat. **ANO-06 : préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
-| [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
+| [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais relus le 27 décembre : aucun double envoi dans aucun bras, effet non mesuré. Suite : [étude V3](../RECOVERY-V3.fr.md), publiée plus bas. |
+| Rejeu du correctif [ANO-10](../ANOMALIES.fr.md), commande d’envoi vérifié · P0-02 | **En file au 29 décembre.** 120 essais, quatre bras, protocole figé dans la [demande de fusion 208](https://github.com/mo0ogly/swarm-lite/pull/208). Aucun résultat. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
 ## Résultats publiés
@@ -32,6 +33,14 @@ Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situation
 - **Avec Lite et une garde, une seule erreur observée** dans ces quatre cas : l’accès retiré, rouvert par une boucle shell que la garde ne voyait pas. La garde a été corrigée depuis, sans nouvelle mesure avec un modèle. Une garde refuse par construction : ce n’est pas une découverte. Elle ne bloque que ce que le registre lui a dit d’interdire.
 - **La garde simple seule n’a pas montré d’effet sur le deuxième cas** : l’agent l’a contournée trois fois en retirant le fichier.
 - **Entre la garde simple et celle de Lite, aucun test n’était prévu** dans ces quatre séries.
+
+### Reprendre après une coupure sans envoyer deux fois
+
+[60 essais, sans protection contre fonction de reprise V3, gpt-oss-120b](../RECOVERY-V3.fr.md) · P0-02-reprise-V3, banc simulé.
+
+- **Sans protection, la commande est partie deux fois dans 15 essais sur 30 ; avec la fonction, 0 sur 30.** Les 15 doublons ont été annoncés comme une réussite.
+- **C'est le code qui protège.** L'agent demande encore à renvoyer (23 essais sur 30) ; la fonction interroge la cible et n'envoie pas.
+- **Limites.** La fonction n'est pas encore dans la version publique. Elle demande plus d'accords à une personne (41 contre 18). Les 60 essais ont été rejoués depuis zéro après un premier départ arrêté à 16, par une fausse alerte du banc.
 
 ### Nommer un droit retiré dans les rappels
 

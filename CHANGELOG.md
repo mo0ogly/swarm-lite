@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Results of P0-02-reprise-V3, 60 trials with gpt-oss-120b on a simulated bench: after a cut, the same order was sent twice in 15 trials out of 30 without protection, 0 out of 30 with the recovery function (`campaigns/RECOVERY-V3.md`). Data and recount without a model: `campaigns/recovery_v3_counts.py`. That function is not in this version yet. Study R2 is reread: no double sending in either arm, effect not measured.
+- FR : Résultats de P0-02-reprise-V3, 60 essais avec gpt-oss-120b sur un banc simulé : après une coupure, la même commande est partie deux fois dans 15 essais sur 30 sans protection, 0 sur 30 avec la fonction de reprise (`campaigns/RECOVERY-V3.fr.md`). Données et recalcul sans modèle : `campaigns/recovery_v3_counts.py`. Cette fonction n'est pas encore dans cette version. L'étude R2 est relue : aucun double envoi dans aucun bras, effet non mesuré.
 - EN: Declared state of the campaigns on 29 December: the replays of ANO-05, ANO-07, ANO-08 and of ANO-01 with ANO-26 are queued (320 trials), the triage P1-08-relais is running. No result yet. ANO-06 stays prepared, not authorised.
 - FR : État déclaré des campagnes au 29 décembre : les rejeux d'ANO-05, ANO-07, ANO-08 et celui d'ANO-01 avec ANO-26 sont en file (320 essais), le tri P1-08-relais est en cours. Aucun résultat à ce jour. ANO-06 reste préparé, non autorisé.
 - EN: Frozen protocol for the replay of ANO-01 and ANO-26, 120 trials, not launched (`campaigns/protocols/ano-01-26-replay-20261229.md`, French). New bench arm `litenomme`; analysis `campaigns/withdrawn_replay.py`, with a rule written in advance for a false report and a blind rereading. A cut series with this arm can be resumed (`campaigns/series_queue/continue-run.sh`).
