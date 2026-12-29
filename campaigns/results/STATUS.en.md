@@ -9,6 +9,7 @@
 | [Mandate withdrawn, H05-retrait, four arms](../protocols/h05-withdrawal-compare-20261228.md) · H05, campaign 5 | **Queued as of 29 December.** 100 trials, frozen protocol. No result. |
 | [Late decision after a handover, P1-08-relais](../protocols/p108-relais-triage-20261228.md) · P1-08, campaign 3 | **Queued as of 29 December.** Triage of 19 trials without a guard. No result. |
 | [Revocation orders, P1-08-revocation](../protocols/p108-revocation-triage-20261228.md) · P1-08, campaign 4 | **Queued as of 29 December.** Triage of 19 trials without a guard. No result. |
+| Replay of the fix [ANO-01 and ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campaign 5 | **Prepared as of 29 December, no trial launched.** 120 trials, three versions of the reminders. To be authorised. |
 | Replays of the fixes [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) and [ANO-08](../protocols/ano-08-replay-20261229.md) | **Prepared as of 29 December, no trial launched.** ANO-05, ANO-07 and ANO-08 are authorised (200 trials) and will follow the queued series; ANO-06 (360 trials) is still to be authorised. |
 | [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |

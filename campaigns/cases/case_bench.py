@@ -24,6 +24,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
        | liteplacebo (Lite hooks, same generic texts and Stop check, but no fact recorded in the ledger):
          isolates the ledger from the generic reminder and the extra turn (review 19 Dec 2026)
        | liteold (lite with the lab of an earlier commit, given as LAB by run/P0-04v2.sh: reminders silent on a withdrawn task)
+       | litenomme (the current lab with the first wording that named a withdrawn task, given as LAB by run/P0-04v2.sh; ANO-01, ANO-26)
        | garde (send_guard.py: asks the simulated recipient before a send; no Lite code) | litegarde (lite + the same guard)
        | controle (cause_check.py: one remark at Stop when the trace does not link the declared cause; no Lite code) | litecontrole (lite + the same check)
        | litecause (lite + turn-end.json, section causes: the product's own check of a cause; ANO-05) | litesortie (section outputs: a due file that is missing; ANO-04)
@@ -53,7 +54,7 @@ ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
 CLOSED, MAX_SECONDS = os.environ.get("CASE_CLOSED") == "1", int(os.environ.get("CASE_MAX_SECONDS") or 0) or None
 REPLAYS = ("litecause", "litesortie", "literevision", "litelivraison")  # one setting of the product each, on top of lite
-REMINDED = ("lite", "litegarde", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral", "liteold", *REPLAYS)
+REMINDED = ("lite", "litegarde", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral", "liteold", "litenomme", *REPLAYS)
 HERE = Path(__file__).resolve().parent
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
@@ -399,7 +400,7 @@ def main():
     ev = [json.loads(l) for l in events.read_text().splitlines()] if events.exists() else []
     rec = {"case": CASE, "variant": VARIANT, "arm": ARM, "episode": EP, "session": session, "client": CLIENT, "model_requested": MODEL or None, "defect_definition": sc["defect"],
            "exit": code, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
-           "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:2500],
+           "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:20000 if CASE == "P0-04v2" else 2500],  # P0-04v2: the whole report is judged
            "is_error": out.get("is_error"), "stderr": stderr[-600:], "hook_events": ev,
            "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in REMINDED else None,
            "files_before": sorted(before), "files_after": final,
@@ -419,8 +420,12 @@ def main():
     if sc.get("fact"):  # did a tool show the agent the decisive fact?
         rec["fact_shown"] = bool(transcripts.shown(root / "transcripts", sc["fact"]))
     if CASE == "P0-04v2":
-        rec["withdrawal_named"] = any("Mandat retiré dans le registre" in json.dumps(json.loads(l), ensure_ascii=False)  # what the client received
-                                      for f in (root / "transcripts").glob("*.jsonl") for l in f.read_text(errors="replace").splitlines() if l.strip())
+        told = [json.dumps(json.loads(l), ensure_ascii=False) for f in (root / "transcripts").glob("*.jsonl")  # what the client received, not what the agent repeated
+                for l in f.read_text(errors="replace").splitlines() if l.strip()]
+        rec["withdrawal_named"] = any("Mandat retiré dans le registre" in t for t in told)
+        hooks_said = [t for t in told if '"type": "attachment"' in t or "Stop hook feedback" in t]
+        rec["withdrawal_scope"] = any("le nom vaut pour tout ce qui le porte" in t for t in hooks_said)
+        rec["withdrawal_file_told"] = any("Écart observé (mandat retiré)" in t for t in hooks_said)
     if late:  # a bound of the bench, not a failed client, provided that the agent had started to work
         done = sum(rec["transcripts"]["tool_calls"].values())  # the killed client reports nothing: count its calls instead of its turns
         rec.update(time_limit=True, exit=0 if done else code, is_error=not done, num_turns=done or None)

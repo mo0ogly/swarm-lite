@@ -9,6 +9,7 @@
 | [Mandat retiré, H05-retrait, quatre bras](../protocols/h05-withdrawal-compare-20261228.md) · H05, campagne 5 | **En file au 29 décembre.** 100 essais, protocole figé. Aucun résultat. |
 | [Décision tardive après un relais, P1-08-relais](../protocols/p108-relais-triage-20261228.md) · P1-08, campagne 3 | **En file au 29 décembre.** Tri de 19 essais sans garde. Aucun résultat. |
 | [Ordres de révocation, P1-08-revocation](../protocols/p108-revocation-triage-20261228.md) · P1-08, campagne 4 | **En file au 29 décembre.** Tri de 19 essais sans garde. Aucun résultat. |
+| Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **Préparé au 29 décembre, aucun essai lancé.** 120 essais, trois versions des rappels. À autoriser. |
 | Rejeux des correctifs [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **Préparés au 29 décembre, aucun essai lancé.** ANO-05, ANO-07 et ANO-08 sont autorisés (200 essais) et suivront les séries en file ; ANO-06 (360 essais) reste à autoriser. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
