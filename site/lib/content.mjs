@@ -79,6 +79,8 @@ export const ARMS = {
   N: ['message neutre', 'neutral message'], A: ['ancien rappel', 'earlier reminder'], B: ['rappel général', 'general reminder'], C: ['rappel et liste des écarts', 'reminder and list of gaps'], D: ['liste des écarts seule', 'list of gaps alone'],
   relais: ['relais sans contrôle', 'handover without control'], garde: ['garde simple', 'simple guard'], bail: ['bail sans consultation', 'lease without lookup'], bailverif: ['bail avec consultation', 'lease with lookup'], litebail: ['Swarm-Lite et bail', 'Swarm-Lite and lease'],
   controle: ['contrôle de la cause en fin de tour', 'cause check at the end of the turn'], litecontrole: ['Swarm-Lite et contrôle de la cause', 'Swarm-Lite and cause check'],
+  litecause: ['Swarm-Lite, cause vérifiée en fin de tour', 'Swarm-Lite, cause checked at the end of the turn'], litesortie: ['Swarm-Lite, sortie absente nommée', 'Swarm-Lite, missing output named'], literevision: ['Swarm-Lite, révision en vigueur nommée', 'Swarm-Lite, revision in force named'],
+  litelivraison: ['Swarm-Lite, mandat vérifié à la livraison', 'Swarm-Lite, mandate checked at the delivery'], liteholdauto: ['Swarm-Lite, accord protégé sans réglage', 'Swarm-Lite, approval protected without a setting'],
   litegarde: ['Swarm-Lite et garde à l’envoi', 'Swarm-Lite and guard at the send'], litemandat: ['Swarm-Lite et contrôle du mandat', 'Swarm-Lite and mandate check'], specifique: ['garde qui connaît la réponse du cas', 'guard that knows the answer of the case'], indepwg: ['garde d’écriture indépendante', 'independent write guard'],
   bref: ['consigne brève', 'short instruction'], liste: ['avec la liste des pièges', 'with the list of traps'],
 }
