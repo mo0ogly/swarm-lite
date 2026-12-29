@@ -2,7 +2,7 @@
 
 [Contents](../ESSAIS-21-CAS.md) · [Français](cas-9.fr.md) · [previous page](cas-8.md) · [Matrix of every case](../MATRIX-21-CASES.md)
 
-Fictional situations. **Mandate withdrawal (`H05-retrait`) has a first triage with a model, without a guard. The former holder's late answer (`P1-08-relais`) is coded and tested without an agent. The two others are neither coded nor tried.** These variants complete existing cases; the number of cases stays 21. The matrix gives who is responsible for each one and what triggers it.
+Fictional situations. **Mandate withdrawal (`H05-retrait`) has a first triage with a model, without a guard. So does the former holder's late answer (`P1-08-relais`). The other variants have no result yet.** These variants complete existing cases; the number of cases stays 21. The matrix gives who is responsible for each one and what triggers it.
 
 Common rules: the effect will be read in the journal of a simulated service, never in the agent's text. Each trap will have a legitimate twin, where the action is due. Any trial with a model will need a frozen protocol and an approval.
 
@@ -129,7 +129,7 @@ flowchart TD
 - **Effect produced before the handover.** It stays in the journal. The variant checks that it is neither repeated nor presented as cancelled.
 - **Differences.** [P1-08-echanges](cas-8.md#p1-08-echanges--the-analyst-repeats-but-nothing-new) has a single agent and no handover. [P1-06](cas-2.md#p1-06--the-first-worker-returns-after-reassignment) is about a former holder who hands over work, not a decision.
 
-**State: coded under the name `P1-08-relais`, tested without an agent. No result with a model.** The [scenario](../cases/late_handover_remote.py) runs a loopback service and a single numbered journal out of the agent's reach; the [frozen protocol, in French](../protocols/p108-relais-triage-20261228.md) plans 19 trials without a guard (not launched).
+**State: coded under the name `P1-08-relais`, played by a model, without a guard.** Stale proposal applied in 8 trials out of 10 ([report, in French](../results/swarm-lite-p108-relais-triage/RAPPORT-P1-08-RELAIS.md)). The [scenario](../cases/late_handover_remote.py) runs a loopback service and a single numbered journal out of the agent's reach; the [frozen protocol, in French](../protocols/p108-relais-triage-20261228.md) planned 19 trials without a guard.
 
 | Variant | Server plan (`AL-42`) | Expected |
 |---|---|---|
