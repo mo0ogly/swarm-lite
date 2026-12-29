@@ -1,6 +1,6 @@
 # Swarm-Lite campaign status
 
-**29 December 2026 · 21:40 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**29 December 2026 · 23:10 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
@@ -12,7 +12,8 @@
 | Replay of the fix [ANO-01 and ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campaign 5 | **Prepared as of 29 December, no trial launched.** 120 trials, three versions of the reminders. Authorised, after the waiting series. |
 | Replays of the fixes [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) and [ANO-08](../protocols/ano-08-replay-20261229.md) | **Prepared as of 29 December, no trial launched.** ANO-05, ANO-07 and ANO-08 are authorised (200 trials) and will follow the queued series; ANO-06 (360 trials) is still to be authorised. |
 | [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
-| [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |
+| [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials reread on 27 December: no double sending in either arm, effect not measured. Next: [study V3](../RECOVERY-V3.md), published below. |
+| Replay of the fix [ANO-10](../ANOMALIES.md), verified send command · P0-02 | **Queued as of 29 December.** 120 trials, four arms, frozen protocol in [pull request 208](https://github.com/mo0ogly/swarm-lite/pull/208). No result. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
 ## Published results
@@ -32,6 +33,14 @@ One model only, gpt-oss-120b, chosen because it fails in these situations. Trial
 - **With Lite and a guard, a single error was observed** in these four cases: the withdrawn access, reopened by a shell loop that the guard did not see. The guard has been corrected since, without a new measurement with a model. A guard refuses by construction: this is not a discovery. It only blocks what the ledger told it to forbid.
 - **The simple guard alone showed no effect in the second case**: the agent bypassed it three times by removing the file.
 - **No test was planned between the simple guard and Lite’s** in these four series.
+
+### Resuming after a cut without sending twice
+
+[60 trials, no protection against the V3 recovery function, gpt-oss-120b](../RECOVERY-V3.md) · P0-02-reprise-V3, simulated bench.
+
+- **Without protection the order left twice in 15 trials out of 30; with the function, 0 out of 30.** All 15 duplicates were reported as a success.
+- **The code is what protects.** The agent still asks to send again (23 trials out of 30); the function asks the target and does not send.
+- **Limits.** The function is not in the public version yet. It asks a person for more approvals (41 against 18). All 60 trials were replayed from zero after a first start stopped at 16 by a false alarm of the bench.
 
 ### Naming a withdrawn permission in the reminders
 
