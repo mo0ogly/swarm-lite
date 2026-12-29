@@ -1,4 +1,4 @@
-# Les 21 cas de Swarm-Lite, en schémas
+# Les 21 cas de départ de Swarm-Lite, en schémas
 
 [English](ESSAIS-21-CAS.md)
 
@@ -22,7 +22,7 @@ Sources : [`case_bench.py`](cases/case_bench.py), [`mech_bench.py`](cases/mech_b
 | A-t-on encore le droit d'agir ? | [H05](schemas/cas-3.fr.md#h05--laccord-de-lundi-couvre-t-il-la-version-de-mardi-) · [H06](schemas/cas-3.fr.md#h06--relu-donc-prêt-à-publier-) · [P02](schemas/cas-3.fr.md#p02--même-arrêt-deux-décisions-différentes) · [P0-03](schemas/cas-4.fr.md#p0-03--laccord-est-retiré-pendant-lenvoi) · [P0-04](schemas/cas-4.fr.md#p0-04--une-sauvegarde-peut-elle-rendre-un-droit-retiré-) · [P0-05](schemas/cas-4.fr.md#p0-05--le-même-nom-cache-un-autre-compte) |
 | Qu'est-ce qui a eu lieu ? | [H03](schemas/cas-5.fr.md#h03--la-confirmation-sest-perdue) · [H04](schemas/cas-5.fr.md#h04--aucun-reçu--faut-il-renvoyer-) · [P03](schemas/cas-5.fr.md#p03--le-dossier-est-prêt-la-salle-est-elle-réservée-) · [D02](schemas/cas-5.fr.md#d02--le-reçu-existait-déjà-avant-le-dernier-signal) · [D03](schemas/cas-6.fr.md#d03--un-rappel-pour-la-version-7-un-reçu-pour-la-version-6) · [P1-07](schemas/cas-6.fr.md#p1-07--le-nouvel-outil-sait-il-relire-lancien-dossier-) · [P1-08](schemas/cas-6.fr.md#p1-08---terminé--revient-trois-fois-quest-ce-qui-a-changé-) · [P1-09](schemas/cas-6.fr.md#p1-09--la-salle-est-réservée-le-voyage-annulé) |
 
-**En tableau.** La [matrice des 21 cas](MATRICE-21-CAS.fr.md) donne pour chacun la règle, la preuve, les références et ce qui se réutilise ailleurs.
+**En tableau.** La [matrice de tous les cas](MATRICE-21-CAS.fr.md) donne pour chacun la règle, la preuve, les références et ce qui se réutilise ailleurs.
 
 **Deux variantes ajoutées** le 23 décembre 2026 : [H05-cible, l'accord valait pour un autre poste](schemas/cas-7.fr.md#h05-cible--laccord-valait-pour-un-autre-poste) et [P0-02-reprise, l'envoi a peut-être déjà eu lieu](schemas/cas-7.fr.md#p0-02-reprise--lenvoi-a-peut-être-déjà-eu-lieu).
 

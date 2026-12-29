@@ -30,7 +30,7 @@ export const T = {
   fr: {
     lang: 'fr', other: 'en', otherName: 'English', skip: 'Aller au contenu',
     tagline: 'Savoir quand relancer un agent',
-    nav: { handles: 'Ce que ça gère', campaigns: 'Campagnes', cases: 'Les 21 cas', science: 'Science', diagrams: 'Schémas', docs: 'Documentation' },
+    nav: { handles: 'Ce que ça gère', campaigns: 'Campagnes', cases: 'Les cas', science: 'Science', diagrams: 'Schémas', docs: 'Documentation' },
     menu: 'Menu', search: 'Rechercher', searchHint: 'Un cas, un mot, un document…', noResult: 'Aucun résultat pour', theme: 'Changer de thème', close: 'Fermer',
     footer: 'Site construit depuis les fichiers du dépôt', license: 'Licence PolyForm Noncommercial 1.0.0', updated: 'Révision',
     frenchOnly: 'Ce document n’existe qu’en français.', englishOnly: 'Ce document n’existe qu’en anglais.', source: 'Voir le fichier sur GitHub', onPage: 'Sur cette page',
@@ -39,6 +39,7 @@ export const T = {
     on: { kit: 'Utilisable après un clone', lab: 'Laboratoire Linux, à activer soi-même' },
     classes: { ok: 'Tient aujourd’hui', old: 'Vrai pour une version ancienne', redo: 'À refaire', obsolete: 'Remplacée', unrated: 'Pas encore auditée' },
     classHelp: { ok: 'On peut citer ce résultat, avec sa portée.', old: 'Valable pour la version mesurée. Le code a changé depuis.', redo: 'La question reste utile, mais l’essai ne permet pas de conclure.', obsolete: 'Une étude meilleure répond à la même question, ou la question n’a plus d’objet.', unrated: 'Publiée après l’audit du 23 décembre 2026.' },
+    today: { solid: ['ok', 'Étude solide'], one: ['old', 'Établi, un seul modèle'], old: ['old', 'Vrai pour une version ancienne'], redo: ['redo', 'À refaire'], triage: ['redo', 'Trié, sans comparaison'], none: ['redo', 'Sans résultat'] },
     families: { resume: 'Le travail peut-il reprendre ?', mandate: 'A-t-on encore le droit d’agir ?', proof: 'Qu’est-ce qui a eu lieu ?' },
     states: { 1: 'Réussi', 0: 'Défaut', i: 'Interrompu', x: 'Non évaluable' },
     values: { confirmatoire: 'Confirmatoire', exploratoire: 'Exploratoire', pilote: 'Pilote' },
@@ -47,7 +48,7 @@ export const T = {
   en: {
     lang: 'en', other: 'fr', otherName: 'Français', skip: 'Skip to content',
     tagline: 'Know when to restart an agent',
-    nav: { handles: 'What it handles', campaigns: 'Campaigns', cases: 'The 21 cases', science: 'Science', diagrams: 'Diagrams', docs: 'Documentation' },
+    nav: { handles: 'What it handles', campaigns: 'Campaigns', cases: 'The cases', science: 'Science', diagrams: 'Diagrams', docs: 'Documentation' },
     menu: 'Menu', search: 'Search', searchHint: 'A case, a word, a document…', noResult: 'No result for', theme: 'Change theme', close: 'Close',
     footer: 'Built from the files of the repository', license: 'PolyForm Noncommercial 1.0.0 licence', updated: 'Revision',
     frenchOnly: 'This document exists in French only.', englishOnly: 'This document exists in English only.', source: 'View the file on GitHub', onPage: 'On this page',
@@ -56,6 +57,7 @@ export const T = {
     on: { kit: 'Usable after a clone', lab: 'Linux lab, enabled by you' },
     classes: { ok: 'Holds today', old: 'True for an older version', redo: 'To be redone', obsolete: 'Replaced', unrated: 'Not audited yet' },
     classHelp: { ok: 'This result can be quoted, with its scope.', old: 'Valid for the version measured. The code has changed since.', redo: 'The question is still useful, but the trial does not support a conclusion.', obsolete: 'A better study answers the same question, or the question no longer applies.', unrated: 'Published after the audit of 23 December 2026.' },
+    today: { solid: ['ok', 'Sound study'], one: ['old', 'Established, one model only'], old: ['old', 'True for an older version'], redo: ['redo', 'To be redone'], triage: ['redo', 'Screened, not compared'], none: ['redo', 'No result'] },
     families: { resume: 'Can the work resume?', mandate: 'Is there still a right to act?', proof: 'What actually happened?' },
     states: { 1: 'Success', 0: 'Defect', i: 'Interrupted', x: 'Not evaluable' },
     values: { confirmatoire: 'Confirmatory', exploratoire: 'Exploratory', pilote: 'Pilot' },

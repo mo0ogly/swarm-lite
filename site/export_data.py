@@ -2,7 +2,7 @@
 
     python -B site/export_data.py OUT_DIR
 
-Writes ``studies.json`` (audit rows, 21 cases, totals), ``runs.json`` (one entry per published run, one compact row
+Writes ``studies.json`` (audit rows, the 21 starting cases, every coded case, totals), ``runs.json`` (one entry per published run, one compact row
 per episode) and ``episodes/RUN_KEY.json`` (what the judges read: final files, answer, defect definition). Standard library only; reads files, runs no model, contacts nothing.
 
 Episodes are judged by ``campaigns/scoring.py``, the judge of the published reports: the site has no judge of its own.
@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "campaigns"))
+import case_matrix  # noqa: E402
 import scoring  # noqa: E402
 
 RESULTS = ROOT / "campaigns" / "results"
@@ -183,8 +184,8 @@ def recount(study, runs):
     return [c for c in study["counts"] if (c["arm"], c["model"], c["ok"], c["n"]) not in seen]
 
 
-def read_cases(text):
-    """The 21 cases with the class given by the audit, its best study and what is missing."""
+def read_cases(text, matrix):
+    """The 21 starting cases with the class given by the audit, its best study, what is missing, and the state of the matrix, which is the current one."""
     rows = {r[0]: r for r in table(text, "| Cas | Meilleure étude |")}
     if sorted(rows) != sorted(CASES):
         raise ValueError(f"the audit does not list the 21 cases: {sorted(rows)}")
@@ -196,7 +197,7 @@ def read_cases(text):
     for c in CASES:
         sheet = (ROOT / f"docs/campaigns/cases/{c}.md").read_text(encoding="utf-8")
         _, best, comparable, klass, missing = rows[c]
-        out.append({"id": c, "family": next(f for f, ids in FAMILIES.items() if c in ids),
+        out.append({"id": c, "family": next(f for f, ids in FAMILIES.items() if c in ids), "state": matrix[c]["state"],
                     "fr": re.search(r"^# \S+ · (.+)$", sheet, re.M)[1], "en": re.search(r"^## (.+)$", sheet, re.M)[1],
                     "situation": re.search(r"^\*\*Situation[^*]*\*\* (.+)$", sheet, re.M)[1],
                     "best": best, "comparable": comparable, "class": CLASSES[klass], "missing": missing,
@@ -206,7 +207,7 @@ def read_cases(text):
 
 def build():
     """(studies.json, runs.json) as Python objects."""
-    text = AUDIT.read_text(encoding="utf-8")
+    text, matrix = AUDIT.read_text(encoding="utf-8"), json.loads((ROOT / "campaigns/case_matrix.json").read_text(encoding="utf-8"))
     with ThreadPoolExecutor(8) as pool:  # thousands of small files: the time goes in waiting for the disk
         runs = sorted(pool.map(read_run, RESULTS.glob("*/*/*/manifest.json")), key=lambda r: (r["started"], r["run"]))
     for r in runs:
@@ -222,7 +223,8 @@ def build():
         s["not_recounted"] = recount(s, runs)
         s["started"] = min((r["started"] for r in mine), default=None)
     states = Counter(e[2] for r in runs for e in r["episodes"])
-    data = {"audit": AUDIT.name, "studies": studies, "cases": read_cases(text), "families": FAMILIES,
+    data = {"audit": AUDIT.name, "studies": studies, "cases": read_cases(text, matrix), "families": FAMILIES,
+            "catalogue": case_matrix.catalogue(matrix),
             "totals": {"studies": len(rated), "unrated": len(studies) - len(rated), "runs": len(runs),
                        "folders": len({r["folder"] for r in runs}), "episodes": sum(states.values()),
                        "states": {str(k): v for k, v in states.items()}, "models": sorted({r["model"] for r in runs}),

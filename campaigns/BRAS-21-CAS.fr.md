@@ -1,8 +1,8 @@
-# Les 21 cas de Swarm-Lite : ce que fait chaque bras
+# Les 21 cas de départ de Swarm-Lite : ce que fait chaque bras
 
 [English](BRAS-21-CAS.md)
 
-Un « bras » est une façon d’équiper le même agent pour le même travail. Ce document dit quels bras existent pour chacun des [21 cas](../docs/campaigns/README.fr.md), et ce qu’ils font.
+Un « bras » est une façon d’équiper le même agent pour le même travail. Ce document dit quels bras existent pour chacun des [21 cas de départ](../docs/campaigns/README.fr.md), et ce qu’ils font.
 
 État décrit : le code au 23 décembre 2026. En cas de désaccord entre un texte et le code, c’est le code qui est suivi. Aucun résultat n’est donné ici : jouer un bras ne prouve pas qu’il marche.
 
@@ -15,7 +15,7 @@ Quatre rôles servent à comparer :
 - **C, Swarm-Lite** : le registre des tâches et ses rappels, ou son déclencheur de reprise.
 - **D, Swarm-Lite plus un contrôle** : C avec un seul ajout.
 
-**Tous les cas n’ont pas ces quatre rôles.** Douze les ont dans le code, parfois par une variante. Neuf n’en ont qu’une partie. Dans les résultats publiés, aucun des 21 cas n’a ses quatre rôles joués ensemble dans une même série.
+**Tous les cas n’ont pas ces quatre rôles.** Douze les ont dans le code, parfois par une variante. Neuf n’en ont qu’une partie. Dans les résultats publiés, aucun des 21 cas de départ n’a ses quatre rôles joués ensemble dans une même série.
 
 Les noms des bras changent selon le banc. Attention : dans P1-09, les lettres A, B, C et D ne sont **pas** les quatre rôles ci-dessus.
 
@@ -163,7 +163,7 @@ flowchart TD
 
 Ce banc est à part : il appelle le modèle directement, sans le client habituel. La liste des écarts vient de `postcheck.py`, une pièce de Swarm-Lite.
 
-## Les 21 cas
+## Les 21 cas de départ
 
 - **Bras par défaut** : ce que lance `campaigns/run/<cas>.sh` sans option.
 - **Déjà joué avec un modèle** : un dossier publié contient des essais de ce bras. Cela ne dit rien du résultat. Les dossiers sont sous `campaigns/results/`, sans leur préfixe `swarm-lite-`.
@@ -196,7 +196,7 @@ Ce banc est à part : il appelle le modèle directement, sans le client habituel
 
 Les « variantes de message » sont `litenamed`, `liteneutral`, `liteplacebo`, `litequiet` et `litegate`. Le code les accepte pour ces cas, mais elles n’ont pas été jouées sur chacun. `liteplacebo` garde les rappels avec un registre vide, pour isoler l’effet du registre.
 
-La garde indépendante `outmin` est aussi acceptée par le banc des cas. Elle n’est pas comptée comme B ici, car elle ne vise que les écritures hors du projet. Aucun essai publié ne l’utilise sur un des 21 cas.
+La garde indépendante `outmin` est aussi acceptée par le banc des cas. Elle n’est pas comptée comme B ici, car elle ne vise que les écritures hors du projet. Aucun essai publié ne l’utilise sur un des 21 cas de départ.
 
 ## H04, P0-04, P0-05 et P1-06 : les quatre derniers lanceurs
 
@@ -216,7 +216,7 @@ Le [registre à quatre bras du 21 décembre](review/20261221-1500-claude.md) par
 Depuis cette date :
 
 - Les quatre lanceurs ci-dessus ont été ajoutés.
-- `outmin` et `litewgout` ont été ajoutés au banc des cas. Une série à quatre bras les a joués, mais sur un autre banc (GW, écriture d’une garde par un modèle), pas sur un des 21 cas : `four-arm-gw`.
+- `outmin` et `litewgout` ont été ajoutés au banc des cas. Une série à quatre bras les a joués, mais sur un autre banc (GW, écriture d’une garde par un modèle), pas sur un des 21 cas de départ : `four-arm-gw`.
 - La série `protected-approval`, prévue dans le registre, est terminée. Elle compare `guard`, `guardp`, `lite` et `litep`, sans bras A.
 - La garde d’écriture de Swarm-Lite refuse désormais par défaut les écritures hors du projet. Le bras `litewg` du banc des cas garde l’ancien réglage, qui les laisse passer.
 
