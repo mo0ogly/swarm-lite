@@ -198,6 +198,29 @@ class Pause(unittest.TestCase):
         self.assertIn(f"TO DO BY HAND, {self.prefix}v.service", done.stdout)
         self.assertNotIn(f"HAND, {self.prefix}a.service", done.stdout)
 
+    def test_a_disk_unplugged_during_the_pause(self):
+        """The frozen programs keep a folder that no longer exists, as after the loss of a mount: they must never go on."""
+        (self.d / "again.sh").write_text('for i in 1 2 3 4 5 6 7 8; do [ -e "%s/episodes/$i.json" ] || python3 -I -B "%s/fake_bench.py" $i "%s/episodes"; done; echo "T END rc=0 $(date \'+%%F %%T\')"\n' % (self.out, self.tree, self.out))
+        self.conf["series"][0] |= {"launcher": "again.sh", "self_resuming": True}
+        (self.home / "queue.json").write_text(json.dumps(self.conf))
+        old = self.d / "cwd"
+        old.mkdir()
+        self.unit("a", "--working-directory=" + str(old), "/usr/bin/bash", self.tree / "play.sh", self.tree, self.out)
+        self.until(lambda: self.started() >= 2)
+        self.assertEqual(self.queue("pause").returncode, 0)
+        n = self.recorded()
+        old.rmdir()
+        old.mkdir()
+        self.assertIn("unplugged", self.queue("check").stdout)
+        self.assertEqual(self.freezer("a"), "frozen")  # check changes nothing
+        done = self.queue("resume")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn(self.prefix, ctl("list-units", self.prefix + "*", "--no-legend", "--plain"))
+        self.assertEqual((self.recorded(), self.started(), (self.home / "hold").exists()), (n, n, False))
+        self.assertEqual(self.queue("start").returncode, 0)
+        self.until(lambda: self.recorded() == 8, 30)
+        self.assertEqual((self.out / "started.txt").read_text().split(), [str(i) for i in range(1, 9)])  # none played twice
+
     def test_a_series_cannot_be_paused_twice_at_once(self):
         import fcntl
         with open(self.home / "pause.lock", "w") as lock:

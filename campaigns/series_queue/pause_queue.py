@@ -2,7 +2,7 @@
 
     lite_queue.py pause     no new trial starts; the trial in progress ends and is recorded; then every series is frozen
     lite_queue.py check     what ``resume`` would verify; changes nothing
-    lite_queue.py resume    verify, then let the series go on with the next trial. After a reboot: start the queue again
+    lite_queue.py resume    verify, then let the series go on with the next trial. After a reboot or an unplugged disk: start the queue again
 
 Nothing is killed and no trial is lost. The file ``hold`` holds the state of the pause and also blocks the service after a reboot.
 ``pause`` can be repeated. Interrupted (Ctrl-C) before its end, it puts everything back as it was.
@@ -25,6 +25,7 @@ from pathlib import Path
 import lite_queue as q
 
 HOLD, V3_SCRIPT, V3_LAUNCHER = q.HERE / "hold", "p002_v3_queue.py", "p002-v3-after-five.sh"
+UNPLUGGED = "disk unplugged during the pause"  # takes the place of the boot in ``hold`` while the old units are being ended
 SERVICE = "lite-queue.service"  # it only starts the series
 
 
@@ -221,6 +222,22 @@ def pause():
     print(f"PAUSED: {len(kept)} series frozen, {sum(counts().values())} records. Nothing starts again without: lite_queue.py resume")
 
 
+def detached(unit):
+    """True when a frozen program still works in a folder of a disk that has been unplugged since: letting it go on would lose trials.
+
+    The kernel then no longer shows the mount point in the folder's name, or shows a folder that is not the one of today."""
+    for pid in processes(unit):
+        try:
+            name = os.readlink(f"/proc/{pid}/cwd")
+            held, now = os.stat(f"/proc/{pid}/cwd"), os.stat(name)
+            if (held.st_dev, held.st_ino) != (now.st_dev, now.st_ino):
+                return True
+        except OSError:
+            if Path(f"/proc/{pid}").exists():
+                return True
+    return False
+
+
 def problems(data):
     """Reasons not to resume, in words. Empty: every check passed."""
     if not q.volume_ready():
@@ -247,6 +264,7 @@ def problems(data):
         for unit in data["units"]:
             if not frozen(unit):
                 bad.append(f"{unit} is no longer frozen ({show(unit, 'ActiveState')})")
+    if data["boot"] == boot() or data["boot"] == UNPLUGGED:
         bad += [f"{u} runs although the queue is paused" for u in units() if u not in data["units"]]
     for argv in v3:  # its launcher's own check: plan, copies, disk; starts nothing
         done = subprocess.run([*argv, "check"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
@@ -263,9 +281,29 @@ def read_hold():
 
 
 def check():
-    bad = problems(read_hold())
+    data = read_hold()
+    bad = problems(data)
     print("\n".join(f"REFUSED {b}" for b in bad) or "ready to resume")
+    if not bad and data["boot"] == boot() and any(detached(u) for u in data["units"]):
+        print("the disk was unplugged meanwhile: resume will end the frozen programs, then start the unfinished series again")
     return not bad
+
+
+def end_detached(data):
+    """End units that hold an unplugged disk, all frozen between two trials: nothing of theirs runs again, no record is lost.
+
+    ``hold`` says so first: an interruption here leaves a pause that ``resume`` can take up again."""
+    data["boot"] = UNPLUGGED
+    save(data)
+    for unit in data["units"]:
+        if unit in units():
+            ctl("kill", "-s", "KILL", unit)
+    for _ in range(100):
+        alive = set(data["units"]) & set(units())
+        if not alive:
+            return
+        time.sleep(.1)
+    raise RuntimeError(f"still there: {sorted(alive)}; the queue stays paused")
 
 
 def resume():
@@ -274,6 +312,9 @@ def resume():
     bad = problems(data)
     if bad:
         raise RuntimeError("not resumed, nothing changed:\n  " + "\n  ".join(bad))
+    if data["boot"] == UNPLUGGED or data["boot"] == boot() and any(detached(u) for u in data["units"]):
+        end_detached(data)
+        print("the disk was unplugged during the pause: the frozen programs held the old one and were ended, between two trials")
     if data["boot"] != boot() or not data["units"]:
         HOLD.unlink()
         ctl("start", SERVICE) if q.UNIT == "lite-" else None
