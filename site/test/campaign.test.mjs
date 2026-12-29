@@ -51,3 +51,18 @@ test('the campaigns of a case are listed in order, the current one marked', () =
   assert.match(list, /aria-current="true"><b>C3</)
   assert.match(dist('fr/campaigns/K1/index.html'), /st-superseded/)
 })
+
+test('the list shows every recent campaign, the next ones with their date, and all four verdicts, zeros included', () => {
+  for (const l of ['fr', 'en']) {
+    const page = dist(`${l}/campaigns/index.html`)
+    for (const c of told) assert.ok(page.includes(`campaigns/${c.id}/">`), `${l} ${c.id}`)
+    const next = page.slice(page.indexOf('id="next"'), page.indexOf('id="improve"'))
+    assert.equal(next.match(/class="state /g).length, campaigns.filter((c) => c.declared).length)
+    assert.equal(next.match(/29 (décembre|December) 2026/g).length, campaigns.filter((c) => c.declared).length)
+    const score = /<table class="score">.*?<\/table>/s.exec(page)[0]
+    assert.deepEqual([...score.matchAll(/v-(gain|open|none|harm)"/g)].map((m) => m[1]), ['gain', 'open', 'none', 'harm'])
+    const all = told.flatMap((c) => c.comparisons)
+    assert.deepEqual([...score.matchAll(/<td class="num">(\d+)</g)].map((m) => Number(m[1])), ['gain', 'open', 'no_verdict', 'harm'].flatMap((v) => ['product', 'bench'].map((s) => all.filter((k) => k.subject === s && k.verdict === v).length)))
+    assert.match(page, /anomalies\/#written/)
+  }
+})

@@ -50,7 +50,7 @@ export const T = {
     notMeasured: 'Effet non mesuré',
     fix: { todo: 'À écrire', unmerged: 'Écrit, pas dans la version principale', main: 'Dans la version principale' },
     replay: { none: 'À préparer', announced: 'Annoncé', count: 'Comptage prêt', compare: 'Prêt, non lancé', done: 'Joué' },
-    stages: { measured: 'Joué avec un modèle, fermeture à décider', written: 'Correctif écrit, effet non mesuré', todo: 'Correctif à écrire', closed: 'Fermée' },
+    stages: { measured: 'Joué avec un modèle, fermeture à décider', written: 'Correctif écrit, effet non mesuré', todo: 'Correctif à écrire', closed: 'Fermées' },
     today: { solid: ['gain', 'Effet établi', 'étude jugée solide par l’audit'], one: ['gain', 'Effet établi', 'pour la garde de Swarm-Lite, un seul modèle'], bench: ['open', 'Non établi pour Swarm-Lite', 'établi seulement pour un contrôle écrit pour le banc'], old: ['none', 'Aucun verdict', 'mesuré sur une version ancienne'], redo: ['none', 'Aucun verdict', 'étude à refaire'], triage: ['none', 'Aucun verdict', 'défaut cherché, aucune comparaison'], none: ['none', 'Aucun verdict', 'pas encore joué avec un modèle'] },
     families: { resume: 'Le travail peut-il reprendre ?', mandate: 'A-t-on encore le droit d’agir ?', proof: 'Qu’est-ce qui a eu lieu ?' },
     states: { 1: 'Réussi', 0: 'Défaut', i: 'Interrompu', x: 'Non évaluable' },

@@ -120,7 +120,7 @@ if (filters) {
     let n = 0
     for (const { node, text } of rows) {
       const d = node.dataset
-      const keep = (!f.class || d.class === f.class) && (!f.value || d.value === f.value) && (!f.case || d.cases.split(' ').includes(f.case)) &&
+      const keep = (!f.class || d.class === f.class) && (!f.verdict || d.verdict.split(' ').includes(f.verdict)) && (!f.state || d.state === f.state) && (!f.case || d.cases.split(' ').includes(f.case)) &&
         (!f.model || d.models.split(' ').includes(f.model)) && words.every((w) => text.includes(w))
       node.hidden = !keep
       n += keep

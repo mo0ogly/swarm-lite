@@ -60,7 +60,6 @@ export function anomalies(t, data, up, context) {
   const every = data.anomalies.anomalies
   const groups = ['measured', 'written', 'todo', 'closed'].map((s) => [s, every.filter((a) => stage(a) === s)])
   const closed = groups[3][1].length
-  const n = (s) => groups.find(([k]) => k === s)[1].length
   const date = new Date(data.anomalies.as_of).toLocaleDateString(t.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
   const help = {
     measured: L(t, 'Un modèle a rejoué le cas avec le correctif. Lire le verdict de chacune : il n’est pas toujours favorable. Une personne doit encore décider de fermer.', 'A model played the case again with the fix. Read the verdict of each: it is not always favourable. A person still has to decide on the closing.'),
@@ -74,12 +73,15 @@ export function anomalies(t, data, up, context) {
 <p>${L(t, 'Un défaut suit toujours le même chemin. <b>Un correctif écrit n’est pas un défaut corrigé</b>\u00a0: il faut encore rejouer le même cas, avec un modèle, et établir que l’erreur devient plus rare.', 'A defect always follows the same path. <b>A written fix is not a corrected defect</b>: the same case must still be played again, with a model, and the error shown to become rarer.')}</p>
 <ol class="steps"><li><b>${L(t, 'Défaut', 'Defect')}</b><span>${L(t, '« Observé » : compté par le juge du banc. « Rapporté » : trouvé en relisant les essais.', '“Observed”: counted by the judge of the bench. “Reported”: found when rereading the trials.')}</span></li><li><b>${L(t, 'Correctif', 'Fix')}</b><span>${L(t, 'Un changement de Swarm-Lite. Un contrôle écrit pour le banc d’essai ne compte pas.', 'A change of Swarm-Lite. A check written for the test bench does not count.')}</span></li><li><b>${L(t, 'Test', 'Test')}</b><span>${L(t, 'Un programme vérifie le correctif, sans modèle. Il ne dit rien du comportement d’un agent.', 'A program verifies the fix, without a model. It says nothing about how an agent behaves.')}</span></li><li><b>${L(t, 'Rejeu', 'Replay')}</b><span>${L(t, 'Le même cas, joué par un modèle, avec des règles écrites avant le premier essai.', 'The same case, played by a model, with rules written before the first trial.')}</span></li><li><b>${L(t, 'Verdict', 'Verdict')}</b><span>${L(t, 'Seul un effet établi permet de fermer, et une personne en décide.', 'Only an established effect allows closing, and a person decides on it.')}</span></li></ol>
 <details><summary>${L(t, 'Les quatre verdicts', 'The four verdicts')}</summary>${verdictKey(t)}</details></section>
-<nav class="stages" aria-label="${L(t, 'Où en sont les anomalies', 'Where the anomalies stand')}">${['measured', 'written', 'todo', 'closed'].map((s) => `<a href="#${s}"><b>${n(s)}</b><span>${t.stages[s]}</span></a>`).join('')}</nav>
+${stages(t, data)}
 ${groups.map(([s, list]) => `<section id="${s}"><h2>${t.stages[s]} <small>${list.length}</small></h2><p>${list.length ? help[s] : L(t, 'Aucune à ce jour.', 'None to date.')}</p>${list.map((a) => entry(t, a, up, context, data)).join('')}</section>`).join('')}
 <p class="note">${L(t, 'Les anciennes études ont été relevées dans leurs rapports, pas dans toutes les traces : la liste peut être incomplète.', 'The older studies were taken from their reports, not from every trace: the list may be incomplete.')} <a href="${up}${t.lang}/docs/campaigns/ANOMALIES/">${L(t, 'Registre en tableau', 'Register as a table')}</a> · <a href="${up}${t.lang}/docs/rules/campaign-anomalies/">${L(t, 'Règle suivie', 'Rule followed')}</a></p>`
   return { path: 'anomalies/', nav: 'campaigns/', title: L(t, 'Des défauts vus aux correctifs', 'From defects seen to fixes'), description: L(t, 'Les anomalies des campagnes et l’état de leur correction', 'The anomalies of the campaigns and the state of their correction'), body, wide: true,
     search: { text: every.map((a) => `${a.id} ${at(t, a.title)} ${at(t, a.scene)}`).join(' '), headings: [{}, ...every.map((a) => ({ text: `${a.id} ${at(t, a.title)}`, id: anchor(a) }))] } }
 }
+
+/** Counts of the anomalies by stage, as links. `up` is given outside the page of the anomalies. */
+export const stages = (t, data, href = '') => `<nav class="stages" aria-label="${L(t, 'Où en sont les anomalies', 'Where the anomalies stand')}">${['measured', 'written', 'todo', 'closed'].map((s) => `<a href="${href}#${s}"><b>${data.anomalies.anomalies.filter((a) => stage(a) === s).length}</b><span>${t.stages[s]}</span></a>`).join('')}</nav>`
 
 /** Anomalies found in one of the 21 cases, as links, for the page of the case. */
 export function ofCase(t, data, id, up) {

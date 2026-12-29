@@ -48,6 +48,23 @@ export function summary(t, c) {
 <p class="note">${c.declared ? `${trialsOf(t, c)}.` : `${trialsOf(t, c)}. ${L(t, `${c.models.length > 1 ? `${c.models.length} modèles` : 'Un seul modèle'} : ${c.models.join(', ')}. Tâches fictives. Les rapports sont relus par l’auteur du banc : la relecture n’est pas indépendante.`, `${c.models.length > 1 ? `${c.models.length} models` : 'One model only'}: ${c.models.join(', ')}. Fictional tasks. The reports are reread by the author of the bench: the rereading is not independent.`)}`}</p></section>`
 }
 
+/** Verdicts of a campaign in one line each, for the lists: whose effect, the counts, nothing else. */
+export const verdictLines = (t, c) => (c.comparisons.length ? `<ul class="lines">${c.comparisons.map((k) => `<li>${verdict(t, k.verdict)} <span>${e(arm(t, k.treatment))} ${L(t, 'contre', 'against')} ${e(arm(t, k.control))}${L(t, ' :', ':')} <b class="num">${k.treated.join('/')}</b> ${L(t, 'contre', 'against')} <b class="num">${k.controlled.join('/')}</b>${k.subject === 'bench' ? ` <small>${L(t, 'contrôle du banc, pas Swarm-Lite', 'check of the bench, not Swarm-Lite')}</small>` : ''}</span></li>`).join('')}</ul>` : c.described ? `<p>${verdict(t, 'described')} ${e(at(t, c.described))}</p>` : '')
+
+/** Row of the list for a campaign told in plain words, published or not. */
+export function row(t, c, up) {
+  const verdicts = c.declared ? [] : c.comparisons.length ? [...new Set(c.comparisons.map((k) => (k.verdict === 'no_verdict' ? 'none' : k.verdict)))] : ['none']
+  return `<li class="study told" data-class="unrated" data-value="" data-state="${c.state}" data-verdict="${verdicts.join(' ')}" data-models="${c.models.join(' ')}" data-cases="${lines(c).map(([l]) => (['MAST', 'FAC', 'GW'].includes(l) ? 'other' : l)).join(' ')}"><a href="${up}${t.lang}/${campaignPath(c)}"><code>${e(lines(c).length > 2 ? L(t, `${lines(c).length} cas`, `${lines(c).length} cases`) : nameOf(t, c, true))}</code><span class="q">${e(at(t, c.question))}</span></a><div>${c.declared ? '' : `<p>${e(at(t, c.plain))}</p>`}${verdictLines(t, c)}</div><p class="meta">${stateOf(t, c)} <span>${trialsOf(t, c)}</span> ${ended(t, c)}</p></li>`
+}
+
+/** What the comparisons since the audit established, zeros included: the harm and the null results count as much as the gains. */
+export function scoreboard(t, data) {
+  const all = data.campaigns.flatMap((c) => (c.comparisons ?? []))
+  const n = (s, v) => all.filter((k) => k.subject === s && k.verdict === v).length
+  const row = (v) => `<tr><th scope="row">${verdict(t, v)}</th><td class="num">${n('product', v)}</td><td class="num">${n('bench', v)}</td></tr>` // verdicts in rows: on a phone, none may be off screen
+  return `<table class="score"><thead><tr><th scope="col">${L(t, 'Comparaisons prévues, depuis l’audit', 'Planned comparisons, since the audit')}</th><th scope="col">Swarm-Lite</th><th scope="col">${L(t, 'Contrôle écrit pour le banc', 'Check written for the bench')}</th></tr></thead><tbody>${['gain', 'open', 'no_verdict', 'harm'].map(row).join('')}</tbody></table><p class="note">${L(t, 'Ce tableau compte des comparaisons de cas et de modèles différents : elles ne s’additionnent pas. Une garde refuse par construction, son effet n’est donc pas une découverte.', 'This table counts comparisons of different cases and models: they do not add up. A guard refuses by construction, so its effect is not a discovery.')}</p>`
+}
+
 /** Scenario, defect, fix, replay, verdict: one chain per defect this campaign brought to light. */
 export function led(t, data, c, up) {
   const mine = anomaliesOf(data, c)
