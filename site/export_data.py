@@ -10,6 +10,7 @@ Audit rows are read from ``campaigns/results/AUDIT-20261223.md``. A row that can
 must never disappear from the page in silence. ``recount`` compares the counts written in the audit with the published
 episodes; the differences are exported and shown, not hidden.
 """
+import hashlib
 import json
 import re
 import sys
@@ -20,7 +21,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "campaigns"))
 import case_matrix  # noqa: E402
+import evidence_status  # noqa: E402
 import scoring  # noqa: E402
+import series  # noqa: E402
 
 RESULTS = ROOT / "campaigns" / "results"
 AUDIT = RESULTS / "AUDIT-20261223.md"
@@ -107,34 +110,42 @@ def read_audit(text):
     return studies
 
 
-def complements(names):
-    """{folder: folder it completes}. Same protocol, played apart: ``-refaits`` holds trials redone after an interruption, ``-controle`` the
-    witnesses of a triage. They belong to one campaign; counting them apart gave the page other figures than its report."""
-    out = {}
-    for name in names:
-        for end in ("-refaits", "-controle"):
-            base = name.removesuffix(end)
-            if base != name:
-                found = [b for b in (base, f"{base}-triage") if b in names]
-                if len(found) != 1:
-                    raise ValueError(f"{name}: completes no published folder")
-                out[name] = found[0]
+def line_of(campaign):
+    """Case line of a launcher: one of the 21 cases, or the launcher itself (MAST, FAC, GW)."""
+    return case_of(campaign) or campaign
+
+
+def after_audit(studies, campaigns):
+    """Published campaigns the audit does not list: shown as not classified, never given a class here. Redone trials and witnesses, kept in
+    folders of their own, count with their campaign (campaigns/series.json)."""
+    known, out = {s["folder"] for s in studies}, []
+    for c in campaigns["series"]:
+        folders = [PREFIX + f for f in c["folders"]]
+        if folders and folders[0] not in known:
+            camps = sorted({p.name for f in folders for p in (RESULTS / f).iterdir() if p.is_dir() and not p.name.startswith("series-")})
+            out.append({"id": c["id"], "folder": folders[0], "folders": folders, "label": c["id"],
+                        "campaigns": camps, "variant": None, "question": "", "counts_text": "", "counts": [], "counts_defects": False,
+                        "result": "", "value": "", "class": "unrated", "reason": ""})
     return out
 
 
-def after_audit(studies):
-    """Published folders the audit does not list: shown as not classified, never given a class here. A complement joins its campaign."""
-    known = {s["folder"] for s in studies}
-    names = {d.name for d in RESULTS.iterdir() if d.is_dir()}
-    parts = complements(names)
-    out = []
-    for d in sorted(RESULTS.iterdir()):
-        if d.is_dir() and d.name not in known and d.name not in parts:
-            folders = [d.name, *sorted(k for k, v in parts.items() if v == d.name)]
-            camps = sorted({p.name for f in folders for p in (RESULTS / f).iterdir() if p.is_dir() and not p.name.startswith("series-")})
-            out.append({"id": d.name.removeprefix(PREFIX), "folder": d.name, "folders": folders, "label": d.name.removeprefix(PREFIX),
-                        "campaigns": camps, "variant": None, "question": "", "counts_text": "", "counts": [], "counts_defects": False,
-                        "result": "", "value": "", "class": "unrated", "reason": ""})
+def digest(hashes):
+    """Short fingerprint of a set of files, from the hashes a manifest recorded; None when it recorded none."""
+    return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()[:12] if hashes else None
+
+
+def read_campaigns(campaigns, runs):
+    """The campaigns with what is computed: number in each case line, state, trials, dates, and the versions measured."""
+    numbers, out = series.numbers(campaigns), []
+    for c in campaigns["series"]:
+        mine = [r for r in runs if r["folder"].removeprefix(PREFIX) in c["folders"]]
+        deviations = c["protocol"].removesuffix(".md") + "-DEVIATIONS.md"
+        out.append({**c, "numbers": numbers[c["id"]], "state": series.state(c), "episodes": sum(len(r["episodes"]) for r in mine) or None,
+                    "interrupted": sum(e[2] == "i" for r in mine for e in r["episodes"]),
+                    "started": min((r["started"] for r in mine), default=None), "finished": max((r["finished"] or r["started"] for r in mine), default=None),
+                    "models": sorted({r["model"] for r in mine}), "deviations": deviations if (ROOT / "campaigns/protocols" / deviations).exists() else None,
+                    "versions": {k: sorted({r[k] for r in mine if r[k]}) for k in ("commit", "bench", "client")},
+                    "changed": sorted({f for r in mine for f in r["changed"]})})
     return out
 
 
@@ -164,7 +175,8 @@ def read_run(manifest_path):
     return {"folder": run.parent.parent.name, "campaign": man["campaign"], "case": case_of(man["campaign"]),
             "run": run.name, "model": man["model_requested"], "started": man["started_utc"],
             "commit": man["swarm_lite_commit"][:12], "dirty": man["swarm_lite_dirty"] is not False,
-            "client": man.get("client_version"), "seeded": man.get("order_seed") is not None, "episodes": rows, "details": details}
+            "client": man.get("client_version"), "finished": man.get("finished_utc"), "bench": digest(man.get("bench_sha256")),
+            "changed": sorted({f for files in evidence_status.changed(man, evidence_status.LAB).values() for f in files}), "seeded": man.get("order_seed") is not None, "episodes": rows, "details": details}
 
 
 def run_key(run):
@@ -231,7 +243,9 @@ def build():
     for r in runs:
         r["key"] = run_key(r)
     rated = read_audit(text)
-    studies = rated + after_audit(rated)
+    campaigns = series.load()
+    series.check(campaigns, line_of)
+    studies = rated + after_audit(rated, campaigns)
     for s in studies:
         mine = runs_of(s, runs)
         s["cases"] = sorted({r["case"] for r in mine if r["case"]}, key=CASES.index)
@@ -242,7 +256,7 @@ def build():
         s["started"] = min((r["started"] for r in mine), default=None)
     states = Counter(e[2] for r in runs for e in r["episodes"])
     data = {"audit": AUDIT.name, "studies": studies, "cases": read_cases(text, matrix), "families": FAMILIES,
-            "catalogue": case_matrix.catalogue(matrix),
+            "catalogue": case_matrix.catalogue(matrix), "campaigns": read_campaigns(campaigns, runs),
             "totals": {"studies": len(rated), "unrated": len(studies) - len(rated), "runs": len(runs),
                        "folders": len({r["folder"] for r in runs}), "episodes": sum(states.values()),
                        "states": {str(k): v for k, v in states.items()}, "models": sorted({r["model"] for r in runs}),

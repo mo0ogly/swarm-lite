@@ -14,6 +14,7 @@ import { diagram, escapeHtml as e, render } from './lib/markdown.mjs'
 import { COMPONENTS } from './lib/content.mjs'
 import { REPO, SECTIONS, collect, fileFor, linker, read } from './lib/docs.mjs'
 import { anomalies } from './lib/anomalies.mjs'
+import { pending } from './lib/campaign.mjs'
 import * as pages from './lib/pages.mjs'
 import * as science from './lib/science.mjs'
 
@@ -105,7 +106,7 @@ function build() {
   const data = { ...json('studies.json'), runs: json('runs.json') }
   data.caseOf = Object.fromEntries(data.runs.map((r) => [r.campaign, r.case]))
   for (const c of COMPONENTS) read(ROOT, c.source)
-  run('python3', ['-B', 'campaigns/anomalies.py', '--check'])
+  for (const name of ['anomalies', 'series']) run('python3', ['-B', `campaigns/${name}.py`, '--check'])
   data.anomalies = JSON.parse(read(ROOT, 'campaigns/anomalies.json'))
   data.caseIds = data.cases.map((c) => c.id)
   data.tabs = pages.tabs
@@ -171,6 +172,7 @@ function build() {
     add((up) => pages.diagrams(t, data, up), 'diagrams/', t.nav.diagrams)
     add((up) => pages.docsIndex(t, data, up), 'docs/', t.nav.docs)
     for (const s of data.studies) add((up) => pages.study(t, data, s, up), pages.studyPath(s), t.nav.campaigns)
+    for (const c of data.campaigns.filter((x) => x.declared)) add((up) => pending(t, data, c, up), `campaigns/${c.id}/`, t.nav.campaigns)
     for (const c of data.cases) add((up) => { data.caseSections[t.lang] = caseSections(t.lang, up, context); return pages.casePage(t, data, c, up) }, `cases/${c.id}/`, t.nav.cases)
     for (const d of data.docs) add((up) => pages.docPage(t, data, d, up, context), `docs/${d.key}/`, t.nav.docs)
     put(`${t.lang}/search.json`, JSON.stringify(index))

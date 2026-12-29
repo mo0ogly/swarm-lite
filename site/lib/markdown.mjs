@@ -40,6 +40,9 @@ md.renderer.rules.fence = (tokens, i, options, env, self) => {
   return diagram(tokens[i].content, env.label)
 }
 
+/** French typography: no line break before “? ! : ; »” nor after “«”. */
+export const nbsp = (s) => s.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
+
 /** Figure holding the source of one Mermaid diagram. */
 export const diagram = (source, label = 'Diagram') =>
   `<figure class="diagram" aria-label="${escapeHtml(label)}"><pre class="mermaid-source">${escapeHtml(source.trim())}</pre></figure>\n`

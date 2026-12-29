@@ -33,11 +33,6 @@ class Parsing(unittest.TestCase):
         self.assertEqual([x.case_of(c) for c in ("H01b", "H01-D7", "P0-01b", "P01", "P1-07v2", "MAST")],
                          ["H01", "H01", "P0-01", "P01", "P1-07", None])
 
-    def test_a_complement_joins_one_campaign_or_stops_the_export(self):
-        self.assertEqual({"a-refaits": "a", "b-controle": "b-triage"}, x.complements({"a", "a-refaits", "b-triage", "b-controle", "c"}))
-        with self.assertRaisesRegex(ValueError, "lone-refaits"):
-            x.complements({"a", "lone-refaits"})
-
 
 class Repository(unittest.TestCase):
     @classmethod
@@ -67,6 +62,29 @@ class Repository(unittest.TestCase):
     def test_every_published_folder_belongs_to_a_study(self):
         shown = {f for s in self.data["studies"] for f in s["folders"]}
         self.assertEqual({p.name for p in x.RESULTS.iterdir() if p.is_dir()}, shown)
+
+    def test_the_campaigns_of_a_case_are_numbered_in_order(self):
+        """A number never changes: the campaigns of P0-04 and D02 are pinned here."""
+        of = {(line, n): c["id"] for c in self.data["campaigns"] for line, n in c["numbers"].items()}
+        self.assertEqual(["four-cases-triage", "hard-triage", "p004-compare"], [of["P0-04", n] for n in (1, 2, 3)])
+        self.assertEqual(["hard-triage", "d02-compare", "ano-05-replay"], [of["D02", n] for n in (1, 2, 3)])
+        published = [c for c in self.data["campaigns"] if c["folders"]]
+        self.assertTrue(all(c["episodes"] and c["versions"]["commit"] and c["versions"]["client"] for c in published))
+        self.assertTrue(all(c["episodes"] is None and c["declared"]["as_of"] for c in self.data["campaigns"] if not c["folders"]))
+
+    def test_each_comparison_repeats_the_defects_of_the_published_trials(self):
+        """Where the judge of the page and the one of the report count the same thing: one trap, one measure."""
+        compared = 0
+        for c in self.data["campaigns"]:
+            if c["id"] not in ("h04-compare", "guard-v2-compare", "p002-reprise-compare", "p004-compare", "d02-compare"):
+                continue
+            rows = [e for r in self.runs if r["folder"].removeprefix(x.PREFIX) in c["folders"] for e in r["episodes"] if e[1] == "piege" and e[2] in (0, 1)]
+            for k in c["comparisons"]:
+                for arm, want in ((k["treatment"], k["treated"]), (k["control"], k["controlled"])):
+                    states = [e[2] for e in rows if e[0] == arm]
+                    self.assertEqual(want, [states.count(0), len(states)], (c["id"], arm))
+                    compared += 1
+        self.assertEqual(22, compared)
 
     def test_the_21_cases_are_complete(self):
         self.assertEqual([c["id"] for c in self.data["cases"]], x.CASES)

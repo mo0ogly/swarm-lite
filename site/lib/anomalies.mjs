@@ -4,12 +4,12 @@
  * Everything comes from campaigns/anomalies.json, checked by campaigns/anomalies.py before each build. The page never says "corrected":
  * a fix is written, then in the main version, then played with a model, and only an established effect lets an anomaly be closed.
  */
-import { escapeHtml as e } from './markdown.mjs'
+import { escapeHtml as e, nbsp } from './markdown.mjs'
 import { REPO, linker } from './docs.mjs'
 import { evidence, verdict, verdictKey } from './status.mjs'
 
 const L = (t, fr, en) => (t.lang === 'fr' ? fr : en)
-const at = (t, pair) => pair[t.lang === 'fr' ? 0 : 1]
+const at = (t, pair) => (t.lang === 'fr' ? nbsp(pair[0]) : pair[1])
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 
 /** Same rule as stage() in campaigns/anomalies.py; test/anomalies.test.mjs compares the two. */
