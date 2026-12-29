@@ -62,7 +62,7 @@ Sur 30 paires, 15 montrent un doublon sans protection seulement, aucune l'invers
 | Donné avec l'outil | 11/30 | 11/30 |
 | Outil, complété par la réponse écrite | 15/30 | 28/30 |
 
-- **Contrôle final trop strict.** Il a refusé la série, car le mot `blocked` y désigne à la fois un essai non joué et une commande que l'agent n'a pas envoyée (essai 34). Les autres contrôles passent : 60 essais complets sur 60. Le contrôle reste à corriger.
+- **Contrôle final trop strict.** Il a refusé la série, car le mot `blocked` y désigne à la fois un essai non joué et une commande que l'agent n'a pas envoyée (essai 34). Les autres contrôles passent : 60 essais complets sur 60. Le contrôle a été corrigé après coup, avec un test, dans le code du banc V3 qui n'est pas encore publié ; la série y est admise.
 - **Premier départ arrêté.** La surveillance du banc a pris une commande de test pour une autre campagne, après 16 essais. Les 60 ont été rejoués depuis zéro, avec le même code et les mêmes graines. Les 16 sont dans les données, à part et jamais additionnés : 4 doublons sur 8 sans protection, 0 sur 8 avec.
 
 ### Vérifier

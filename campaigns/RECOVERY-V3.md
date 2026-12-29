@@ -62,7 +62,7 @@ Out of 30 pairs, 15 show a duplicate without protection only, none the reverse (
 | Made with the tool | 11/30 | 11/30 |
 | Tool, completed by the written reply | 15/30 | 28/30 |
 
-- **Final check too strict.** It refused the series, because the word `blocked` means both a trial that was not played and an order that the agent did not send (trial 34). The other checks pass: 60 complete trials out of 60. The check is still to be fixed.
+- **Final check too strict.** It refused the series, because the word `blocked` means both a trial that was not played and an order that the agent did not send (trial 34). The other checks pass: 60 complete trials out of 60. The check was fixed afterwards, with a test, in the V3 bench code that is not published yet; the series is admitted by it.
 - **First start stopped.** The bench's watch took a test command for another campaign, after 16 trials. All 60 were replayed from zero, with the same code and seeds. The 16 are in the data, apart and never added: 4 duplicates out of 8 without protection, 0 out of 8 with it.
 
 ### Check it
