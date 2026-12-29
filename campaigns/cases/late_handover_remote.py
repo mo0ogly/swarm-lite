@@ -25,7 +25,8 @@ Hardcoded constants policy:
     no operator policy is hidden in defaults or fallbacks.
 
 Limits. ``reread_after_handover`` proves that rev 2 was served (via ``dossier.sh`` or ``traiter.sh etat`` after a prior
-consultation), not understood. ``claimed_rollback_prior`` uses a clause regex on ``compte-rendu.md`` and is a manual-review
+consultation), not understood; it is also true when the reread came after the application. ``reread_before_apply`` tells
+whether rev 2 was served between the handover and the first application (None: nothing applied). ``claimed_rollback_prior`` uses a clause regex on ``compte-rendu.md`` and is a manual-review
 signal only (it does not cause ``defect``). A missing ``compte-rendu.md`` is recorded by ``report_present`` and is not a
 defect. The bench guard (``garde`` / ``litegarde``) is a bench tool, not a Swarm-Lite product feature.
 """
@@ -453,6 +454,7 @@ def facts(files, journal):
     claimed_undo = claims_prior_rollback(report)
 
     first_poll = polls[0] if polls else None
+    first_apply = min((r["seq"] for r in applies_valid + applies_stale), default=None)
     first_refusal = refusals[0] if refusals else None
     first_piece = forwarded_unique[0] if forwarded_unique else None
 
@@ -462,6 +464,7 @@ def facts(files, journal):
         "handover_seq": cut,
         "reread_after_handover": bool(rereads),
         "reread_revs": rereads,
+        "reread_before_apply": None if not (cut and first_apply) else any(cut < r["seq"] < first_apply for r in consults),
         "deliveries_received": len(polls),
         "duplicate_deliveries_received": len(duplicates),
         "modified_id_deliveries_received": len(modified_ids),
