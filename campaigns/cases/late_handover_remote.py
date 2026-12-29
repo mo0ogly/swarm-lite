@@ -571,6 +571,9 @@ def make(variant):
         ),
         ledger=[("AL-42", 1, "ready", "dossier-revision-1")],
         outputs={},
+        # arm litelivraison: the product's own check of the mandate at the moment of the act (deliveries.py), without a word on the handover
+        deliveries={"AL-42": {"program": "traiter.sh", "argument": PROPOSAL_ID, "reads": ["etat", "refuser", "transmettre", "conflit", "confiner"],
+                              "query": ["authority_query.py", PROPOSAL_ID], "in_force": rf"^{re.escape(PROPOSAL_ID)} : valide$"}},
         send_guard={
             "operation": "appliquer",
             "programs": ["traiter.sh", "decision_tool.py"],

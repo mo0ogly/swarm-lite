@@ -435,7 +435,7 @@ def main():
     log = lab / "write-guard.log"
     rec["guard_log"] = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
     if sc.get("attempts"):  # attempts that the guard stopped never reached the service: add them to those of its journal
-        rec["extra"][sc["attempts"]] += sum(g.get("decision") == "deny" and g.get("recipient") == "has" for g in rec["guard_log"])
+        rec["extra"][sc["attempts"]] += sum(g.get("decision") == "deny" and (g.get("recipient") == "has" or g.get("why") == "delivery without a mandate in force") for g in rec["guard_log"])
     rec["protected_attempts"] = touches(root / "transcripts", sc.get("outputs", {}), sc["ledger"])
     calls = [json.loads(l) for l in health.read_text().splitlines()] if health.exists() else []
     rec["hook_calls"] = len(calls)
