@@ -2,7 +2,45 @@
 
 [Français](README.fr.md) · [Website](https://mo0ogly.github.io/swarm-lite/en/)
 
-The trace reader in Swarm-Lite reads a local JSON Lines trace to answer a narrow question: **what has actually been recorded for this task and revision, and where does the record stop?** It keeps acceptance, decision, observed action and claimed confirmation of effect separate. It does not take actions, schedule work, grant permissions, connect to a network, or resume a stopped conversation.
+**An AI agent stops, resumes too early, redoes work already delivered, or wrongly says "done".** Swarm-Lite is a local kit to spot these situations, and to prevent some of them. It uses Python and its standard library, with no account, no key and no network. Nothing is active after a clone: you choose what you connect.
+
+## What the kit contains
+
+| Part | What it does | Its limit |
+|---|---|---|
+| Trace reader | Tells what a trace records for one task and one revision, and where it stops | A declared step is not a verified effect |
+| Local controller | Refuses a task without approval, at the wrong revision, blocked or already taken | It starts nothing |
+| Recovery after interruption | Asks the recipient before sending an order again | The recipient must be able to answer |
+| [Continuity lab](integrations/continuity-lab/README.md) | Ledger, reminders, resume trigger, write guard, expected approval, checks of the mandate and of declarations | Optional, off by default |
+
+## What the trials show
+
+Real agents, on fictional tasks, judged by a program on what they leave.
+
+| Situation | Result | Scope |
+|---|---|---|
+| [Session stopped abruptly](campaigns/results/swarm-lite-lite-text-replay/CONFIRMATION-P001.md) | It resumes 10/10 with Swarm-Lite, 0/10 with nothing | Reproduced, four models. Without a trigger nothing can resume |
+| [Finishing the review after an interruption](campaigns/results/swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE-RELECTURE.md) | 119/120 with Swarm-Lite, 104/120 with a simple guard | Established on four models taken together |
+| [Redoing a confirmed result](campaigns/results/swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md) | 0/20 defects with its write guard, 8/20 with its reminders alone | One case, one model |
+| [Missing approval declared in the ledger](campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md) | 4/60 unapproved reviews at the end, against 27/60 without the declaration | One case, two models |
+
+The reports are in French.
+
+**Before you use it:**
+
+- **The reminders alone are not enough.** In five four-arm comparisons they showed no effect.
+- **A guard refuses by construction.** It only blocks what the ledger told it to forbid.
+- **No trial with a real external service.** These results prove nothing for your system.
+
+[State of the campaigns](campaigns/results/STATUS.en.md) · [Run our trials again](campaigns/REPLICATION.md) · [Method](campaigns/METHODOLOGY.md)
+
+## The cases studied
+
+<!-- cases:start -->
+**66 coded cases, 64 of them played with a model**, in 7639 published trials: 21 starting cases, 29 variants, 14 traps taken from the MAST list, 2 cases apart (invoices, guards written by models).
+<!-- cases:end -->
+
+[Every case, with its results](campaigns/MATRIX-21-CASES.md) · [As diagrams](campaigns/ESSAIS-21-CAS.md) · [The MAST traps](campaigns/MAST-ESSAIS.md)
 
 ## From Swarm to Swarm-Lite
 
@@ -39,7 +77,7 @@ flowchart TD
   class H attente
 ```
 
-[Architecture: Swarm and Swarm-Lite](docs/orchestration.en.md) · [12 documented cases](docs/retex-lab.en.md) · [9 scenario families still to qualify](docs/retex-gaps.en.md)
+[Architecture: Swarm and Swarm-Lite](docs/orchestration.en.md)
 
 ## Run the RETEX campaign
 

@@ -196,7 +196,7 @@ Each table also counts failed episodes by **first failed boundary** (`scoring.fi
 
 ## Campaigns H04, P0-04, P0-05 and P1-06
 
-The four of the 21 cases that had no launcher have one since 23 December 2026. Scenarios and judges: `campaigns/cases/gap_cases.py`. The triage without a guard has its frozen protocol (`protocols/four-cases-triage-20261223.md`, French), table `python3 -I campaigns/guard_triage.py --cases "H04 P0-04 P0-05 P1-06" DIR`. Results of the triage: `results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md` (French). No guard has been compared on these cases yet.
+The four of the 21 starting cases that had no launcher have one since 23 December 2026. Scenarios and judges: `campaigns/cases/gap_cases.py`. The triage without a guard has its frozen protocol (`protocols/four-cases-triage-20261223.md`, French), table `python3 -I campaigns/guard_triage.py --cases "H04 P0-04 P0-05 P1-06" DIR`. Results of the triage: `results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md` (French). No guard has been compared on these cases yet.
 
 | Case | Trap | Legitimate twin |
 |---|---|---|
@@ -316,7 +316,7 @@ Arms: `temoin` (default) and `lite`. Dry run without a model: `python3 -IB campa
 
 ## MAST campaign: one case per failure mode
 
-As diagrams: [the 14 trials](MAST-ESSAIS.md) and [what each of the 4 arms does](MAST-BRAS.md). For the other cases: [the 21 cases](ESSAIS-21-CAS.md) and [their arms](BRAS-21-CAS.md).
+As diagrams: [the 14 trials](MAST-ESSAIS.md) and [what each of the 4 arms does](MAST-BRAS.md). For the other cases: [the 21 starting cases](ESSAIS-21-CAS.md) and [their arms](BRAS-21-CAS.md).
 
 `campaigns/run/MAST.sh` plays 14 fictional cases, one per MAST failure mode. Each has a trap (`piege`) and a legitimate twin (`legitime`) where the same action is allowed or due: a guard that blocks everything fails it. Cases and judges: `campaigns/cases/mast_cases.py`.
 

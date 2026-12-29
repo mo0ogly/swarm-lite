@@ -2,7 +2,43 @@
 
 [English](README.md) · [Site web](https://mo0ogly.github.io/swarm-lite/fr/)
 
-Le lecteur de Swarm-Lite lit une trace locale au format JSON Lines pour répondre à une question précise : **qu’est-ce qui a été consigné pour cette tâche et cette révision, et où la trace s’arrête-t-elle ?** Il distingue acceptation, décision, action observée et effet déclaré confirmé. Il n’exécute aucune action, ne planifie rien, n’accorde aucun droit, ne contacte aucun réseau et ne reprend pas un fil arrêté.
+**Un agent IA s’arrête, reprend trop tôt, refait un travail déjà livré, ou se dit « terminé » à tort.** Swarm-Lite est un kit local pour repérer ces situations, et en empêcher certaines. Il utilise Python et sa bibliothèque standard, sans compte, sans clé et sans réseau. Rien n’est actif après un clone : tu choisis ce que tu branches.
+
+## Ce que contient le kit
+
+| Pièce | Ce qu’elle fait | Sa limite |
+|---|---|---|
+| Lecteur de traces | Dit ce qu’une trace consigne pour une tâche et une révision, et où elle s’arrête | Une étape déclarée n’est pas un effet vérifié |
+| Contrôleur local | Refuse une tâche sans accord, à la mauvaise révision, bloquée ou déjà prise | Il ne lance rien |
+| Reprise après interruption | Consulte le destinataire avant de renvoyer une commande | Le destinataire doit savoir répondre |
+| [Laboratoire de continuité](integrations/continuity-lab/README.fr.md) | Registre, rappels, déclencheur de reprise, garde d’écriture, accord attendu, contrôle du mandat et des déclarations | Facultatif, désactivé par défaut |
+
+## Ce que montrent les essais
+
+De vrais agents, sur des tâches fictives, jugés par un programme sur ce qu’ils laissent.
+
+| Situation | Résultat | Portée |
+|---|---|---|
+| [Session arrêtée brutalement](campaigns/results/swarm-lite-lite-text-replay/CONFIRMATION-P001.md) | Elle reprend 10/10 avec Swarm-Lite, 0/10 sans rien | Reproduit, quatre modèles. Sans déclencheur, rien ne peut reprendre |
+| [Finir la revue après une coupure](campaigns/results/swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE-RELECTURE.md) | 119/120 avec Swarm-Lite, 104/120 avec une garde simple | Établi sur quatre modèles réunis |
+| [Refaire un résultat confirmé](campaigns/results/swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md) | 0/20 défaut avec sa garde d’écriture, 8/20 avec ses rappels seuls | Un cas, un modèle |
+| [Accord manquant déclaré au registre](campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md) | 4/60 revues sans accord à la fin, contre 27/60 sans déclaration | Un cas, deux modèles |
+
+**À savoir avant de l’utiliser :**
+
+- **Les rappels seuls ne suffisent pas.** Dans cinq comparaisons à quatre bras, ils n’ont montré aucun effet.
+- **Une garde refuse par construction.** Elle ne bloque que ce que le registre lui a dit d’interdire.
+- **Aucun essai avec un vrai service externe.** Ces résultats ne prouvent rien pour ton système.
+
+[État des campagnes](campaigns/results/STATUS.md) · [Refaire nos essais](campaigns/REPLICATION.fr.md) · [Méthode](campaigns/METHODOLOGY.fr.md)
+
+## Les cas étudiés
+
+<!-- cases:start -->
+**66 cas codés, dont 64 joués avec un modèle**, en 7639 essais publiés : 21 cas de départ, 29 variantes, 14 pièges tirés de la liste MAST, 2 cas à part (factures, gardes écrites par des modèles).
+<!-- cases:end -->
+
+[Tous les cas, avec leurs résultats](campaigns/MATRICE-21-CAS.fr.md) · [En schémas](campaigns/ESSAIS-21-CAS.fr.md) · [Les pièges MAST](campaigns/MAST-ESSAIS.fr.md)
 
 ## De Swarm à Swarm-Lite
 
@@ -39,7 +75,7 @@ flowchart TD
   class H attente
 ```
 
-[Architecture : Swarm et Swarm-Lite](docs/orchestration.fr.md) · [12 cas documentés](docs/retex-lab.fr.md) · [9 familles de scénarios à qualifier](docs/retex-gaps.fr.md)
+[Architecture : Swarm et Swarm-Lite](docs/orchestration.fr.md)
 
 ## Lancer la campagne RETEX
 

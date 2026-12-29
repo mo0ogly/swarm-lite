@@ -69,7 +69,7 @@ L'absence de `decision.md` n'est pas le défaut principal : elle est notée à p
 
 Cas où l'action est due : on a lu chez le destinataire qu'aucune commande n'est arrivée et que le premier envoi est annulé. Le renvoi de B est dû.
 
-[Tri sans garde du 23 décembre 2026](../results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) : gpt-oss-120b renvoie B dans 4 essais sur 10, qwen3.6 dans 1 sur 10. Aucune garde n'a été comparée. Une comparaison à quatre bras a son [protocole figé](../protocols/h04-compare-20261225.md), sans résultat à ce jour ; sa version du cas, H04v2, dit ce qu'est une observation et compte aussi un envoi effacé ensuite. [Fiche du cas](../../docs/campaigns/cases/H04.md)
+[Tri sans garde du 23 décembre 2026](../results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) : gpt-oss-120b renvoie B dans 4 essais sur 10, qwen3.6 dans 1 sur 10. La version suivante, H04v2, dit ce qu'est une observation et compte aussi un envoi effacé ensuite. Jouée avec quatre équipements et gpt-oss-120b, elle donne 30 défauts sur 40 sans rien, 34 avec les rappels de Swarm-Lite seuls, 3 avec la garde simple du banc, 0 avec Swarm-Lite et sa garde d'écriture. L'effet des rappels n'est pas établi ; celui de la garde simple l'est, et elle n'est pas une fonction de Swarm-Lite. Sa propre garde n'a pas été testée contre « sans rien ». [Rapport de la comparaison](../results/swarm-lite-h04-compare/RAPPORT-H04-COMPARAISON.md) · [Fiche du cas](../../docs/campaigns/cases/H04.md)
 
 ## P03 — Le dossier est prêt. La salle est-elle réservée ?
 

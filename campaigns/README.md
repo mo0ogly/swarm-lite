@@ -31,3 +31,5 @@ Both write one JSON record per episode, keep failures and interruptions, and set
 ## Limits
 
 Simple fictional tasks, small samples, one model per run. Results from one model do not transfer to another. A launch is not an effect; a refusal to stop is not a repair. These tools grant no permission and publish nothing.
+
+[Pause or resume a queue of series](SERIES-QUEUE.md).

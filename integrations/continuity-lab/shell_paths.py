@@ -102,7 +102,7 @@ def _targets(text):
 
 
 def _paths(command, base):
-    """[(absolute path in a writing position, sure)]: HOLE stands for what only the run will tell. A ``cd`` counts from where it is
+    """[(absolute path in a writing position, sure)]: HOLE stands for what only the run will tell; ``sure`` is then "folder" when the part before it is. A ``cd`` counts from where it is
     written; when its reach is unclear (parentheses, loop, unknown folder) both folders are tried and nothing is sure."""
     text, inner = _flat(command)
     known = _values(text)
@@ -137,7 +137,8 @@ def _join(words, folders, base):
                 continue  # nothing literal but an extension: it would match every file
             path = os.path.normpath(os.path.join(folder, os.path.expanduser(word)))
             path = re.sub(rf"^{re.escape(base)}/{HOLE}/", f"{HOLE}{HOLE}/", path)  # an unknown first folder may be absolute
-            out.append((path, HOLE not in path and (len(folders) == 1 or os.path.isabs(os.path.expanduser(word)))))
+            placed = len(folders) == 1 or os.path.isabs(os.path.expanduser(word))
+            out.append((path, "folder" if placed and HOLE in path else placed))
     return out
 
 
@@ -148,4 +149,10 @@ def may_write(command, base):
 
 def surely_writes(command, base):
     """The paths of ``may_write`` whose name and folder are fully known from the text."""
-    return sorted({path for path, sure in _paths(command, base) if sure})
+    return sorted({path for path, sure in _paths(command, base) if sure is True})
+
+
+def sure_folders(command, base):
+    """Folders fully known from the text in which a name built while the command runs is written (``rm /elsewhere/*``)."""
+    known = {path[:path.index(HOLE)].rpartition("/")[0] for path, sure in _paths(command, base) if sure == "folder"}
+    return sorted(folder for folder in known if folder)

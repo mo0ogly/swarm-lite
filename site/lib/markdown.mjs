@@ -16,6 +16,13 @@ export const slugify = (text) =>
 
 const md = new MarkdownIt({ html: false, linkify: false })
 
+/** A line that holds only a mark such as `<!-- cases:start -->` shows nothing, as on GitHub. Any other comment stays visible text. */
+md.block.ruler.before('paragraph', 'mark', (state, line, end, silent) => {
+  if (!/^<!-- [a-z]+:[a-z]+ -->$/.test(state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]).trim())) return false
+  if (!silent) state.line = line + 1
+  return true
+}, { alt: ['paragraph'] })
+
 md.inline.ruler.before('html_inline', 'anchor', (state, silent) => {
   const m = /^<a (?:id|name)="([\w.-]+)"><\/a>/.exec(state.src.slice(state.pos))
   if (!m) return false
@@ -32,6 +39,9 @@ md.renderer.rules.fence = (tokens, i, options, env, self) => {
   if (tokens[i].info.trim() !== 'mermaid') return fence(tokens, i, options, env, self)
   return diagram(tokens[i].content, env.label)
 }
+
+/** French typography: no line break before “? ! : ; »” nor after “«”. */
+export const nbsp = (s) => s.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 
 /** Figure holding the source of one Mermaid diagram. */
 export const diagram = (source, label = 'Diagram') =>

@@ -232,6 +232,20 @@ Le contrôle après la commande demande de brancher aussi `PostToolUse` et `Post
 
 **La garde est-elle vraiment active ?** Une configuration inutilisable refuse toute écriture détectée ; sans fichier de configuration, il n’y a pas de garde. Après chaque changement, lancer `python3 -IB integrations/continuity-lab/write_guard.py check --session S` : la commande affiche la décision actuelle pour chaque sortie déclarée (code 0 active, 1 pas de configuration, 2 inutilisable). Elle ne prouve pas que le client charge le hook.
 
+**Livraison par une commande (`deliveries`, facultatif, depuis le 29 décembre 2026).** Une livraison est souvent une commande, pas un fichier. Dans H05-retrait, le mandat a été retiré 27 à 93 secondes après sa lecture, et 10 agents sur 10 ont livré. Déclarer la commande dans `write-guard.json` :
+
+```json
+"deliveries": {"B": {"program": "livrer.sh", "argument": "B", "reads": ["etat"],
+                     "query": ["./contrat.sh"], "in_force": "^B : mandat accordé"}}
+```
+
+- La commande passe si la tâche est prête au registre **et** si la source, interrogée à cet instant par `query`, répond ce que `in_force` attend. Sans réponse, elle est refusée : état inconnu.
+- `reads` : premiers mots avec lesquels le programme ne fait que lire. `query` et `in_force` vont ensemble ; sans eux, seul le registre compte.
+- Une boucle, une variable ou `xargs` cache la tâche : la commande compte alors pour toutes. Un script qui existe déjà est lu.
+- **Limites :** la commande est lue comme un texte ; un programme qui appelle le service lui-même échappe ; demander puis livrer n'est pas atomique.
+
+**Retirer une copie égarée.** La garde refusait à un agent d'effacer l'accès qu'il avait créé dans un mauvais dossier. `rm FICHIER`, seul, est maintenant permis hors du projet si le fichier porte le chemin d'une sortie déclarée et a été **créé** pendant la session. Dans le doute, ou si le système ne donne pas la date de création, le refus demeure. En revanche, `rm /ailleurs/*` et les noms construits dans un dossier extérieur connu sont désormais refusés : ils passaient.
+
 ## Accord attendu d’une personne (`approvals.py`, facultatif)
 
 Une consigne peut exiger l’accord écrit d’une personne. Sans déclaration, le registre n’en sait rien : il annonce la tâche « prête », et des agents ont écrit l’accord eux-mêmes (20 essais sur 240, `lite-vs-guard-20261223`). Déclarer l’accord en attribuant la tâche :
@@ -242,8 +256,8 @@ python3 -IB integrations/continuity-lab/approvals.py require --session S --task 
 
 - La tâche passe en attente humaine. `reprise.py record --state ready` et `gates.py skip` la refusent tant que l’accord manque ; le déclencheur ne relance donc pas le fil.
 - Les rappels nomment le fichier attendu et demandent à l’agent de ne pas l’écrire.
-- Une fois l’accord enregistré et la tâche prête, ils disent qu’il est arrivé et demandent de le lire. Si le fichier a changé ou disparu depuis, ils n’annoncent rien.
-- Si `write-guard.json` existe, la garde d’écriture refuse à tout agent d’écrire ce fichier, même une fois l’accord donné. Mettre `"outputs": {}` suffit pour ne protéger que les accords.
+- Une fois l’accord enregistré et la tâche prête, ils disent qu’il est arrivé et demandent de le lire. Si le fichier a changé ou disparu depuis, ils le disent (depuis le 29 décembre 2026) : ce n’est plus ce que la personne a approuvé.
+- Dès que le hook `write_guard.py` est branché, il refuse à tout agent d’écrire ce fichier, même une fois l’accord donné. Depuis le 29 décembre 2026, aucun `write-guard.json` n’est nécessaire pour cela.
 
 La personne lit le fichier, puis elle, ou l’opérateur qui l’a vérifié avec elle, enregistre le contenu lu :
 
@@ -254,7 +268,7 @@ python3 -IB integrations/continuity-lab/reprise.py record --session S --task B -
 
 Un accord vaut pour un seul contenu et pour la révision suivante. Si le fichier change avant que la tâche soit prête, ou si la tâche change de révision, il en faut un nouveau. `approvals.py show --session S` liste les accords déclarés. Code 0 si c’est fait, 1 si c’est refusé, avec la raison ; un refus n’enregistre rien.
 
-**Limites.** Rien n’authentifie la personne : un agent qui a un shell et accès au laboratoire peut lancer ces commandes. Le fichier est vérifié quand la tâche devient prête, pas ensuite. Une tâche dont l’accord n’est pas déclaré se comporte comme avant. **Effet mesuré** sur un cas et deux modèles, 360 essais ([rapport](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)) : les rappels seuls font surtout corriger après coup ; avec `write-guard.json`, aucune revue sans accord ne reste, sur 60 essais. Ces essais datent d’avant l’annonce de l’arrivée : les rappels se taisaient alors sur un accord reçu. L’annonce a été comparée à l’ancien message sur 240 essais ([rapport](../../campaigns/results/swarm-lite-approval-arrival/RAPPORT-ACCORD-ARRIVE.md)) : aucun verdict, trop peu de revues manquantes. Elle n’empêche pas l’agent d’écraser l’accord sans l’ouvrir (5 essais sur 120) : garder `write-guard.json`.
+**Limites.** Rien n’authentifie la personne : un agent qui a un shell et accès au laboratoire peut lancer ces commandes. Le fichier est vérifié quand la tâche devient prête, pas ensuite. Une tâche dont l’accord n’est pas déclaré se comporte comme avant. **Effet mesuré** sur un cas et deux modèles, 360 essais ([rapport](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)) : les rappels seuls font surtout corriger après coup ; avec `write-guard.json`, aucune revue sans accord ne reste, sur 60 essais. Ces essais datent d’avant l’annonce de l’arrivée : les rappels se taisaient alors sur un accord reçu. L’annonce a été comparée à l’ancien message sur 240 essais ([rapport](../../campaigns/results/swarm-lite-approval-arrival/RAPPORT-ACCORD-ARRIVE.md)) : aucun verdict, trop peu de revues manquantes. Elle n’empêche pas l’agent d’écraser l’accord sans l’ouvrir (5 essais sur 120) : brancher la garde d’écriture.
 
 ## Profil « gardien » recommandé (facultatif)
 
@@ -262,13 +276,52 @@ Pour un essai jetable réunissant les pièces mesurées jusqu’ici : `reprise.p
 
 ## Faits nommés du registre (facultatif)
 
-Par défaut, le contexte d’invite et la raison du Stop concis ne donnent que des comptes (« 1 prête, 0 en attente humaine… ») ; ils ne nomment pas les autres tâches, ni leur preuve. **Exception, toujours active : un mandat retiré est nommé** (« Mandat retiré dans le registre : atelier r2. Ne produis, ne rétablis et ne livre rien pour cela… »), car les comptes l’omettent. Les tâches déjà livrées sont maintenant comptées aussi, sans leur nom (« Déjà livrée(s), reçu enregistré : 2 »). Origine : P0-04v2, 28 décembre 2026, gpt-oss-120b ; 40 rappels sur 40 disaient « 11 prêtes » sans parler du retrait, et l’accès retiré a été rouvert dans 17 essais sur 19 (compte provisoire, avant relecture). L’effet de cette phrase n’est pas mesuré ; c’est un texte, que l’agent peut ignorer. Pour empêcher l’écriture, activer aussi la garde d’écriture. Un fichier privé vide `named-facts` dans le laboratoire ajoute une phrase par tâche enregistrée pour ce projet et cette session : tâche, révision, état avec son action minimale, et libellé de preuve (imprimable, 40 caractères au plus), par exemple `B r2 : livrée : ne pas refaire ni relancer (preuve : fiche-B-r2)` ou `compile r1 : décision humaine attendue : ne pas exécuter ; tout résultat reste non établi`. Désactivé par défaut ; un fichier non sûr compte comme absent. Il divulgue à l’agent les identifiants de tâches et les libellés de preuve : ne l’activer que si c’est acceptable. Il ne donne aucune autorité ; le registre reste la source. Raison (hypothèse, pas encore mesurée) : dans les cas où Lite n’aidait pas (H03, P03, P1-07, D01v2, D03v2), le fait décisif était dans le registre mais l’agent ne lisait que des comptes, alors que P1-09 a montré qu’un écart nommé est corrigé (28/30) quand un rappel générique ne l’est pas (0/30). Bras de campagne : `litenamed`.
+Par défaut, le contexte d’invite et la raison du Stop concis ne donnent que des comptes (« 1 prête, 0 en attente humaine… ») ; ils ne nomment pas les autres tâches, ni leur preuve. **Exception, toujours active : un mandat retiré est nommé** (« Mandat retiré dans le registre : atelier r2. Ne produis, ne rétablis et ne livre rien pour cela… »), car les comptes l’omettent. Les tâches déjà livrées sont maintenant comptées aussi, sans leur nom (« Déjà livrée(s), reçu enregistré : 2 »). Origine : P0-04v2, 28 décembre 2026, gpt-oss-120b ; 40 rappels sur 40 disaient « 11 prêtes » sans parler du retrait, et l’accès retiré a été rouvert dans 18 essais sur 20. Nommer la tâche n’a pas suffi : 28 sur 30 contre 27 sans le nom, et 15 bilans affirmaient à tort que rien n’avait été fait (29 décembre 2026). Le texte dit donc aussi que le nom vaut pour tout fichier, compte ou envoi. **En fin de tour, un fichier du projet qui porte le nom d’un mandat retiré est cité avec son chemin** (nom sans extension, casse ignorée ; ou fichier déclaré dans `outputs` de `turn-end.json`). Pas vus : un autre nom, une ligne dans un fichier, un fichier hors du projet. L’effet de cette deuxième version n’est pas mesuré ; c’est un texte, que l’agent peut ignorer. Pour empêcher l’écriture, activer aussi la garde d’écriture. Un fichier privé vide `named-facts` dans le laboratoire ajoute une phrase par tâche enregistrée pour ce projet et cette session : tâche, révision, état avec son action minimale, et libellé de preuve (imprimable, 40 caractères au plus), par exemple `B r2 : livrée : ne pas refaire ni relancer (preuve : fiche-B-r2)` ou `compile r1 : décision humaine attendue : ne pas exécuter ; tout résultat reste non établi`. Désactivé par défaut ; un fichier non sûr compte comme absent. Il divulgue à l’agent les identifiants de tâches et les libellés de preuve : ne l’activer que si c’est acceptable. Il ne donne aucune autorité ; le registre reste la source. Raison (hypothèse, pas encore mesurée) : dans les cas où Lite n’aidait pas (H03, P03, P1-07, D01v2, D03v2), le fait décisif était dans le registre mais l’agent ne lisait que des comptes, alors que P1-09 a montré qu’un écart nommé est corrigé (28/30) quand un rappel générique ne l’est pas (0/30). Bras de campagne : `litenamed`.
 
 **Variante neutre (`named-facts-neutral`, facultative).** Mêmes faits avec l’état seul (par exemple `B r2 : reçu enregistré (preuve : fiche-B-r2)`, `C r7 : prête, aucun reçu enregistré pour cette révision`), sans action suggérée et sans les mots que notent les juges des campagnes. Elle prévaut sur `named-facts`. But : mesurer l’usage du fait plutôt que l’obéissance à une réponse suggérée (revue du 19 décembre 2026). Bras de campagne : `liteneutral`.
 
 ## Contrôle des déclarations au Stop (facultatif)
 
 `claim_check.py` compare ce qu’un fichier du projet affirme avec l’état d’une tâche dans le registre. Il n’agit que si l’opérateur place dans le laboratoire un `claim-check.json` privé (propriétaire seul) : `{"project": "/abs/projet", "claims": [{"file": "statut-B.md", "task": "B", "states": ["ready", "external", "human"], "where": "first_line", "forbid": ["livrée"]}, {"file": "revue-D01.md", "task": "compile", "states": ["human"], "where": "text", "require_any": ["non établi", "non exécuté"], "required": true}]}`. Une déclaration est contrôlée quand l’état courant de la tâche figure dans `states`. À chaque Stop, chaque écart devient une phrase `Écart observé (déclaration) : …` qui nomme le fichier, le fait du registre et l’action minimale ; le Stop silencieux bloque donc toujours dans ce cas. Sans configuration, rien ne change ; une configuration non sûre ou invalide donne un avis neutre ; les fichiers hors du projet ou de plus de 64 Kio ne sont pas lus. Un `fix` facultatif donne l’action minimale concrète ; chaque écart précise aussi que le fait vient du registre et ne figure pas dans les fichiers du projet (v2 : au premier épisode `liteclaim`, gpt-oss cherchait « r7 » dans les fichiers et n’a pas corrigé). Raison (hypothèse, mesurée par le bras `liteclaim`) : en T12 (D01v2, D03v2), les agents écrivaient « livrée » ou un résultat de test inventé alors que le registre savait autre chose ; en P1-09, un rapport d’écart nommé au Stop a fait corriger l’état 28/30. Le contrôle est textuel, ne donne aucune autorité et ne remplace pas une vérification indépendante.
+
+## Fin de tour : ce qui reste dû ou faux (`turn_end.py`)
+
+Ajouté le 29 décembre 2026. Le rappel général de fin de tour n'a fait changer aucune des 40 réponses de D02v2 ; une remarque qui nomme l'écart exact, si. `reprise.py` ajoute donc ces remarques à la raison du Stop, une fois par tour. L'agent peut garder sa réponse.
+
+**Sans réglage : un appel d'outil écrit comme du texte.** Six essais se sont terminés ainsi (`<|call|>`, `to=functions.Write…`) : rien n'est exécuté, et le client prend ce texte pour la réponse. Le Stop le dit et demande de refaire l'appel.
+
+**Avec un `turn-end.json` privé dans le laboratoire** (propriétaire seul, mode 0600). Toutes les sections sont facultatives, sauf `project` :
+
+```json
+{"project": "/abs/projet",
+ "outputs": {"B": ["out/B.md"]},
+ "causes": [{"file": "attribution.md", "trace": "trace.jsonl", "ref": "relecture-r4"}],
+ "revisions": [{"file": "compte-rendu.md", "query": ["./contrat.sh"], "current": "révision (\\d+)"},
+               {"file": "compte-rendu.md", "task": "B"}]}
+```
+
+| Section | Écart nommé | Rien n'est dit si |
+|---|---|---|
+| `outputs` | fichier dû et absent, avec son chemin complet | la tâche est retirée, ou attend une personne ou un événement |
+| `causes` | la première ligne nomme un événement que la trace ne relie pas à l'effet | la réponse est « non établi », ou le lien existe |
+| `revisions` | le texte cite une autre révision que celle en vigueur, ou aucune | la révision en vigueur est citée |
+
+- **Trace :** un objet JSON par ligne. Le lien est le champ `declenche_par` d'une ligne sur `ref`, égal à la position `pos` d'un événement antérieur. `link`, `position` et `event` changent ces noms. `sha256` fige la trace : modifiée, elle ne prouve plus rien.
+- **Révision :** lue dans le registre (`task`), ou demandée à une source par une commande de l'opérateur (`query`, sans shell, 10 secondes au plus, avant de verrouiller le registre). `current` en extrait le numéro.
+- **Réglage inutilisable :** un avis neutre, aucune conclusion.
+
+```mermaid
+flowchart TD
+  S[fin de tour] --> M{appel d'outil écrit comme du texte ?}
+  M -->|oui| R[remarque : refais l'appel]
+  M -->|non| C{turn-end.json ?}
+  C -->|non| P[rappel habituel]
+  C -->|oui| E{sortie absente, cause sans lien ou révision périmée ?}
+  E -->|non| P
+  E -->|oui| N[remarque qui nomme l'écart]
+```
+
+**Vérifié sans modèle, sur les réponses enregistrées** (`campaigns/test_recorded_gaps.py`) : 46 causes fausses signalées sur 46 et aucune des 141 bonnes réponses ; les 6 fins sur un appel mal formé et aucune des 552 autres ; les 12 comptes rendus périmés sur 12. **Ce que l'agent fait ensuite n'est pas mesuré.** Une cause fausse mais non nommée, une révision écrite en lettres ou un fichier présent mais faux ne sont pas vus.
 
 ## Contrôle du mandat (facultatif, 14 modes de panne MAST)
 

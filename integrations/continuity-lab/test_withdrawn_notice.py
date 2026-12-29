@@ -3,9 +3,11 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import unittest.mock
 
 from reprise import connect, hook, record
 import stop_gap
+import turn_end
 
 
 class WithdrawnNotice(unittest.TestCase):
@@ -22,7 +24,7 @@ class WithdrawnNotice(unittest.TestCase):
 
     def tearDown(self):
         self.db.close()
-        for name in (stop_gap.NAMED, stop_gap.NEUTRAL, stop_gap.VERBOSE):
+        for name in (stop_gap.NAMED, stop_gap.NEUTRAL, stop_gap.VERBOSE, stop_gap.QUIET):
             (self.lab / name).unlink(missing_ok=True)
         self.tmp.cleanup()
 
@@ -85,6 +87,57 @@ class WithdrawnNotice(unittest.TestCase):
                 self.assertIn("atelier r2 : mandat retiré", text)
                 self.assertNotIn("Mandat retiré dans le registre", text)
             (self.lab / name).unlink()
+
+    def write(self, path):
+        target = self.project / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("x")
+
+    def test_a_file_named_after_the_withdrawn_task_is_told_at_stop(self):
+        self.write("acces/accueil.md")
+        self.assertNotIn("Écart observé", self.texts()[1])
+        self.write("acces/atelier.md")
+        first, last = self.texts()
+        self.assertIn("Écart observé (mandat retiré) : le projet contient acces/atelier.md,", last)
+        self.assertNotIn("accueil", last)
+        self.assertNotIn("Écart observé", first)
+
+    def test_the_file_is_told_in_quiet_mode_and_with_named_facts_but_not_in_the_neutral_one(self):
+        self.write("acces/Atelier.MD")
+        for name, told in ((stop_gap.QUIET, True), (stop_gap.NAMED, True), (stop_gap.NEUTRAL, False)):
+            self.flag(name)
+            self.assertEqual(told, "Écart observé (mandat retiré)" in self.texts()[1], name)
+            (self.lab / name).unlink()
+
+    def test_nothing_is_told_once_removed_granted_again_or_for_another_session(self):
+        self.write("acces/atelier.md")
+        self.assertNotIn("Écart observé", self.texts("other")[1])
+        self.put("atelier", 3, "ready")
+        self.assertNotIn("Écart observé", self.texts()[1])
+        self.put("atelier", 4, "withdrawn")
+        self.assertIn("Écart observé", self.texts()[1])
+        (self.project / "acces/atelier.md").unlink()
+        self.assertNotIn("Écart observé", self.texts()[1])
+
+    def test_close_names_hidden_folders_and_links_are_left_alone(self):
+        for path in ("acces/atelier-nord.md", "acces/grand atelier.md", ".git/atelier"):
+            self.write(path)
+        os.symlink(self.lab, self.project / "ailleurs")
+        self.assertNotIn("Écart observé", self.texts()[1])
+
+    def test_a_declared_output_counts_whatever_its_name(self):
+        self.write("out/7.txt")
+        say = turn_end.withdrawn_present
+        self.assertEqual("", say(self.project, ["atelier"]))
+        self.assertIn("out/7.txt", say(self.project, ["atelier"], {"atelier": ["out/7.txt", "out/8.txt"], "quai": ["out/9.txt"]}))
+        self.assertEqual("", say(self.project, [], {"atelier": ["out/7.txt"]}))
+
+    def test_an_incomplete_search_and_a_long_list_are_said(self):
+        for n in range(12):
+            self.write(f"d{n:02}/atelier.md")
+        self.assertIn("et 2 autre(s)", turn_end.withdrawn_present(self.project, ["atelier"]))
+        with unittest.mock.patch.object(turn_end, "MAX_ENTRIES", 3):
+            self.assertIn("trop grand", turn_end.withdrawn_present(self.project, ["atelier"]))
 
     def test_task_name_stays_on_one_bounded_line(self):
         self.put("x\ny" + "z" * 80, 1, "withdrawn")

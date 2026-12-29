@@ -15,6 +15,8 @@ Documents, diagrams, protocols, campaign results, comparisons of the `CONFIRMATI
 | Change | To review |
 |---|---|
 | Part added, removed, or whose behaviour changes | `COMPONENTS` in `site/lib/content.mjs` |
+| A campaign prepared, queued, started, published or superseded | `campaigns/series.json`, see the [presentation rule](campaign-presentation.en.md); a test fails for a folder or a protocol in no campaign |
+| An anomaly opened, fixed, replayed or closed | `campaigns/anomalies.json` |
 | New campaign arm | `ARMS`, and `ROLES` if it is used to compare |
 | First measurement of a part announced as unmeasured | the sentence of that part; a test fails as long as it stays |
 | New MAST series | the sentence on the MAST traps, function `cases` of `site/lib/pages.mjs`; a test fails |
