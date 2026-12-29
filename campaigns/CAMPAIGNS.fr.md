@@ -193,6 +193,7 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 | **C2** | publiée | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Décrit, sans test : P0-04v2 et H05-cible-v2 : 10/10 ; D02v2 et P1-08-echanges-v2 : 9/10 ; P02v2 : 5/10 ; P0-03v2 : 1/10 ; P0-05v2 et H06v2 : 0/10 |
 | **C3** | publiée | [p108-relais-triage-20261228](protocols/p108-relais-triage-20261228.md) | [p108-relais-triage](results/swarm-lite-p108-relais-triage/) + [p108-relais-controle](results/swarm-lite-p108-relais-controle/) | Décrit, sans test : 8/10 avec gpt-oss-120b |
 | **C4** | en cours (2026-12-30) | [p108-revocation-triage-20261228](protocols/p108-revocation-triage-20261228.md) | — | aucun résultat |
+| **C5** | en file (2026-12-30) | [p108-relais-compare-20261230](protocols/p108-relais-compare-20261230.md) | — | aucun résultat |
 
 ## P1-09
 
