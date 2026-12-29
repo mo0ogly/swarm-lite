@@ -26,6 +26,8 @@ flowchart LR
   E -->|effect established| F[closed]
 ```
 
+**Where.** Edit [`campaigns/anomalies.json`](../campaigns/anomalies.json), then run `python -B campaigns/anomalies.py`: it writes both registers and refuses a premature closing. The website reads the same file.
+
 **When.** The entry is opened when the series is reread, at the latest in the pull request that publishes its results.
 
 **Limits.** Opening an APEX authorises no trial, no merge and no expense. A fix that is tested but not replayed is "written, effect not measured", never "corrected". A defect of the bench itself is corrected too, but does not replace a product entry.

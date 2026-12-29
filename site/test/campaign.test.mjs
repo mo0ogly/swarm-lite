@@ -66,3 +66,10 @@ test('the list shows every recent campaign, the next ones with their date, and a
     assert.match(page, /anomalies\/#written/)
   }
 })
+
+test('the campaign log names every declared campaign, in both languages', () => {
+  for (const l of ['fr', 'en']) {
+    const page = dist(`${l}/docs/campaigns/results/STATUS/index.html`)
+    for (const c of campaigns.filter((x) => x.declared)) assert.ok(page.includes(`/protocols/${c.protocol.replace('.md', '')}/`), `${l} ${c.id}`)
+  }
+})

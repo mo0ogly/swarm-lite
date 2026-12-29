@@ -26,6 +26,8 @@ flowchart LR
   E -->|effet établi| F[fermée]
 ```
 
+**Où.** Modifier [`campaigns/anomalies.json`](../campaigns/anomalies.json), puis lancer `python -B campaigns/anomalies.py` : il écrit les deux registres et refuse une fermeture prématurée. Le site lit le même fichier.
+
 **Quand.** L'entrée est ouverte à la relecture de la série, au plus tard dans la pull request qui publie ses résultats.
 
 **Limites.** Ouvrir un APEX n'autorise ni un départ d'essais, ni une fusion, ni une dépense. Un correctif testé mais non rejoué est « écrit, effet non mesuré », jamais « corrigé ». Un défaut du banc lui-même se corrige aussi, mais ne remplace pas une entrée produit.
