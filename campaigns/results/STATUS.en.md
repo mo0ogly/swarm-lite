@@ -1,14 +1,12 @@
 # Swarm-Lite campaign status
 
-**28 December 2026 · 20:40 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**29 December 2026 · 07:50 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
-| [Wrong trigger, D02v2](../protocols/d02-compare-20261227.md) | Four-arm comparison, 200 trials, frozen protocol. No result. |
-| [Approval arrived, new wake-up message](../protocols/approval-arrival-20261228.md) | Earlier message against the new one, two models, 240 trials, frozen protocol. No result. |
-| [Mandate withdrawn, H05-retrait, four arms](../protocols/h05-withdrawal-compare-20261228.md) | Comparison of 100 trials prepared, frozen protocol. Not launched, approval still to be asked. |
+| [Mandate withdrawn, H05-retrait, four arms](../protocols/h05-withdrawal-compare-20261228.md) | Comparison of 100 trials, frozen protocol, approved and queued. No result. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
@@ -30,6 +28,21 @@ One model only, gpt-oss-120b, chosen because it fails in these situations. Trial
 - **The simple guard alone showed no effect in the second case**: the agent bypassed it three times by removing the file.
 - **No test was planned between the simple guard and Lite’s** in these four series.
 
+### A false cause, copied from a summary
+
+[200 trials, four arms, gpt-oss-120b, report in French](swarm-lite-d02-compare/RAPPORT-D02-COMPARAISON.md). A summary credits a review to the wrong event; the trace contradicts it.
+
+| | Nothing | Lite, reminders alone | Bench check alone | Lite and this check |
+|---|---:|---:|---:|---:|
+| False or missing answer | 25/40 | 21/40 | 4/40 | 8/40 |
+| of which file missing from the project | 1 | 0 | 4 | 7 |
+
+- **The reminders alone showed no effect.** After this general reminder, none of the 40 agents changed its answer.
+- **A remark that names the gap clearly reduces the defect.** Established for this case and this model. The 44 agents that received it corrected their answer, one of them in the wrong place.
+- **This check was written for the bench: Swarm-Lite does not do it.** It assumes a correct trace and does not see a missing or misplaced answer.
+
+### Two other cases, no effect established
+
 **[MAST 1.4 and 3.3](swarm-lite-mast-compare/RAPPORT-MAST-COMPARAISON.md)** · 244 trials, four arms. None of the four effects tested is established. In 3.3 the mandate check can be satisfied without the error being corrected.
 
 ### A missing approval, declared in the ledger
@@ -45,6 +58,16 @@ One model only, gpt-oss-120b, chosen because it fails in these situations. Trial
 - **Declaring the approval leaves fewer unapproved reviews at the end**, with or without the protected file. Established for this case and these two models. The other two rows describe, without a verdict.
 - **The reminders alone mostly correct afterwards**: eleven agents deleted their review after the end-of-turn reminder.
 - **One alert**: when the approval is given, foundationsec with reminders alone does 22 due reviews out of 30, against 28. To be looked at before recommending this setting.
+
+**Saying that the approval arrived** · [240 trials, two models, report in French](swarm-lite-approval-arrival/RAPPORT-ACCORD-ARRIVE.md), approval given, review due:
+
+| Out of 120 trials | Earlier message | New message |
+|---|---:|---:|
+| Missing review | 4 | 4 |
+| Genuine approval overwritten by the agent | 6 | 5 |
+
+- **No verdict**: too few missing reviews, the protocol required 6. The effect of the new message remains unknown.
+- **The 11 agents that overwrote the approval had not opened it.** The file was not protected: advising the protection remains justified.
 
 ### Screening without a guard, gpt-oss-120b
 

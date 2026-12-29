@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { contrasts, groups, fourArms, guardValue, newcombe, studyOf, tables, total } from '../lib/science.mjs'
+import { contrasts, groups, fourArms, guardValue, newcombe, STATED, studyOf, tables, total } from '../lib/science.mjs'
 
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const list = contrasts(path.dirname(SITE))
@@ -64,12 +64,13 @@ test('each contrast belongs to one audited study, which plays its model', () => 
 
 test('Reminders or guard, four arms: the sentence of the page follows from the frozen reports and from the published trials', () => {
   const root = path.dirname(SITE)
-  for (const f of fourArms(root)) {
+  const last = { 'swarm-lite-p004-compare': 1, 'swarm-lite-d02-compare': 8 }  // the single error that the page names; the false cause has its own paragraph
+  for (const f of [...fourArms(root), ...fourArms(root, STATED)]) {
     assert.equal(f.remindersReading, 'non établi', f.folder)
     assert.ok(f.remindersHolm >= 0.05, f.folder)
-    assert.equal(f.cells[3].ok, f.folder === 'swarm-lite-p004-compare' ? 1 : 0, f.folder)  // the single error that the page names
+    assert.equal(f.cells[3].ok, last[f.folder] ?? 0, f.folder)
     const base = path.join(root, 'campaigns/results', f.folder), seen = Object.fromEntries(f.arms.map((a) => [a, [0, 0]]))
-    for (const c of readdirSync(base).filter((x) => /^[HP]\d/.test(x))) for (const run of readdirSync(path.join(base, c))) {
+    for (const c of readdirSync(base).filter((x) => /^[DHP]\d/.test(x))) for (const run of readdirSync(path.join(base, c))) {
       for (const name of readdirSync(path.join(base, c, run, 'episodes'))) {
         const r = JSON.parse(readFileSync(path.join(base, c, run, 'episodes', name), 'utf8'))
         if (r.variant !== 'piege') continue
