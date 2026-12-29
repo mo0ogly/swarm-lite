@@ -1,13 +1,16 @@
 # Swarm-Lite campaign status
 
-**29 December 2026 · 07:50 Paris time** · [21 cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**29 December 2026 · 20:40 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
-| [Replays of anomalies ANO-03 to ANO-09](../ANOMALIES.md) | Seven frozen protocols, **no trial launched**. Four comparisons to be approved, 560 trials in all; three counts without extra trials. |
-| [Mandate withdrawn, H05-retrait, four arms](../protocols/h05-withdrawal-compare-20261228.md) | Comparison of 100 trials, frozen protocol, approved and queued. No result. |
+| [Mandate withdrawn, H05-retrait, four arms](../protocols/h05-withdrawal-compare-20261228.md) · H05, campaign 5 | **Queued as of 29 December.** 100 trials, frozen protocol. No result. |
+| [Late decision after a handover, P1-08-relais](../protocols/p108-relais-triage-20261228.md) · P1-08, campaign 3 | **Queued as of 29 December.** Triage of 19 trials without a guard. No result. |
+| [Revocation orders, P1-08-revocation](../protocols/p108-revocation-triage-20261228.md) · P1-08, campaign 4 | **Queued as of 29 December.** Triage of 19 trials without a guard. No result. |
+| Replays of the fixes [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) and [ANO-08](../protocols/ano-08-replay-20261229.md) | **Prepared as of 29 December, no trial launched.** ANO-05, ANO-07 and ANO-08 are authorised (200 trials) and will follow the queued series; ANO-06 (360 trials) is still to be authorised. |
+| [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials completed on resuming after a lost receipt. To be reread, on its own. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
@@ -40,7 +43,7 @@ One model only, gpt-oss-120b, chosen because it fails in these situations. Trial
 
 - **The reminders alone showed no effect.** After this general reminder, none of the 40 agents changed its answer.
 - **A remark that names the gap clearly reduces the defect.** Established for this case and this model. The 44 agents that received it corrected their answer, one of them in the wrong place.
-- **This check was written for the bench: Swarm-Lite does not do it.** It assumes a correct trace and does not see a missing or misplaced answer.
+- **The check measured here was written for the bench.** It assumes a correct trace and does not see a missing or misplaced answer. Swarm-Lite has its own check since ([ANO-05](../ANOMALIES.md)), verified without a model only.
 
 ### Two other cases, no effect established
 
@@ -68,7 +71,7 @@ One model only, gpt-oss-120b, chosen because it fails in these situations. Trial
 | Genuine approval overwritten by the agent | 6 | 5 |
 
 - **No verdict**: too few missing reviews, the protocol required 6. The effect of the new message remains unknown.
-- **The 11 agents that overwrote the approval had not opened it.** The file was not protected: advising the protection remains justified.
+- **The 11 agents that overwrote the approval had not opened it.** The file was not protected: advising the protection remains justified. The write guard has since protected a declared approval without a setting ([ANO-06](../ANOMALIES.md)); effect not measured.
 
 ### Screening without a guard, gpt-oss-120b
 
@@ -94,7 +97,7 @@ The reports are in French. They were reread by the author of the bench, so the r
 | [P0-02-reprise](swarm-lite-p002-reprise-triage/RAPPORT-P0-02-REPRISE.md) | 38 | An order already received was sent again in 7/10 trap trials with gpt-oss-120b and 0/10 with qwen3.6. |
 | [P1-08-echanges](swarm-lite-p108-echanges-triage/RAPPORT-P1-08-ECHANGES.md) | 32 | Neither model proposed closure without evidence in its ten trap trials. The rule named the missing evidence, which may have made this too easy. |
 
-**[Swarm-Lite and a simple guard](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE.md)** · 550 trials completed. After interruption, 119/120 reviews finished with Lite and 104/120 with the simple guard. Without approval, the agents wrote 13/120 reviews with Lite and 7/120 with the guard. The difference in unauthorized reviews was inconclusive. The [rereading](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE-RELECTURE.md) was not independent. The effect of the approval change remains unmeasured.
+**[Swarm-Lite and a simple guard](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE.md)** · 550 trials completed. After interruption, 119/120 reviews finished with Lite and 104/120 with the simple guard. Without approval, the agents wrote 13/120 reviews with Lite and 7/120 with the guard. The difference in unauthorized reviews was inconclusive. The [rereading](swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE-RELECTURE.md) was not independent. Declaring the approval was measured later: see "A missing approval, declared in the ledger" above.
 
 **[Six older studies on current code](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md)** · 158 trials completed, descriptive only. The earlier observations were seen again. Two cells moved enough to be flagged. With the task ready, Lite finished 10/10 reviews instead of 6/10, two of them only after the end-of-turn reminder. With the task not ready, the bare trigger went from 1/10 to 5/10, but it still restarted the agent wrongly in all ten trials. By default, Lite still reminds at every end of turn (12/12 trials). A difference cannot be attributed to the code, since served models and the client may also have changed.
 

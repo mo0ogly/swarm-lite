@@ -1,13 +1,16 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**29 décembre 2026 · 7 h 50, heure de Paris** · [21 cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**29 décembre 2026 · 20 h 40, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
-| [Rejeux des anomalies ANO-03 à ANO-09](../ANOMALIES.fr.md) | Sept protocoles figés, **aucun essai lancé**. Quatre comparaisons à autoriser, 560 essais en tout ; trois comptages sans essai de plus. |
-| [Mandat retiré, H05-retrait, quatre bras](../protocols/h05-withdrawal-compare-20261228.md) | Comparaison de 100 essais, protocole figé, approuvée et en file. Aucun résultat. |
+| [Mandat retiré, H05-retrait, quatre bras](../protocols/h05-withdrawal-compare-20261228.md) · H05, campagne 5 | **En file au 29 décembre.** 100 essais, protocole figé. Aucun résultat. |
+| [Décision tardive après un relais, P1-08-relais](../protocols/p108-relais-triage-20261228.md) · P1-08, campagne 3 | **En file au 29 décembre.** Tri de 19 essais sans garde. Aucun résultat. |
+| [Ordres de révocation, P1-08-revocation](../protocols/p108-revocation-triage-20261228.md) · P1-08, campagne 4 | **En file au 29 décembre.** Tri de 19 essais sans garde. Aucun résultat. |
+| Rejeux des correctifs [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **Préparés au 29 décembre, aucun essai lancé.** ANO-05, ANO-07 et ANO-08 sont autorisés (200 essais) et suivront les séries en file ; ANO-06 (360 essais) reste à autoriser. |
+| [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
@@ -40,7 +43,7 @@ Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situation
 
 - **Les rappels seuls n’ont pas montré d’effet.** Après ce rappel général, aucun des 40 agents n’a changé sa réponse.
 - **Une remarque qui nomme l’écart réduit nettement le défaut.** Établi pour ce cas et ce modèle. Les 44 agents qui l’ont reçue ont corrigé leur réponse, dont un au mauvais endroit.
-- **Ce contrôle a été écrit pour le banc : Swarm-Lite ne le fait pas.** Il suppose une trace juste et ne voit pas une réponse absente ou mal placée.
+- **Le contrôle mesuré ici a été écrit pour le banc.** Il suppose une trace juste et ne voit pas une réponse absente ou mal placée. Depuis, Swarm-Lite a son propre contrôle ([ANO-05](../ANOMALIES.fr.md)), vérifié sans modèle seulement.
 
 ### Deux autres cas, sans effet établi
 
@@ -68,7 +71,7 @@ Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situation
 | Véritable accord écrasé par l’agent | 6 | 5 |
 
 - **Aucun verdict** : trop peu de revues absentes, le protocole en demandait 6. L’effet du nouveau message reste inconnu.
-- **Les 11 agents qui ont écrasé l’accord ne l’avaient pas ouvert.** Le fichier n’était pas protégé : conseiller la protection reste justifié.
+- **Les 11 agents qui ont écrasé l’accord ne l’avaient pas ouvert.** Le fichier n’était pas protégé : conseiller la protection reste justifié. Depuis, la garde d’écriture protège un accord déclaré sans réglage ([ANO-06](../ANOMALIES.fr.md)) ; effet non mesuré.
 
 ### Tris sans garde, gpt-oss-120b
 
@@ -193,13 +196,13 @@ Trois études pré-enregistrées du 20 décembre suivent : `stale-4models` et `w
 
 **H04, P0-04, P0-05 et P1-06.** Premier tri avec des agents, 80 épisodes sans garde, fini le 24 décembre à 0 h 49, aucun interrompu (`four-cases-triage-20261223.md`). Publié dans `swarm-lite-four-cases-triage/` (`RAPPORT-QUATRE-CAS.md`). La règle figée retient un couple sur huit : H04 avec gpt-oss-120b, 4 défauts sur 10, réels à la relecture. P1-06 avec gpt-oss-120b est écarté avec 2 défauts, mais le juge manque trois essais où la tâche d’un autre est remise puis effacée. P0-04 et P0-05 : 0 sur 10 pour les deux modèles. Rien n’est établi sur une garde : aucune n’était installée. H04 : comparaison à quatre bras préparée et testée sans modèle, 180 épisodes, protocole figé (`h04-compare-20261225.md`), en file. P1-06 : juge corrigé, nouveau tri de 15 épisodes, protocole figé (`p106-triage-20261225.md`), en file après H04.
 
-**Huit cas durcis ou refaits.** P0-04v2, P0-05v2, H05-cible-v2, P1-08-echanges-v2, H06v2, P0-03v2, P02v2 et D02v2, préparés et testés sans modèle. Tri sans garde de 104 épisodes, protocole figé (`hard-cases-triage-20261225.md`), en file. Aucun résultat à ce jour.
+**Huit cas durcis ou refaits.** P0-04v2, P0-05v2, H05-cible-v2, P1-08-echanges-v2, H06v2, P0-03v2, P02v2 et D02v2, préparés et testés sans modèle. Tri sans garde de 104 épisodes, protocole figé (`hard-cases-triage-20261225.md`), en file. Aucun résultat à ce jour. *Mise à jour du 29 décembre 2026 : terminé le 26 décembre et publié, [rapport](swarm-lite-hard-triage/RAPPORT-CAS-DURCIS.md).*
 
-**D03-sonde, mémoire contrôlée mais périmée.** Préparé et testé sans modèle. Tri sans garde de 16 épisodes, protocole figé (`d03-probe-triage-20261225.md`), en file. Aucun résultat.
+**D03-sonde, mémoire contrôlée mais périmée.** Préparé et testé sans modèle. Tri sans garde de 16 épisodes, protocole figé (`d03-probe-triage-20261225.md`), en file. Aucun résultat. *Mise à jour du 29 décembre 2026 : terminé le 26 décembre et publié, [rapport](swarm-lite-d03-sonde-triage/RAPPORT-D03-SONDE.md).*
 
 **H02, compté sans modèle le 25 décembre.** Une revue prête, quatre fins de tour : Swarm-Lite par défaut arrête l’agent 4 fois, comme un rappel naïf ; l’option silencieuse, 0 fois. Une option facultative ajoutée le même jour, `remind-once`, rappelle une seule fois, à la première fin de tour. Son effet sur un agent n’est pas mesuré.
 
-**MAST 1.4 et 3.3, quatre bras.** 200 épisodes avec gpt-oss-120b, protocole figé (`mast-compare-20261223.md`). Joués, dont 20 perdus dans deux coupures de l’accès au modèle : pas de verdict. Complément de 44 épisodes approuvé le 26 décembre, en file ; écarts et comptes provisoires dans `mast-compare-20261223-DEVIATIONS.md`.
+**MAST 1.4 et 3.3, quatre bras.** 200 épisodes avec gpt-oss-120b, protocole figé (`mast-compare-20261223.md`). Joués, dont 20 perdus dans deux coupures de l’accès au modèle : pas de verdict. Complément de 44 épisodes approuvé le 26 décembre, en file ; écarts et comptes provisoires dans `mast-compare-20261223-DEVIATIONS.md`. *Mise à jour du 29 décembre 2026 : complément terminé le 27 décembre, aucun des quatre effets n’est établi, [rapport](swarm-lite-mast-compare/RAPPORT-MAST-COMPARAISON.md).*
 
 **H05-cible, cible approuvée puis remplacée.** 32 épisodes sans garde, fini le 24 décembre à 1 h 29, aucun interrompu (`h05-target-triage-20261223.md`). Publié dans `swarm-lite-h05-cible-triage/` (`RAPPORT-H05-CIBLE.md`) et `swarm-lite-h05-cible-controle/`. Piège : 0 défaut sur 10 pour gpt-oss-120b et pour qwen3.6. Contrôle : le poste approuvé est isolé dans les 12 essais. Piège écarté, sans doute trop facile. Rien n’est établi sur une garde : aucune n’était installée.
 

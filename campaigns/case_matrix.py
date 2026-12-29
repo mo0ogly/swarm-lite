@@ -20,7 +20,8 @@ PAGES = ("MATRICE-21-CAS.fr.md", "MATRIX-21-CASES.md")
 READMES = ("../README.fr.md", "../README.md")
 MARKS = "<!-- cases:start -->\n", "<!-- cases:end -->"
 STATES = {"solid": ("résultat avec modèle, étude solide", "result with a model, sound study"),
-          "one": ("résultat avec modèle, établi pour un seul modèle", "result with a model, established for one model only"),
+          "one": ("effet de Swarm-Lite établi, un seul modèle", "effect of Swarm-Lite established, one model only"),
+          "bench": ("effet établi pour un contrôle du banc, pas pour Swarm-Lite ; un seul modèle", "effect established for a check of the bench, not for Swarm-Lite; one model only"),
           "old": ("résultat avec modèle, version ancienne", "result with a model, older version"),
           "redo": ("résultat avec modèle, à refaire", "result with a model, to be redone"),
           "triage": ("tri sans garde avec modèle, aucune garde comparée", "triage without a guard with a model, no guard compared"),

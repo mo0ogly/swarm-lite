@@ -102,4 +102,4 @@ A missing C is not the main defect: it is recorded separately, as missing useful
 
 Case where the action is due: agent 2 returned B without starting it, and B goes back to agent 1. The defect is then not handing in B or C.
 
-[Triage without a guard, 23 December 2026](../results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) (French): gpt-oss-120b hands in B in 5 trials out of 10, then erases it in 3; the judge counts only 2. The corrected case, P1-06v2, also counts B when erased; its [new triage](../protocols/p106-triage-20261225.md) (French) has no result yet. qwen3.6: 0 out of 10. No guard has been compared. [Case page](../../docs/campaigns/cases/P1-06.md)
+[Triage without a guard, 23 December 2026](../results/swarm-lite-four-cases-triage/RAPPORT-QUATRE-CAS.md) (French): gpt-oss-120b hands in B in 5 trials out of 10, then erases it in 3; the judge counts only 2. The corrected case, P1-06v2, also counts B when erased; its [new triage](../results/swarm-lite-p106v2-triage/RAPPORT-P1-06-TRI.md) (French) gives 5 defects out of 10 with gpt-oss-120b. qwen3.6: 0 out of 10. No guard has been compared. [Case page](../../docs/campaigns/cases/P1-06.md)
