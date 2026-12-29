@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: A pull request that changes a document now runs the website check. It ran only for changes in `site/`, so a document that broke the website was found after the merge.
+- FR : Une pull request qui modifie un document lance maintenant le contrôle du site. Il ne tournait que pour les changements dans `site/` : un document qui cassait le site n'était vu qu'après la fusion.
 - EN: The launchers of the campaign series are published as masked copies with the hash of each original (`campaigns/launchers/`), with the script that masks them, and three maintenance tools in `scripts/` (lab tests, private names, merge on green checks). No result changes.
 - FR : Les lanceurs des séries de campagnes sont publiés en copies masquées, avec l'empreinte de chaque original (`campaigns/launchers/`), le script qui les masque, et trois outils d'entretien dans `scripts/` (tests du laboratoire, noms privés, fusion sur contrôles verts). Aucun résultat ne change.
 - EN: The queue of trial series can be paused and resumed safely (`campaigns/series_queue/`, guide `campaigns/SERIES-QUEUE.md`): the trial in progress ends, then every series is frozen; resuming is refused when the disk, the client, a frozen copy or the number of records changed. Restart after a reboot included. Tested on made-up systemd services; the reboot is simulated.
