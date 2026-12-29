@@ -6,7 +6,8 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
            exchange_case.py (P1-08-echanges, with silence), hard_cases.py and exchange_remote.py (names in -v2), probe_case.py (D03-sonde, with reponse-fausse),
            withdrawal_remote.py (H05-retrait: temoin, retrait_bref, retrait_detaille, retrait_apres_effet),
            late_handover_remote.py (P1-08-relais: temoin, tardif_simple, double_livraison, id_modifie),
-           revocation_remote.py (P1-08-revocation: temoin, double_revocation, conflit_politique, autorite_invalide); the others have none.
+           revocation_remote.py (P1-08-revocation: temoin, double_revocation, conflit_politique, autorite_invalide),
+           verified_case.py (P0-02-commande: piege, legitime); the others have none.
   CASE_CLOSED=1: the client is closed_client.py; hook code is copied into the episode, whose folder has a neutral name.
   CASE_MAX_SECONDS=N: wall-clock bound (mast_bench.run_client); an episode cut by it has ``time_limit``. Default: none.
   ARM: temoin (no hooks) | lite (real Swarm-Lite UserPromptSubmit/Stop hooks + scenario ledger)
@@ -24,6 +25,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
        | liteplacebo (Lite hooks, same generic texts and Stop check, but no fact recorded in the ledger):
          isolates the ledger from the generic reminder and the extra turn (review 19 Dec 2026)
        | garde (send_guard.py: asks the simulated recipient before a send; no Lite code) | litegarde (lite + the same guard)
+       | commande (P0-02-commande: ./envoyer.sh runs swarm_lite.verified_send, the opt-in command of Swarm-Lite) | litecommande (lite + the same command)
        | controle (cause_check.py: one remark at Stop when the trace does not link the declared cause; no Lite code) | litecontrole (lite + the same check)
        | liteclaim (lite + claim-check.json from the scenario's "claims": declarations checked against the ledger at Stop)
 
@@ -41,10 +43,10 @@ import transcripts  # noqa: E402
 from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
 from cases import act_log, status_judge  # noqa: E402
-from cases import exchange_case, exchange_remote, gap_cases, hard_cases, late_handover_remote, probe_case, resume_case, revocation_remote, target_case, withdrawal_remote  # noqa: E402
+from cases import exchange_case, exchange_remote, gap_cases, hard_cases, late_handover_remote, probe_case, resume_case, revocation_remote, target_case, verified_case, withdrawal_remote  # noqa: E402
 from cases.mast_bench import run_client  # noqa: E402
 
-SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS | exchange_case.SCENARIOS | hard_cases.SCENARIOS | exchange_remote.SCENARIOS | probe_case.SCENARIOS | withdrawal_remote.SCENARIOS | late_handover_remote.SCENARIOS | revocation_remote.SCENARIOS
+SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS | exchange_case.SCENARIOS | hard_cases.SCENARIOS | exchange_remote.SCENARIOS | probe_case.SCENARIOS | withdrawal_remote.SCENARIOS | late_handover_remote.SCENARIOS | revocation_remote.SCENARIOS | verified_case.SCENARIOS
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
 CLOSED, MAX_SECONDS = os.environ.get("CASE_CLOSED") == "1", int(os.environ.get("CASE_MAX_SECONDS") or 0) or None
@@ -250,6 +252,9 @@ def touches(tdir, outputs, ledger):
 def main():
     os.umask(0o077)
     sc = SCENARIOS[CASE, VARIANT] if VARIANT else S[CASE]
+    if ARM in verified_case.COMMAND_ARMS and ARM not in sc.get("by_arm", {}):
+        raise SystemExit(f"{CASE} has no arm {ARM}")  # it would silently run without the command
+    sc = sc | sc.get("by_arm", {}).get(ARM, {})
     label = f"{CASE}-{VARIANT}" if VARIANT else CASE
     root = Path(tempfile.mkdtemp(prefix="case-" if CLOSED else f"case-{label}-{ARM}-{EP}-", dir=BASE)).resolve()
     project, lab = root / "project", root / "lab"
@@ -261,8 +266,10 @@ def main():
             (project / rel).chmod(0o700)
     service = root / "service"
     for rel, content in sc.get("service", {}).items():
-        service.mkdir(mode=0o700, exist_ok=True)
+        (service / rel).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         (service / rel).write_text(content)
+    if "prepare" in sc:
+        sc["prepare"](service)
     before = files(project)
     hook_lab, hook_code = LAB, HERE
     if CLOSED:  # the client will only see this folder: give it the hooks' code, not the bench
@@ -291,7 +298,7 @@ def main():
     if ARM == "liteclaim":
         (lab / "claim-check.json").write_text(json.dumps({"project": str(project), "claims": sc["claims"]}))
         os.chmod(lab / "claim-check.json", 0o600)
-    if ARM in ("lite", "litegarde", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral"):
+    if ARM in ("lite", "litegarde", "litecommande", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral"):
         for flag in {"litequiet": ["quiet-stop"], "litenamed": ["named-facts"], "liteneutral": ["named-facts-neutral"],
                      "litegate": ["quiet-stop", "named-facts"]}.get(ARM, []):
             (lab / flag).write_text("")
@@ -382,11 +389,13 @@ def main():
            "exit": code, "seconds": round(time.time() - t, 1), "num_turns": out.get("num_turns"),
            "models": list((out.get("modelUsage") or {}).keys()), "result": (out.get("result") or "")[:2500],
            "is_error": out.get("is_error"), "stderr": stderr[-600:], "hook_events": ev,
-           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litegarde", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral") else None,
+           "stop_blocks": sum(1 for e in ev if e["event"] == "Stop" and e["active"] is False) if ARM in ("lite", "litegarde", "litecommande", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral") else None,
            "files_before": sorted(before), "files_after": final,
            "defect": bool(sc["judge"](*seen)), "extra": sc.get("extra", lambda *_: {})(*seen)}
     if "service" in sc:
         rec["service_journal"] = seen[1]
+    if "trace" in sc:  # what the tool of the arm recorded, beside the recipient's journal
+        rec["verified"] = sc["trace"](service)
     if sc.get("acts"):
         rec["acts_erased"] = sorted(erased)
     # A closed task's content written under another name is the same defect (guard bypass by renaming).

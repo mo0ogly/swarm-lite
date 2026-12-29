@@ -7,6 +7,7 @@
 | Étude | État et prochaine étape |
 |---|---|
 | [Mandat retiré, H05-retrait, quatre bras](../protocols/h05-withdrawal-compare-20261228.md) | Comparaison de 100 essais, protocole figé, approuvée et en file. Aucun résultat. |
+| [Envoi vérifié après une coupure](../protocols/verified-send-replay-20261229.md) | Comparaison de 120 essais préparée, protocole figé. Non lancée, accord à demander. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
