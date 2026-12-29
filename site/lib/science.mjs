@@ -10,6 +10,7 @@ import { wilson } from './charts.mjs'
 import { ARMS } from './content.mjs'
 import { REPO, linker, read } from './docs.mjs'
 import { escapeHtml as e, inline, render } from './markdown.mjs'
+import { audit, verdict } from './status.mjs'
 
 const L = (t, fr, en) => (t.lang === 'fr' ? fr : en)
 const VALUE = 'swarm-lite-lite-vs-guard' // published folder of the comparison with a simple guard
@@ -150,8 +151,8 @@ const armName = (t, a) => ARMS[a]?.[t.lang === 'fr' ? 0 : 1] ?? a
 /** Forest figure: one row per model, point and 95 % interval of the difference on a −100 to +100 point axis. */
 function forest(t, list) {
   const at = (x) => `${(((x + 1) / 2) * 100).toFixed(1)}%`
-  const words = { yes: L(t, 'établi', 'established'), open: L(t, 'non établi', 'not established'), no: L(t, 'contraire', 'opposite'), same: L(t, 'équivalent à ±0,20', 'equivalent within ±0.20') }
-  return `<div class="table-wrap" tabindex="0"><table class="forest"><thead><tr><th scope="col">${L(t, 'Modèle', 'Model')}</th><th scope="col">${L(t, 'Témoin', 'Control')}</th><th scope="col">${L(t, 'Testé', 'Tested')}</th><th scope="col"><span class="axis"><span>−1</span><span>0</span><span>+1</span></span></th><th scope="col">${L(t, 'Écart [IC 95 %]', 'Difference [95% CI]')}</th><th scope="col">${L(t, 'Lecture', 'Reading')}</th></tr></thead><tbody>${list.map((c) => `<tr><th scope="row">${e(c.model)}</th><td>${c.control.ok}/${c.control.n}</td><td>${c.treatment.ok}/${c.treatment.n}</td><td><span class="effect v-${c.verdict}" aria-hidden="true"><i style="left:${at(c.low)};width:${(((c.high - c.low) / 2) * 100).toFixed(1)}%"></i><b style="left:${at(c.diff)}"></b></span></td><td class="num">${numberText(t, c.diff)} [${numberText(t, c.low)} ; ${numberText(t, c.high)}]</td><td>${words[c.verdict]}${c.holm === null ? '' : `<small>${holmText(t, c.holm)}</small>`}</td></tr>`).join('')}</tbody></table></div>`
+  const read = { yes: 'gain', open: 'open', no: 'harm', same: 'same' }
+  return `<div class="table-wrap" tabindex="0"><table class="forest"><thead><tr><th scope="col">${L(t, 'Modèle', 'Model')}</th><th scope="col">${L(t, 'Témoin', 'Control')}</th><th scope="col">${L(t, 'Testé', 'Tested')}</th><th scope="col"><span class="axis"><span>−1</span><span>0</span><span>+1</span></span></th><th scope="col">${L(t, 'Écart [IC 95 %]', 'Difference [95% CI]')}</th><th scope="col">${L(t, 'Lecture', 'Reading')}</th></tr></thead><tbody>${list.map((c) => `<tr><th scope="row">${e(c.model)}</th><td>${c.control.ok}/${c.control.n}</td><td>${c.treatment.ok}/${c.treatment.n}</td><td><span class="effect v-${c.verdict}" aria-hidden="true"><i style="left:${at(c.low)};width:${(((c.high - c.low) / 2) * 100).toFixed(1)}%"></i><b style="left:${at(c.diff)}"></b></span></td><td class="num">${numberText(t, c.diff)} [${numberText(t, c.low)} ; ${numberText(t, c.high)}]</td><td>${verdict(t, read[c.verdict])}${c.holm === null ? '' : `<small>${holmText(t, c.holm)}</small>`}</td></tr>`).join('')}</tbody></table></div>`
 }
 
 /** Contrasts grouped by report and identifier, in report order. */
@@ -166,12 +167,11 @@ export function groups(data, list) {
 }
 
 const RANK = ['ok', 'old', 'unrated', 'redo', 'obsolete']
-const badge = (t, c) => `<span class="badge c-${c}">${e(t.classes[c])}</span>`
 
 function block(t, g, up) {
   const title = g.name ? inline(g.name) : inline(g.study.question)
   const what = g.arms ? `${e(armName(t, g.arms[0]))} → ${e(armName(t, g.arms[1]))} (${e(g.campaign.replace(/ -$/, ''))})` : ''
-  return `<section class="hyp" id="${e(`${g.folder.replace('swarm-lite-', '')}-${g.id}`)}"><h3><code>${e(g.id)}</code> <span${t.lang === 'fr' ? '' : ' lang="fr"'}>${title}</span></h3><p class="meta">${badge(t, g.study.class)} <span><a href="${up}${t.lang}/campaigns/${g.study.id}/">${L(t, 'Étude', 'Study')} ${e(g.study.id)}</a></span>${what ? ` <span>${what}</span>` : ''} <span><a href="${up}${t.lang}/docs/campaigns/results/${g.folder}/${g.report.replace('.md', '')}/">${L(t, 'rapport figé', 'frozen report')}</a></span></p>${forest(t, g.list)}</section>`
+  return `<section class="hyp" id="${e(`${g.folder.replace('swarm-lite-', '')}-${g.id}`)}"><h3><code>${e(g.id)}</code> <span${t.lang === 'fr' ? '' : ' lang="fr"'}>${title}</span></h3><p class="meta">${audit(t, g.study.class)} <span><a href="${up}${t.lang}/campaigns/${g.study.id}/">${L(t, 'Étude', 'Study')} ${e(g.study.id)}</a></span>${what ? ` <span>${what}</span>` : ''} <span><a href="${up}${t.lang}/docs/campaigns/results/${g.folder}/${g.report.replace('.md', '')}/">${L(t, 'rapport figé', 'frozen report')}</a></span></p>${forest(t, g.list)}</section>`
 }
 
 const byClass = (gs) => [...gs].sort((a, b) => RANK.indexOf(a.study.class) - RANK.indexOf(b.study.class))
@@ -183,7 +183,7 @@ export function hypotheses(t, data, up) {
   const doc = (p, fr, en) => `<a href="${up}${t.lang}/docs/campaigns/results/${p}/">${L(t, fr, en)}</a>`
   const body = `<h1>${L(t, 'Hypothèses et verdicts', 'Hypotheses and verdicts')}</h1>${tabs(t, up, 'science/hypotheses/')}
 <p class="lead">${L(t, 'Les comparaisons annoncées avant l’essai, lues dans les rapports figés. À droite du zéro, l’équipement testé fait mieux que son comparateur.', 'The comparisons announced before the trial, read from the frozen reports. Right of zero, the tested setup does better than its comparator.')}</p>
-<p>${L(t, 'Un écart est « établi » quand le rapport le dit, après correction de Holm sur sa famille de tests. « Non établi » ne veut pas dire « sans effet » : l’effectif est souvent trop petit. L’étiquette de couleur donne l’avis de l’audit, qui peut contredire un écart établi : consigne ambiguë, juge en défaut ou texte remplacé.', 'A difference is “established” when the report says so, after the Holm correction over its family of tests. “Not established” does not mean “no effect”: the sample is often too small. The coloured label gives the opinion of the audit, which can contradict an established difference: ambiguous instruction, faulty judge or replaced text.')}</p>
+<p>${L(t, 'Un écart est « établi » quand le rapport le dit, après correction de Holm sur sa famille de tests. « Non établi » ne veut pas dire « sans effet » : l’effectif est souvent trop petit. La mention « audit » donne l’avis de l’audit, qui peut contredire un écart établi : consigne ambiguë, juge en défaut ou texte remplacé.', 'A difference is “established” when the report says so, after the Holm correction over its family of tests. “Not established” does not mean “no effect”: the sample is often too small. The word “audit” gives the opinion of the audit, which can contradict an established difference: ambiguous instruction, faulty judge or replaced text.')}</p>
 ${t.lang === 'en' ? '<p class="note">Questions are quoted from the reports, written in French.</p>' : ''}
 <h2>${L(t, 'Effets testés', 'Tested effects')}</h2>${tested.map((g) => block(t, g, up)).join('')}
 <h2>${L(t, 'Swarm-Lite apporte-t-il plus qu’une garde simple ?', 'Does Swarm-Lite add more than a simple guard?')}</h2>

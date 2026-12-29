@@ -9,6 +9,7 @@ import { tally, wilson } from '../lib/charts.mjs'
 import { linker } from '../lib/docs.mjs'
 import { render } from '../lib/markdown.mjs'
 import { ARMS, T } from '../lib/content.mjs'
+import { STATES, VERDICTS, state, verdict } from '../lib/status.mjs'
 import { auditedVariant, caseMarks, keepTogether, variantName } from '../lib/pages.mjs'
 
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
@@ -95,12 +96,33 @@ test('every arm and variant of a published trial has a plain name in both langua
 })
 
 test('the comparison strip and the list of the cases give the same state', () => {
-  const badge = (html, id) => new RegExp(`cases/${id}/">.*?<span class="badge [^>]*>([^<]*)`).exec(html)[1]
+  const badge = (html, id) => new RegExp(`cases/${id}/">.*?(<span class="now">.*?</small>)`).exec(html)[1]
   for (const lang of ['fr', 'en']) {
     const [strip, list] = ['campaigns', 'cases'].map((p) => dist(`${lang}/${p}/index.html`))
     const atlas = strip.slice(strip.indexOf('class="atlas"'), strip.indexOf('id="studies"'))
     const ids = JSON.parse(dist('data/studies.json')).cases.map((c) => c.id)
     for (const id of ids) assert.equal(badge(atlas, id), badge(list, id), `${lang} ${id}`)
+  }
+})
+
+test('verdicts and states are readable without colour, and hold 4.5:1 in both themes', () => {
+  const icon = (html) => /<svg.*<\/svg>/.exec(html)[0]
+  for (const t of Object.values(T)) {
+    for (const html of [...VERDICTS.map((k) => verdict(t, k)), ...STATES.map((k) => state(t, k))]) assert.match(html, /<svg [^>]*aria-hidden="true".*<span>[^<]{5,}<\/span>/)
+    assert.equal(new Set(VERDICTS.map((k) => icon(verdict(t, k)))).size, 4)
+    assert.equal(new Set(STATES.map((k) => icon(state(t, k)))).size, 5)
+  }
+  assert.throws(() => verdict(T.fr, 'corrected'))
+  assert.throws(() => state(T.fr, 'done'))
+  const css = readFileSync(path.join(SITE, 'assets/style.css'), 'utf8')
+  const tokens = [...css.matchAll(/color-scheme: (?:light|dark);([^}]*)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/(--[\w-]+): (#[0-9a-f]+)/g)].map((x) => [x[1], x[2].length === 4 ? x[2].replace(/[0-9a-f]/g, '$&$&') : x[2]])))
+  assert.equal(tokens.length, 3)
+  assert.deepEqual(tokens[1], tokens[2], 'the two dark blocks differ')
+  const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0)
+  const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+  for (const c of tokens) {
+    for (const k of VERDICTS) assert.ok(contrast(c[`--v-${k}`], c[`--v-${k}-bg`]) >= 4.5, k)
+    for (const on of ['--page', '--raised', '--sunk']) for (const k of [...STATES.map((s) => `--st-${s}`), '--ink', '--soft', '--link']) assert.ok(contrast(c[k], c[on]) >= 4.5, `${k} ${on}`)
   }
 })
 

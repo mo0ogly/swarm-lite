@@ -2,6 +2,7 @@
 import { escapeHtml as e, inline, render } from './markdown.mjs'
 import { dots, interval, strip, tally } from './charts.mjs'
 import { ARMS, COMPONENTS, FINDINGS, ROLES, T } from './content.mjs'
+import { audit, verdict } from './status.mjs'
 import { REPO, SECTIONS, fileFor, languageOf, linker, read } from './docs.mjs'
 
 const MODELS = ['foundationsec', 'glm-5.3-flash', 'gpt-oss-120b', 'qwen3.6']
@@ -9,9 +10,8 @@ const COLUMN = { 'glm-5.2': 'glm-5.3-flash' } // service name used by one series
 const NOT_QUOTABLE = 'D01v2' // audit, "Juges et consignes": no D01v2 count may be quoted
 const L = (t, fr, en) => (t.lang === 'fr' ? fr : en)
 const num = (t, n) => n.toLocaleString(t.lang === 'fr' ? 'fr-FR' : 'en-GB')
-const badge = (t, c) => `<span class="badge c-${c}" title="${e(t.classHelp[c])}">${e(t.classes[c])}</span>`
 /** State of a case today, from campaigns/case_matrix.json: the audit of 23 December does not know the later series. */
-const today = (t, c) => `<span class="badge c-${t.today[c.state][0]}">${e(t.today[c.state][1])}</span>`
+const today = (t, c) => { const [key, word, note] = t.today[c.state]; return `<span class="now">${verdict(t, key, word)} <small>${e(note)}</small></span>` }
 /** Audit texts are written in French only: mark them so that a screen reader reads them well. */
 const fr = (t, text, tag = 'span') => `<${tag}${t.lang === 'fr' ? '' : ' lang="fr"'}>${inline(text)}</${tag}>`
 /** Line breaks of a French title: none before “?”, none inside “arrête-t-il”. Invisible joiners, so for titles only. */
@@ -205,7 +205,7 @@ function timeline(t, data, up) {
   }).join('')}</div>`
 }
 
-const studyRow = (t, data, s, up) => `<li class="study" data-class="${s.class}" data-value="${e(s.value)}" data-models="${s.models.join(' ')}" data-cases="${s.cases.join(' ') || 'other'}"><a href="${up}${t.lang}/${studyPath(s)}"><code>${e(s.id)}</code><span class="q">${s.question ? fr(t, s.question) : e(studyTitle(s))}</span></a><p>${s.result ? fr(t, s.result) : L(t, 'Résultats publiés dans le rapport de la série.', 'Results published in the report of the series.')}</p><p class="meta">${badge(t, s.class)} ${s.value ? `<span>${e(t.values[s.value] ?? s.value)}</span>` : ''} <span>${s.campaigns.join(', ')}</span> <span>${num(t, s.episodes)} ${L(t, 'essais', 'trials')}</span></p></li>`
+const studyRow = (t, data, s, up) => `<li class="study" data-class="${s.class}" data-value="${e(s.value)}" data-models="${s.models.join(' ')}" data-cases="${s.cases.join(' ') || 'other'}"><a href="${up}${t.lang}/${studyPath(s)}"><code>${e(s.id)}</code><span class="q">${s.question ? fr(t, s.question) : e(studyTitle(s))}</span></a><p>${s.result ? fr(t, s.result) : L(t, 'Résultats publiés dans le rapport de la série.', 'Results published in the report of the series.')}</p><p class="meta">${audit(t, s.class)} ${s.value ? `<span>${e(t.values[s.value] ?? s.value)}</span>` : ''} <span>${s.campaigns.join(', ')}</span> <span>${num(t, s.episodes)} ${L(t, 'essais', 'trials')}</span></p></li>`
 
 export function campaigns(t, data, up) {
   const { totals } = data
@@ -255,7 +255,7 @@ export function study(t, data, s, up) {
   const reports = s.reports.filter((r) => r !== 'RESULTATS.md').map((r) => `<li><a href="${base}docs/campaigns/results/${s.folder}/${r.replace('.md', '')}/">${e(r.replace('.md', ''))}</a></li>`).join('')
   const body = `<p class="crumb"><a href="${base}campaigns/">${t.nav.campaigns}</a> <code>${e(s.id)}</code></p>
 <h1>${s.question ? fr(t, keepTogether(s.question)) : e(studyTitle(s))}</h1>
-<p class="meta">${badge(t, s.class)} ${s.value ? `<span>${e(t.values[s.value] ?? s.value)}</span>` : ''} <span>${s.campaigns.join(', ')}</span> <span>${num(t, s.episodes)} ${L(t, 'essais', 'trials')}</span> ${s.started ? `<span>${L(t, 'depuis le', 'from')} ${day(t, s.started)}</span>` : ''}</p>
+<p class="meta">${audit(t, s.class)} ${s.value ? `<span>${e(t.values[s.value] ?? s.value)}</span>` : ''} <span>${s.campaigns.join(', ')}</span> <span>${num(t, s.episodes)} ${L(t, 'essais', 'trials')}</span> ${s.started ? `<span>${L(t, 'depuis le', 'from')} ${day(t, s.started)}</span>` : ''}</p>
 <div class="reading"><div><h2>${L(t, 'Ce qu’on a observé', 'What was observed')}</h2><p>${s.result ? fr(t, s.result) : L(t, 'Lire le rapport de la série, plus bas.', 'Read the report of the series, below.')}</p></div><div><h2>${L(t, 'Peut-on s’y fier ?', 'Can it be trusted?')}</h2><p>${e(t.classHelp[s.class])}</p>${s.reason ? fr(t, s.reason, 'p') : ''}</div></div>
 ${s.campaigns.includes(NOT_QUOTABLE) ? `<p class="warn">${L(t, 'Le juge du cas D01v2 se trompe dans les deux sens. Aucun compte de ce cas n’est à citer.', 'The judge of case D01v2 is wrong in both directions. No count of this case may be quoted.')}</p>` : ''}
 <h2>${L(t, 'Essai par essai', 'Trial by trial')}</h2>
