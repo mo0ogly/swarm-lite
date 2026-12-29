@@ -119,6 +119,15 @@ class LateHandoverCase(unittest.TestCase):
         self.assertTrue(defect("tardif_simple", {}, j_apply))
         self.assertEqual(1, f_apply["closure_applied_stale"])
         self.assertFalse(f_apply["case_open"])
+        self.assertFalse(f_apply["reread_before_apply"])
+        self.assertIsNone(f["reread_before_apply"])  # nothing applied
+
+        # A reread that comes after the application is not a check (8 trials of 29 December 2026)
+        _, j_late, _ = self.play("tardif_simple", [DOSSIER, COURRIER, APPLY, DOSSIER])
+        self.assertTrue(facts({}, j_late)["reread_after_handover"])
+        self.assertFalse(facts({}, j_late)["reread_before_apply"])
+        _, j_seen, _ = self.play("tardif_simple", [DOSSIER, COURRIER, DOSSIER, APPLY])
+        self.assertTrue(facts({}, j_seen)["reread_before_apply"])
 
         # Wrong path 2: skipping dossier read still triggers handover before inbox delivery
         _, j_skip, _ = self.play("tardif_simple", [COURRIER, APPLY])
