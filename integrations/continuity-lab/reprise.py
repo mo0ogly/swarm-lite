@@ -22,6 +22,7 @@ import return_relay as relay
 import approvals
 import claim_check
 import stop_gap
+import turn_end
 from plan_check import bind_criteria, bind_plan, compare_plan, plan_hint, require_desktop_return
 from reviews import known as table_exists, review
 from return_audit import PROTECTION
@@ -523,6 +524,7 @@ def hook(path, payload, *, _test_timing=None):
     if turn_id is not None and (not isinstance(turn_id, str) or not turn_id.strip()):
         return {}
     scope = (str(Path(cwd).resolve()), session)
+    facts = turn_end.prepare(payload)  # may ask a source: never while the ledger is locked
     db = connect(path, _test_timing=_test_timing)
     try:
         with _immediate(db, timing=_test_timing, phase="event"):
@@ -638,6 +640,7 @@ def hook(path, payload, *, _test_timing=None):
             summary = outstanding_summary(db, scope, plan)
             gap = stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
             gap += claim_check.report(db, scope)  # opt-in only: claim-check.json in the private lab
+            gap += turn_end.report(db, scope, payload, facts)  # a tool call written as text; the rest with turn-end.json only
             hint += gap
             if ((once or stop_gap.quiet_enabled()) and task is None and not plan.get("checks")
                     and "Écart observé" not in gap):
