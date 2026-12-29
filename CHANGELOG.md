@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Declared state of the campaigns on 29 December: the replays of ANO-05, ANO-07, ANO-08 and of ANO-01 with ANO-26 are queued (320 trials), the triage P1-08-relais is running. No result yet. ANO-06 stays prepared, not authorised.
+- FR : État déclaré des campagnes au 29 décembre : les rejeux d'ANO-05, ANO-07, ANO-08 et celui d'ANO-01 avec ANO-26 sont en file (320 essais), le tri P1-08-relais est en cours. Aucun résultat à ce jour. ANO-06 reste préparé, non autorisé.
 - EN: Frozen protocol for the replay of ANO-01 and ANO-26, 120 trials, not launched (`campaigns/protocols/ano-01-26-replay-20261229.md`, French). New bench arm `litenomme`; analysis `campaigns/withdrawn_replay.py`, with a rule written in advance for a false report and a blind rereading. A cut series with this arm can be resumed (`campaigns/series_queue/continue-run.sh`).
 - FR : Protocole figé du rejeu d'ANO-01 et ANO-26, 120 essais, non lancé (`campaigns/protocols/ano-01-26-replay-20261229.md`). Nouveau bras du banc `litenomme` ; analyse `campaigns/withdrawn_replay.py`, avec une règle écrite d'avance pour les bilans faux et une relecture à l'aveugle. Une série coupée avec ce bras peut reprendre (`campaigns/series_queue/continue-run.sh`).
 - EN: The campaign tests run on GitHub in three separate jobs (`scripts/campaign_tests.py`). In one job they had reached the ten-minute bound. Every test file still runs once.

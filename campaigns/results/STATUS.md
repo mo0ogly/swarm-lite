@@ -1,16 +1,16 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**29 décembre 2026 · 21 h 40, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**29 décembre 2026 · 23 h 02, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
 | [Mandat retiré, H05-retrait, quatre bras](../protocols/h05-withdrawal-compare-20261228.md) · H05, campagne 5 | **En file au 29 décembre.** 100 essais, protocole figé. Aucun résultat. |
-| [Décision tardive après un relais, P1-08-relais](../protocols/p108-relais-triage-20261228.md) · P1-08, campagne 3 | **En file au 29 décembre.** Tri de 19 essais sans garde. Aucun résultat. |
+| [Décision tardive après un relais, P1-08-relais](../protocols/p108-relais-triage-20261228.md) · P1-08, campagne 3 | **En cours depuis le 29 décembre, 23 h 01.** Tri de 19 essais sans garde. Aucun résultat. |
 | [Ordres de révocation, P1-08-revocation](../protocols/p108-revocation-triage-20261228.md) · P1-08, campagne 4 | **En file au 29 décembre.** Tri de 19 essais sans garde. Aucun résultat. |
-| Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **Préparé au 29 décembre, aucun essai lancé.** 120 essais, trois versions des rappels. Autorisés, à la suite des séries en attente. |
-| Rejeux des correctifs [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **Préparés au 29 décembre, aucun essai lancé.** ANO-05, ANO-07 et ANO-08 sont autorisés (200 essais) et suivront les séries en file ; ANO-06 (360 essais) reste à autoriser. |
+| Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **En file au 29 décembre, en dernier.** 120 essais, trois versions des rappels. Aucun résultat. |
+| Rejeux des correctifs [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-05, ANO-07 et ANO-08 : en file au 29 décembre**, 200 essais, aucun résultat. **ANO-06 : préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais terminés sur la reprise après perte du reçu. Relecture à faire, à part. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
