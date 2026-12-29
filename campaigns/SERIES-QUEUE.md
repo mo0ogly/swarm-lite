@@ -70,3 +70,11 @@ LQ_TEST_DIR=FOLDER python3 -B campaigns/test_pause_queue.py
 ```
 
 **Limits.** The reboot is simulated. Freezing P0-02 V3 is verified on a made-up series. The check counts records, it does not read them again. A trial cut by a sudden stop, without a pause, starts from zero.
+
+## Launchers and tools
+
+- [`launchers/`](launchers/INDEX.md): the 42 scripts that queued the series, with their frozen commit, seeds and checks before the start, and the client wrappers. They are **masked copies**: paths, disk, model service and private quotes are replaced. They are for reading and adapting, they do not run as they are. The index gives the hash of each private original.
+- [`publish_launchers.py`](publish_launchers.py): makes these copies again; refuses everything when something private is left or a script is no longer valid.
+- [`../scripts/lab_tests.py`](../scripts/lab_tests.py): runs every lab test, five modules at a time.
+- [`../scripts/private_names.py`](../scripts/private_names.py): refuses a staged commit that contains a private name.
+- [`../scripts/merge_when_green.sh`](../scripts/merge_when_green.sh): merges a pull request once its checks are green.
