@@ -39,6 +39,9 @@ export function state(t, key, date = '') {
   return `<span class="state st-${key}" title="${e(t.progressHelp[key])}">${ICONS[key]}<span>${e(t.progress[key])}${date ? ` · ${e(date)}` : ''}</span></span>`
 }
 
+/** How a defect is known, as a word with its meaning. */
+export const evidence = (t, key) => `<span title="${e(t.evidenceHelp[key])}">${e(t.evidence[key])}</span>`
+
 /** Opinion of the audit, in plain text. */
 export const audit = (t, key) => `<span class="audit" title="${e(t.classHelp[key])}">${key === 'unrated' ? e(t.classes.unrated) : `${e(t.auditOf)} ${e(t.classes[key].toLowerCase())}`}</span>`
 

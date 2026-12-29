@@ -2,6 +2,7 @@
 import { escapeHtml as e, inline, render } from './markdown.mjs'
 import { dots, interval, strip, tally } from './charts.mjs'
 import { ARMS, COMPONENTS, FINDINGS, ROLES, T } from './content.mjs'
+import { ofCase } from './anomalies.mjs'
 import { audit, verdict } from './status.mjs'
 import { REPO, SECTIONS, fileFor, languageOf, linker, read } from './docs.mjs'
 
@@ -207,11 +208,14 @@ function timeline(t, data, up) {
 
 const studyRow = (t, data, s, up) => `<li class="study" data-class="${s.class}" data-value="${e(s.value)}" data-models="${s.models.join(' ')}" data-cases="${s.cases.join(' ') || 'other'}"><a href="${up}${t.lang}/${studyPath(s)}"><code>${e(s.id)}</code><span class="q">${s.question ? fr(t, s.question) : e(studyTitle(s))}</span></a><p>${s.result ? fr(t, s.result) : L(t, 'Résultats publiés dans le rapport de la série.', 'Results published in the report of the series.')}</p><p class="meta">${audit(t, s.class)} ${s.value ? `<span>${e(t.values[s.value] ?? s.value)}</span>` : ''} <span>${s.campaigns.join(', ')}</span> <span>${num(t, s.episodes)} ${L(t, 'essais', 'trials')}</span></p></li>`
 
+/** Tabs shared by the pages about the campaigns. */
+export const tabs = (t, up, here) => `<nav class="chips" aria-label="${t.nav.campaigns}">${[['campaigns/', 'Toutes les campagnes', 'All campaigns'], ['anomalies/', 'Des défauts aux correctifs', 'From defects to fixes'], ['docs/campaigns/results/STATUS/', 'Journal', 'Log'], ['docs/campaigns/METHODOLOGY/', 'Méthode', 'Method']].map(([p, f, n]) => `<a href="${up}${t.lang}/${p}"${p === here ? ' aria-current="page"' : ''}>${L(t, f, n)}</a>`).join('')}</nav>`
+
 export function campaigns(t, data, up) {
   const { totals } = data
   const judged = totals.states[0] + totals.states[1]
   const option = (v, text) => `<option value="${e(v)}">${e(text)}</option>`
-  const body = `<h1>${L(t, 'Les campagnes', 'The campaigns')}</h1>
+  const body = `<h1>${L(t, 'Les campagnes', 'The campaigns')}</h1>${tabs(t, up, 'campaigns/')}
 <p class="lead">${L(t, `De vrais agents, sur des tâches fictives, jugés sur les fichiers qu’ils laissent. ${num(t, totals.episodes)} essais publiés en ${totals.runs} séries, dont ${num(t, judged)} jugés.`, `Real agents, on fictional tasks, judged on the files they leave. ${num(t, totals.episodes)} published trials in ${totals.runs} runs, of which ${num(t, judged)} were judged.`)}</p>
 ${classBar(t, data, `${up}${t.lang}/campaigns/`)}
 <section><h2>${L(t, 'Résultats et variantes', 'Results and variants')}</h2>
@@ -291,6 +295,7 @@ ${t.lang === 'fr' ? `<p class="lead">${e(c.situation)}</p>` : ''}
 <div class="reading"><div><h2>${L(t, 'Ce que fait chaque équipement', 'What each setup does')}</h2><p>${inline(c.does[t.lang])}</p></div><div><h2>${L(t, 'Ce qui manquait à l’audit du 23 décembre', 'What was missing at the audit of 23 December')}</h2>${fr(t, `${c.missing}.`, 'p')}</div></div>
 <h2>${L(t, 'Le déroulé de l’essai', 'How the trial unfolds')}</h2>${data.caseSections[t.lang][c.id].map((x) => x.html).join('')}
 <h2>${L(t, 'Les études de ce cas', 'Studies of this case')}</h2>${mine.length ? `<ul class="studies">${mine.map((s) => studyRow(t, data, s, up)).join('')}</ul>` : `<p>${L(t, 'Aucune étude publiée avec un agent. Les contrôles sans modèle sont décrits dans la fiche.', 'No published study with an agent. The checks without a model are described in the sheet.')}</p>`}
+${ofCase(t, data, c.id, up)}
 <p><a href="${base}docs/docs/campaigns/cases/${c.id}/">${L(t, 'Fiche complète du cas', 'Full sheet of the case')}</a></p>`
   return { path: `cases/${c.id}/`, title: `${c.id} · ${c[t.lang]}`, description: c[t.lang], body }
 }

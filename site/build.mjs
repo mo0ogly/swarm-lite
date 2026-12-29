@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { diagram, escapeHtml as e, render } from './lib/markdown.mjs'
 import { COMPONENTS } from './lib/content.mjs'
 import { REPO, SECTIONS, collect, fileFor, linker, read } from './lib/docs.mjs'
+import { anomalies } from './lib/anomalies.mjs'
 import * as pages from './lib/pages.mjs'
 import * as science from './lib/science.mjs'
 
@@ -58,7 +59,7 @@ function caseSections(lang, up, context) {
 }
 
 function frame(t, page, up, revision) {
-  const here = (p) => (page.path.startsWith(p) ? ' aria-current="true"' : '')
+  const here = (p) => ((page.nav ?? page.path).startsWith(p) ? ' aria-current="true"' : '')
   const link = (p, name) => `<a href="${up}${t.lang}/${p}"${here(p)}>${e(name)}</a>`
   return `<!doctype html>
 <html lang="${t.lang}" data-up="${up}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -104,6 +105,10 @@ function build() {
   const data = { ...json('studies.json'), runs: json('runs.json') }
   data.caseOf = Object.fromEntries(data.runs.map((r) => [r.campaign, r.case]))
   for (const c of COMPONENTS) read(ROOT, c.source)
+  run('python3', ['-B', 'campaigns/anomalies.py', '--check'])
+  data.anomalies = JSON.parse(read(ROOT, 'campaigns/anomalies.json'))
+  data.caseIds = data.cases.map((c) => c.id)
+  data.tabs = pages.tabs
 
   data.docs = collect(ROOT)
   const byFile = new Map(data.docs.flatMap((d) => Object.values(d.files).map((f) => [f, d])))
@@ -157,6 +162,7 @@ function build() {
     add((up) => pages.home(t, data, up), '')
     add((up) => pages.handles(t, data, up), 'handles/', t.nav.handles)
     add((up) => pages.campaigns(t, data, up), 'campaigns/', t.nav.campaigns)
+    add((up) => anomalies(t, data, up, context), 'anomalies/', t.nav.campaigns)
     add((up) => pages.cases(t, data, up), 'cases/', t.nav.cases)
     add((up) => science.overview(t, data, up), 'science/', t.nav.science)
     add((up) => science.hypotheses(t, data, up), 'science/hypotheses/', t.nav.science)
