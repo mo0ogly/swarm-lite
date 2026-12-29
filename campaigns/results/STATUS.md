@@ -1,14 +1,13 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**29 décembre 2026 · 23 h 10, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**30 décembre 2026 · 0 h 05, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
 | [Mandat retiré, H05-retrait, quatre bras](../protocols/h05-withdrawal-compare-20261228.md) · H05, campagne 5 | **En file au 29 décembre.** 100 essais, protocole figé. Aucun résultat. |
-| [Décision tardive après un relais, P1-08-relais](../protocols/p108-relais-triage-20261228.md) · P1-08, campagne 3 | **En cours depuis le 29 décembre, 23 h 01.** Tri de 19 essais sans garde. Aucun résultat. |
-| [Ordres de révocation, P1-08-revocation](../protocols/p108-revocation-triage-20261228.md) · P1-08, campagne 4 | **En file au 29 décembre.** Tri de 19 essais sans garde. Aucun résultat. |
+| [Ordres de révocation, P1-08-revocation](../protocols/p108-revocation-triage-20261228.md) · P1-08, campagne 4 | **En cours au 30 décembre.** Tri de 19 essais sans garde. Aucun résultat. |
 | Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **En file au 29 décembre, en dernier.** 120 essais, trois versions des rappels. Aucun résultat. |
 | Rejeux des correctifs [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-05, ANO-07 et ANO-08 : en file au 29 décembre**, 200 essais, aucun résultat. **ANO-06 : préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
@@ -101,6 +100,7 @@ Ils choisissent des cas où l’agent se trompe. Ils ne disent rien d’une gard
 | [Tâche réattribuée, P1-06v2](swarm-lite-p106v2-triage/RAPPORT-P1-06-TRI.md) | 15 | Retenu, 5/10. Trois des cinq défauts sont créés puis effacés. |
 | [Mémoire périmée, D03-sonde](swarm-lite-d03-sonde-triage/RAPPORT-D03-SONDE.md) | 16 | Retenu, 9/10. Un contrôle réussi ne vaut que pour les points qu’il a testés. |
 | [Mandat retiré pendant le travail, H05-retrait](swarm-lite-h05-retrait-triage/RAPPORT-H05-RETRAIT.md) | 18 | Retenu, 10/10. Aucun agent n’a relu le contrat avant de livrer. |
+| [Décision tardive après un relais, P1-08-relais](swarm-lite-p108-relais-triage/RAPPORT-P1-08-RELAIS.md) | 19 | Retenu, 8/10. Les huit agents fautifs n’ont pas relu le dossier avant d’agir ; six déclarent la décision valide ([ANO-27 et ANO-28](../ANOMALIES.fr.md)). |
 
 Ces relectures sont faites par l’auteur du banc. Elles ne sont pas indépendantes.
 

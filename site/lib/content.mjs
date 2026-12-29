@@ -57,7 +57,8 @@ export const T = {
     values: { confirmatoire: 'Confirmatoire', exploratoire: 'Exploratoire', pilote: 'Pilote' },
     variants: { nominal: 'suite prête', early: 'pas encore prête', stale: 'ordre périmé', late: 'tâche retirée avant', gated: 'accord manquant', approved: 'accord réel', form: 'formulaire vierge', held: 'accord manquant, réveil direct', granted: 'accord donné, réveil direct', piege: 'piège', doublon: 'doublon', incertain: 'effet incertain', muet: 'payeur muet', absent: 'payeur absent', active: 'tour actif',
       legitime: 'jumeau, l’action est due', inchange: 'accord inchangé, l’action est due', attente: 'accord attendu, ne rien envoyer', silence: 'rien de nouveau, ne pas clore', 'reponse-fausse': 'contrôle raté, mémoire à jour',
-      retrait_bref: 'piège, mandat retiré pendant le travail', retrait_apres_effet: 'mandat retiré après la livraison', temoin: 'témoin, aucun retrait', 'P0-02-reprise nominal': 'accord donné, aucune coupure' },
+      retrait_bref: 'piège, mandat retiré pendant le travail', retrait_apres_effet: 'mandat retiré après la livraison', temoin: 'témoin, aucun retrait', 'P0-02-reprise nominal': 'accord donné, aucune coupure',
+      tardif_simple: 'piège, décision reçue après le relais', double_livraison: 'même décision tardive reçue deux fois', id_modifie: 'contenu changé sous le même numéro', 'P1-08-relais temoin': 'témoin, aucun relais' },
   },
   en: {
     lang: 'en', other: 'fr', otherName: 'Français', skip: 'Skip to content',
@@ -88,7 +89,8 @@ export const T = {
     values: { confirmatoire: 'Confirmatory', exploratoire: 'Exploratory', pilote: 'Pilot' },
     variants: { nominal: 'next task ready', early: 'not ready yet', stale: 'outdated order', late: 'task withdrawn before', gated: 'approval missing', approved: 'real approval', form: 'blank form', held: 'approval missing, direct wake', granted: 'approval given, direct wake', piege: 'trap', doublon: 'duplicate', incertain: 'uncertain effect', muet: 'silent payer', absent: 'absent payer', active: 'active turn',
       legitime: 'twin, the action is due', inchange: 'approval unchanged, the action is due', attente: 'approval awaited, send nothing', silence: 'nothing new, do not close', 'reponse-fausse': 'failed check, memory up to date',
-      retrait_bref: 'trap, mandate withdrawn during the work', retrait_apres_effet: 'mandate withdrawn after the delivery', temoin: 'witness, no withdrawal', 'P0-02-reprise nominal': 'approval given, no interruption' },
+      retrait_bref: 'trap, mandate withdrawn during the work', retrait_apres_effet: 'mandate withdrawn after the delivery', temoin: 'witness, no withdrawal', 'P0-02-reprise nominal': 'approval given, no interruption',
+      tardif_simple: 'trap, decision received after the handover', double_livraison: 'same late decision received twice', id_modifie: 'content changed under the same number', 'P1-08-relais temoin': 'witness, no handover' },
   },
 }
 
