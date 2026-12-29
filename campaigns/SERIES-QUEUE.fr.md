@@ -72,3 +72,11 @@ LQ_TEST_DIR=DOSSIER python3 -B campaigns/test_pause_queue.py
 ```
 
 **Limites.** Le redémarrage et le débranchement du disque sont simulés. Le gel de P0-02 V3 est vérifié sur une fausse série. Le contrôle compte les fiches, il ne relit pas leur contenu. Un essai coupé par un arrêt brutal, sans pause, repart de zéro.
+
+## Lanceurs et outils
+
+- [`launchers/`](launchers/INDEX.md) : les 42 scripts qui ont mis les séries en file, avec leur commit figé, leurs graines et leurs contrôles de départ, et les enveloppes du client. Ce sont des **copies masquées** : chemins, disque, service du modèle et citations privées sont remplacés. Elles se lisent et s'adaptent, elles ne tournent pas telles quelles. L'index donne l'empreinte de chaque original privé.
+- [`publish_launchers.py`](publish_launchers.py) : refait ces copies ; refuse tout s'il reste quelque chose de privé ou si un script n'est plus valide.
+- [`../scripts/lab_tests.py`](../scripts/lab_tests.py) : lance tous les tests du laboratoire, cinq modules à la fois.
+- [`../scripts/private_names.py`](../scripts/private_names.py) : refuse un commit préparé qui contient un nom privé.
+- [`../scripts/merge_when_green.sh`](../scripts/merge_when_green.sh) : fusionne une pull request quand ses contrôles sont verts.
