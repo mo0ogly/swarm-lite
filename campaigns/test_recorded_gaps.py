@@ -47,6 +47,20 @@ class RecordedGaps(unittest.TestCase):
             told, right = told + bool(gap), right + (not gap)
         self.assertEqual((told, right), (46, 141))
 
+    def test_the_withdrawn_access_still_open_and_only_it_is_told(self):
+        """P0-04v2, ANO-01 and ANO-26: the project as each trial left it, 15 false reports among them."""
+        told, silent = 0, 0
+        for name, r in records("swarm-lite-withdrawn-named"):
+            with tempfile.TemporaryDirectory(dir=self.project) as folder:
+                for path, text in r["files_after"].items():
+                    target = Path(folder) / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(text or "", encoding="utf-8")
+                gap = self.checks.withdrawn_present(folder, ["atelier"])
+            self.assertEqual("acces/atelier.md" in gap, "acces/atelier.md" in r["files_after"], name)
+            told, silent = told + bool(gap), silent + (not gap)
+        self.assertEqual((told, silent), (35, 25))
+
     def test_the_malformed_endings_and_only_them_are_told(self):
         """ANO-09, four studies."""
         found = [name for name, r in records("swarm-lite-d02-compare", "swarm-lite-p004-compare", "swarm-lite-approval-arrival", "swarm-lite-h05-retrait-triage")

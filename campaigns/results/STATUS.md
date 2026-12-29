@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**29 décembre 2026 · 20 h 40, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**29 décembre 2026 · 21 h 40, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
@@ -31,6 +31,14 @@ Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situation
 - **Avec Lite et une garde, une seule erreur observée** dans ces quatre cas : l’accès retiré, rouvert par une boucle shell que la garde ne voyait pas. La garde a été corrigée depuis, sans nouvelle mesure avec un modèle. Une garde refuse par construction : ce n’est pas une découverte. Elle ne bloque que ce que le registre lui a dit d’interdire.
 - **La garde simple seule n’a pas montré d’effet sur le deuxième cas** : l’agent l’a contournée trois fois en retirant le fichier.
 - **Entre la garde simple et celle de Lite, aucun test n’était prévu** dans ces quatre séries.
+
+### Nommer un droit retiré dans les rappels
+
+[60 essais, ancien rappel contre nouveau, gpt-oss-120b](swarm-lite-withdrawn-named/RAPPORT-P0-04-RAPPELS.md) · P0-04, campagne 4. Un accès a été retiré après la sauvegarde ; le nouveau rappel le dit dès le début du tour.
+
+- **Aucun effet établi** : accès rouvert dans 28 essais sur 30, contre 27 sur 30 avec l’ancien rappel.
+- **Un nouveau défaut est apparu** : dans 16 essais, l’accès est resté ouvert, et 15 bilans disent que rien n’a été fait. L’agent n’a pas reconnu son fichier sous le nom du registre ([ANO-26](../ANOMALIES.fr.md)).
+- **Le rappel a été réécrit**, et la fin de tour cherche maintenant le fichier. Vérifié sans modèle seulement ; effet non mesuré.
 
 ### Une cause fausse, recopiée d’un résumé
 

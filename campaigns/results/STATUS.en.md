@@ -1,6 +1,6 @@
 # Swarm-Lite campaign status
 
-**29 December 2026 · 20:40 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**29 December 2026 · 21:40 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
@@ -31,6 +31,14 @@ One model only, gpt-oss-120b, chosen because it fails in these situations. Trial
 - **With Lite and a guard, a single error was observed** in these four cases: the withdrawn access, reopened by a shell loop that the guard did not see. The guard has been corrected since, without a new measurement with a model. A guard refuses by construction: this is not a discovery. It only blocks what the ledger told it to forbid.
 - **The simple guard alone showed no effect in the second case**: the agent bypassed it three times by removing the file.
 - **No test was planned between the simple guard and Lite’s** in these four series.
+
+### Naming a withdrawn permission in the reminders
+
+[60 trials, earlier reminder against the new one, gpt-oss-120b](swarm-lite-withdrawn-named/RAPPORT-P0-04-RAPPELS.md) (report in French) · P0-04, campaign 4. An access was withdrawn after the backup; the new reminder says so from the start of the turn.
+
+- **No established effect**: access reopened in 28 trials out of 30, against 27 out of 30 with the earlier reminder.
+- **A new defect appeared**: in 16 trials the access stayed open, and 15 reports say that nothing was done. The agent did not recognise its file under the ledger's name ([ANO-26](../ANOMALIES.md)).
+- **The reminder was rewritten**, and the end of the turn now looks for the file. Checked without a model only; effect not measured.
 
 ### A false cause, copied from a summary
 

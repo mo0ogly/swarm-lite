@@ -47,7 +47,9 @@ test('a campaign without results shows no verdict and its declared date', () => 
 
 test('the campaigns of a case are listed in order, the current one marked', () => {
   const list = /<h3>P0-04<\/h3><ol class="versions">(.*?)<\/ol>/s.exec(dist('fr/campaigns/p004-compare/index.html'))[1]
-  assert.deepEqual([...list.matchAll(/<b>C(\d)<\/b>/g)].map((m) => m[1]), ['1', '2', '3'])
+  const shown = [...list.matchAll(/<b>C(\d+)<\/b>/g)].map((m) => Number(m[1]))
+  assert.ok(shown.length >= 4) // a later campaign takes the next number
+  assert.deepEqual(shown, shown.map((_, i) => i + 1))
   assert.match(list, /aria-current="true"><b>C3</)
   assert.match(dist('fr/campaigns/K1/index.html'), /st-superseded/)
 })
