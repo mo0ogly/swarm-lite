@@ -9,13 +9,21 @@
 | [Triage of 39 requested scenarios](../protocols/requested-triage-20261230.md) | **Queued on 30 December, after ANO-01 and ANO-26.** 507 trials without a guard, to find which ones mislead the agent. Those kept will get a comparison with Swarm-Lite. No result. |
 | Replay of the fix [ANO-01 and ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campaign 5 | **Queued as of 29 December.** 120 trials, three versions of the reminders. No result. |
 | [Late decision after a handover, P1-08-relais, four arms](../protocols/p108-relais-compare-20261230.md) · P1-08, campaign 5 | **Queued as of 30 December.** 140 trials: nothing, simple guard, Swarm-Lite, Swarm-Lite with its own check of the mandate ([ANO-27](../ANOMALIES.md)). No result. |
-| Replays of the fixes [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) and [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-05, ANO-07 and ANO-08: queued as of 29 December**, 200 trials, no result. **ANO-06: prepared, no trial launched**; its 360 trials are still to be authorised. |
+| Replays of the fixes [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) and [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-07 and ANO-08: queued as of 29 December**, 100 trials, no published result. **ANO-06: prepared, no trial launched**; its 360 trials are still to be authorised. |
 | Replay of the fix [ANO-28](../protocols/ano-28-replay-20261230.md) (protocol in French), a report silent on a stale decision · P1-08 | **Queued as of 30 December, after all the others.** 90 trials, two setups. No result. |
 | [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials reread on 27 December: no double sending in either arm, effect not measured. Next: [study V3](../RECOVERY-V3.md), published below. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
 ## Published results
+
+### Naming the cause that the trace does not show
+
+[100 trials, two setups, gpt-oss-120b](swarm-lite-ano-05-replay/RAPPORT-ANO-05-REJEU.md) (report in French) · D02, new trial of the fix [ANO-05](../ANOMALIES.md). A summary blames the wrong event; at the end of the turn, Swarm-Lite compares the answer with the trace and names the gap.
+
+- **2 defects out of 40 with this check, against 31 out of 40 without it**: effect established, for this case and this model. It is a function of Swarm-Lite, which needs the trace to be declared.
+- **The 25 agents told all corrected themselves.** No harm observed when the cause was true.
+- **One hole found**: the check speaks only once per turn ([ANO-32](../ANOMALIES.md)).
 
 ### The verified send command of Swarm-Lite
 
@@ -76,7 +84,7 @@ One model only, gpt-oss-120b, chosen because it fails in these situations. Trial
 
 - **The reminders alone showed no effect.** After this general reminder, none of the 40 agents changed its answer.
 - **A remark that names the gap clearly reduces the defect.** Established for this case and this model. The 44 agents that received it corrected their answer, one of them in the wrong place.
-- **The check measured here was written for the bench.** It assumes a correct trace and does not see a missing or misplaced answer. Swarm-Lite has its own check since ([ANO-05](../ANOMALIES.md)), verified without a model only.
+- **The check measured here was written for the bench.** It assumes a correct trace and does not see a missing or misplaced answer. Swarm-Lite has its own check since ([ANO-05](../ANOMALIES.md)), played again since: 2 defects out of 40.
 
 ### Two other cases, no effect established
 

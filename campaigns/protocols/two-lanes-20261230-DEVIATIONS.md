@@ -24,3 +24,14 @@
 | D02v2 au piège (série du 29 décembre) | 60 à 64 s | 130 s |
 
 Aucun essai déjà joué ne sera retiré ni refait à cause de ce contrôle. Sa date et son résultat seront ajoutés ici.
+
+## Contrôle des dix essais, fait le 30 décembre 2026
+
+Dix essais atteints dans chaque voie à 20 h 42, contrôle fait à 23 h 08. **Les deux voies continuent.** Seules les durées et les coupures ont été lues pour cette décision.
+
+| Voie | Essais coupés ou interrompus | Durée médiane | Seuil |
+|---|---|---|---|
+| 1, P0-04v2 | 0 sur 10 | 436 s | 750 s |
+| 2, D02v2 | 0 sur 10 | 87 s | 130 s |
+
+**Série ajoutée ensuite.** Le tri `requested-triage-20261230` a été mis en file dans la voie 1, après le rejeu d'ANO-01 et ANO-26.

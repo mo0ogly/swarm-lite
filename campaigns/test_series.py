@@ -27,7 +27,7 @@ class Campaigns(unittest.TestCase):
     def test_a_folder_or_a_protocol_belongs_to_one_campaign(self):
         self.refused("folder: .*p004-compare-refaits", lambda by, data: by["p004-compare"]["folders"].remove("p004-compare-refaits"))
         self.refused("folder: twice", lambda by, data: by["d02-compare"]["folders"].append("p004-compare"))
-        self.refused("protocol: .*ano-05", lambda by, data: data["series"].remove(by["ano-05-replay"]))
+        self.refused("protocol: .*ano-06", lambda by, data: data["series"].remove(by["ano-06-replay"]))
 
     def test_a_verdict_follows_from_the_quoted_line(self):
         def put(key, value):
@@ -38,8 +38,8 @@ class Campaigns(unittest.TestCase):
         self.refused("corrected p", lambda by, data: by["p004-compare"]["comparisons"][1].update(p=0.2))
 
     def test_a_declared_state_has_a_date_and_no_results(self):
-        self.refused("its date", lambda by, data: by["ano-05-replay"].update(declared={"state": "running"}))
-        self.refused("known word", lambda by, data: by["ano-05-replay"].update(declared={"state": "done", "as_of": "2026-12-29"}))
+        self.refused("its date", lambda by, data: by["ano-06-replay"].update(declared={"state": "running"}))
+        self.refused("known word", lambda by, data: by["ano-06-replay"].update(declared={"state": "done", "as_of": "2026-12-29"}))
         self.refused("not both", lambda by, data: by["p004-compare"].update(declared={"state": "running", "as_of": "2026-12-29"}))
 
     def test_a_successor_comes_later(self):

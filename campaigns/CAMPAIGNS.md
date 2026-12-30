@@ -19,7 +19,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 |---|---|---|---|---|
 | **C1** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
 | **C2** | published | [d02-compare-20261227](protocols/d02-compare-20261227.md) | [d02-compare](results/swarm-lite-d02-compare/) | `lite` / `temoin` (false cause copied, or missing answer): 21/40, 25/40, **not established**; `controle` / `temoin` (false cause copied, or missing answer): 4/40, 25/40, **effect established**, check of the bench |
-| **C3** | queued (2026-12-29) | [ano-05-replay-20261229](protocols/ano-05-replay-20261229.md) | — | no result |
+| **C3** | published | [ano-05-replay-20261229](protocols/ano-05-replay-20261229.md) | [ano-05-replay](results/swarm-lite-ano-05-replay/) | `litecause` / `lite` (false cause or missing answer): 2/40, 31/40, **effect established** |
 | **C4** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## D03
