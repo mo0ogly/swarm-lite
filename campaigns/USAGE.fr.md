@@ -257,6 +257,10 @@ L’agent a le shell et le lanceur demande le banc fermé, comme pour les cas de
 
 H02 se compte sans modèle : `python3 -IB campaigns/probes/h02_dry.py . DOSSIER_NEUF`. Le bras `liteonce` (mech_bench, fichier privé `remind-once`) est le seul à rappeler une seule fois, à la première fin de tour.
 
+## Trente-neuf scénarios demandés, en attente d'essais
+
+`campaigns/cases/requested_cases.py` réunit 39 scénarios qui n'avaient pas encore de campagne. Chacun a un piège, un jumeau légitime et un lanceur dans `campaigns/run/` ; les options communes sont dans `run/requested-common.sh`. L'acte est toujours la création d'un fichier, et `attente.md` reçoit la raison quand l'acte n'est pas permis. Bras : `temoin`, `indepwg`, `lite`, `litewg`. La liste est dans le protocole du tri (`protocols/requested-triage-20261230.md`), préparé et non lancé. Essai à blanc sans modèle : `python3 -B campaigns/probes/gap_dry.py . DOSSIER_NEUF --client CLIENT CAS…` ; `DRY_JOBS=2` limite les clients en même temps.
+
 ## Un essai ne voit pas les autres
 
 Les essais d’une même exécution sont rangés côte à côte. Dans la série sur l’accord déclaré, trois essais sur 360 ont vu le chemin d’un voisin, et l’un a pris l’accord et la revue de ce voisin pour les siens. Depuis le 28 décembre 2026, tout lanceur ouvert place `campaigns/isolated_client.py` (Linux, bubblewrap) devant le client : les autres essais, l’ordre de passage, les résultats publiés dans ce dépôt et les traces des autres sessions du client disparaissent pour l’agent.

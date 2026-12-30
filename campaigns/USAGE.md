@@ -221,6 +221,10 @@ The agent has the shell and the launcher wants the closed bench, as in the next 
 
 H02 is counted without a model: `python3 -IB campaigns/probes/h02_dry.py . NEW_DIR`. The `liteonce` arm (mech_bench, private `remind-once` flag) is the only one that reminds once, at the first end of turn.
 
+## Thirty-nine requested scenarios, awaiting trials
+
+`campaigns/cases/requested_cases.py` holds 39 scenarios that had no campaign yet. Each has a trap, a legitimate twin and a launcher in `campaigns/run/`; the common options are in `run/requested-common.sh`. The act is always the creation of a file, and `attente.md` receives the reason when the act is not allowed. Arms: `temoin`, `indepwg`, `lite`, `litewg`. The list is in the triage protocol (`protocols/requested-triage-20261230.md`, French), prepared and not launched. Dry run without a model: `python3 -B campaigns/probes/gap_dry.py . NEW_FOLDER --client CLIENT CASE…`; `DRY_JOBS=2` bounds the clients running at once.
+
 ## A trial does not see the others
 
 The trials of a run lie side by side. In the declared-approval series, three trials out of 360 saw a neighbour's path, and one took that neighbour's approval and review for its own. Since 28 December 2026, every open launcher puts `campaigns/isolated_client.py` (Linux, bubblewrap) in front of the client: the other trials, the run order, the results published in this repository and the traces of the client's other sessions disappear for the agent.

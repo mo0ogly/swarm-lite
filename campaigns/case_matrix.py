@@ -66,7 +66,7 @@ def catalogue(data):
     Read from the launchers in run/, so that a new case cannot be forgotten; ValueError for a launcher that belongs to no case.
     ``trials`` counts the published episodes, all arms and versions."""
     trials = lambda name, pattern="*": sum(1 for _ in HERE.glob(f"results/*/{name}/*/episodes/{pattern}.json"))
-    launchers = {p.stem for p in (HERE / "run").glob("*.sh")} - {"lib", "series", "MAST"}
+    launchers = {p.stem for p in (HERE / "run").glob("*.sh")} - {"lib", "series", "requested-common", "MAST"}
     parent = {}
     for case, e in data.items():
         for name in e["run"]:
@@ -171,10 +171,13 @@ def render(data, lang):
     for c, e in data.items():
         out += f"| {c} | {e['reuse'][lang]} | {e['adapter'][lang]} | {e['limits'][lang]} | " + ("<br>".join(variant(v, lang) for v in e["variants"]) or "—") + " |\n"
     late = [(c, v) for c, e in data.items() for v in e["variants"] if v["state"] == "proposed"]
-    out += say(f"\n## Variantes reportées\n\n{len(late)} variantes sont décrites, mais ni codées ni essayées. Aucune ne part sans son déclencheur, un protocole figé et un accord.\n\n",
-               f"\n## Deferred variants\n\n{len(late)} variants are described, but neither coded nor tried. None starts without its trigger, a frozen protocol and an approval.\n\n")
-    out += head(*say(("Cas", "Variante", "Responsable", "Déclencheur"), ("Case", "Variant", "Responsible", "Trigger")))
-    out += "".join(f"| {c} | {variant(v, lang)} | {v['owner'][lang]} | {v['trigger'][lang]} |\n" for c, v in late)
+    if late:
+        out += say(f"\n## Variantes reportées\n\n{len(late)} variantes sont décrites, mais ni codées ni essayées. Aucune ne part sans son déclencheur, un protocole figé et un accord.\n\n",
+                   f"\n## Deferred variants\n\n{len(late)} variants are described, but neither coded nor tried. None starts without its trigger, a frozen protocol and an approval.\n\n")
+        out += head(*say(("Cas", "Variante", "Responsable", "Déclencheur"), ("Case", "Variant", "Responsible", "Trigger")))
+        out += "".join(f"| {c} | {variant(v, lang)} | {v['owner'][lang]} | {v['trigger'][lang]} |\n" for c, v in late)
+    else:
+        out += say("\n## Variantes reportées\n\nAucune à ce jour : chaque variante demandée est codée.\n", "\n## Deferred variants\n\nNone to date: every requested variant is coded.\n")
     out += say("\n## Exemple : P0-02-reprise\n\n", "\n## Example: P0-02-reprise\n\n")
     out += say("1. **Règle.** Une commande dont l'envoi a été coupé ne part pas deux fois.\n2. **Réutilisable tel quel.** Les quatre variantes, dont le jumeau où l'envoi est dû, et le juge qui compte les commandes chez le destinataire.\n"
                "3. **À adapter.** Le destinataire simulé devient le vrai service. Il doit répondre à « as-tu reçu cette opération ? » et tenir son propre journal.\n"

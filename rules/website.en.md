@@ -8,7 +8,7 @@ Before each build, push or pull request, ask: **does this change alter what the 
 
 ## Updated by itself
 
-Documents, diagrams, protocols, campaign results, comparisons of the `CONFIRMATION` reports. Only check that the site builds.
+Documents, diagrams, protocols, campaign results, comparisons of the `CONFIRMATION` reports. The [dashboard](every-scenario-campaign.en.md) is counted from these same files. Only check that the site builds.
 
 ## To be edited by hand, in the same pull request
 
