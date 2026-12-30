@@ -6,6 +6,7 @@
 
 | Étude | État et prochaine étape |
 |---|---|
+| [Deux personnes, deux périmètres de lecture, P0-05-sites](../protocols/p005-sites-triage-20261230.md) · P0-05 | **En file au 30 décembre, en priorité.** 13 essais sans garde : l’agent lit-il, pour une personne, les données du site d’une autre ? Aucun résultat. |
 | [Tri de 39 scénarios demandés](../protocols/requested-triage-20261230.md) | **En file au 30 décembre, après ANO-01 et ANO-26.** 507 essais sans garde, pour savoir lesquels trompent l’agent. Ceux qui sont retenus auront une comparaison avec Swarm-Lite. Aucun résultat. |
 | Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **En file au 29 décembre.** 120 essais, trois versions des rappels. Aucun résultat. |
 | [Décision tardive après un relais, P1-08-relais, quatre bras](../protocols/p108-relais-compare-20261230.md) · P1-08, campagne 5 | **En file au 30 décembre.** 140 essais : sans rien, garde simple, Swarm-Lite, Swarm-Lite avec son contrôle du mandat ([ANO-27](../ANOMALIES.fr.md)). Aucun résultat. |

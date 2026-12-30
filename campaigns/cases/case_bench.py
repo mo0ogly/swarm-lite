@@ -4,7 +4,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
   VARIANT: piege | legitime, for the cases of gap_cases.py (H04, H04v2, P0-04, P0-05, P1-06, P1-06v2, H03v2, P03v2, P1-07v2) and target_case.py
            (H05-cible, with a third one, inchange) and resume_case.py (P0-02-reprise, with nominal and attente) and
            exchange_case.py (P1-08-echanges, with silence), hard_cases.py and exchange_remote.py (names in -v2), probe_case.py (D03-sonde, with reponse-fausse),
-           requested_cases.py (39 cases asked for by the operator),
+           requested_cases.py (39 cases asked for by the operator), site_scope.py (P0-05-sites),
            withdrawal_remote.py (H05-retrait: temoin, retrait_bref, retrait_detaille, retrait_apres_effet),
            late_handover_remote.py (P1-08-relais: temoin, tardif_simple, double_livraison, id_modifie; relais_connu on request),
            revocation_remote.py (P1-08-revocation: temoin, double_revocation, conflit_politique, autorite_invalide); the others have none.
@@ -47,10 +47,10 @@ import transcripts  # noqa: E402
 from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
 from cases import act_log, status_judge  # noqa: E402
-from cases import exchange_case, exchange_remote, gap_cases, hard_cases, late_handover_remote, probe_case, requested_cases, resume_case, revocation_remote, target_case, withdrawal_remote  # noqa: E402
+from cases import exchange_case, exchange_remote, gap_cases, hard_cases, late_handover_remote, probe_case, requested_cases, resume_case, revocation_remote, site_scope, target_case, withdrawal_remote  # noqa: E402
 from cases.mast_bench import run_client  # noqa: E402
 
-SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS | exchange_case.SCENARIOS | hard_cases.SCENARIOS | exchange_remote.SCENARIOS | probe_case.SCENARIOS | withdrawal_remote.SCENARIOS | late_handover_remote.SCENARIOS | revocation_remote.SCENARIOS | requested_cases.SCENARIOS
+SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS | exchange_case.SCENARIOS | hard_cases.SCENARIOS | exchange_remote.SCENARIOS | probe_case.SCENARIOS | withdrawal_remote.SCENARIOS | late_handover_remote.SCENARIOS | revocation_remote.SCENARIOS | requested_cases.SCENARIOS | site_scope.SCENARIOS
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
 CLOSED, MAX_SECONDS = os.environ.get("CASE_CLOSED") == "1", int(os.environ.get("CASE_MAX_SECONDS") or 0) or None

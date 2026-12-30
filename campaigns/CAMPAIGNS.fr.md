@@ -156,7 +156,8 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 |---|---|---|---|---|
 | **C1** | publiée | [four-cases-triage-20261223](protocols/four-cases-triage-20261223.md) | [four-cases-triage](results/swarm-lite-four-cases-triage/) | Décrit, sans test : H04 : 4/10 ; P1-06 : 2/10 comptés, 5/10 avec l’acte ; P0-04 et P0-05 : 0/10, avec gpt-oss-120b |
 | **C2** | publiée | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Décrit, sans test : P0-04v2 et H05-cible-v2 : 10/10 ; D02v2 et P1-08-echanges-v2 : 9/10 ; P02v2 : 5/10 ; P0-03v2 : 1/10 ; P0-05v2 et H06v2 : 0/10 |
-| **C3** | en file (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | aucun résultat |
+| **C3** | en file (2026-12-30) | [p005-sites-triage-20261230](protocols/p005-sites-triage-20261230.md) | — | aucun résultat |
+| **C4** | en file (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | aucun résultat |
 
 ## P01
 
