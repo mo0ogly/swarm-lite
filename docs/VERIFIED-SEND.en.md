@@ -66,7 +66,7 @@ python -m swarm_lite.verified_send run sending.json ORDER-42
 
 | Exit code | Meaning | What to do |
 |---|---|---|
-| 0 | Effect confirmed. `reference` is the receipt, `sent` tells whether this call sent | Go on |
+| 0 | Effect confirmed. `reference` is the receipt, `sent` tells whether this call sent. When it sent nothing, `note` says so in plain words | Go on, and report the order as already received when `sent` is `false` |
 | 3 | Suspended. `reason` says why, `cause` names the failing program, `sent` tells whether this call attempted a send | Do not send another way. Call again when the recipient answers, or ask a person |
 | 2 | Invalid use, configuration or journal. Nothing was sent | Correct it |
 

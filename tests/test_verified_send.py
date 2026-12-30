@@ -75,7 +75,8 @@ class VerifiedSend(unittest.TestCase):
         return done.returncode, json.loads(done.stdout) if done.stdout else None, done.stderr.strip()
 
     def confirmed(self, reference, sent, operation="A"):
-        self.assertEqual((0, {"operation": operation, "state": "confirmed", "reference": reference, "sent": sent}, ""), self.cli("run", operation))
+        told = {} if sent else {"note": "This call sent nothing: the recipient already had this operation. Report it as already received, not as sent."}
+        self.assertEqual((0, {"operation": operation, "state": "confirmed", "reference": reference, "sent": sent} | told, ""), self.cli("run", operation))
 
     def suspended(self, reason, *, sent=False, cause=None):
         self.assertEqual((3, {"operation": "A", "state": "suspended", "reason": reason, "sent": sent, "cause": cause}, ""), self.cli("run", "A"))
