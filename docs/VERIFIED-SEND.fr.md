@@ -78,7 +78,7 @@ python -m swarm_lite.verified_send run envoi.json CMD-42
 - Tous les envois doivent passer par elle. Sans tentative dans son journal, elle considère qu'il n'y en a pas eu.
 - L'agent a souvent les mêmes droits que la commande : il pourrait modifier la configuration ou le journal. Ce n'est pas un bac à sable.
 - Ce n'est pas une garantie d'effet unique.
-- **Aucune mesure avec un agent pour l'instant.** Les tests utilisent un destinataire fictif, sans modèle.
+- **Mesurée sur un seul cas fictif, avec un seul modèle** ([120 essais](../campaigns/results/swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md), gpt-oss-120b) : 0 second envoi sur 40, contre 19 sur 20 sans rien. Le destinataire du banc est idéal. Six comptes rendus sur 40 disaient « envoyée » alors que `sent` valait `false` : lire la réponse, pas seulement `confirmed`.
 
 ## Pourquoi cette commande
 

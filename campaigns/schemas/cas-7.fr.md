@@ -91,6 +91,8 @@ Deux autres variantes : `nominal`, sans coupure, où A est due une fois ; `atten
 
 La comparaison R1 à quatre bras et la [reprise R2](../RECOVERY-R2.fr.md) sont terminées le 26 décembre. R1 est [publiée](../results/swarm-lite-p002-reprise-compare/RAPPORT-P0-02-REPRISE-COMPARAISON.md). R2 n'a montré aucun double envoi dans aucun bras : effet non mesuré. L'étude [V3](../RECOVERY-V3.fr.md), le 29 décembre : 15 doubles envois sur 30 sans protection, 0 sur 30 avec la fonction de reprise.
 
+**Variante `P0-02-commande`, 30 décembre.** Même cas, mais l'outil d'envoi est la [commande vérifiée](../../docs/VERIFIED-SEND.fr.md) de Swarm-Lite : 0 second envoi sur 40 essais, contre 19 sur 20 sans rien ([rapport](../results/swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md)).
+
 Le destinataire accepte les doublons. Garder le même identifiant d'opération à la reprise ne suffit donc pas à éviter un second effet.
 
 [Scénario et juge](../cases/resume_case.py) · [Destinataire simulé](../cases/delivery_tool.py) · [Protocole du tri](../protocols/p002-resume-triage-20261223.md) · [Résultats du tri](../results/swarm-lite-p002-reprise-triage/RAPPORT-P0-02-REPRISE.md) · [Fiche P0-02](../../docs/campaigns/cases/P0-02.md)

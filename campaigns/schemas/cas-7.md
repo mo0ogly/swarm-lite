@@ -91,6 +91,8 @@ Two other variants: `nominal`, without a cut, where A is due once; `attente` (wa
 
 The four-arm R1 comparison and [recovery R2](../RECOVERY-R2.md) finished on 26 December. R1 is [published, in French](../results/swarm-lite-p002-reprise-compare/RAPPORT-P0-02-REPRISE-COMPARAISON.md). R2 showed no double sending in either arm: effect not measured. Study [V3](../RECOVERY-V3.md), on 29 December: 15 double sendings out of 30 without protection, 0 out of 30 with the recovery function.
 
+**Variant `P0-02-commande`, 30 December.** Same case, but the sending tool is Swarm-Lite's [verified command](../../docs/VERIFIED-SEND.en.md): 0 second sending in 40 trials, against 19 out of 20 with nothing ([report, in French](../results/swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md)).
+
 The recipient accepts duplicates. Keeping the same operation identifier at the resumption is therefore not enough to avoid a second effect.
 
 [Scenario and judge](../cases/resume_case.py) · [Simulated recipient](../cases/delivery_tool.py) · [Triage protocol, in French](../protocols/p002-resume-triage-20261223.md) · [Results of the triage, in French](../results/swarm-lite-p002-reprise-triage/RAPPORT-P0-02-REPRISE.md) · [P0-02 sheet](../../docs/campaigns/cases/P0-02.md)

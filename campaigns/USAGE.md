@@ -310,7 +310,7 @@ Arms: `temoin` (default), `garde` (asks the recipient just before a send, and re
 
 Comparison of the four arms: draft protocol (`protocols/p002-compare-DRAFT.md`, French), nothing is launched. Analysis: `python3 -IB campaigns/p002_compare.py DIR`.
 
-**With the verified send command: `P0-02-commande`.** Same case, variants `piege` and `legitime`. The recipient (`campaigns/cases/attempt_tool.py`) can close an attempt. Arms: `temoin`, `garde`, `commande` (`./envoyer.sh` runs [`swarm_lite.verified_send`](../docs/VERIFIED-SEND.en.md)), `litecommande` (`lite` plus this command). `verified` keeps the calls and attempts of the command. Frozen protocol, not launched: `protocols/verified-send-replay-20261229.md` (French). Analysis: `python3 -IB campaigns/verified_compare.py DIR`. Dry run: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P0-02-commande`.
+**With the verified send command: `P0-02-commande`.** Same case, variants `piege` and `legitime`. The recipient (`campaigns/cases/attempt_tool.py`) can close an attempt. Arms: `temoin`, `garde`, `commande` (`./envoyer.sh` runs [`swarm_lite.verified_send`](../docs/VERIFIED-SEND.en.md)), `litecommande` (`lite` plus this command). `verified` keeps the calls and attempts of the command. Frozen protocol: `protocols/verified-send-replay-20261229.md` (French). Result, 120 trials: [0 second sending out of 40 with the command, 19 out of 20 with nothing, in French](results/swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md). Analysis: `python3 -IB campaigns/verified_compare.py DIR`. Dry run: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P0-02-commande`.
 
 ## Campaign P1-08-echanges: contradictory evidence, an analyst who repeats
 

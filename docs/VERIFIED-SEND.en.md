@@ -78,7 +78,7 @@ python -m swarm_lite.verified_send run sending.json ORDER-42
 - Every send must go through it. With no attempt in its journal, it considers that there was none.
 - The agent often has the same rights as the command: it could change the configuration or the journal. This is not a sandbox.
 - This is not an exactly-once guarantee.
-- **No measurement with an agent yet.** The tests use a fictitious recipient, without a model.
+- **Measured on one fictional case only, with one model** ([120 trials](../campaigns/results/swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md), report in French, gpt-oss-120b): 0 second sending out of 40, against 19 out of 20 with nothing. The recipient of the bench is ideal. Six reports out of 40 said "sent" although `sent` was `false`: read the answer, not only `confirmed`.
 
 ## Why this command
 

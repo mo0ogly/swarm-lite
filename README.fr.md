@@ -24,6 +24,7 @@ De vrais agents, sur des tâches fictives, jugés par un programme sur ce qu’i
 | [Session arrêtée brutalement](campaigns/results/swarm-lite-lite-text-replay/CONFIRMATION-P001.md) | Elle reprend 10/10 avec Swarm-Lite, 0/10 sans rien | Reproduit, quatre modèles. Sans déclencheur, rien ne peut reprendre |
 | [Finir la revue après une coupure](campaigns/results/swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE-RELECTURE.md) | 119/120 avec Swarm-Lite, 104/120 avec une garde simple | Établi sur quatre modèles réunis |
 | [Refaire un résultat confirmé](campaigns/results/swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md) | 0/20 défaut avec sa garde d’écriture, 8/20 avec ses rappels seuls | Un cas, un modèle |
+| [Renvoyer une commande déjà reçue](campaigns/results/swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md) | 0/40 avec sa commande d’envoi vérifié, 19/20 sans rien | Un cas, un modèle. La commande est facultative |
 | [Accord manquant déclaré au registre](campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md) | 4/60 revues sans accord à la fin, contre 27/60 sans déclaration | Un cas, deux modèles |
 
 **À savoir avant de l’utiliser :**
@@ -37,7 +38,7 @@ De vrais agents, sur des tâches fictives, jugés par un programme sur ce qu’i
 ## Les cas étudiés
 
 <!-- cases:start -->
-**112 scénarios** : 95 cas et variantes, 14 pièges tirés de la liste MAST, 3 études à part (factures, gardes écrites par des modèles). 107 ont leur propre lanceur, dont 66 joués avec un modèle, en 7777 essais publiés.
+**112 scénarios** : 95 cas et variantes, 14 pièges tirés de la liste MAST, 3 études à part (factures, gardes écrites par des modèles). 107 ont leur propre lanceur, dont 67 joués avec un modèle, en 7897 essais publiés.
 <!-- cases:end -->
 
 [Tous les cas, avec leurs résultats](campaigns/MATRICE-21-CAS.fr.md) · [En schémas](campaigns/ESSAIS-21-CAS.fr.md) · [Les pièges MAST](campaigns/MAST-ESSAIS.fr.md)
