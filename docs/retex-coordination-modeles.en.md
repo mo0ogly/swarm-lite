@@ -236,6 +236,8 @@ I also asked that improvements discovered along the way not disappear into the p
 
 That discipline is particularly useful across workstreams already under way: identity and post-quantum work, agent management, integrity and confidentiality. An inventory of 54 lines was revisited and corrected; a further 30 entries were added to the register. Neither number measures work ready to run. I needed to reconcile workstreams with historical evidence to avoid repeating work already validated.
 
+The [detailed Swarm-Lite catalogue count](https://github.com/mo0ogly/swarm-lite/pull/236/files) identifies 111 scenarios: 21 starting cases, 73 variants, 14 situations drawn from the MAST taxonomy of multi-agent system failures, and 3 separate studies. Of these, 106 have a dedicated launcher, including 66 played with a model, across 7,777 published trials. The [campaign dashboard](https://mo0ogly.github.io/swarm-lite/en/dashboard/) tracks cases with a launcher. Five additional scenarios are documented without a dedicated launcher. This is a catalogue count, not 111 successful scenarios or qualified campaigns. The reconciliation itself is documentary, not a new trial.
+
 ## 8. Learning from outside conversations
 
 I track relevant conversations separately on LinkedIn, X and Reddit. I match them to existing work, log ideas in tracking records and put forward only reviewed contributions for publication. A practitioner on LinkedIn raised a question about the effects of resuming after an interruption. On a separate fictional Swarm-Lite test bench, an effect observed with an external control in place could not be attributed to Lite alone. There is no established causal link between the practitioner’s account and the campaign. What I wanted was a distinct correction record for each defect observed, followed by a fresh evaluation when authorised. A finding, a prepared fix, a dry run, a merge and a comparative measurement with an agent are five different results.
@@ -389,6 +391,7 @@ If you already work across providers, how do you check that the right participan
 
 ## Public references
 
+- Swarm-Lite, scenario catalogue, [documentation revision PR 236](https://github.com/mo0ogly/swarm-lite/pull/236/files) and [campaign dashboard](https://mo0ogly.github.io/swarm-lite/en/dashboard/).
 - Cemri et al., *Why Do Multi-Agent LLM Systems Fail?*, 2025, v3. [Read the paper](https://arxiv.org/abs/2503.13657v3).
 - Fourney et al., *Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks*, 2024, v1. [Read the paper](https://arxiv.org/abs/2411.04468v1).
 - Agent2Agent Project, *Specification*, version 1.0.0. [Read the specification](https://a2a-protocol.org/v1.0.0/specification/).

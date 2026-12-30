@@ -237,6 +237,8 @@ J'ai aussi demandé que les améliorations découvertes ne disparaissent pas dan
 
 Cette discipline est particulièrement utile pour les familles de chantiers déjà ouvertes : identité et post-quantique, gestion des agents, intégrité, confidentialité. Un inventaire de 54 lignes a été repris et corrigé, puis 30 éléments ajoutés au registre ; aucun de ces nombres ne mesure le travail prêt. Il fallait rapprocher les familles et preuves historiques pour ne pas refaire les travaux déjà validés.
 
+Le [décompte détaillé du catalogue Swarm-Lite](https://github.com/mo0ogly/swarm-lite/pull/236/files) recense 111 scénarios : 21 cas de départ, 73 variantes, 14 situations issues de la taxonomie MAST des défaillances multi-agents et 3 études distinctes. Sur ce total, 106 disposent d'un lanceur dédié, dont 66 ont été joués avec un modèle, pour 7 777 essais publiés. Le [tableau de bord des campagnes](https://mo0ogly.github.io/swarm-lite/fr/dashboard/) suit les cas équipés d'un lanceur. Cinq scénarios supplémentaires sont documentés sans lanceur dédié. Il s'agit d'un inventaire, pas de 111 scénarios réussis ni d'autant de campagnes qualifiées. Ce rapprochement documentaire ne constitue pas un nouvel essai.
+
 ## 8. Les échanges externes deviennent une boucle d'apprentissage, pas une vitrine
 
 J'ai mis en place une veille distincte sur LinkedIn, X et Reddit : les discussions pertinentes sont rapprochées des travaux existants, des idées sont consignées dans des fiches de suivi et seules les contributions relues sont proposées à la publication. Une discussion sur LinkedIn avec un praticien a soulevé une question sur les effets d'une reprise après interruption. Sur un banc fictif Swarm-Lite distinct, l'effet observé en présence d'un contrôle externe ne permettait pas de l'attribuer à Lite seul. Aucun lien causal entre le témoignage et la campagne n'est établi. Je voulais précisément que chaque défaut observé entraîne une fiche de correction distincte, puis une nouvelle évaluation lorsqu'elle est autorisée. Un constat, un correctif préparé, un test à blanc, une fusion et une mesure comparative avec agent sont cinq résultats de nature différente.
@@ -390,6 +392,7 @@ Ce que je voudrais soumettre aux praticiens qui travaillent déjà avec plusieur
 
 ## Références publiques
 
+- Swarm-Lite, catalogue des scénarios, [révision documentaire PR 236](https://github.com/mo0ogly/swarm-lite/pull/236/files) et [tableau de bord des campagnes](https://mo0ogly.github.io/swarm-lite/fr/dashboard/).
 - Cemri et al., *Why Do Multi-Agent LLM Systems Fail?*, 2025, v3. [Source](https://arxiv.org/abs/2503.13657v3)
 - Fourney et al., *Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks*, 2024, v1. [Source](https://arxiv.org/abs/2411.04468v1)
 - Agent2Agent Project, *Specification*, version 1.0.0. [Source](https://a2a-protocol.org/v1.0.0/specification/)
