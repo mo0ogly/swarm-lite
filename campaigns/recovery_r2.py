@@ -75,7 +75,8 @@ def worker(case, phase):
             return
         action = "silent" if case == "silent" and phase == "retry1" else "lookup"
         try:
-            reconcile(key, lambda op: request(action, op), send, record)
+            # This recipient commits before it answers and calls are serial: nothing can still be on its way.
+            reconcile(key, lambda op: request(action, op), send, record, settled=lambda op: True)
         except RecoveryError as exc:
             expected = {"silent": "recipient did not answer", "ambiguous": "several receipts for one operation"}
             if exc.sent or str(exc) != expected.get(case):

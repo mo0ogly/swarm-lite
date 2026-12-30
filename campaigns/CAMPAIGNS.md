@@ -131,7 +131,8 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 |---|---|---|---|---|
 | **C1** | published | [p002-resume-triage-20261223](protocols/p002-resume-triage-20261223.md) | [p002-reprise-triage](results/swarm-lite-p002-reprise-triage/) + [p002-reprise-controle](results/swarm-lite-p002-reprise-controle/) | Described, no test: 7/10 with gpt-oss-120b, 0/10 with qwen3.6 |
 | **C2** | published | [p002-compare-20261224](protocols/p002-compare-20261224.md) | [p002-reprise-compare](results/swarm-lite-p002-reprise-compare/) | `lite` / `temoin` (order sent a second time): 19/20, 17/20, **not established**; `garde` / `temoin` (order sent a second time): 0/20, 17/20, **effect established**, check of the bench |
-| **C3** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C3** | published | [verified-send-replay-20261229](protocols/verified-send-replay-20261229.md) | [verified-send-replay](results/swarm-lite-verified-send-replay/) | `commande` / `temoin` (order already received, sent a second time): 0/20, 19/20, **effect established**; `litecommande` / `temoin` (order already received, sent a second time): 0/20, 19/20, **effect established** |
+| **C4** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## P0-03
 

@@ -8,7 +8,7 @@ export const REPO = 'https://github.com/mo0ogly/swarm-lite'
 export const SECTIONS = [
   { id: 'start', fr: 'Démarrer', en: 'Get started', match: /^(README|INSTALL)\b/ },
   { id: 'cases', fr: 'Les cas', en: 'The cases', match: /^docs\/campaigns\/(README|cases\/|historical|qualification|methodology)/ },
-  { id: 'concepts', fr: 'Architecture et contrats', en: 'Architecture and contracts', match: /^docs\/(orchestration|CONTROLLED|events|evidence|agent-contract|test-map|release)/ },
+  { id: 'concepts', fr: 'Architecture et contrats', en: 'Architecture and contracts', match: /^docs\/(orchestration|CONTROLLED|VERIFIED|events|evidence|agent-contract|test-map|release)/ },
   { id: 'retex', fr: 'Retours d’expérience', en: 'Lessons learned', match: /^docs\/(retex|campaigns\/repetitions)/ },
   { id: 'lab', fr: 'Laboratoire, règles et méthodes', en: 'Lab, rules and methods', match: /^(integrations|rules|skills)\// },
   { id: 'method', fr: 'Méthode des campagnes', en: 'Campaign method', match: /^campaigns\/([A-Z][^/]*|probes\/[^/]*|launchers\/[^/]*)$/ },

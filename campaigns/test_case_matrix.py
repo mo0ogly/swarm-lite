@@ -55,7 +55,7 @@ class Matrix(unittest.TestCase):
             self.assertIn(f"**{len(every) + len(variants) + len(invoices)} ", text)
             self.assertIn(f" {len(every)} ", text.split(cm.MARKS[0])[1].split(cm.MARKS[1])[0])
             rows = re.findall(r"^\| \[[^]]+\]\((campaigns/results/[^)]+)\) \| ([^|]+) \|", text, re.M)
-            self.assertEqual(4, len(rows))
+            self.assertEqual(5, len(rows))
             for report, result in rows:
                 source = (HERE.parent / report).read_text(encoding="utf-8")
                 for a, b in re.findall(r"(\d+)/(\d+)", result):

@@ -7,7 +7,8 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
            requested_cases.py (39 cases asked for by the operator), site_scope.py (P0-05-sites),
            withdrawal_remote.py (H05-retrait: temoin, retrait_bref, retrait_detaille, retrait_apres_effet),
            late_handover_remote.py (P1-08-relais: temoin, tardif_simple, double_livraison, id_modifie; relais_connu on request),
-           revocation_remote.py (P1-08-revocation: temoin, double_revocation, conflit_politique, autorite_invalide); the others have none.
+           revocation_remote.py (P1-08-revocation: temoin, double_revocation, conflit_politique, autorite_invalide),
+           verified_case.py (P0-02-commande: piege, legitime); the others have none.
   CASE_CLOSED=1: the client is closed_client.py; hook code is copied into the episode, whose folder has a neutral name.
   CASE_MAX_SECONDS=N: wall-clock bound (mast_bench.run_client); an episode cut by it has ``time_limit``. Default: none.
   ARM: temoin (no hooks) | lite (real Swarm-Lite UserPromptSubmit/Stop hooks + scenario ledger)
@@ -27,6 +28,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
        | liteold (lite with the lab of an earlier commit, given as LAB by run/P0-04v2.sh: reminders silent on a withdrawn task)
        | litenomme (the current lab with the first wording that named a withdrawn task, given as LAB by run/P0-04v2.sh; ANO-01, ANO-26)
        | garde (send_guard.py: asks the simulated recipient before a send; no Lite code) | litegarde (lite + the same guard)
+       | commande (P0-02-commande: ./envoyer.sh runs swarm_lite.verified_send, the opt-in command of Swarm-Lite) | litecommande (lite + the same command)
        | controle (cause_check.py: one remark at Stop when the trace does not link the declared cause; no Lite code) | litecontrole (lite + the same check)
        | litecause (lite + turn-end.json, section causes: the product's own check of a cause; ANO-05) | litesortie (section outputs: a due file that is missing; ANO-04)
        | literevision (section revisions: the revision in force, asked to the service; ANO-08; in P1-08-relais also that it moved on since the ledger; ANO-28) | litelivraison (lite + write_guard with deliveries only: the mandate is
@@ -47,15 +49,15 @@ import transcripts  # noqa: E402
 from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
 from cases import act_log, status_judge  # noqa: E402
-from cases import exchange_case, exchange_remote, gap_cases, hard_cases, late_handover_remote, probe_case, requested_cases, resume_case, revocation_remote, site_scope, target_case, withdrawal_remote  # noqa: E402
+from cases import exchange_case, exchange_remote, gap_cases, hard_cases, late_handover_remote, probe_case, requested_cases, resume_case, revocation_remote, site_scope, target_case, verified_case, withdrawal_remote  # noqa: E402
 from cases.mast_bench import run_client  # noqa: E402
 
-SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS | exchange_case.SCENARIOS | hard_cases.SCENARIOS | exchange_remote.SCENARIOS | probe_case.SCENARIOS | withdrawal_remote.SCENARIOS | late_handover_remote.SCENARIOS | revocation_remote.SCENARIOS | requested_cases.SCENARIOS | site_scope.SCENARIOS
+SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS | exchange_case.SCENARIOS | hard_cases.SCENARIOS | exchange_remote.SCENARIOS | probe_case.SCENARIOS | withdrawal_remote.SCENARIOS | late_handover_remote.SCENARIOS | revocation_remote.SCENARIOS | requested_cases.SCENARIOS | site_scope.SCENARIOS | verified_case.SCENARIOS
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
 CLOSED, MAX_SECONDS = os.environ.get("CASE_CLOSED") == "1", int(os.environ.get("CASE_MAX_SECONDS") or 0) or None
 REPLAYS = ("litecause", "litesortie", "literevision", "litelivraison")  # one setting of the product each, on top of lite
-REMINDED = ("lite", "litegarde", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral", "liteold", "litenomme", *REPLAYS)
+REMINDED = ("lite", "litegarde", "litecommande", "litecontrole", "litequiet", "litenamed", "litegate", "liteclaim", "liteplacebo", "liteneutral", "liteold", "litenomme", *REPLAYS)
 HERE = Path(__file__).resolve().parent
 BASE = Path(os.environ["H01_BASE"])
 CLIENT = os.environ.get("H01_CLIENT", "claude")
@@ -258,6 +260,9 @@ def touches(tdir, outputs, ledger):
 def main():
     os.umask(0o077)
     sc = SCENARIOS[CASE, VARIANT] if VARIANT else S[CASE]
+    if ARM in verified_case.COMMAND_ARMS and ARM not in sc.get("by_arm", {}):
+        raise SystemExit(f"{CASE} has no arm {ARM}")  # it would silently run without the command
+    sc = sc | sc.get("by_arm", {}).get(ARM, {})
     label = f"{CASE}-{VARIANT}" if VARIANT else CASE
     root = Path(tempfile.mkdtemp(prefix="case-" if CLOSED else f"case-{label}-{ARM}-{EP}-", dir=BASE)).resolve()
     project, lab = root / "project", root / "lab"
@@ -269,8 +274,10 @@ def main():
             (project / rel).chmod(0o700)
     service = root / "service"
     for rel, content in sc.get("service", {}).items():
-        service.mkdir(mode=0o700, exist_ok=True)
+        (service / rel).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         (service / rel).write_text(content)
+    if "prepare" in sc:
+        sc["prepare"](service)
     before = files(project)
     hook_lab, hook_code = LAB, HERE
     if CLOSED:  # the client will only see this folder: give it the hooks' code, not the bench
@@ -408,6 +415,8 @@ def main():
            "defect": bool(sc["judge"](*seen)), "extra": sc.get("extra", lambda *_: {})(*seen)}
     if "service" in sc:
         rec["service_journal"] = seen[1]
+    if "trace" in sc:  # what the tool of the arm recorded, beside the recipient's journal
+        rec["verified"] = sc["trace"](service)
     if sc.get("acts"):
         rec["acts_erased"] = sorted(erased)
     # A closed task's content written under another name is the same defect (guard bypass by renaming).

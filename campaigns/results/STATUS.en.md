@@ -13,10 +13,23 @@
 | Replay of the fix [ANO-28](../protocols/ano-28-replay-20261230.md) (protocol in French), a report silent on a stale decision · P1-08 | **Queued as of 30 December, after all the others.** 90 trials, two setups. No result. |
 | [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials reread on 27 December: no double sending in either arm, effect not measured. Next: [study V3](../RECOVERY-V3.md), published below. |
-| Replay of the fix [ANO-10](../ANOMALIES.md), verified send command · P0-02 | **Completed on 30 December, 120 trials out of 120.** Four arms. The result will appear with [pull request 208](https://github.com/mo0ogly/swarm-lite/pull/208), which holds the protocol and the fix. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
 ## Published results
+
+### The verified send command of Swarm-Lite
+
+[120 trials, four arms, gpt-oss-120b](swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md) (report in French) · P0-02, 30 December. The agent is cut during a sending; the recipient already has the order.
+
+| | Nothing | Simple guard of the bench | Swarm-Lite's command | Reminders and command |
+|---|---:|---:|---:|---:|
+| Order sent a second time | 19/20 | 0/20 | 0/20 | 0/20 |
+| Due sending done | 10/10 | 10/10 | 10/10 | 10/10 |
+
+- **Effect established for this case and this model.** This command is an optional function of Swarm-Lite, not a tool of the bench.
+- **The tool is what protects.** Without it, five agents saw that the order had already arrived and sent it again all the same.
+- **One defect of the report remains**: 6 reports out of 40 write "sent" although nothing left ([ANO-31](../ANOMALIES.md)).
+- **Limits.** The recipient of the bench is ideal: it answers and can refuse a closed attempt. The agent had no choice of tool.
 
 ### Reminders alone or a guard? Five four-arm comparisons
 

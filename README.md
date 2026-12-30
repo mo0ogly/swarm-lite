@@ -24,6 +24,7 @@ Real agents, on fictional tasks, judged by a program on what they leave.
 | [Session stopped abruptly](campaigns/results/swarm-lite-lite-text-replay/CONFIRMATION-P001.md) | It resumes 10/10 with Swarm-Lite, 0/10 with nothing | Reproduced, four models. Without a trigger nothing can resume |
 | [Finishing the review after an interruption](campaigns/results/swarm-lite-lite-vs-guard/RAPPORT-LITE-GARDE-RELECTURE.md) | 119/120 with Swarm-Lite, 104/120 with a simple guard | Established on four models taken together |
 | [Redoing a confirmed result](campaigns/results/swarm-lite-guard-v2-compare/RAPPORT-GARDE-V2-COMPARAISON.md) | 0/20 defects with its write guard, 8/20 with its reminders alone | One case, one model |
+| [Sending again an order already received](campaigns/results/swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md) | 0/40 with its verified send command, 19/20 with nothing | One case, one model. The command is optional |
 | [Missing approval declared in the ledger](campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md) | 4/60 unapproved reviews at the end, against 27/60 without the declaration | One case, two models |
 
 The reports are in French.
@@ -39,7 +40,7 @@ The reports are in French.
 ## The cases studied
 
 <!-- cases:start -->
-**111 scenarios**: 94 cases and variants, 14 traps taken from the MAST list, 3 separate studies (invoices, guards written by models). 106 have their own launcher, 67 of them played with a model, in 7790 published trials.
+**112 scenarios**: 95 cases and variants, 14 traps taken from the MAST list, 3 separate studies (invoices, guards written by models). 107 have their own launcher, 68 of them played with a model, in 7910 published trials.
 <!-- cases:end -->
 
 [Every case, with its results](campaigns/MATRIX-21-CASES.md) · [As diagrams](campaigns/ESSAIS-21-CAS.md) · [The MAST traps](campaigns/MAST-ESSAIS.md)

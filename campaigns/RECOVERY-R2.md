@@ -13,7 +13,7 @@ flowchart TD
     B -->|Unknown or multiple| F
 ```
 
-The worker calls [reconcile](../swarm_lite/recovery.py) explicitly. Supply a stable operation ID, a current authoritative lookup, a send function and an idempotent receipt store. Only an empty list authorizes the send step within an already approved operation. A failed send or save requires review. RecoveryError.sent indicates an attempt in this call. Keep exception chains private. A saved receipt lets this worker skip another call.
+The worker calls [reconcile](../swarm_lite/recovery.py) explicitly. Supply a stable operation ID, a current authoritative lookup, a send function, an idempotent receipt store and `settled`, which says whether an earlier attempt can still take effect. An empty list is not enough: `settled` must also answer True, and the recipient is then asked once more. This bench answers True because its recipient commits before replying and its calls are serial. The [sending command](../docs/VERIFIED-SEND.en.md) does the same check. The 60 trials below ran before this requirement. A failed send or save requires review. RecoveryError.sent indicates an attempt in this call. Keep exception chains private. A saved receipt lets this worker skip another call.
 
 ### Offline protocol
 

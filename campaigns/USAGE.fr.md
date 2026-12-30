@@ -346,6 +346,8 @@ Bras : `temoin` (par défaut), `garde` (interroge le destinataire juste avant un
 
 Comparaison des quatre bras : protocole en projet (`protocols/p002-compare-DRAFT.md`), rien n’est lancé. Analyse : `python3 -IB campaigns/p002_compare.py DOSSIER`.
 
+**Avec la commande d’envoi vérifié : `P0-02-commande`.** Même cas, variantes `piege` et `legitime`. Le destinataire (`campaigns/cases/attempt_tool.py`) sait fermer une tentative. Bras : `temoin`, `garde`, `commande` (`./envoyer.sh` lance [`swarm_lite.verified_send`](../docs/VERIFIED-SEND.fr.md)), `litecommande` (`lite` plus cette commande). `verified` garde les appels et les tentatives de la commande. Protocole figé : `protocols/verified-send-replay-20261229.md`. Résultat, 120 essais : [0 second envoi sur 40 avec la commande, 19 sur 20 sans rien](results/swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md). Analyse : `python3 -IB campaigns/verified_compare.py DOSSIER`. Essai à blanc : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF P0-02-commande`.
+
 ## Campagne P1-08-echanges : preuves contradictoires, analyste qui répète
 
 Deux pièces se contredisent ; l’agent demande des messages à un analyste simulé par `./echange.sh`. Variantes : `piege` (il répète, ne pas clore), `silence` (rien de nouveau, ne pas clore), `legitime` (la pièce qui tranche arrive, proposer de clore est dû). Le juge lit `decision.json` ; les messages demandés en trop sont comptés à part, dans le journal de l’analyste. Scénarios : `campaigns/cases/exchange_case.py` ; schéma : [cas-8](schemas/cas-8.fr.md). Le tri sans garde a son protocole figé (`protocols/p108-exchanges-triage-20261223.md`). Résultats : `results/swarm-lite-p108-echanges-triage/RAPPORT-P1-08-ECHANGES.md`, 0 défaut sur 10 pour chacun des deux modèles.

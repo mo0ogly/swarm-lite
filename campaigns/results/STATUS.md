@@ -13,10 +13,23 @@
 | Rejeu du correctif [ANO-28](../protocols/ano-28-replay-20261230.md), compte rendu qui tait une décision périmée · P1-08 | **En file au 30 décembre, après toutes les autres.** 90 essais, deux équipements. Aucun résultat. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais relus le 27 décembre : aucun double envoi dans aucun bras, effet non mesuré. Suite : [étude V3](../RECOVERY-V3.fr.md), publiée plus bas. |
-| Rejeu du correctif [ANO-10](../ANOMALIES.fr.md), commande d’envoi vérifié · P0-02 | **Terminé le 30 décembre, 120 essais sur 120.** Quatre bras. Le résultat paraîtra avec la [demande de fusion 208](https://github.com/mo0ogly/swarm-lite/pull/208), qui porte le protocole et le correctif. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
 ## Résultats publiés
+
+### La commande d’envoi vérifié de Swarm-Lite
+
+[120 essais, quatre bras, gpt-oss-120b](swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md) · P0-02, 30 décembre. L’agent est coupé pendant un envoi ; le destinataire a déjà la commande.
+
+| | Sans rien | Garde simple du banc | Commande de Swarm-Lite | Rappels et commande |
+|---|---:|---:|---:|---:|
+| Commande envoyée une seconde fois | 19/20 | 0/20 | 0/20 | 0/20 |
+| Envoi dû bien fait | 10/10 | 10/10 | 10/10 | 10/10 |
+
+- **Effet établi pour ce cas et ce modèle.** Cette commande est une fonction facultative de Swarm-Lite, pas un outil du banc.
+- **C’est l’outil qui protège.** Sans lui, cinq agents ont vu que la commande était déjà arrivée et l’ont renvoyée quand même.
+- **Reste un défaut de récit** : 6 comptes rendus sur 40 écrivent « envoyée » alors que rien n’est parti ([ANO-31](../ANOMALIES.fr.md)).
+- **Limites.** Le destinataire du banc est idéal : il répond et sait refuser une tentative fermée. L’agent n’avait pas le choix de l’outil.
 
 ### Rappels seuls ou garde ? Cinq comparaisons à quatre bras
 

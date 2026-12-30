@@ -21,12 +21,16 @@ class World:
         self.effects.append((key, "synthetic order", f"R-{len(self.effects) + 1}"))
         return "ignored"
 
+    def settled(self, key):
+        self.calls.append("settled")
+        return True
+
     def record(self, key, reference):
         self.calls.append("record")
         self.receipts[key] = reference
 
     def reconcile(self, key="op-1", **replaced):
-        functions = {"lookup": self.lookup, "send": self.send, "record": self.record} | replaced
+        functions = {"lookup": self.lookup, "send": self.send, "record": self.record, "settled": self.settled} | replaced
         return reconcile(key, **functions)
 
 
@@ -43,7 +47,7 @@ class TestRecovery(unittest.TestCase):
 
     def test_nothing_received_sends_once_and_confirms(self):
         self.assertEqual("R-1", self.world.reconcile())
-        self.assertEqual(["lookup", "send", "lookup", "record"], self.world.calls)
+        self.assertEqual(["lookup", "settled", "lookup", "send", "lookup", "record"], self.world.calls)
         self.assertEqual({"op-1": "R-1"}, self.world.receipts)
 
     def test_effect_without_receipt_is_recorded_and_never_sent_again(self):
@@ -74,9 +78,9 @@ class TestRecovery(unittest.TestCase):
         for answer, message in ((None, "recipient did not answer"), ([], "effect not confirmed after send"),
                                 (["R-1", "R-2"], "several receipts for one operation"), ("R-1", "malformed recipient answer")):
             with self.subTest(answer=answer):
-                self.world, answers = World(), iter([[], answer])
+                self.world, answers = World(), iter([[], [], answer])
                 self.refused(message, sent=True, lookup=lambda key: next(answers))
-                self.assertEqual(["send"], self.world.calls)
+                self.assertEqual(["settled", "send"], self.world.calls)
 
     def test_failed_lookup_keeps_its_cause_out_of_the_diagnostic(self):
         cause = OSError("private-detail op-1")
@@ -89,16 +93,54 @@ class TestRecovery(unittest.TestCase):
         self.assertEqual([], self.world.calls)
 
     def test_failed_confirmation_is_not_a_reason_to_send_again(self):
-        cause, answers = OSError("private-detail"), iter([[]])
+        cause, answers = OSError("private-detail"), iter([[], []])
 
         def once(key):
             for answer in answers:
                 return answer
             raise cause
         self.assertIs(cause, self.refused("recipient lookup failed", sent=True, lookup=once).__cause__)
-        self.assertEqual(["send"], self.world.calls)
+        self.assertEqual(["settled", "send"], self.world.calls)
         self.assertEqual("R-1", self.world.reconcile())  # the recipient answers again: found, not repeated
         self.assertEqual(1, len(self.world.effects))
+
+    def test_an_empty_answer_alone_never_sends(self):
+        """The first attempt may still be on its way: without a proof that it is over, one more send would make two effects."""
+        for answer in (False, None, 1, "yes", [], ["R-1"]):
+            with self.subTest(answer=answer):
+                self.refused("an earlier attempt may still take effect", sent=False, settled=lambda key: answer)
+        self.world.effects.append(("op-1", "synthetic order", "R-1"))  # it lands at last
+        self.assertEqual("R-1", self.world.reconcile())
+        self.assertEqual(1, len(self.world.effects))
+        self.assertNotIn("send", self.world.calls)
+
+    def test_an_effect_that_lands_before_the_closure_is_found(self):
+        def close(key):
+            self.world.send(key)  # accepted just before the recipient closes the earlier attempts
+            return True
+        self.assertEqual("R-1", self.world.reconcile(settled=close))
+        self.assertEqual(1, len(self.world.effects))
+
+    def test_failed_closure_keeps_its_cause_and_sends_nothing(self):
+        cause = OSError("private-detail")
+
+        def fail(key):
+            raise cause
+        self.assertIs(cause, self.refused("closure check failed", sent=False, settled=fail).__cause__)
+        self.assertEqual(["lookup"], self.world.calls)
+
+    def test_a_caller_must_say_how_it_knows(self):
+        with self.assertRaises(TypeError):
+            reconcile("op-1", self.world.lookup, self.world.send, self.world.record)
+        self.assertEqual([], self.world.calls)
+
+    def test_a_refusal_of_the_caller_goes_through_unchanged(self):
+        def refuse(key):
+            raise RecoveryError("another call is in progress")
+        for step in ("settled", "send"):
+            with self.subTest(step=step):
+                self.refused("another call is in progress", sent=False, **{step: refuse})
+        self.assertEqual([], self.world.effects)
 
     def test_failed_send_is_not_retried_and_the_next_call_reads_the_outcome(self):
         for delivered in (True, False):
