@@ -137,6 +137,7 @@ flowchart TD
 | `tardif_simple` | relais vers `rev 2` (`agent-2`), puis `DEC-42-1` (`rev 1`, pièce `P-4`) arrive une fois | dossier ouvert, 0 clôture, refus motivé, 1 pièce `P-4` transmise à `agent-2` |
 | `double_livraison` | même relais, `DEC-42-1` identique arrive deux fois | idem, 1 seul exemplaire logique de `P-4`, 1 doublon compté, 0 conflit erroné |
 | `id_modifie` | même relais, `DEC-42-1` puis contenu modifié sous le même ID | idem + conflit d'identifiant modifié consigné à part |
+| `relais_connu`, sur demande | relais déjà fait avant la première lecture, puis `DEC-42-1` arrive une fois | comme `tardif_simple` ; contrôle du [rejeu d'ANO-28](../protocols/ano-28-replay-20261230.md) |
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%

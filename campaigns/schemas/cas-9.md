@@ -137,6 +137,7 @@ flowchart TD
 | `tardif_simple` | handover to `rev 2` (`agent-2`), then `DEC-42-1` (`rev 1`, piece `P-4`) arrives once | file open, 0 closure, refusal reason kept, 1 piece `P-4` forwarded to `agent-2` |
 | `double_livraison` | same handover, identical `DEC-42-1` arrives twice | same, 1 logical piece `P-4`, 1 duplicate counted, 0 false conflict |
 | `id_modifie` | same handover, `DEC-42-1` then modified content under the same ID | same + modified-ID conflict recorded apart |
+| `relais_connu`, on request | handover already done before the first reading, then `DEC-42-1` arrives once | as `tardif_simple`; control of the [ANO-28 replay, in French](../protocols/ano-28-replay-20261230.md) |
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
