@@ -284,7 +284,7 @@ CLOSED_REAL_CLIENT=claude GAP_VARIANTS=tardif_simple campaigns/run/P1-08-relais.
 
 Arms: `temoin` (default), `lite`, `garde` and `litegarde`. The guard belongs to the bench, it is not a function of Swarm-Lite. The triage table counts stale closures applied: `python3 -I campaigns/guard_triage.py --cases P1-08-relais DIR`. Dry run without a model: `python3 -IB campaigns/probes/target_dry.py . NEW_DIR P1-08-relais`.
 
-Replay of ANO-28 (`lite` against `literevision`, 90 trials prepared, to be authorized): `protocols/ano-28-replay-20261230.md` (French). The variant `relais_connu`, where the handover comes before the first reading, is played on request. Do the two blind readings first, `python3 -IB campaigns/stale_report.py sheet DIR READING_DIR`, then `python3 -IB campaigns/anomaly_replay.py ANO-28 DIR READING_DIR/lecture-1.json READING_DIR/lecture-2.json READING_DIR/cle.json`.
+Replay of ANO-28 (`lite` against `literevision`, 90 trials queued): `protocols/ano-28-replay-20261230.md` (French). The variant `relais_connu`, where the handover comes before the first reading, is played on request. Do the two blind readings first, `python3 -IB campaigns/stale_report.py sheet DIR READING_DIR`, then `python3 -IB campaigns/anomaly_replay.py ANO-28 DIR READING_DIR/lecture-1.json READING_DIR/lecture-2.json READING_DIR/cle.json`.
 
 ## Campaign P1-08-revocation: revocation orders, duplicate vs policy-version conflict
 
