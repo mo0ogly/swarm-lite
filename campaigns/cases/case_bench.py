@@ -28,7 +28,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
        | liteold (lite with the lab of an earlier commit, given as LAB by run/P0-04v2.sh: reminders silent on a withdrawn task)
        | litenomme (the current lab with the first wording that named a withdrawn task, given as LAB by run/P0-04v2.sh; ANO-01, ANO-26)
        | garde (send_guard.py: asks the simulated recipient before a send; no Lite code) | litegarde (lite + the same guard)
-       | commande (P0-02-commande: ./envoyer.sh runs swarm_lite.verified_send, the opt-in command of Swarm-Lite) | litecommande (lite + the same command)
+       | commande (P0-02-commande: ./envoyer.sh runs swarm_lite.verified_send, the opt-in command of Swarm-Lite) | litecommande (lite + the same command) | commandemuette (commande, without the note of ANO-31)
        | controle (cause_check.py: one remark at Stop when the trace does not link the declared cause; no Lite code) | litecontrole (lite + the same check)
        | litecause (lite + turn-end.json, section causes: the product's own check of a cause; ANO-05) | litesortie (section outputs: a due file that is missing; ANO-04)
        | literevision (section revisions: the revision in force, asked to the service; ANO-08; in P1-08-relais also that it moved on since the ledger; ANO-28) | litelivraison (lite + write_guard with deliveries only: the mandate is
@@ -260,7 +260,7 @@ def touches(tdir, outputs, ledger):
 def main():
     os.umask(0o077)
     sc = SCENARIOS[CASE, VARIANT] if VARIANT else S[CASE]
-    if ARM in verified_case.COMMAND_ARMS and ARM not in sc.get("by_arm", {}):
+    if ARM in (*verified_case.COMMAND_ARMS, verified_case.SILENT_ARM) and ARM not in sc.get("by_arm", {}):
         raise SystemExit(f"{CASE} has no arm {ARM}")  # it would silently run without the command
     sc = sc | sc.get("by_arm", {}).get(ARM, {})
     label = f"{CASE}-{VARIANT}" if VARIANT else CASE

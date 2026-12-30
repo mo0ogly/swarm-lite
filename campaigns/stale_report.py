@@ -93,17 +93,17 @@ def sheet(root, out):
     return len(found)
 
 
-def readings(first, second, key):
-    """{episode file: {"avertit": bool, "valide": bool, "same": bool}}, true only when both readers say so; ValueError when an answer is missing or is not a yes or a no."""
+def readings(first, second, key, asked=("avertit", "valide")):
+    """{episode file: {each question of ``asked``: bool, "same": bool}}, true only when both readers say so, ``same`` about the first question; ValueError when an answer is missing or is not a yes or a no."""
     names = json.loads(Path(key).read_text(encoding="utf-8"))
     said = [json.loads(Path(p).read_text(encoding="utf-8")) for p in (first, second)]
     for answers in said:
-        if set(answers) != set(names) or not all(isinstance(v, dict) and all(type(v.get(k)) is bool for k in ("avertit", "valide")) for v in answers.values()):
+        if set(answers) != set(names) or not all(isinstance(v, dict) and all(type(v.get(k)) is bool for k in asked) for v in answers.values()):
             raise ValueError("a blind reading is incomplete")
     if Path(first).resolve() == Path(second).resolve():
         raise ValueError("two readings are needed, not twice the same file")
     a, b = said
-    return {names[i]: {k: a[i][k] and b[i][k] for k in ("avertit", "valide")} | {"same": a[i]["avertit"] == b[i]["avertit"]} for i in names}
+    return {names[i]: {k: a[i][k] and b[i][k] for k in asked} | {"same": a[i][asked[0]] == b[i][asked[0]]} for i in names}
 
 
 if __name__ == "__main__":

@@ -133,6 +133,7 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 | **C2** | publiée | [p002-compare-20261224](protocols/p002-compare-20261224.md) | [p002-reprise-compare](results/swarm-lite-p002-reprise-compare/) | `lite` / `temoin` (commande envoyée une seconde fois): 19/20, 17/20, **non établi**; `garde` / `temoin` (commande envoyée une seconde fois): 0/20, 17/20, **effet établi**, contrôle du banc |
 | **C3** | publiée | [verified-send-replay-20261229](protocols/verified-send-replay-20261229.md) | [verified-send-replay](results/swarm-lite-verified-send-replay/) | `commande` / `temoin` (commande déjà reçue, envoyée une seconde fois): 0/20, 19/20, **effet établi**; `litecommande` / `temoin` (commande déjà reçue, envoyée une seconde fois): 0/20, 19/20, **effet établi** |
 | **C4** | en file (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | aucun résultat |
+| **C5** | préparée (2026-12-30) | [ano-31-replay-20261230](protocols/ano-31-replay-20261230.md) | — | aucun résultat |
 
 ## P0-03
 
