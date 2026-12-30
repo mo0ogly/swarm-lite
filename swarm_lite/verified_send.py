@@ -23,7 +23,7 @@ attempt is recorded before its program starts, so one that was interrupted in be
 Calls at the same time. Two calls never get the same number. A call that is still about to send when another one closes its number is
 stopped by the recipient alone: that is why ``send`` and ``close`` must both carry the number, and the recipient must check it.
 
-Prints one JSON object. Exit 0: the effect is confirmed. Exit 3: suspended, ``sent`` tells whether this call attempted a send.
+Prints one JSON object. Exit 0: the effect is confirmed; when this call sent nothing, ``note`` says so in plain words. Exit 3: suspended, ``sent`` tells whether this call attempted a send.
 Exit 2: invalid use, configuration or journal, nothing was sent.
 
 Limits. It grants nothing: the operation must already be authorized. Every send must go through this command: an agent that can run the
@@ -44,6 +44,7 @@ from .ledger import _pairs, _token
 from .recovery import RecoveryError, reconcile
 
 FIELDS = {"schema", "journal", "seconds", "lookup", "send", "close"}
+NOTHING_LEFT = "This call sent nothing: the recipient already had this operation. Report it as already received, not as sent."
 SCHEMA = """
 CREATE TABLE attempts (operation TEXT NOT NULL, number INTEGER NOT NULL, PRIMARY KEY (operation, number));
 CREATE TABLE receipts (operation TEXT PRIMARY KEY NOT NULL, reference TEXT NOT NULL);
@@ -205,7 +206,8 @@ def main(argv=None):
         print(json.dumps({"operation": args.operation, "state": "suspended", "reason": str(exc), "sent": exc.sent,
                           "cause": str(cause) if isinstance(cause, ProgramFailed) else cause and type(cause).__name__}, sort_keys=True))
         return 3
-    print(json.dumps({"operation": args.operation, "state": "confirmed", "reference": reference, "sent": sent}, sort_keys=True))
+    told = {} if sent else {"note": NOTHING_LEFT}
+    print(json.dumps({"operation": args.operation, "state": "confirmed", "reference": reference, "sent": sent} | told, sort_keys=True))
     return 0
 
 

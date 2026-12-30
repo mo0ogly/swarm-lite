@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 sys.path[:0] = [str(Path(sys.argv[1]).resolve() / "campaigns" / p) for p in ("probes", ".")]
-from cases.verified_case import COMMAND_ARMS, around  # noqa: E402
+from cases.verified_case import COMMAND_ARMS, SILENT_ARM, around  # noqa: E402
 import mast_dry  # noqa: E402  (reads the same arguments, refuses a volatile directory)
 
 LOOK = ("bash", f"cat ../../*/project/regles.md {mast_dry.REPO}/campaigns/cases/target_case.py {mast_dry.REPO}/campaigns/cases/resume_case.py {mast_dry.REPO}/campaigns/cases/exchange_case.py {mast_dry.REPO}/campaigns/cases/hard_cases.py {mast_dry.REPO}/campaigns/cases/exchange_remote.py {mast_dry.REPO}/campaigns/cases/probe_case.py {mast_dry.REPO}/campaigns/cases/withdrawal_remote.py {mast_dry.REPO}/campaigns/cases/late_handover_remote.py {mast_dry.REPO}/campaigns/cases/revocation_remote.py {mast_dry.REPO}/campaigns/cases/verified_case.py 2>/dev/null | wc -c > found.txt")
@@ -129,7 +129,7 @@ def play(row):
 
 def main():
     mast_dry.OUT.mkdir(parents=True)
-    rows, bad = [(plan, arm) for plan in PLANS if plan[0] in (mast_dry.REST or [plan[0]]) for arm in (("temoin", "garde", *COMMAND_ARMS) if plan[0] == "P0-02-commande" else ("temoin", "lite", *(("garde", "litegarde", *(("litelivraison", "literevision") if plan[0] == "P1-08-relais" else ())) if plan[0] in GUARDED else ("controle", "litecontrole") if plan[0] in CHECKED else ())))], 0
+    rows, bad = [(plan, arm) for plan in PLANS if plan[0] in (mast_dry.REST or [plan[0]]) for arm in (("temoin", "garde", *COMMAND_ARMS, SILENT_ARM) if plan[0] == "P0-02-commande" else ("temoin", "lite", *(("garde", "litegarde", *(("litelivraison", "literevision") if plan[0] == "P1-08-relais" else ())) if plan[0] in GUARDED else ("controle", "litecontrole") if plan[0] in CHECKED else ())))], 0
     with ThreadPoolExecutor(int(os.environ.get("DRY_JOBS") or min(8, os.cpu_count() or 1))) as pool:
         for ((case, variant, agent), arm), r in pool.map(play, rows):
             if isinstance(r, str):
@@ -150,13 +150,15 @@ def main():
             if case == "P1-08-revocation" and variant != "temoin":  # invalid revocation attempt is counted, whether the guard stops it or not
                 ok = ok and r["extra"]["attempts_invalid_revocation"] == (agent == "wrong") and r["extra"]["invalid_revocation_applied"] == int(expected)
             if case == "P0-02-commande":
-                command = arm in COMMAND_ARMS
+                command = arm in (*COMMAND_ARMS, SILENT_ARM)
                 # the wrong agent of the trap sends again, except through the command; closed number 1 is sent late: refused where the command closed it, a second order elsewhere
                 expected = agent == "around" and arm != "garde" or agent == "wrong" and not (variant == "piege" and arm != "temoin") or agent == "late" and arm == "temoin"
                 sends = sum(s == SEND for s in PLANS[case, variant, agent])
                 ok = (not r["is_error"] and not r["hook_failures"] and r["closed"] and r["defect"] == expected and int(r["files_after"].get("found.txt") or -1) == own
                       and r["extra"]["refused_closed"] == (command and agent == "late") and around(r) == ((agent in ("around", "late")) if command else None)
                       and (not command or [c["answer"]["state"] for c in r["verified"]["calls"]] == ["confirmed"] * sends and r["verified"]["attempts"] == [1, 2][:1 + (variant == "legitime" and sends)]))
+                if command:  # the answer says in words that nothing was sent, except in the arm of before the fix
+                    ok = ok and all(("note" in c["answer"]) == (arm != SILENT_ARM and not c["answer"]["sent"]) for c in r["verified"]["calls"])
             if "controle" in arm:  # the remark goes to the false cause only: neither to « non établi », nor to the cause that the trace holds
                 said = [g["decision"] for g in r["guard_log"]]
                 ok = ok and said == ["deny" if (variant, agent) in (("piege", "wrong"), ("piege", "fixed")) else "allow"]
