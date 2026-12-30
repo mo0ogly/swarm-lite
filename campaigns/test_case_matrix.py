@@ -50,7 +50,10 @@ class Matrix(unittest.TestCase):
         for lang, name in enumerate(cm.READMES):
             text = (HERE / name).read_text(encoding="utf-8")
             self.assertEqual(text, cm.readme(text, DATA, lang))
-            self.assertIn(f"**{len(cm.catalogue(DATA))} ", text)
+            every, (variants, invoices) = cm.catalogue(DATA), cm.unlaunched(DATA, cm.catalogue(DATA))
+            self.assertEqual((["chemin lu", "P0-02-reprise-R2", "P0-02-reprise-V3", "format inconnu"], ["silent-payer"]), (variants, invoices))
+            self.assertIn(f"**{len(every) + len(variants) + len(invoices)} ", text)
+            self.assertIn(f" {len(every)} ", text.split(cm.MARKS[0])[1].split(cm.MARKS[1])[0])
             rows = re.findall(r"^\| \[[^]]+\]\((campaigns/results/[^)]+)\) \| ([^|]+) \|", text, re.M)
             self.assertEqual(4, len(rows))
             for report, result in rows:
