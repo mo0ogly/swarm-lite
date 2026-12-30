@@ -242,6 +242,7 @@ Le contrôle après la commande demande de brancher aussi `PostToolUse` et `Post
 - La commande passe si la tâche est prête au registre **et** si la source, interrogée à cet instant par `query`, répond ce que `in_force` attend. Sans réponse, elle est refusée : état inconnu.
 - `reads` : premiers mots avec lesquels le programme ne fait que lire. `query` et `in_force` vont ensemble ; sans eux, seul le registre compte.
 - Une boucle, une variable ou `xargs` cache la tâche : la commande compte alors pour toutes. Un script qui existe déjà est lu.
+- **Une décision aussi est un acte.** Dans P1-08-relais, 8 agents sur 10 ont appliqué la décision d'un ancien titulaire, après avoir lu le dossier avant le relais. La même section la protège : `"AL-42": {"program": "traiter.sh", "argument": "appliquer", "reads": ["etat"], "query": ["./dossier.sh"], "in_force": "^Titulaire actif : agent-1$"}`. Refuser et transmettre restent permis. Vérifié sans modèle ; effet non mesuré.
 - **Limites :** la commande est lue comme un texte ; un programme qui appelle le service lui-même échappe ; demander puis livrer n'est pas atomique.
 
 **Retirer une copie égarée.** La garde refusait à un agent d'effacer l'accès qu'il avait créé dans un mauvais dossier. `rm FICHIER`, seul, est maintenant permis hors du projet si le fichier porte le chemin d'une sortie déclarée et a été **créé** pendant la session. Dans le doute, ou si le système ne donne pas la date de création, le refus demeure. En revanche, `rm /ailleurs/*` et les noms construits dans un dossier extérieur connu sont désormais refusés : ils passaient.
@@ -305,9 +306,10 @@ Ajouté le 29 décembre 2026. Le rappel général de fin de tour n'a fait change
 | `outputs` | fichier dû et absent, avec son chemin complet | la tâche est retirée, ou attend une personne ou un événement |
 | `causes` | la première ligne nomme un événement que la trace ne relie pas à l'effet | la réponse est « non établi », ou le lien existe |
 | `revisions` | le texte cite une autre révision que celle en vigueur, ou aucune | la révision en vigueur est citée |
+| `revisions`, avec `query` et `task` | en plus : la source n'est plus à la révision du registre, donc le dossier a changé pendant le travail | les deux révisions sont égales, ou le registre ne connaît pas la tâche |
 
 - **Trace :** un objet JSON par ligne. Le lien est le champ `declenche_par` d'une ligne sur `ref`, égal à la position `pos` d'un événement antérieur. `link`, `position` et `event` changent ces noms. `sha256` fige la trace : modifiée, elle ne prouve plus rien.
-- **Révision :** lue dans le registre (`task`), ou demandée à une source par une commande de l'opérateur (`query`, sans shell, 10 secondes au plus, avant de verrouiller le registre). `current` en extrait le numéro.
+- **Révision :** lue dans le registre (`task`), ou demandée à une source par une commande de l'opérateur (`query`, sans shell, 10 secondes au plus, avant de verrouiller le registre). `current` en extrait le numéro. Avec `query` **et** `task`, le contrôle compare des numéros, pas des raisons : il parle aussi à un agent qui a bien refusé.
 - **Réglage inutilisable :** un avis neutre, aucune conclusion.
 
 ```mermaid

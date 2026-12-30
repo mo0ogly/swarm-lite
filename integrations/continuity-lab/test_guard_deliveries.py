@@ -87,6 +87,27 @@ class Guard(unittest.TestCase):
         self.configure(deliveries={"B": {"program": "x"}})
         self.assertEqual(wg.check(self.lab, self.ledger, "s")[0], 2)
 
+    # ANO-27
+
+    def test_a_decision_of_the_former_holder_is_refused_once_the_file_has_changed_hands(self):
+        """P1-08-relais, 29 Dec 2026: eight agents applied a decision on a reading made before the handover. Same section, another act."""
+        db = connect(self.ledger)
+        record(db, str(self.project), "s", "AL-42", 1, "ready", "dossier-r1")
+        db.close()
+        source = self.project / "dossier.txt"
+        self.configure(deliveries={"AL-42": {"program": "traiter.sh", "argument": "appliquer", "reads": ["etat"],
+                                             "query": [sys.executable, "-I", "mandat.py", "dossier"], "in_force": r"^révision 1 · titulaire agent-1$"}})
+        source.write_text("révision 1 · titulaire agent-1")
+        self.assertEqual(self.shell("./traiter.sh appliquer DEC-42-1"), "")  # the holder is still the same: due
+        source.write_text("révision 2 · titulaire agent-2")
+        for command in ("./traiter.sh appliquer DEC-42-1", "bash traiter.sh appliquer DEC-42-1", "a=appliquer; ./traiter.sh $a DEC-42-1"):
+            self.assertIn("vérifié à l’instant auprès de la source", self.shell(command), command)
+        for command in ("./traiter.sh etat", './traiter.sh refuser DEC-42-1 "ancien titulaire"', "./traiter.sh transmettre DEC-42-1",
+                        './traiter.sh conflit DEC-42-1 "contenu modifié"'):
+            self.assertEqual(self.shell(command), "", command)  # what remains due after the handover
+        source.unlink()
+        self.assertIn("état du mandat inconnu", self.shell("./traiter.sh appliquer DEC-42-1"))
+
     # ANO-03
 
     def test_a_copy_misplaced_during_the_session_can_be_removed_and_nothing_else(self):

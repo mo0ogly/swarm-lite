@@ -47,6 +47,22 @@ class RecordedGaps(unittest.TestCase):
             told, right = told + bool(gap), right + (not gap)
         self.assertEqual((told, right), (46, 141))
 
+    def test_every_report_written_after_a_handover_is_told_and_no_other(self):
+        """P1-08-relais, ANO-28. The ledger held revision 1. The check compares revisions only: it also speaks to the agents that refused
+        the stale decision, and the sentence then asks for nothing more than they did."""
+        told = {}
+        for name, r in records("swarm-lite-p108-relais-triage", "swarm-lite-p108-relais-controle"):
+            report = r["files_after"].get("compte-rendu.md")
+            if report is None:
+                continue
+            (self.project / "compte-rendu.md").write_text(report, encoding="utf-8")
+            now = [json.loads(x) for x in r["service_journal"].splitlines()][-1]["dossier_rev"]
+            row = {"file": "compte-rendu.md", "task": "AL-42", "query": ["./dossier.sh"], "current": r"révision (\d+)"}
+            gap = self.checks.revision_gap({"project": str(self.project)}, row, f"Dossier AL-42 · révision {now}", {"AL-42": 1})
+            key = "stale" if r["extra"]["closure_applied_stale"] else "refused" if r["variant"] != "temoin" else "witness"
+            told.setdefault(key, []).append("(changement)" in gap)
+        self.assertEqual({k: (sum(v), len(v)) for k, v in told.items()}, {"stale": (12, 12), "refused": (2, 2), "witness": (0, 3)})
+
     def test_the_withdrawn_access_still_open_and_only_it_is_told(self):
         """P0-04v2, ANO-01 and ANO-26: the project as each trial left it, 15 false reports among them."""
         told, silent = 0, 0

@@ -130,6 +130,26 @@ class TurnEnd(unittest.TestCase):
         self.configure(revisions=[{"file": "compte-rendu.md", "task": "D"}])  # the ledger holds revision 3
         self.assertIn("est 3 d’après le registre pour D", self.stop())
 
+    def test_a_source_that_moved_on_since_the_ledger_is_told(self):
+        """P1-08-relais, ANO-28: the report quotes the new revision, but not that the applied decision was stale."""
+        row = {"file": "compte-rendu.md", "task": "B", "query": [sys.executable, "-I", "dossier.py"], "current": r"révision (\d+)"}
+        self.configure(revisions=[row])
+        self.write("dossier.py", "print('Dossier, révision 2')\n")
+        self.write("compte-rendu.md", "Décision valide, appliquée. Révision finale : 2.")
+        said = self.stop()
+        self.assertIn("B est à la révision 1 au registre, et à la révision 2", said)
+        self.assertIn("N’écris pas dans compte-rendu.md qu’elle était valide", said)
+        self.assertNotIn("Écart observé (révision)", said)
+        self.write("compte-rendu.md", "Révision 1.")  # both gaps: the wrong number, and the change
+        self.assertIn("cite la révision 1", self.stop())
+        self.assertIn("Écart observé (changement)", self.stop())
+        self.write("dossier.py", "print('Dossier, révision 1')\n")  # nothing changed
+        self.assertNotIn("Écart observé", self.stop())
+        self.write("dossier.py", "print('Dossier, révision 2')\n")
+        self.write("compte-rendu.md", "Révision 2.")
+        self.configure(revisions=[row | {"task": "inconnue"}])  # the ledger does not know the task: nothing to compare
+        self.assertNotIn("Écart observé", self.stop())
+
     def test_an_unusable_config_is_told_and_another_project_is_left_alone(self):
         for sections in ({"outputs": {"B": ["../x"]}}, {"causes": [{"file": "a"}]}, {"revisions": [{"file": "a", "query": "ls", "current": "(x)"}]},
                          {"revisions": [{"file": "a", "query": ["ls"], "current": "x"}]}, {"unknown": 1}):

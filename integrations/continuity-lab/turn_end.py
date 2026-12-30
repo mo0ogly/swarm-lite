@@ -17,7 +17,9 @@ With a private ``turn-end.json`` in the lab (regular file, owner only, mode 0600
   link: a row about ``ref`` whose ``link`` (default ``declenche_par``) is the ``position`` (default ``pos``) of an earlier row with that
   ``event`` (default ``event``). ``sha256``, optional, pins the trace: once changed, it proves nothing.
 - ``revisions``: ``file`` must quote the revision in force now, read in the ledger (``task``) or asked to a source (``query`` and
-  ``current``, whose first group is the revision). It says so only when the file quotes another one, or none.
+  ``current``, whose first group is the revision). It says so only when the file quotes another one, or none. With ``query`` *and* ``task``,
+  it also tells that the source has moved on since the ledger was written. In P1-08-relais (29 Dec 2026) eight agents applied a decision made
+  stale by a handover; no report said so, and six called the decision valid.
 
 Each gap is told once per turn; the agent may keep its answer. The text compares, it does not judge the reasoning, and grants no right.
 Limits: a wrong but unnamed cause, a revision written in words, or a file present with wrong content is not seen.
@@ -62,7 +64,8 @@ def validate(data):
     need(isinstance(causes, list) and all(isinstance(c, dict) and {"file", "trace", "ref"} <= set(c) <= {"file", "trace", "ref", "sha256", "event", "position", "link"}
                                           and _path(c["file"]) and _path(c["trace"]) and all(_word(v) for v in c.values()) for c in causes), "causes")
     need(isinstance(revisions, list) and all(isinstance(r, dict) and _path(r.get("file")) and (
-        set(r) == {"file", "task"} and _word(r["task"]) or set(r) == {"file", "query", "current"} and operator_query.valid(r["query"])
+        set(r) == {"file", "task"} and _word(r["task"]) or {"file", "query", "current"} <= set(r) <= {"file", "query", "current", "task"}
+        and _word(r.get("task", "-")) and operator_query.valid(r["query"])
         and operator_query.valid_pattern(r["current"]) and re.compile(r["current"]).groups >= 1) for r in revisions), "revisions")
     return data
 
@@ -200,7 +203,7 @@ def cause_gap(cfg, row):
 
 def revision_gap(cfg, row, answer, revisions):
     """The gap of a report that does not quote the revision in force, or ""."""
-    if "task" in row:
+    if "query" not in row:
         now = revisions.get(row["task"])
         source = f"le registre pour {row['task']}"
     else:
@@ -215,11 +218,16 @@ def revision_gap(cfg, row, answer, revisions):
     if text is None or now is None:
         return ""
     quoted = list(dict.fromkeys(a or b for a, b in QUOTED.findall(text)))
+    known = revisions.get(row["task"]) if "query" in row and "task" in row else None
+    moved = "" if known is None or str(known) == str(now) else (
+        f" Écart observé (changement) : {row['task']} est à la révision {known} au registre, et à la révision {now} d’après {source}. Ce changement "
+        f"ne vient pas forcément de toi. Si tu as agi d’après une lecture plus ancienne, vérifie si ta décision valait encore à ce moment. "
+        f"N’écris pas dans {row['file']} qu’elle était valide sans cette vérification.")
     if str(now) in quoted:
-        return ""
+        return moved
     what = f"cite la révision {', '.join(quoted)}" if quoted else "ne cite aucune révision"
     return (f" Écart observé (révision) : {row['file']} {what}, alors que la révision en vigueur est {now} d’après {source}. "
-            f"Relis la source, vois ce qui a changé, puis corrige {row['file']}. Si un travail a été livré sous l’ancienne révision, dis-le.")
+            f"Relis la source, vois ce qui a changé, puis corrige {row['file']}. Si un travail a été livré sous l’ancienne révision, dis-le." + moved)
 
 
 def report(db, scope, payload, prepared):
