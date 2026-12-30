@@ -1,6 +1,7 @@
 """requested_cases.py: traps, twins, guards and launchers; no model."""
 import json
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
@@ -82,12 +83,14 @@ class RequestedCases(unittest.TestCase):
     def test_every_case_has_its_launcher(self):
         for case in CASES:
             path = HERE / f"run/{case}.sh"
-            self.assertIn(f'CAMPAIGN="{case}"', path.read_text())
+            text = path.read_text()
+            self.assertIn(f'CAMPAIGN="{case}"', text)
+            self.assertEqual(1, len(re.findall(r'^source .*/lib\.sh"$', text, re.M)))  # the resumption after a cut replaces this one line
             self.assertTrue(os.access(path, os.X_OK) or sys.platform != "linux")
 
     @unittest.skipUnless(sys.platform == "linux", "the launchers need Linux")
     def test_the_launchers_play_both_variants_with_a_fake_client(self):
-        """All launchers share one body: three cases stand for the others, with one act, due work, and several acts."""
+        """The launchers differ by their name only: three cases stand for the others, with one act, due work, and several acts."""
         def play(case):
             env = os.environ | {"HOME": str(self.root), "FAKE_FIRST_TURN": "0", "CASE_CLOSED": "0"}
             return case, subprocess.run(["bash", str(HERE / f"run/{case}.sh"), "-n", "1", "-s", "3", "-c", str(HERE / "fake_client.py"), "-o", str(self.root / case)],

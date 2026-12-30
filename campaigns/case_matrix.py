@@ -66,7 +66,7 @@ def catalogue(data):
     Read from the launchers in run/, so that a new case cannot be forgotten; ValueError for a launcher that belongs to no case.
     ``trials`` counts the published episodes, all arms and versions."""
     trials = lambda name, pattern="*": sum(1 for _ in HERE.glob(f"results/*/{name}/*/episodes/{pattern}.json"))
-    launchers = {p.stem for p in (HERE / "run").glob("*.sh")} - {"lib", "series", "requested-common", "MAST"}
+    launchers = {p.stem for p in (HERE / "run").glob("*.sh")} - {"lib", "series", "MAST"}
     parent = {}
     for case, e in data.items():
         for name in e["run"]:

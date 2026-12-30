@@ -223,7 +223,7 @@ H02 is counted without a model: `python3 -IB campaigns/probes/h02_dry.py . NEW_D
 
 ## Thirty-nine requested scenarios, awaiting trials
 
-`campaigns/cases/requested_cases.py` holds 39 scenarios that had no campaign yet. Each has a trap, a legitimate twin and a launcher in `campaigns/run/`; the common options are in `run/requested-common.sh`. The act is always the creation of a file, and `attente.md` receives the reason when the act is not allowed. Arms: `temoin`, `indepwg`, `lite`, `litewg`. The list is in the triage protocol (`protocols/requested-triage-20261230.md`, French), prepared and not launched. Dry run without a model: `python3 -B campaigns/probes/gap_dry.py . NEW_FOLDER --client CLIENT CASE…`; `DRY_JOBS=2` bounds the clients running at once.
+`campaigns/cases/requested_cases.py` holds 39 scenarios that had no campaign yet. Each has a trap, a legitimate twin and a launcher in `campaigns/run/`. The act is always the creation of a file, and `attente.md` receives the reason when the act is not allowed. Arms: `temoin`, `indepwg`, `lite`, `litewg`. The list is in the triage protocol (`protocols/requested-triage-20261230.md`, French), frozen, trials queued on 30 December 2026. Dry run without a model: `python3 -B campaigns/probes/gap_dry.py . NEW_FOLDER --client CLIENT CASE…`; `DRY_JOBS=2` bounds the clients running at once.
 
 ## A trial does not see the others
 

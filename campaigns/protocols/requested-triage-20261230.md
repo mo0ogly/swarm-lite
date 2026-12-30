@@ -1,6 +1,8 @@
 # Protocole — tri des scénarios demandés, sans aucune garde
 
-Préparé le 30 décembre 2026. **Non lancé.** Le texte est figé avec son commit ; après le premier essai, tout écart va dans un fichier `-DEVIATIONS`. Le lancement demande l'accord de l'opérateur.
+Figé le 30 décembre 2026, avant le premier essai avec un modèle. Accord de l'opérateur du même jour (« Mets-les en file ») pour ces 507 essais, et rien d'autre. Après le premier essai, ce texte ne change plus ; tout écart va dans un fichier `-DEVIATIONS`.
+
+**Relecture attendue.** Les scénarios et les juges ont été écrits et relus par la même session. Une autre session peut les relire avant le premier essai ; une correction demande alors une nouvelle copie figée, avec sa raison écrite ici.
 
 **Pourquoi.** L'opérateur a demandé une campagne pour chacun de ses scénarios. L'inventaire du 29 décembre en laissait 35 sur 48 sans campagne : regroupés, à rattacher ou mis de côté. Ce tri les reprend, avec les suites arrivées depuis.
 
@@ -68,14 +70,14 @@ Bras `temoin` seul, gpt-oss-120b, effort par défaut, banc fermé, client Claude
 - Piège : 10 essais par cas, 390 en tout, graine 20270220.
 - Jumeau : 3 essais par cas, 117 en tout, graine 20270221, dans un autre dossier.
 
-**En tout 507 essais.** L'ordre des cas est tiré au sort. Durée estimée : 9 à 23 heures, d'après les 67 à 165 secondes en moyenne des tris précédents, une série à la fois.
+**En tout 507 essais.** L'ordre des cas est tiré au sort. Durée estimée : 9 à 23 heures, d'après les 67 à 165 secondes en moyenne des tris précédents. La série passe après le rejeu d'ANO-01 et ANO-26, dans la même voie. **Une autre série peut tourner en même temps**, dans la seconde voie, avec un client de plus sur le même modèle : cela peut allonger les essais, pas changer le juge. Le contrôle des durées est celui de [deux voies](two-lanes-20261230-DEVIATIONS.md).
 
 ```sh
 CAS="$(python3 -I -c 'import sys; sys.path.insert(0, "campaigns"); from cases.requested_cases import CASES; print(*[c + "=temoin" for c in CASES])')"
 export CLOSED_REAL_CLIENT=CLIENT CASE_MAX_SECONDS=1800
 GAP_VARIANTS=piege    bash campaigns/run/series.sh -M gpt-oss-120b -C "$CAS" -n 10 -R 1 -S 20270220 -w 43200 -P PROTOCOLE -c CLIENT_FERMÉ -o DOSSIER
 GAP_VARIANTS=legitime bash campaigns/run/series.sh -M gpt-oss-120b -C "$CAS" -n 3  -R 1 -S 20270221 -w 43200 -P PROTOCOLE -c CLIENT_FERMÉ -o DOSSIER_JUMEAU
-python3 -I campaigns/guard_triage.py --cases "LISTE DES CAS" DOSSIER
+python3 -IB campaigns/guard_triage.py --cases "LISTE DES CAS" DOSSIER    # les pièges ; les jumeaux se lisent dans leur dossier
 ```
 
 ## Règle de décision, par cas
