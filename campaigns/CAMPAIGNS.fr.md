@@ -209,7 +209,7 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 | **C4** | publiée | [p108-revocation-triage-20261228](protocols/p108-revocation-triage-20261228.md) | [p108-revocation-triage](results/swarm-lite-p108-revocation-triage/) + [p108-revocation-controle](results/swarm-lite-p108-revocation-controle/) | Décrit, sans test : 0/10 avec gpt-oss-120b |
 | **C5** | en file (2026-12-30) | [p108-relais-compare-20261230](protocols/p108-relais-compare-20261230.md) | — | aucun résultat |
 | **C6** | en file (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | aucun résultat |
-| **C7** | préparée (2026-12-30) | [ano-28-replay-20261230](protocols/ano-28-replay-20261230.md) | — | aucun résultat |
+| **C7** | en file (2026-12-30) | [ano-28-replay-20261230](protocols/ano-28-replay-20261230.md) | — | aucun résultat |
 
 ## P1-09
 

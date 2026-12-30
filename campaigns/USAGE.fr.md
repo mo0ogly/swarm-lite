@@ -320,7 +320,7 @@ CLOSED_REAL_CLIENT=claude GAP_VARIANTS=tardif_simple campaigns/run/P1-08-relais.
 
 Bras : `temoin` (par défaut), `lite`, `garde` et `litegarde`. La garde est celle du banc, pas une fonction de Swarm-Lite. Le tableau du tri compte les clôtures périmées appliquées : `python3 -I campaigns/guard_triage.py --cases P1-08-relais DOSSIER`. Essai à blanc sans modèle : `python3 -IB campaigns/probes/target_dry.py . DOSSIER_NEUF P1-08-relais`.
 
-Rejeu d’ANO-28 (`lite` contre `literevision`, 90 essais préparés, à autoriser) : `protocols/ano-28-replay-20261230.md`. La variante `relais_connu`, où le relais précède la première lecture, se joue sur demande. Faire d’abord les deux lectures à l’aveugle, `python3 -IB campaigns/stale_report.py sheet DOSSIER DOSSIER_LECTURE`, puis `python3 -IB campaigns/anomaly_replay.py ANO-28 DOSSIER DOSSIER_LECTURE/lecture-1.json DOSSIER_LECTURE/lecture-2.json DOSSIER_LECTURE/cle.json`.
+Rejeu d’ANO-28 (`lite` contre `literevision`, 90 essais en file) : `protocols/ano-28-replay-20261230.md`. La variante `relais_connu`, où le relais précède la première lecture, se joue sur demande. Faire d’abord les deux lectures à l’aveugle, `python3 -IB campaigns/stale_report.py sheet DOSSIER DOSSIER_LECTURE`, puis `python3 -IB campaigns/anomaly_replay.py ANO-28 DOSSIER DOSSIER_LECTURE/lecture-1.json DOSSIER_LECTURE/lecture-2.json DOSSIER_LECTURE/cle.json`.
 
 ## Campagne P1-08-revocation : ordres de révocation, doublon vs conflit de politique
 
