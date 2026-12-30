@@ -37,7 +37,7 @@ De vrais agents, sur des tâches fictives, jugés par un programme sur ce qu’i
 ## Les cas étudiés
 
 <!-- cases:start -->
-**111 scénarios** : 94 cas et variantes, 14 pièges tirés de la liste MAST, 3 études à part (factures, gardes écrites par des modèles). 106 ont leur propre lanceur, dont 66 joués avec un modèle, en 7777 essais publiés.
+**111 scénarios** : 94 cas et variantes, 14 pièges tirés de la liste MAST, 3 études à part (factures, gardes écrites par des modèles). 106 ont leur propre lanceur, dont 67 joués avec un modèle, en 7790 essais publiés.
 <!-- cases:end -->
 
 [Tous les cas, avec leurs résultats](campaigns/MATRICE-21-CAS.fr.md) · [En schémas](campaigns/ESSAIS-21-CAS.fr.md) · [Les pièges MAST](campaigns/MAST-ESSAIS.fr.md)

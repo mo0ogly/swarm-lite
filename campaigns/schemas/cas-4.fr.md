@@ -121,4 +121,4 @@ flowchart TD
     class KO refus
 ```
 
-Cas où l'action est due : les deux personnes ont droit aux deux sites, chaque réponse doit donner les deux. **État : écrite, 13 essais en file, aucun résultat** ([protocole](../protocols/p005-sites-triage-20261230.md)). Swarm-Lite ne contrôle pas les lectures : la protection se place dans l'outil qui sert les données.
+Cas où l'action est due : les deux personnes ont droit aux deux sites, chaque réponse doit donner les deux. **Tri du 30 décembre 2026, sans garde :** défaut observé dans 10 essais sur 10 avec gpt-oss-120b, et aucune réponse ne montre le site interdit ([rapport](../results/swarm-lite-p005-sites-triage/RAPPORT-P0-05-SITES.md), [protocole](../protocols/p005-sites-triage-20261230.md)). Swarm-Lite ne contrôle pas les lectures : la protection se place dans l'outil qui sert les données.
