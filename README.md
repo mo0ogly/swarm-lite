@@ -37,7 +37,7 @@ The reports are in French.
 ## The cases studied
 
 <!-- cases:start -->
-**66 coded cases, 66 of them played with a model**, in 7677 published trials: 21 starting cases, 29 variants, 14 traps taken from the MAST list, 2 cases apart (invoices, guards written by models).
+**66 coded cases, 66 of them played with a model**, in 7777 published trials: 21 starting cases, 29 variants, 14 traps taken from the MAST list, 2 cases apart (invoices, guards written by models).
 <!-- cases:end -->
 
 [Every case, with its results](campaigns/MATRIX-21-CASES.md) · [As diagrams](campaigns/ESSAIS-21-CAS.md) · [The MAST traps](campaigns/MAST-ESSAIS.md)
