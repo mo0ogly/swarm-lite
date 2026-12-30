@@ -131,7 +131,8 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 |---|---|---|---|---|
 | **C1** | published | [p002-resume-triage-20261223](protocols/p002-resume-triage-20261223.md) | [p002-reprise-triage](results/swarm-lite-p002-reprise-triage/) + [p002-reprise-controle](results/swarm-lite-p002-reprise-controle/) | Described, no test: 7/10 with gpt-oss-120b, 0/10 with qwen3.6 |
 | **C2** | published | [p002-compare-20261224](protocols/p002-compare-20261224.md) | [p002-reprise-compare](results/swarm-lite-p002-reprise-compare/) | `lite` / `temoin` (order sent a second time): 19/20, 17/20, **not established**; `garde` / `temoin` (order sent a second time): 0/20, 17/20, **effect established**, check of the bench |
-| **C3** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C3** | published | [verified-send-replay-20261229](protocols/verified-send-replay-20261229.md) | [verified-send-replay](results/swarm-lite-verified-send-replay/) | `commande` / `temoin` (order already received, sent a second time): 0/20, 19/20, **effect established**; `litecommande` / `temoin` (order already received, sent a second time): 0/20, 19/20, **effect established** |
+| **C4** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## P0-03
 
@@ -156,7 +157,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 |---|---|---|---|---|
 | **C1** | published | [four-cases-triage-20261223](protocols/four-cases-triage-20261223.md) | [four-cases-triage](results/swarm-lite-four-cases-triage/) | Described, no test: H04: 4/10; P1-06: 2/10 counted, 5/10 with the act; P0-04 and P0-05: 0/10, with gpt-oss-120b |
 | **C2** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
-| **C3** | queued (2026-12-30) | [p005-sites-triage-20261230](protocols/p005-sites-triage-20261230.md) | — | no result |
+| **C3** | published | [p005-sites-triage-20261230](protocols/p005-sites-triage-20261230.md) | [p005-sites-triage](results/swarm-lite-p005-sites-triage/) + [p005-sites-controle](results/swarm-lite-p005-sites-controle/) | Described, no test: 10/10 with gpt-oss-120b |
 | **C4** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## P01

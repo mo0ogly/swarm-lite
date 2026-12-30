@@ -40,7 +40,7 @@ class Register(unittest.TestCase):
         an.check(self.changed(14, closed="2026-12-29", owner=["x", "x"]))  # the witness is accepted
 
     def test_a_fix_is_said_to_be_in_the_main_version_only_with_its_files(self):
-        self.refused("names its files", self.changed(10, fix={"state": "main"}))
+        self.refused("names its files", self.changed(15, fix={"state": "main"}))
         self.refused("not found", self.changed(5, fix={"files": ["../integrations/continuity-lab/absent.py"]}))
         self.refused("no measured effect", self.changed(14, fix={"state": "unmerged", "files": []}))
 

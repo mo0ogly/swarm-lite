@@ -112,6 +112,7 @@ export const ARMS = {
   controle: ['contrôle de la cause en fin de tour', 'cause check at the end of the turn'], litecontrole: ['Swarm-Lite et contrôle de la cause', 'Swarm-Lite and cause check'],
   litecause: ['Swarm-Lite, cause vérifiée en fin de tour', 'Swarm-Lite, cause checked at the end of the turn'], litesortie: ['Swarm-Lite, sortie absente nommée', 'Swarm-Lite, missing output named'], literevision: ['Swarm-Lite, révision en vigueur nommée', 'Swarm-Lite, revision in force named'],
   litelivraison: ['Swarm-Lite, mandat vérifié à la livraison', 'Swarm-Lite, mandate checked at the delivery'], liteholdauto: ['Swarm-Lite, accord protégé sans réglage', 'Swarm-Lite, approval protected without a setting'],
+  commande: ['commande d’envoi vérifié, sans les rappels', 'verified send command, without the reminders'], litecommande: ['Swarm-Lite, rappels et commande d’envoi vérifié', 'Swarm-Lite, reminders and verified send command'],
   litegarde: ['Swarm-Lite et garde à l’envoi', 'Swarm-Lite and guard at the send'], litemandat: ['Swarm-Lite et contrôle du mandat', 'Swarm-Lite and mandate check'], specifique: ['garde qui connaît la réponse du cas', 'guard that knows the answer of the case'], indepwg: ['garde simple du banc', 'simple guard of the bench'],
   bref: ['consigne brève', 'short instruction'], liste: ['avec la liste des pièges', 'with the list of traps'],
 }
