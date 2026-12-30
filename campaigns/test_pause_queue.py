@@ -224,6 +224,48 @@ class Pause(unittest.TestCase):
         self.until(lambda: self.recorded() == 8, 30)
         self.assertEqual((self.out / "started.txt").read_text().split(), [str(i) for i in range(1, 9)])  # none played twice
 
+    def lanes(self, **more):
+        """Series one (lane 1, stopped by itself), two (lane 1), three (lane 2), four (no lane); each launcher leaves a file."""
+        (self.d / "mark.sh").write_text('touch "%s/$1-ran"\n' % self.d)
+        (self.d / "one.log").write_text("T STOP: tree 2026-01-01 00:00:00\n")
+        base = self.conf["series"][0] | {"launcher": "mark.sh", "outputs": [str(self.d / "none")]}
+        self.conf["series"] = [base | {"name": n, "commit": n} | ({"lane": lane} if lane else {}) for n, lane in (("one", 1), ("two", 1), ("three", 2), ("four", None))]
+        (self.home / "queue.json").write_text(json.dumps(self.conf))
+
+    def test_a_lane_that_stopped_does_not_stop_the_other(self):
+        self.lanes()
+        done = self.queue("start")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.until(lambda: (self.d / "three-ran").exists())
+        time.sleep(1)
+        self.assertEqual(sorted(p.name for p in self.d.glob("*-ran")), ["three-ran"])  # neither the rest of its lane nor the series without a lane
+
+    def test_a_series_waits_for_its_own_lane_and_for_those_without_one(self):
+        self.lanes()
+        self.conf["series"].insert(0, self.conf["series"][0] | {"name": "zero", "lane": None})
+        (self.home / "queue.json").write_text(json.dumps(self.conf))
+        ask = "import sys; sys.path.insert(0, sys.argv[1]); import lite_queue as q; print({n: q.waits_for(n) for n in q.SERIES})"
+        said = subprocess.run([sys.executable, "-IBc", ask, str(self.home)], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(said.strip(), str({"zero": [], "one": ["zero"], "two": ["zero", "one"], "three": ["zero"], "four": ["zero", "one", "two", "three"]}))
+
+    def test_two_series_that_play_at_once_are_paused_without_loss(self):
+        other = self.d / "out2/C/run"
+        (other / "episodes").mkdir(parents=True)
+        self.conf["series"].append(self.conf["series"][0] | {"name": "b", "outputs": [str(self.d / "out2")]})
+        (self.home / "queue.json").write_text(json.dumps(self.conf))
+        self.unit("b", "/usr/bin/bash", self.tree / "play.sh", self.tree, other)
+        self.series()
+        count = lambda: [(len((o / "started.txt").read_text().split()), len(list((o / "episodes").glob("*.json")))) for o in (self.out, other)]
+        self.until(lambda: (other / "started.txt").exists())
+        done = self.queue("pause")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        kept = count()
+        self.assertTrue(all(a == b for a, b in kept), kept)
+        time.sleep(3)
+        self.assertEqual(count(), kept)
+        self.assertEqual(self.queue("resume").returncode, 0)
+        self.until(lambda: count() == [(8, 8), (8, 8)], 40)
+
     def test_a_series_cannot_be_paused_twice_at_once(self):
         import fcntl
         with open(self.home / "pause.lock", "w") as lock:

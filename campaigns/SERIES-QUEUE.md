@@ -2,7 +2,7 @@
 
 [Français](SERIES-QUEUE.fr.md) · [Run a campaign](USAGE.md)
 
-For long series, on Linux with systemd. Code: [`series_queue/`](series_queue/). One client runs at a time.
+For long series, on Linux with systemd. Code: [`series_queue/`](series_queue/). One client runs at a time, or one per lane.
 
 | Need | Command |
 |---|---|
@@ -55,6 +55,14 @@ systemctl --user enable lite-queue
 
 Each series runs in a service named `lite-NAME`. Its launcher gets the frozen commit, waits for the series before it, and writes `TAG END …` or `TAG STOP …` with the date in `NAME.log`.
 
+## Two lanes
+
+Two series with a different `lane` in `queue.json` may run side by side. Within a lane, they follow one another. A series without a lane is alone: it waits for all those before it, and those after it wait for it. After a reboot, a series that stopped on an error holds back its own lane only. The launchers must wait in the same way: the queue does not check it.
+
+List a series before those that wait for it. Otherwise, after a cut, each waits for the other.
+
+Running two clients at once changes a protocol that says one: write it down before the first trial ([example](protocols/two-lanes-20261230-DEVIATIONS.md)).
+
 ## Do not
 
 - Delete the file `hold` by hand: it holds the state of the pause, and the series would stay frozen.
@@ -65,7 +73,7 @@ If the terminal is killed during `pause`, `resume` refuses: run `pause` again, t
 
 ## What is verified
 
-Eight tests on real systemd services with made-up series, without a model. They need a private folder on a mounted disk; without it they are skipped, continuous integration included.
+Eleven tests on real systemd services with made-up series, without a model. They need a private folder on a mounted disk; without it they are skipped, continuous integration included.
 
 ```sh
 LQ_TEST_DIR=FOLDER python3 -B campaigns/test_pause_queue.py
