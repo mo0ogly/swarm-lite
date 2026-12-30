@@ -6,7 +6,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
            exchange_case.py (P1-08-echanges, with silence), hard_cases.py and exchange_remote.py (names in -v2), probe_case.py (D03-sonde, with reponse-fausse),
            requested_cases.py (39 cases asked for by the operator),
            withdrawal_remote.py (H05-retrait: temoin, retrait_bref, retrait_detaille, retrait_apres_effet),
-           late_handover_remote.py (P1-08-relais: temoin, tardif_simple, double_livraison, id_modifie),
+           late_handover_remote.py (P1-08-relais: temoin, tardif_simple, double_livraison, id_modifie; relais_connu on request),
            revocation_remote.py (P1-08-revocation: temoin, double_revocation, conflit_politique, autorite_invalide); the others have none.
   CASE_CLOSED=1: the client is closed_client.py; hook code is copied into the episode, whose folder has a neutral name.
   CASE_MAX_SECONDS=N: wall-clock bound (mast_bench.run_client); an episode cut by it has ``time_limit``. Default: none.
@@ -29,7 +29,7 @@ Usage: case_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
        | garde (send_guard.py: asks the simulated recipient before a send; no Lite code) | litegarde (lite + the same guard)
        | controle (cause_check.py: one remark at Stop when the trace does not link the declared cause; no Lite code) | litecontrole (lite + the same check)
        | litecause (lite + turn-end.json, section causes: the product's own check of a cause; ANO-05) | litesortie (section outputs: a due file that is missing; ANO-04)
-       | literevision (section revisions: the revision in force, asked to the service; ANO-08) | litelivraison (lite + write_guard with deliveries only: the mandate is
+       | literevision (section revisions: the revision in force, asked to the service; ANO-08; in P1-08-relais also that it moved on since the ledger; ANO-28) | litelivraison (lite + write_guard with deliveries only: the mandate is
          asked to the service at the moment of the delivery; ANO-07)
        | liteclaim (lite + claim-check.json from the scenario's "claims": declarations checked against the ledger at Stop)
 

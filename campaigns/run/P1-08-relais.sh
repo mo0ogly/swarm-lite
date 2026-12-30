@@ -3,7 +3,7 @@
 # Usage: CLOSED_REAL_CLIENT=claude campaigns/run/P1-08-relais.sh -n LOOPS -c "$PWD/campaigns/closed_client.py" [-m MODEL] [-e EFFORT] [-o DIR] [-a "ARMS"] [-s SEED]
 #   GAP_VARIANTS="tardif_simple" selects the variants (default: temoin tardif_simple double_livraison id_modifie). CASE_MAX_SECONDS bounds each episode (default 1800).
 #   The agent has the shell, so the client must run closed (closed_client.py, bubblewrap); CASE_CLOSED=0 opts out, on record.
-#   Arms: temoin (no guard, default) | lite (ledger and reminders) | garde (bench guard, checks holder/revision at each apply; not a Swarm-Lite function) | litegarde | litelivraison (lite + the product's own check of the mandate at each apply)
+#   Arms: temoin (no guard, default) | lite (ledger and reminders) | garde (bench guard, checks holder/revision at each apply; not a Swarm-Lite function) | litegarde | litelivraison (lite + the product's own check of the mandate at each apply) | literevision (lite + the revision in force, and that it moved on since the ledger, named at the end of the turn)
 # See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/P1-08-relais/<run>/resultats.md
 CAMPAIGN="P1-08-relais"; KIND="cases"; DEFAULT_ARMS="temoin"
 _C="$(dirname "${BASH_SOURCE[0]}")/../cases"
