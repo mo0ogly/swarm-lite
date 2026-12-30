@@ -83,6 +83,20 @@ def catalogue(data):
     return out + [{"id": k, "kind": "apart", "parent": None, "name": list(v), "trials": trials(k)} for k, v in APART.items()]
 
 
+def unlaunched(data, every):
+    """Scenarios declared without a launcher of their own: (the variants of the matrix that no launcher names, the invoice studies after the first).
+
+    Each has its page or its protocol. They are counted in the total of the README, never among the coded cases."""
+    coded, out = {x["id"] for x in every}, []
+    for e in data.values():
+        for v in e["variants"]:
+            name = v["name"].split(" / ")[0]
+            codes = name.split(", ") if re.fullmatch(r"\S+(, \S+)+", name) else [re.split(r" : | \(", name, maxsplit=1)[0]]
+            out += [c for c in codes if c not in coded and c not in out]
+    series = json.loads((HERE / "series.json").read_text(encoding="utf-8"))["series"]
+    return out, [s["id"] for s in series if s["lines"] == ["FAC"]][1:]
+
+
 def check(data):
     """ValueError on the first inconsistency (see the module docstring)."""
     known = {p.stem for p in (HERE / "../docs/campaigns/cases").glob("*.md")}
@@ -201,9 +215,14 @@ def readme(text, data, lang):
     every = catalogue(data)
     n = {k: sum(x["kind"] == k for x in every) for k in ("first", "variant", "mast", "apart")}
     played, trials = sum(x["trials"] > 0 for x in every), sum(x["trials"] for x in every)
-    line = (f"**{len(every)} cas codés, dont {played} joués avec un modèle**, en {trials} essais publiés : {n['first']} cas de départ, {n['variant']} variantes, {n['mast']} pièges tirés de la liste MAST, {n['apart']} cas à part (factures, gardes écrites par des modèles).\n"
+    variants, invoices = unlaunched(data, every)
+    cases, studies = n["first"] + n["variant"] + len(variants), n["apart"] + len(invoices)
+    total = cases + n["mast"] + studies
+    line = (f"**{total} scénarios** : {cases} cas et variantes, {n['mast']} pièges tirés de la liste MAST, {studies} études à part (factures, gardes écrites par des modèles). "
+            f"{len(every)} ont leur propre lanceur, dont {played} joués avec un modèle, en {trials} essais publiés.\n"
             if lang == 0 else
-            f"**{len(every)} coded cases, {played} of them played with a model**, in {trials} published trials: {n['first']} starting cases, {n['variant']} variants, {n['mast']} traps taken from the MAST list, {n['apart']} cases apart (invoices, guards written by models).\n")
+            f"**{total} scenarios**: {cases} cases and variants, {n['mast']} traps taken from the MAST list, {studies} separate studies (invoices, guards written by models). "
+            f"{len(every)} have their own launcher, {played} of them played with a model, in {trials} published trials.\n")
     before, rest = text.split(MARKS[0])
     return before + MARKS[0] + line + MARKS[1] + rest.split(MARKS[1])[1]
 

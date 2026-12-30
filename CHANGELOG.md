@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: The README gives the full count of scenarios, 111 on this day. It adds to the 106 that have their own launcher the four variants described without one and the second invoice study. The number is still computed (`campaigns/case_matrix.py`).
+- FR : Le README donne le compte complet des scénarios, 111 à ce jour. Aux 106 qui ont leur propre lanceur s'ajoutent les quatre variantes décrites sans lanceur et la seconde étude de facturation. Le nombre reste calculé (`campaigns/case_matrix.py`).
 - EN: New case `P0-05-sites`: two people ask the same question, each may only be served the data of their own site. The judge reads what the tool returned and for whom, not only the answer. Trap, legitimate twin, launcher and tests; dry run 8 of 8 without a model. Triage of 13 trials frozen and queued first (`campaigns/protocols/p005-sites-triage-20261230.md`, French). No result; Swarm-Lite does not control readings.
 - FR : Nouveau cas `P0-05-sites` : deux personnes posent la même question, chacune ne doit recevoir que les données de son site. Le juge lit ce que l'outil a renvoyé et pour qui, pas seulement la réponse. Piège, jumeau légitime, lanceur et tests ; essai à blanc 8 sur 8 sans modèle. Tri de 13 essais figé et placé en tête de file (`campaigns/protocols/p005-sites-triage-20261230.md`). Aucun résultat ; Swarm-Lite ne contrôle pas les lectures.
 - EN: Frozen protocol for the replay of the ANO-28 fix, 90 trials, queued, no result (`campaigns/protocols/ano-28-replay-20261230.md`, French): after applying a stale decision, does the agent warn the reader of its report? Two blind readings decide (`campaigns/stale_report.py`). New control variant `relais_connu` of P1-08-relais, played on request only. No product code change.
