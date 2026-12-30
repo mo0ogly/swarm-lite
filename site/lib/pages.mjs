@@ -40,7 +40,7 @@ export const runsOf = (data, s) =>
 
 /** Reading order of the setups: nothing, a simple guard, then Swarm-Lite. */
 const armRank = (a) => (ROLES.control.includes(a) ? 0 : ROLES.guard.includes(a) || a === 'indepwg' ? 1 : a === 'lite' ? 2 : 3)
-const trapFirst = (v) => (/piege|retrait_bref|tardif_simple/.test(v) ? 0 : 1)
+const trapFirst = (v) => (/piege|retrait_bref|tardif_simple|double_revocation/.test(v) ? 0 : 1)
 
 /** Episode rows of a study grouped by campaign, variant and arm, then by model. */
 export function grid(data, s) {
