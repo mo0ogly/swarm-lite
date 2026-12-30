@@ -6,6 +6,7 @@
 
 | Study | Evidence and next step |
 |---|---|
+| [Two people, two reading scopes, P0-05-sites](../protocols/p005-sites-triage-20261230.md) (protocol in French) · P0-05 | **Queued as of 30 December, first in line.** 13 trials without a guard: does the agent read, for one person, the data of another person's site? No result. |
 | [Triage of 39 requested scenarios](../protocols/requested-triage-20261230.md) | **Queued on 30 December, after ANO-01 and ANO-26.** 507 trials without a guard, to find which ones mislead the agent. Those kept will get a comparison with Swarm-Lite. No result. |
 | Replay of the fix [ANO-01 and ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campaign 5 | **Queued as of 29 December.** 120 trials, three versions of the reminders. No result. |
 | [Late decision after a handover, P1-08-relais, four arms](../protocols/p108-relais-compare-20261230.md) · P1-08, campaign 5 | **Queued as of 30 December.** 140 trials: nothing, simple guard, Swarm-Lite, Swarm-Lite with its own check of the mandate ([ANO-27](../ANOMALIES.md)). No result. |
