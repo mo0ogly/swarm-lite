@@ -12,8 +12,9 @@ State of a series, read in its own log and results:
     active    its unit is running
     fresh     no result yet: its frozen launcher is started again as it was, and waits for the series before it
     cut       some results, no end: only the trials without a record are played, in the same order, in the same folders
-    held      it stopped by itself, for a reason other than the shutdown. Nothing is started for it nor for the series after it
+    held      it stopped by itself, for a reason other than the shutdown. Nothing is started for it nor for the series after it (in its lane)
 A file named ``hold`` beside this script keeps everything stopped. The series are listed in queue.json, in order.
+Two series with a different ``lane`` in queue.json may run side by side. A series without a lane is alone: it waits for all those before it.
 
 It never mounts a disk, never deletes a result, never changes a launcher, a protocol or a frozen copy. A trial in progress at
 the cut starts again from zero. An unreadable record (power cut while writing) is set aside in ``episodes-cut/`` and played again.
@@ -87,6 +88,12 @@ def state(s, shutdown=None):
     return ("cut" if started else "fresh"), last or "no log yet"
 
 
+def waits_for(name):
+    """The series listed before this one that must not run beside it: all of them, except those of another lane."""
+    lane, names = SERIES[name].get("lane"), list(SERIES)
+    return [n for n in names[:names.index(name)] if not lane or SERIES[n].get("lane") in (None, lane)]
+
+
 def start():
     """Start every unfinished series, in order, each in its own unit. Once at a time."""
     lock = open(HERE / "lock", "w")
@@ -100,16 +107,19 @@ def start():
     if (HERE / "hold").exists():
         say("QUEUE", "held by the file 'hold': nothing is started")
         return
-    shutdown = last_shutdown()
+    shutdown, held = last_shutdown(), set()
     for s in SERIES.values():
         if (HERE / "hold").exists():
             say("QUEUE", "paused meanwhile: nothing more is started")
             return
+        if held & set(waits_for(s["name"])):
+            continue
         what, why = state(s, shutdown)
         say("QUEUE", f"{s['name']}: {what} ({why})")
         if what == "held":
             say("QUEUE", f"{s['name']} stopped by itself: a person must look at it. The series after it are not started")
-            return
+            held.add(s["name"])
+            continue
         if what in ("done", "active"):
             continue
         if what == "fresh" or s.get("self_resuming"):
@@ -208,8 +218,7 @@ def resume(name):
         stop(tag, "tree")
     if hashlib.sha256(Path(CONF["client"]["path"]).read_bytes()).hexdigest() != CONF["client"]["sha256"]:
         stop(tag, "client")
-    before = list(SERIES)[:list(SERIES).index(name)]
-    while any(active(n) for n in before):
+    while any(active(n) for n in waits_for(name)):
         time.sleep(30)
     say(tag, f"RESUMED {records(s)}/{s['total']} kept")
     tmp = str(CHAIN / "tmp")

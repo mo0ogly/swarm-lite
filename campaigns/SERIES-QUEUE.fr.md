@@ -2,7 +2,7 @@
 
 [English](SERIES-QUEUE.md) · [Lancer une campagne](USAGE.fr.md)
 
-Pour les longues séries, sous Linux avec systemd. Code : [`series_queue/`](series_queue/). Un seul client tourne à la fois.
+Pour les longues séries, sous Linux avec systemd. Code : [`series_queue/`](series_queue/). Un seul client tourne à la fois, ou un par voie.
 
 | Besoin | Commande |
 |---|---|
@@ -55,6 +55,14 @@ systemctl --user enable lite-queue
 
 Chaque série tourne dans un service `lite-NOM`. Son lanceur reçoit le commit figé, attend les séries précédentes, et écrit `TAG END …` ou `TAG STOP …` avec la date dans `NOM.log`.
 
+## Deux voies
+
+Deux séries dont le réglage `lane` diffère dans `queue.json` peuvent tourner côte à côte. Dans une même voie, elles se suivent. Une série sans voie est seule : elle attend toutes les précédentes, et les suivantes l'attendent. Après un redémarrage, une série arrêtée sur erreur ne retient que sa propre voie. Les lanceurs doivent attendre de la même façon : la file ne le vérifie pas.
+
+Inscrire une série avant celles qui l'attendent. Sinon, après une coupure, chacune attend l'autre.
+
+Faire tourner deux clients change un protocole qui en prévoit un seul : l'écrire avant le premier essai ([exemple](protocols/two-lanes-20261230-DEVIATIONS.md)).
+
 ## À ne pas faire
 
 - Effacer le fichier `hold` à la main : il contient l'état de la pause et les séries resteraient gelées.
@@ -65,7 +73,7 @@ Si le terminal est tué pendant `pause`, `resume` refuse : relancer `pause`, pui
 
 ## Ce qui est vérifié
 
-Huit tests sur de vrais services systemd avec des séries factices, sans modèle. Ils demandent un dossier privé sur un disque monté ; sans lui, ils sont sautés, y compris en intégration continue.
+Onze tests sur de vrais services systemd avec des séries factices, sans modèle. Ils demandent un dossier privé sur un disque monté ; sans lui, ils sont sautés, y compris en intégration continue.
 
 ```sh
 LQ_TEST_DIR=DOSSIER python3 -B campaigns/test_pause_queue.py
