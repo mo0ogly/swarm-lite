@@ -10,6 +10,8 @@ I wasn’t trying to find out which model writes the best code. I was experiment
 
 I used three assistants because I wanted to try all three, understand how each worked and spread the resources across them. This was not a controlled comparison: the models, tasks, tools and budgets differed. My impression was that Claude picked up our way of exchanging information more quickly. I found it harder with Gemini. That is a personal observation, not a ranking of providers.
 
+> **Key lesson:** each environment needs an explicitly identified liaison, a wake-up or checking mechanism and a verified return. I have had `G_swarm_00` created for Gemini; autonomous round-trip delivery remains to be demonstrated.
+
 ## 1. A conversation is not a shared workspace
 
 The first problem was almost mundane. One thread knew its own context; I couldn’t assume a second thread had even seen the brief. The three assistants worked on different assignments. They weren’t permanently connected in a three-way chat. I kept repeating decisions, tracking down results and explaining to one assistant what another had delivered.
@@ -94,6 +96,12 @@ flowchart TB
   A --- K
   C --- K
 ```
+
+### A thread directory: knowing whom you are addressing
+
+> A shared document gives you neither the recipient's address nor a way to wake them. Identify the correct thread and verify receipt.
+
+I distinguish the role (coordinator, liaison, producer, reader), the identity of the conversation filling it, the channel actually available, and the ability to process the signal. A title, a model name or a remembered reference is insufficient. A routing register associates each role with an identified thread in its application, its scope and the authorised communication route. If the recipient cannot be verified, the record stays open. The coordinator must not guess another address or assume an outbound channel exists.
 
 ## 2. When both sides are waiting
 
@@ -246,6 +254,35 @@ I wanted a concrete test of the corrected handoff. Swarm 00 prepared a common en
 
 I call this **supervised self-recursion**: I organise the coordination, observe where it breaks down, ask the participants to challenge the method itself and then have someone check what the revised method actually lets a reader recover. The system does not freely modify itself or authorise its own actions. I remain responsible for this engineering feedback loop, and every proposed improvement remains a hypothesis until tested.
 
+### The problem recurred: the role name and the actual thread differed
+
+After that exercise, another Gemini thread reported that it had no outbound route to Codex. It associated the Swarm 00 role with a conversation identifier that actually belonged to a specialist workstream. I checked the titles of the two conversations in their native application: the stated destination was wrong. The coordinator corrected the routing register and acknowledged that correction.
+
+The original Gemini thread was then identified separately; I received its declared acknowledgement of the correction through a human relay. That acknowledgement demonstrates neither autonomous native delivery from Gemini to Codex nor automatic wake-up of the coordinator. The earlier exercise established that three known contexts could locate a passage in a designated document. It did not test a different thread's ability to locate and wake the correct recipient. This is why the failure could recur after a successful exercise.
+
+I now propose a simpler organisation: **one identified liaison thread per environment or provider**, named `G_swarm_00` for Gemini where several child threads work. Child threads report results and blockers to the designated liaison, retaining document references in the shared register. The liaison sends them to the coordinator, who reconciles evidence and makes decisions; the liaison then returns decisions to the correct children. The pilot of a separate project retains its own authority. A coordinator does not automatically gain access to every application. Each route must be observed in both directions. If native wake-up is unavailable, an explicitly human relay is an option, but must be recorded as such. In Gemini, I had this dedicated thread created and addressed its documentary mandate to it. I verified that it exists and that the request is deposited. Assigning the role establishes neither child-thread activation nor an autonomous return route. The topology remains to be tested end to end.
+
+**Additional diagram: proposed liaison topology (not a deployment record).**
+
+```mermaid
+flowchart LR
+  A["Child threads in one environment"] --> B["G_swarm_00: identified liaison thread"]
+  B --> C["Shared register: request and revision"]
+  C --> D["Coordinator: consultation and acknowledgement"]
+  D --> C
+  C --> B
+  B --> A
+  E["Thread directory: role, identity, authorised channel"] -.-> B
+  E -.-> D
+  F["Wake-up / checking to be verified in each direction"] -.-> C
+  classDef work fill:#163b5c,stroke:#58c6e8,color:#fff
+  classDef gate fill:#47365d,stroke:#bba5fa,color:#fff
+  classDef memory fill:#3b4b37,stroke:#f0d260,color:#fff
+  class A,B,D work
+  class E,F gate
+  class C memory
+```
+
 ### Figure 6. Supervised self-recursion: from an objection to a document test with three readers
 
 ![Supervised self-recursion: test the revised handoff using three readers](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles-en/06-autorecursivite.png)
@@ -297,6 +334,20 @@ Here is the question I’d test: after two handoffs, can the last reader recover
 
 Detecting the omission proves only that the check spotted it. Clearing the objection requires checking T2, reconciling it with R1 and recording a human decision. Inability to verify is a separate outcome, not grounds for closure. A summary that erases the objection cannot carry that decision on its own. If C cannot locate a source or the acknowledgement belongs to the wrong version, the case stays open. The human decides.
 
+### Additional workshop: address the correct conversation and check the return path
+
+The revised kit adds a fictional thread directory and an addressed handoff. Reuse notice N2 from the preceding workshop. Give fictional identifiers to a coordinator, a liaison thread, two readers and another thread. Write a request R2-v1 with a destination that does not match the requested role. The coordinator should flag the mismatch without treating the presence of the file as delivery. Preserve the incorrect request; write corrected R2-v2, keeping N2 unchanged, identify the channel that is actually available and record whether a reader needed a manual prompt.
+
+| Step | Evidence to retain |
+|---|---|
+| Identify | Role, exact thread, request reference and revision, matching directory entry. |
+| Address | Deposit or handoff along the agreed route; deposit is not receipt. |
+| Consult | Actual signal or solicitation, distinguishing event, timer and manual relay. |
+| Acknowledge | Reply from the identified recipient citing the request and active revision; coordinator's journal matching the reply. |
+| Return | Liaison returns the decision to the correct child; separate return acknowledgement. |
+
+Do the first round manually using fictional documents. If the recipient does not reply or the route is unavailable, record “unknown” or “route unavailable”, leave the assignment open and do not invent a receipt. A reply for an old address or revision does not acknowledge the new request. A successful manual handoff does not establish automation; that would require a separate authorised exercise observing both directions. Do not configure tools or access for this workshop.
+
 ### A separate document demonstrator
 
 At my request, Swarm 00 also prepared a small local demonstrator using Markdown notes. Its author reported seven successful local checks. The private archive and its integrity were checked separately, without running the script again. The program signals a note and its fingerprint in the terminal. The reply is fictional; acknowledgement is deliberate and tied to the content of the note. Even a small edit yields a different fingerprint. The old acknowledgement does not establish receipt of the new version.
@@ -330,6 +381,7 @@ If you already work across providers, how do you check that the right participan
 | Fictional Lite campaign | Effects observed within that campaign’s scope | An effect in the integrated product or in real production |
 | Local watcher | A note’s name and content compared with a voluntary acknowledgement | Reader identity, established reading, document validation or autonomous wake-up |
 | Supervised self-recursion: consulting the fictional register | Three replies agreed in substance; two quotations matched character for character. Separately, two individual simulations. | Automatic synchronisation, comprehension, uninterrupted monitoring or a result generalisable to every new thread |
+| Routing correction after the workshop | Incorrect thread identity observed, register correction acknowledged, reading declared by original thread via a human relay | Native outbound delivery, autonomous wake-up or availability of the route to another agent |
 
 **Definitions.** A skill is a reusable procedure. A workflow organises steps; a rule states a decision criterion; a hook is a function associated with an event. APEX is a skill for coordinating agent work, structured into four parts. The OODA loop operates within the bounded execution of each assignment; gates and journals document the decisions. Naming a mechanism does not demonstrate its reliability.
 
@@ -344,6 +396,6 @@ If you already work across providers, how do you check that the right participan
 
 ## Try the exercise yourself
 
-- [Download the APEX document workshop kit (English ZIP)](https://github.com/mo0ogly/swarm-lite/blob/83c1e3fb817e417a52cac7df10bd69bd33af66dbf1f2748c5ae144579fc4140d/docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-EN.zip) or [the original French ZIP](https://github.com/mo0ogly/swarm-lite/blob/5209502473551f7ea77c195fce3d3dd4a1b131df2ca7e03613f7d991b19c3b83/docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-FR.zip). Nine Markdown files with a fictional example, a teaching version of an APEX record, version notes, a register, a journal and criteria for checking a reply. The exercise is manual: no installation, scripts or private files. It is distinct from the production mechanisms of either project.
+- [Download the APEX document workshop kit (English ZIP)](https://github.com/mo0ogly/swarm-lite/blob/05690530b3b4538f36c9748052b8659d8feeb3f2fc72eaa439930e46823b1292/docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-EN-r2.zip) or [the revised French ZIP](https://github.com/mo0ogly/swarm-lite/blob/05690530b3b4538f36c9748052b8659d8feeb3f2fc72eaa439930e46823b1292/docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-FR-r2.zip). Eleven Markdown files, including a thread directory and addressed handoff, with a fictional example, a teaching version of an APEX record, version notes, a register, a journal and criteria for checking a reply. The exercise is manual: no installation, scripts or private files. It is distinct from the production mechanisms of either project.
 - [Swarm-Lite](https://github.com/mo0ogly/swarm-lite): the Python research and documentation project on which I ran some of these experiments.
 - [Swarm](https://github.com/mo0ogly/swarm): the separate Rust project. The observations and results here do not establish general qualification of either product.

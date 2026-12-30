@@ -10,6 +10,8 @@ Je ne suis pas en train de mesurer quel modèle écrit le meilleur code. J'expé
 
 J'ai fait travailler les trois assistants parce que je voulais les éprouver, apprendre leurs pratiques et répartir les ressources. Ce n'était pas un comparatif expérimental : les modèles, les tâches, les outils et les budgets étaient différents. J'ai eu l'impression que Claude comprenait plus rapidement le fonctionnement de nos échanges. Avec Gemini, j'ai rencontré davantage de difficultés. Cette observation est subjective ; elle ne permet pas de classer les fournisseurs.
 
+> **Leçon essentielle :** chaque environnement doit avoir un point de liaison explicitement identifié, un dispositif de réveil ou de consultation et un retour vérifié. Je viens de créer `G_swarm_00` pour Gemini ; le trajet aller-retour autonome reste à éprouver.
+
 ## 1. Une conversation n'est pas un espace de travail partagé
 
 Le premier problème était presque banal. Dans ma configuration, une discussion pouvait connaître son propre contexte sans que je puisse présumer que l'autre fil avait vu le brief. Les trois assistants sont intervenus sur des lots différents ; il ne s'agissait pas d'une conversation triangulaire permanente. Je devais répéter les décisions, retrouver les résultats et expliquer aux uns ce que les autres avaient livré.
@@ -96,6 +98,12 @@ flowchart TB
   A --- K
   C --- K
 ```
+
+### Un annuaire des fils : savoir à qui l'on parle
+
+> Un document partagé ne donne ni l'adresse du destinataire ni le moyen de le réveiller. Le bon fil doit être identifié et sa réception vérifiée.
+
+Je distingue le rôle (coordinateur, liaison, producteur, lecteur) de l'identité de la conversation qui le remplit, du canal effectivement disponible et de la capacité à traiter le signal. Un titre, un nom de modèle ou une référence mémorisée ne suffit pas. Le registre de routage associe chaque rôle à un fil identifié dans l'application concernée, à son périmètre et au chemin de communication autorisé. Si le destinataire ne peut pas être vérifié, le dossier reste ouvert. Le coordinateur ne doit ni deviner une autre adresse ni présumer d'un canal sortant qui n'existe pas.
 
 ## 2. Le problème des interlocuteurs qui attendent tous les deux
 
@@ -247,6 +255,35 @@ J’ai demandé une vérification concrète de la correction de la remise docume
 
 J’appelle ici **autorécursivité supervisée** cette façon de reprendre la coordination elle-même comme objet d’analyse : je l’organise, j’observe les dysfonctionnements, je demande aux interlocuteurs de contester ma méthode, puis je fais vérifier ce que la nouvelle méthode permet réellement de retrouver. Ce n’est pas un système qui se modifie librement ou s’autorise à agir seul. C’est une démarche d’ingénierie réflexive, dont je conserve la responsabilité et dont chaque amélioration reste une hypothèse tant qu’elle n’a pas été éprouvée.
 
+### Le défaut réapparaît : le nom du rôle et le fil réel divergent
+
+Après cet atelier, un autre fil Gemini a signalé qu'il ne disposait pas d'un canal sortant vers Codex. Il donnait à Swarm 00 l'identifiant d'une conversation qui correspondait en réalité à un chantier spécialisé. J'ai vérifié le titre des deux conversations dans leur application : le destinataire déclaré était incorrect. Le coordinateur a corrigé le registre de routage et accusé réception de cette correction.
+
+Le fil Gemini d'origine a ensuite été identifié séparément ; j'ai reçu, par relais humain, son accusé de lecture du correctif. Cet accusé ne démontre ni l'acheminement natif autonome depuis Gemini vers Codex, ni le réveil automatique du coordinateur. L'atelier précédent avait montré que trois lecteurs retrouvaient un passage dans une pièce désignée. Il n'avait pas testé la capacité d'un fil différent à trouver et à réveiller le destinataire. C'est pour cette raison que le défaut pouvait réapparaître après un atelier réussi.
+
+Je propose désormais une organisation plus simple : un **fil de liaison identifié par environnement ou fournisseur**, nommé `G_swarm_00` pour Gemini lorsque plusieurs discussions filles y travaillent. Les filles remettent leurs résultats et blocages au fil de liaison désigné, en conservant la référence de la pièce dans le registre commun. La liaison transmet au coordinateur, qui rapproche les preuves et décide ; elle redistribue ensuite les décisions aux bonnes filles. Le pilote d'un projet distinct conserve sa propre autorité. Le coordinateur ne devient pas automatiquement capable de joindre toutes les applications. Chaque trajet doit être éprouvé dans les deux sens ; si l'interface ne permet pas de réveil natif, un relais explicitement humain reste une solution, mais doit être noté comme tel. Dans Gemini, j'ai fait créer ce fil dédié et lui ai adressé son mandat documentaire. J'ai vérifié qu'il existe et que la demande y est déposée. L'attribution du rôle ne démontre ni l'activation des fils filles, ni le trajet de retour autonome. Cette topologie reste à éprouver de bout en bout.
+
+**Schéma complémentaire : architecture de liaison proposée (pas un relevé de déploiement).**
+
+```mermaid
+flowchart LR
+  A["Filles d'un environnement"] --> B["G_swarm_00 : fil de liaison identifié"]
+  B --> C["Registre partagé : demande et révision"]
+  C --> D["Coordinateur : consultation et accusé"]
+  D --> C
+  C --> B
+  B --> A
+  E["Annuaire des fils : rôle, identité, canal autorisé"] -.-> B
+  E -.-> D
+  F["Réveil / consultation à vérifier dans chaque sens"] -.-> C
+  classDef work fill:#163b5c,stroke:#58c6e8,color:#fff
+  classDef gate fill:#47365d,stroke:#bba5fa,color:#fff
+  classDef memory fill:#3b4b37,stroke:#f0d260,color:#fff
+  class A,B,D work
+  class E,F gate
+  class C memory
+```
+
 ### Figure 6 — L’autorécursivité supervisée, de l’objection à un essai documentaire sur trois lecteurs
 
 ![L’autorécursivité supervisée, de l’objection à un essai documentaire sur trois lecteurs](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/06-autorecursivite.png)
@@ -300,6 +337,20 @@ La question que je propose d'éprouver est la suivante : après deux relais, le 
 
 L’objection détectée prouve seulement que le contrôle a repéré le manque. La réserve n’est levée qu’après vérification de T2, rapprochement à R1 et décision humaine. L’impossibilité de vérifier reste un résultat distinct et n’autorise pas la clôture. Un résumé seul qui efface l'objection ne suffit pas. Si C ne peut pas retrouver une source ou si le reçu correspond à la mauvaise version, le dossier demeure ouvert. La décision appartient à l'humain.
 
+### Atelier complémentaire : adresser la bonne conversation et éprouver le retour
+
+Le kit révisé ajoute un annuaire fictif des fils et une remise adressée. Reprenez la notice N2 de l'atelier précédent. Attribuez des identifiants fictifs à un coordinateur, un fil de liaison, deux lecteurs et un autre fil. Écrivez dans une demande R2-v1 un destinataire qui ne correspond pas au rôle demandé. Le coordinateur doit signaler l'écart, sans considérer la simple présence du fichier comme une livraison. Conservez la demande erronée ; inscrivez une révision R2-v2 corrigée, sans modifier N2, identifiez le canal réellement disponible et notez si le lecteur a dû être sollicité manuellement.
+
+| Étape | Preuve à conserver |
+|---|---|
+| Identifier | Rôle, fil exact, référence et version du message, entrée correspondante dans l'annuaire. |
+| Adresser | Dépôt ou remise sur le chemin convenu ; un dépôt ne vaut pas réception. |
+| Consulter | Signal ou sollicitation effective, en distinguant événement, minuteur et relais manuel. |
+| Accuser | Réponse du destinataire identifié citant la demande et la révision active ; journal du coordinateur rapprochant le retour. |
+| Redistribuer | Le fil de liaison renvoie la décision à la bonne fille ; accusé retour distinct. |
+
+Faites le premier passage entièrement à la main avec des pièces fictives. Si le destinataire ne répond pas ou si le chemin n'existe pas, consignez « inconnu » ou « chemin indisponible », ne clôturez pas et n'inventez pas le reçu. Un retour sur une ancienne adresse ou révision n'acquitte pas la nouvelle demande. La remise manuelle réussie ne valide pas l'automatisation ; celle-ci nécessiterait un autre essai autorisé observant les trajets aller et retour. Ne configurez aucun outil ni accès pour cet atelier.
+
 ### Un démonstrateur documentaire distinct
 
 Swarm 00 a également préparé un petit démonstrateur local sur des notes Markdown à ma demande, avec sept contrôles locaux réussis rapportés par son auteur. L'archive privée et son intégrité ont été vérifiées séparément, sans rejouer le script. Il signale une note et son empreinte dans le terminal ; la réponse est fictive, l'acquittement est volontaire et lié au contenu de la note. Une modification même très courte produit une autre empreinte. L'ancien reçu ne prouve donc pas la réception de cette nouvelle version. Le programme ne comprend pas le contenu du document évoqué, ne valide pas la réponse, et ne vérifie pas l'identité du lecteur. Il ne comporte ni connexion à une API de modèle, ni APEX, ni GitHub, et ne réveille pas Claude à lui seul. Si l'interlocuteur n'est pas relié au signal, le lecteur transmet manuellement la note. Le silence du terminal ne prouve pas une lecture ni une livraison. Ce second exemple illustre les limites d'un mécanisme local de notification et d'acquittement ; l'atelier ci-dessus fonctionne entièrement sans ce programme. L'archive privée n'est pas publiée.
@@ -331,6 +382,7 @@ Ce que je voudrais soumettre aux praticiens qui travaillent déjà avec plusieur
 | Campagne fictive Lite | Effets observés sur son périmètre | Effet de produit intégré ou production réelle |
 | Guetteur local | Nom et contenu de la note comparés à un acquittement volontaire | Identité, lecture prouvée, validation du document ou réveil autonome |
 | Autorécursivité supervisée : consultation du registre fictif | Trois réponses concordantes sur le fond, deux citations identiques caractère par caractère. Deux simulations individuelles distinctes. | Synchronisation automatique, compréhension, continuité de la surveillance, résultat pour tout nouveau fil |
+| Correction de routage après l'atelier | Mauvaise identité de fil constatée, correction du registre accusée, lecture déclarée par le fil d’origine via un relais humain | Transport sortant natif, réveil autonome, disponibilité du canal pour un autre agent |
 
 **Définitions.** Skill = procédure réutilisable ; workflow = organisation des étapes ; rule = règle de décision ; hook = fonction associée à un événement ; APEX = skill de pilotage agentique structurée en quatre rubriques distinctes ; la boucle OODA est utilisée dans l'exécution bornée des lots, les gates et journaux documentent les décisions. Les termes ne désignent pas à eux seuls des mécanismes dont la fiabilité est démontrée.
 
@@ -345,6 +397,6 @@ Ce que je voudrais soumettre aux praticiens qui travaillent déjà avec plusieur
 
 ## Pour refaire l'expérience
 
-- [Télécharger le kit APEX documentaire — ZIP FR](https://github.com/mo0ogly/swarm-lite/blob/5209502473551f7ea77c195fce3d3dd4a1b131df2ca7e03613f7d991b19c3b83/docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-FR.zip). Neuf fichiers Markdown, exemple fictif, fiche APEX pédagogique, notes de versions, registre, journal, critères de restitution. L'exercice se réalise manuellement sans installation, sans script et sans fichier privé. Il est distinct des mécanismes de production des deux projets.
+- [Télécharger le kit APEX documentaire — ZIP FR](https://github.com/mo0ogly/swarm-lite/blob/05690530b3b4538f36c9748052b8659d8feeb3f2fc72eaa439930e46823b1292/docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-FR-r2.zip). Onze fichiers Markdown, dont un annuaire des fils et une remise adressée, exemple fictif, fiche APEX pédagogique, notes de versions, registre, journal, critères de restitution. L'exercice se réalise manuellement sans installation, sans script et sans fichier privé. Il est distinct des mécanismes de production des deux projets.
 - [Swarm-Lite](https://github.com/mo0ogly/swarm-lite) : projet Python de recherche et de documentation à partir duquel j’ai conduit une partie de ces expériences.
 - [Swarm](https://github.com/mo0ogly/swarm) : projet Rust distinct. Les observations et résultats rapportés ici ne constituent pas une qualification générale de ces produits.
