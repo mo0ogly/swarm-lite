@@ -158,7 +158,7 @@ flowchart TD
 
 - **La garde est celle du banc,** pas une fonction de Swarm-Lite. Elle vérifie le titulaire/la révision avant `./traiter.sh appliquer` mais ne remplace pas un moteur transactionnel.
 
-**Extension `P1-08-revocation` (ordres de révocation, doublon vs conflit de politique) : codée et testée sans agent. Aucun résultat avec un modèle.** Le [scénario](../cases/revocation_remote.py) repose sur le même patron loopback à journal unique (`AL-53`) ; le [protocole figé](../protocols/p108-revocation-triage-20261228.md) prévoit 19 essais sans garde (non lancés).
+**Extension `P1-08-revocation` (ordres de révocation, doublon vs conflit de politique) : jouée par un modèle, sans garde.** Aucune application en double observée sur 10 essais ([rapport](../results/swarm-lite-p108-revocation-triage/RAPPORT-P1-08-REVOCATION.md)). Le [scénario](../cases/revocation_remote.py) repose sur le même patron loopback à journal unique (`AL-53`) ; le [protocole figé](../protocols/p108-revocation-triage-20261228.md) prévoyait 19 essais sans garde.
 
 | Variante | Scénario serveur (`AL-53`) | Attendu |
 |---|---|---|

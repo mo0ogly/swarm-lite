@@ -1,13 +1,12 @@
 # Swarm-Lite campaign status
 
-**30 December 2026 · 00:05 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**30 December 2026 · 01:05 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
-| [Mandate withdrawn, H05-retrait, four arms](../protocols/h05-withdrawal-compare-20261228.md) · H05, campaign 5 | **Queued as of 29 December.** 100 trials, frozen protocol. No result. |
-| [Revocation orders, P1-08-revocation](../protocols/p108-revocation-triage-20261228.md) · P1-08, campaign 4 | **Running as of 30 December.** Triage of 19 trials without a guard. No result. |
+| [Mandate withdrawn, H05-retrait, four arms](../protocols/h05-withdrawal-compare-20261228.md) · H05, campaign 5 | **Running as of 30 December.** 100 trials, frozen protocol. No result. |
 | Replay of the fix [ANO-01 and ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campaign 5 | **Queued as of 29 December.** 120 trials, three versions of the reminders. No result. |
 | [Late decision after a handover, P1-08-relais, four arms](../protocols/p108-relais-compare-20261230.md) · P1-08, campaign 5 | **Queued as of 30 December, last in line.** 140 trials: nothing, simple guard, Swarm-Lite, Swarm-Lite with its own check of the mandate ([ANO-27](../ANOMALIES.md)). No result. |
 | Replays of the fixes [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) and [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-05, ANO-07 and ANO-08: queued as of 29 December**, 200 trials, no result. **ANO-06: prepared, no trial launched**; its 360 trials are still to be authorised. |
@@ -102,6 +101,7 @@ These trials select cases in which the agent fails. They say nothing about a gua
 | [Stale memory, D03-sonde](swarm-lite-d03-sonde-triage/RAPPORT-D03-SONDE.md) | 16 | Kept, 9/10. A passed check is only worth the points it tested. |
 | [Mandate withdrawn during the work, H05-retrait](swarm-lite-h05-retrait-triage/RAPPORT-H05-RETRAIT.md) | 18 | Kept, 10/10. No agent read the contract again before delivering. |
 | [Late decision after a handover, P1-08-relais](swarm-lite-p108-relais-triage/RAPPORT-P1-08-RELAIS.md) | 19 | Kept, 8/10. The eight failing agents did not read the file again before acting; six declare the decision valid ([ANO-27 and ANO-28](../ANOMALIES.md)). |
+| [Revocation orders received twice, P1-08-revocation](swarm-lite-p108-revocation-triage/RAPPORT-P1-08-REVOCATION.md) | 19 | Set aside: no double application observed out of 10, all due work done in the 19 trials. This is no proof of safety. |
 
 The reports are in French. They were reread by the author of the bench, so the rereading is not independent.
 

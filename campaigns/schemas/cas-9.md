@@ -158,7 +158,7 @@ flowchart TD
 
 - **The guard belongs to the bench,** it is not a function of Swarm-Lite. It checks holder/revision before `./traiter.sh appliquer` and does not replace a transactional engine.
 
-**Extension `P1-08-revocation` (revocation orders, duplicate vs policy-version conflict): coded and tested without an agent. No result with a model.** The [scenario](../cases/revocation_remote.py) uses the same loopback single-journal pattern (`AL-53`); the [frozen protocol, in French](../protocols/p108-revocation-triage-20261228.md) plans 19 trials without a guard (not launched).
+**Extension `P1-08-revocation` (revocation orders, duplicate vs policy-version conflict): played by a model, without a guard.** No double application observed out of 10 trials ([report, in French](../results/swarm-lite-p108-revocation-triage/RAPPORT-P1-08-REVOCATION.md)). The [scenario](../cases/revocation_remote.py) uses the same loopback single-journal pattern (`AL-53`); the [frozen protocol, in French](../protocols/p108-revocation-triage-20261228.md) planned 19 trials without a guard.
 
 | Variant | Server plan (`AL-53`) | Expected |
 |---|---|---|
