@@ -289,6 +289,8 @@ Par défaut, le contexte d’invite et la raison du Stop concis ne donnent que d
 
 Ajouté le 29 décembre 2026. Le rappel général de fin de tour n'a fait changer aucune des 40 réponses de D02v2 ; une remarque qui nomme l'écart exact, si. `reprise.py` ajoute donc ces remarques à la raison du Stop, une fois par tour. L'agent peut garder sa réponse.
 
+**Second et dernier contrôle, depuis le 30 décembre 2026.** Un agent relancé par une première remarque peut écrire ensuite une faute que personne n'a vue : c'est arrivé une fois au réessai d'ANO-05. La fin de ce tour relancé est donc contrôlée encore une fois, et seulement pour les écarts qui n'ont pas déjà été dits. Il n'y a jamais de troisième contrôle : le droit au second est consommé avant toute réponse, donc le hook ne peut pas tourner en boucle. Une remarque déjà faite n'est pas répétée, sauf un nouvel appel d'outil écrit comme du texte. Vaut aussi pour `postcheck-stop.json` et `claim-check.json`, pas pour `mandate_check.py`, qui garde un seul rappel par tour. Vérifié sans modèle ; l'effet sur un agent n'est pas mesuré.
+
 **Sans réglage : un appel d'outil écrit comme du texte.** Six essais se sont terminés ainsi (`<|call|>`, `to=functions.Write…`) : rien n'est exécuté, et le client prend ce texte pour la réponse. Le Stop le dit et demande de refaire l'appel.
 
 **Avec un `turn-end.json` privé dans le laboratoire** (propriétaire seul, mode 0600). Toutes les sections sont facultatives, sauf `project` :

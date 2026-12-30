@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: Fix of ANO-32, checked without a model, effect not measured. The end of a turn that a hook already continued is checked a second and last time (`turn_end.py`, `reprise.py`), only for the gaps not told yet: a false cause written after a first remark is now named. Never a third check, so no loop.
+- FR : Correctif d'ANO-32, vérifié sans modèle, effet non mesuré. La fin d'un tour déjà relancé par un hook est contrôlée une seconde et dernière fois (`turn_end.py`, `reprise.py`), pour les seuls écarts pas encore dits : une cause fausse écrite après une première remarque est maintenant signalée. Jamais de troisième contrôle, donc aucune boucle.
 - EN: ANO-05 is closed on 30 December 2026, by decision of the operator: first anomaly closed. The closing holds for case D02v2 and one model; ANO-32, found in the same trials, stays open.
 - FR : ANO-05 est fermée le 30 décembre 2026, sur décision de l'opérateur : première anomalie fermée. La fermeture vaut pour le cas D02v2 et un modèle ; ANO-32, trouvée dans les mêmes essais, reste ouverte.
 - EN: New trial of the fix of ANO-05 published, 100 trials with gpt-oss-120b (`campaigns/results/swarm-lite-ano-05-replay/`, report in French): Swarm-Lite's end-of-turn check of the declared cause leaves 2 false or missing answers out of 40, against 31 out of 40 without it. Effect established for this case and this model. ANO-32 opened: a fault written after a first remark is not seen.

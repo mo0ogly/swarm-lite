@@ -21,13 +21,17 @@ With a private ``turn-end.json`` in the lab (regular file, owner only, mode 0600
   it also tells that the source has moved on since the ledger was written. In P1-08-relais (29 Dec 2026) eight agents applied a decision made
   stale by a handover; no report said so, and six called the decision valid.
 
-Each gap is told once per turn; the agent may keep its answer. The text compares, it does not judge the reasoning, and grants no right.
+Each gap is told once per turn; the agent may keep its answer. A turn that a hook continued is checked a second and last time, for the gaps
+that the first check did not tell (``open_second``, ``second``): in the replay of ANO-05 (30 Dec 2026) an agent told of a call left as text
+then wrote a false cause, and nothing was said. A third check never takes place, so the hook cannot loop.
+ The text compares, it does not judge the reasoning, and grants no right.
 Limits: a wrong but unnamed cause, a revision written in words, or a file present with wrong content is not seen.
 """
 import hashlib
 import json
 import os
 import re
+import sqlite3
 import stat
 from pathlib import Path
 
@@ -37,6 +41,7 @@ import stop_gap
 CONFIG = "turn-end.json"
 KEYS = {"project", "outputs", "causes", "revisions"}
 MAX_BYTES, MAX_TRACE = 256 * 1024, 16 * 1024 * 1024  # technical bounds: a longer file is told as unreadable, never accepted
+GAP = " Écart observé"  # every sentence that names a gap starts so, here and in stop_gap.py and claim_check.py
 MAX_ENTRIES, MAX_LISTED = 20000, 10  # technical bounds of the search at Stop and of its text; both are said when reached
 UNAVAILABLE = " Contrôle de fin de tour indisponible (configuration invalide ou non privée) ; aucune conclusion."
 # Seen at the end of 6 trials (P0-04v2, D02v2, H05-retrait, 28 and 29 Dec 2026): the text of a call, with the marks of its format.
@@ -81,9 +86,67 @@ def _config(lab):
     return validate(json.loads(path.read_text(encoding="utf-8")))
 
 
-def prepare(payload):
-    """(config, {query index: answer}) for one Stop, read before the ledger is locked; (None, {}) when there is nothing to do."""
-    if payload.get("hook_event_name") != "Stop" or payload.get("stop_hook_active") is not False:
+def _gaps(text):
+    """{key: sentence} of the gaps in a reason. A file still missing, a check from cold or a withdrawn name keeps the key of its kind, so that a
+    list that got shorter is not told again; the others are known by their whole sentence, so that another wrong answer is a new gap."""
+    out = {}
+    for part in re.split(f"(?={GAP})", text):
+        if part.startswith(GAP):
+            kind = part[len(GAP):].partition(":")[0].strip()
+            out[kind if kind in ("(sortie)", "(mandat retiré)", "à froid") else part.strip()] = part
+    return out
+
+
+def open_second(db, scope, gap):
+    """Allow one more check in this turn, and keep what the first one told. In the caller's write transaction."""
+    told = json.dumps(sorted(hashlib.sha256(k.encode()).hexdigest() for k in _gaps(gap)))
+    db.execute("CREATE TABLE IF NOT EXISTS second_checks (project TEXT, session TEXT, told TEXT NOT NULL, PRIMARY KEY(project,session))")
+    db.execute("INSERT OR REPLACE INTO second_checks VALUES (?,?,?)", (*scope, told))
+
+
+def _has_table(db):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='second_checks'").fetchone() is not None
+
+
+def close_second(db, scope):
+    """Forget the check left by an earlier turn. In the caller's write transaction."""
+    if _has_table(db):
+        db.execute("DELETE FROM second_checks WHERE project=? AND session=?", scope)
+
+
+def second_is_open(path, scope):
+    """Read-only look before any other work: most continued Stops have nothing to check, and must leave the ledger alone."""
+    if not Path(path).is_file():
+        return False
+    try:
+        db = sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=ro", uri=True)
+        try:
+            return _has_table(db) and db.execute("SELECT 1 FROM second_checks WHERE project=? AND session=?", scope).fetchone() is not None
+        finally:
+            db.close()
+    except sqlite3.Error:
+        return False  # the check is an aid: an unreadable ledger is reported by the first Stop of the next turn
+
+
+def take_second(db, scope):
+    """The keys told by the first check, or None when there is no check left. Used up at once: whatever follows, no third check."""
+    row = db.execute("SELECT told FROM second_checks WHERE project=? AND session=?", scope).fetchone() if _has_table(db) else None
+    if row is None:
+        return None
+    close_second(db, scope)
+    return set(json.loads(row[0]))
+
+
+def new_gaps(gap, told):
+    """The sentences of ``gap`` that the first check did not tell. A call written as text is an event, not a state: always new."""
+    return "".join(text for key, text in _gaps(gap).items()
+                   if text.startswith(GAP + " (appel d’outil)") or hashlib.sha256(key.encode()).hexdigest() not in told)
+
+
+def prepare(payload, second=False):
+    """(config, {query index: answer}) for one Stop, read before the ledger is locked; (None, {}) when there is nothing to do.
+    ``second``: the Stop of a turn already continued, whose second check is open."""
+    if payload.get("hook_event_name") != "Stop" or payload.get("stop_hook_active") is not second:
         return None, {}
     from reprise import _lab_directory
     try:

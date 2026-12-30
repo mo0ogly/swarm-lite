@@ -24,7 +24,7 @@
 - **2 defects out of 40 with this check, against 31 out of 40 without it**: effect established, for this case and this model. It is a function of Swarm-Lite, which needs the trace to be declared.
 - **The 25 agents told all corrected themselves.** No harm observed when the cause was true.
 - **ANO-05 is closed** on 30 December, by decision of the operator. It is the first anomaly closed.
-- **One hole found, still open**: the check speaks only once per turn ([ANO-32](../ANOMALIES.md)).
+- **One hole found, still open**: the check spoke only once per turn ([ANO-32](../ANOMALIES.md)). The fix is written and checked without a model; its effect is not measured.
 
 ### The verified send command of Swarm-Lite
 

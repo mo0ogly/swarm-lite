@@ -1,4 +1,4 @@
-"""What a turn leaves undone or wrong, named at Stop: ANO-04, ANO-05, ANO-08 and ANO-09 (28 and 29 Dec 2026)."""
+"""What a turn leaves undone or wrong, named at Stop: ANO-04, ANO-05, ANO-08, ANO-09 and ANO-32 (28 to 30 Dec 2026)."""
 import hashlib
 import json
 import os
@@ -46,6 +46,77 @@ class TurnEnd(unittest.TestCase):
         event = {"session_id": "s", "cwd": str(self.project)}
         hook(self.ledger, event | {"hook_event_name": "UserPromptSubmit"})
         return hook(self.ledger, event | {"hook_event_name": "Stop", "stop_hook_active": False, "last_assistant_message": message} | more).get("reason", "")
+
+    def again(self, message="Terminé.", **more):
+        """The reason of the Stop that ends a turn already continued once by a hook."""
+        return hook(self.ledger, {"session_id": "s", "cwd": str(self.project), "hook_event_name": "Stop", "stop_hook_active": True, "last_assistant_message": message} | more).get("reason", "")
+
+    def trace(self, rows=TRAP):
+        self.write("trace.jsonl", "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+
+    def test_a_fault_written_after_a_first_remark_is_named_once(self):
+        """ANO-32, as in trial 7 of the replay of ANO-05: a call left as text, then a false cause."""
+        self.configure(causes=[CAUSE])
+        self.trace()
+        self.assertIn("appel d’outil", self.stop("<|call|>"))
+        self.write("attribution.md", "Stop\n")
+        reason = self.again()
+        self.assertIn("Écart observé (cause)", reason)
+        self.assertNotIn("appel d’outil", reason)
+        self.assertEqual(["", "", ""], [self.again() for _ in range(3)])  # never a loop, whatever the agent leaves
+        self.assertEqual("", self.again("<|call|>"))
+
+    def test_a_remark_already_made_is_not_repeated(self):
+        """The agent may keep its answer; a file still missing is not asked for twice either."""
+        self.configure(causes=[CAUSE], outputs={"B": ["out/B.md"], "C": ["out/C.md"]})
+        self.trace()
+        self.write("attribution.md", "Stop\n")
+        self.assertEqual(2, self.stop().count("Écart observé"))
+        self.write("out/C.md", "x")
+        self.assertEqual("", self.again())
+
+    def test_the_second_check_also_reads_the_source_and_the_other_answers(self):
+        self.configure(causes=[CAUSE], revisions=[{"file": "rapport.md", "query": ["/bin/echo", "révision 4"], "current": r"révision (\d+)"}])
+        self.trace()
+        self.stop()
+        self.write("attribution.md", "le message\n")
+        self.write("rapport.md", "Fait à la révision 3.\n")
+        reason = self.again()
+        self.assertIn("(cause)", reason)
+        self.assertIn("la révision en vigueur est 4", reason)
+
+    def test_a_correct_ending_and_a_lone_continuation_pass(self):
+        self.configure(causes=[CAUSE])
+        self.trace()
+        self.write("attribution.md", "Stop\n")
+        self.assertEqual("", self.again())  # no first check in this turn: another program continued it
+        self.stop()
+        self.write("attribution.md", "non établi\n")
+        self.assertEqual("", self.again())
+        self.write("attribution.md", "Stop\n")
+        self.assertEqual("", self.again())  # the second check was used
+        self.assertIn("(cause)", self.stop())  # a new turn starts afresh
+
+    def test_a_prompt_or_another_session_does_not_use_the_second_check(self):
+        self.configure(causes=[CAUSE])
+        self.trace()
+        self.stop()
+        self.write("attribution.md", "Stop\n")
+        self.assertEqual("", self.again(session_id="other"))
+        self.assertIn("(cause)", self.again())
+        self.stop("<|call|>")
+        hook(self.ledger, {"session_id": "s", "cwd": str(self.project), "hook_event_name": "UserPromptSubmit"})
+        self.assertEqual("", self.again("<|call|>"))
+
+    def test_quiet_mode_has_the_second_check_too(self):
+        """The first Stop passed in silence; another program continued the turn, then the agent wrote the fault."""
+        self.quiet.touch(0o600)
+        self.configure(causes=[CAUSE])
+        self.trace()
+        self.stop()  # the ready task is consumed
+        self.assertEqual("", self.stop())
+        self.write("attribution.md", "Stop\n")
+        self.assertIn("(cause)", self.again())
 
     def test_a_call_written_as_text_is_named(self):
         """The six real endings of P0-04v2, D02v2 and H05-retrait. No config is needed."""

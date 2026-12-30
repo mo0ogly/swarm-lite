@@ -487,6 +487,34 @@ def outstanding_summary(db, scope, plan=None):
     )
 
 
+def observed_gaps(db, scope, payload, facts):
+    """Gap sentences of the three checks at Stop, or "". Read-only."""
+    return (stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
+            + claim_check.report(db, scope)  # opt-in only: claim-check.json in the private lab
+            + turn_end.report(db, scope, payload, facts))  # a tool call written as text; the rest with turn-end.json only
+
+
+def second_check(path, payload, scope):
+    """Second and last check of a turn that a hook continued: only the gaps that the first one did not tell; {} when there is none.
+
+    It reads the ledger and reminds no task. The right to this check is used up in the same transaction, before any answer: the hook
+    cannot loop, even when the agent changes nothing. Without a first check in this turn, the ledger is left alone.
+    """
+    if not turn_end.second_is_open(path, scope):
+        return {}
+    facts = turn_end.prepare(payload, second=True)  # may ask a source: never while the ledger is locked
+    db = connect(path)
+    try:
+        with _immediate(db, phase="event"):
+            told = turn_end.take_second(db, scope)
+            gap = "" if told is None else turn_end.new_gaps(observed_gaps(db, scope, payload, facts), told)
+    finally:
+        db.close()
+    if not gap:
+        return {}
+    return {"decision": "block", "reason": "Swarm-Lite. Second et dernier contrôle de ce tour." + gap + stop_gap.ACTION}
+
+
 def hook(path, payload, *, _test_timing=None):
     """Handle a native event for an absolute cwd and nonempty session ID.
 
@@ -518,7 +546,7 @@ def hook(path, payload, *, _test_timing=None):
     if event not in ("Stop", "UserPromptSubmit", "SubagentStop", "PostToolUse", "PreToolUse"):
         return {}
     if event in ("Stop", "SubagentStop") and payload.get("stop_hook_active") is not False:
-        return {}
+        return second_check(path, payload, (str(Path(cwd).resolve()), session)) if event == "Stop" and payload.get("stop_hook_active") is True else {}
 
     turn_id = payload.get("turn_id")
     if turn_id is not None and (not isinstance(turn_id, str) or not turn_id.strip()):
@@ -541,6 +569,7 @@ def hook(path, payload, *, _test_timing=None):
                 if identified is not None:
                     return {}
                 db.execute("DELETE FROM wait_notices WHERE project=? AND session=?", scope)
+                turn_end.close_second(db, scope)
                 db.execute(
                     "UPDATE identified_turns SET pending=0 "
                     "WHERE project=? AND session=? AND pending=1", scope,
@@ -639,9 +668,8 @@ def hook(path, payload, *, _test_timing=None):
             if repeated_wait(db, scope, plan, idle):
                 return {}
             summary = outstanding_summary(db, scope, plan)
-            gap = stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
-            gap += claim_check.report(db, scope)  # opt-in only: claim-check.json in the private lab
-            gap += turn_end.report(db, scope, payload, facts)  # a tool call written as text; the rest with turn-end.json only
+            gap = observed_gaps(db, scope, payload, facts)
+            turn_end.open_second(db, scope, gap)  # also when this Stop passes: another hook may continue the turn
             hint += gap
             if ((once or stop_gap.quiet_enabled()) and task is None and not plan.get("checks")
                     and "Écart observé" not in gap):
