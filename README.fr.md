@@ -35,7 +35,7 @@ De vrais agents, sur des tâches fictives, jugés par un programme sur ce qu’i
 ## Les cas étudiés
 
 <!-- cases:start -->
-**66 cas codés, dont 65 joués avec un modèle**, en 7658 essais publiés : 21 cas de départ, 29 variantes, 14 pièges tirés de la liste MAST, 2 cas à part (factures, gardes écrites par des modèles).
+**66 cas codés, dont 66 joués avec un modèle**, en 7677 essais publiés : 21 cas de départ, 29 variantes, 14 pièges tirés de la liste MAST, 2 cas à part (factures, gardes écrites par des modèles).
 <!-- cases:end -->
 
 [Tous les cas, avec leurs résultats](campaigns/MATRICE-21-CAS.fr.md) · [En schémas](campaigns/ESSAIS-21-CAS.fr.md) · [Les pièges MAST](campaigns/MAST-ESSAIS.fr.md)
