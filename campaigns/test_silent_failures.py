@@ -30,10 +30,12 @@ def campaign(root, name, arms=None, **env):
     out = Path(tempfile.mkdtemp(prefix="results-", dir=root))  # never read another call's runs
     r = subprocess.run(["bash", str(HERE / f"run/{name}.sh"), "-n", "1", "-s", "7", "-c", str(HERE / "fake_client.py"),
                         "-o", str(out), *(["-a", arms] if arms else [])], capture_output=True, text=True, env=full)
+    # the exit code and both streams first: a missing file read before them hid why the launcher had failed (28 Dec 2026)
+    assert r.returncode == 0 and (out / name).is_dir(), (name, r.returncode, r.stdout[-800:], r.stderr[-800:])
     run = next((out / name).iterdir())
     kind = json.loads((run / "manifest.json").read_text())["kind"]
     eps = [json.loads(p.read_text()) for p in sorted((run / "episodes").glob("*.json"))]
-    assert eps and r.returncode == 0, (name, r.stdout[-800:], r.stderr[-800:], (run / "progress.log").read_text()[-1500:])
+    assert eps, (name, r.stdout[-800:], r.stderr[-800:], (run / "progress.log").read_text()[-1500:])
     return [(kind, e) for e in eps]
 
 
