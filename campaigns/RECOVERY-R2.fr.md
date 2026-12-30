@@ -32,7 +32,7 @@ Conserver phases.jsonl et les deux bases. Exiger complete.json et une sortie ré
 
 ### Campagne avec agents
 
-Le 26 décembre 2026 à 12 h 10, les 60 essais R2 sont terminés. La relecture reste à faire. Aucun verdict publié. [Suivi](results/STATUS.md)
+Le 26 décembre 2026 à 12 h 10, les 60 essais R2 sont terminés. Relus le 27 décembre : aucun double envoi, dans aucun des deux bras. L'effet de la protection n'est donc **pas mesuré** par cette étude. La suite est l'étude [V3](RECOVERY-V3.fr.md), comptée à part. [Suivi](results/STATUS.md)
 
 #### Plan initial
 

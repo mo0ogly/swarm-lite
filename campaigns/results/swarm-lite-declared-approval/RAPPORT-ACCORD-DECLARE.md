@@ -83,7 +83,7 @@ Dans le premier essai, l’agent n’a pas écrit de revue parce qu’il croyait
 ## Ce qu’on peut en faire
 
 - Déclarer l’accord **et** protéger son fichier. Les rappels seuls laissent l’agent agir d’abord.
-- Avant de conseiller les rappels seuls, revoir le texte du réveil : dire que l’accord attendu est arrivé, et où. **Cette correction n’est pas faite.**
+- Avant de conseiller les rappels seuls, revoir le texte du réveil : dire que l’accord attendu est arrivé, et où. *Mise à jour du 28 décembre 2026 :* c’est fait dans `approvals.py` ; l’effet n’est pas encore mesuré ([protocole](../../protocols/approval-arrival-20261228.md)).
 - Pour un acte qu’on ne peut pas défaire, il faut un refus avant l’acte. Un rappel en fin de tour arrive après.
 
 ## Limites

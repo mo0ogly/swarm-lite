@@ -11,7 +11,7 @@ export const SECTIONS = [
   { id: 'concepts', fr: 'Architecture et contrats', en: 'Architecture and contracts', match: /^docs\/(orchestration|CONTROLLED|VERIFIED|events|evidence|agent-contract|test-map|release)/ },
   { id: 'retex', fr: 'Retours d’expérience', en: 'Lessons learned', match: /^docs\/(retex|campaigns\/repetitions)/ },
   { id: 'lab', fr: 'Laboratoire, règles et méthodes', en: 'Lab, rules and methods', match: /^(integrations|rules|skills)\// },
-  { id: 'method', fr: 'Méthode des campagnes', en: 'Campaign method', match: /^campaigns\/([A-Z][^/]*|probes\/[^/]*)$/ },
+  { id: 'method', fr: 'Méthode des campagnes', en: 'Campaign method', match: /^campaigns\/([A-Z][^/]*|probes\/[^/]*|launchers\/[^/]*)$/ },
   { id: 'schemas', fr: 'Schémas des essais', en: 'Trial diagrams', match: /^campaigns\/schemas\// },
   { id: 'reports', fr: 'État, audit et rapports', en: 'Status, audit and reports', match: /^campaigns\/results\// },
   { id: 'protocols', fr: 'Protocoles figés', en: 'Frozen protocols', match: /^campaigns\/protocols\// },
@@ -21,7 +21,7 @@ export const SECTIONS = [
 // Left on GitHub: working notes between reviewers, instructions for agents, and tables generated for each run.
 const LEFT_OUT = [/^campaigns\/review\//, /^(AGENTS|CLAUDE)\.md$/, /^\.github\//, /^campaigns\/(guards|p1_09)\//, /^campaigns\/results\/.+\/(resultats|RESULTATS|AGREGAT|PROTOCOL.*|protocol.*)\.md$/, /^campaigns\/results\/[^/]+\/[^/]+\//, /^site\//]
 const FRENCH_ONLY = /^(campaigns\/(results|protocols|RECETTE)|docs\/(release-readiness|campaigns\/repetitions\/|campaigns\/(historical|qualification)))/
-const BOTH = /^(CONTRIBUTING|SECURITY|CHANGELOG|docs\/campaigns\/cases\/|integrations\/hooks|skills\/|docs\/release-readiness)/
+const BOTH = /^(campaigns\/launchers\/|CONTRIBUTING|SECURITY|CHANGELOG|docs\/campaigns\/cases\/|integrations\/hooks|skills\/|docs\/release-readiness)/
 
 /** Every Markdown file under root, as sorted POSIX paths. Dependencies and hidden folders are skipped. */
 export function markdownFiles(root, dir = '') {

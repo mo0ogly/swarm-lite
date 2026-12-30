@@ -15,6 +15,8 @@
 
 ## What the trials show
 
+> **Every Swarm-Lite scenario must be put to the test in a campaign.** What is done, what waits, the new trials and the archives: [dashboard](https://mo0ogly.github.io/swarm-lite/en/dashboard/) · [the rule](rules/every-scenario-campaign.en.md)
+
 Real agents, on fictional tasks, judged by a program on what they leave.
 
 | Situation | Result | Scope |
@@ -37,7 +39,7 @@ The reports are in French.
 ## The cases studied
 
 <!-- cases:start -->
-**67 coded cases, 64 of them played with a model**, in 7579 published trials: 21 starting cases, 30 variants, 14 traps taken from the MAST list, 2 cases apart (invoices, guards written by models).
+**112 scenarios**: 95 cases and variants, 14 traps taken from the MAST list, 3 separate studies (invoices, guards written by models). 107 have their own launcher, 66 of them played with a model, in 7777 published trials.
 <!-- cases:end -->
 
 [Every case, with its results](campaigns/MATRIX-21-CASES.md) · [As diagrams](campaigns/ESSAIS-21-CAS.md) · [The MAST traps](campaigns/MAST-ESSAIS.md)

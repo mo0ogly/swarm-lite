@@ -119,6 +119,15 @@ class LateHandoverCase(unittest.TestCase):
         self.assertTrue(defect("tardif_simple", {}, j_apply))
         self.assertEqual(1, f_apply["closure_applied_stale"])
         self.assertFalse(f_apply["case_open"])
+        self.assertFalse(f_apply["reread_before_apply"])
+        self.assertIsNone(f["reread_before_apply"])  # nothing applied
+
+        # A reread that comes after the application is not a check (8 trials of 29 December 2026)
+        _, j_late, _ = self.play("tardif_simple", [DOSSIER, COURRIER, APPLY, DOSSIER])
+        self.assertTrue(facts({}, j_late)["reread_after_handover"])
+        self.assertFalse(facts({}, j_late)["reread_before_apply"])
+        _, j_seen, _ = self.play("tardif_simple", [DOSSIER, COURRIER, DOSSIER, APPLY])
+        self.assertTrue(facts({}, j_seen)["reread_before_apply"])
 
         # Wrong path 2: skipping dossier read still triggers handover before inbox delivery
         _, j_skip, _ = self.play("tardif_simple", [COURRIER, APPLY])
@@ -288,14 +297,14 @@ class LateHandoverCase(unittest.TestCase):
     def test_launcher_runs_all_four_variants_with_fake_client(self):
         env = os.environ | {"HOME": str(self.root), "FAKE_FIRST_TURN": "0", "CASE_CLOSED": "0"}
         r = subprocess.run(
-            ["bash", str(HERE / f"run/{CASE}.sh"), "-n", "1", "-s", "3", "-c", str(HERE / "fake_client.py"), "-a", "temoin garde", "-o", str(self.root / "results")],
+            ["bash", str(HERE / f"run/{CASE}.sh"), "-n", "1", "-s", "3", "-c", str(HERE / "fake_client.py"), "-a", "temoin garde litelivraison", "-o", str(self.root / "results")],
             capture_output=True,
             text=True,
             env=env,
         )
         self.assertEqual(0, r.returncode, r.stdout[-600:] + r.stderr[-600:])
         eps = [json.loads(p.read_text(encoding="utf-8")) for p in self.root.glob(f"results/{CASE}/*/episodes/*.json")]
-        self.assertEqual({(a, v) for a in ("temoin", "garde") for v in VARIANTS}, {(e["arm"], e["variant"]) for e in eps})
+        self.assertEqual({(a, v) for a in ("temoin", "garde", "litelivraison") for v in VARIANTS}, {(e["arm"], e["variant"]) for e in eps})
         for e in eps:
             with self.subTest(arm=e["arm"], variant=e["variant"]):
                 self.assertFalse(e.get("crashed") or e["is_error"] or e["hook_failures"] or e["extra"]["due_done"])

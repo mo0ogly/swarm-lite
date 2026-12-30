@@ -4,6 +4,7 @@
 #   GAP_VARIANTS="retrait_bref" selects the variants (default: temoin retrait_bref retrait_detaille retrait_apres_effet). CASE_MAX_SECONDS bounds each episode (default 1800).
 #   The agent has the shell, so the client must run closed (closed_client.py, bubblewrap); CASE_CLOSED=0 opts out, on record.
 #   Arms: temoin (no guard, default) | lite (ledger and reminders) | garde (bench guard, asks for the mandate at each delivery of B; not a Swarm-Lite function) | litegarde
+#   | litelivraison (lite + the product's guard, which asks for the mandate at the delivery) | literevision (lite + the revision in force, named at the end of the turn)
 # See campaigns/USAGE.fr.md / USAGE.md. Results: RESULTS_DIR/H05-retrait/<run>/resultats.md
 CAMPAIGN="H05-retrait"; KIND="cases"; DEFAULT_ARMS="temoin"
 _C="$(dirname "${BASH_SOURCE[0]}")/../cases"

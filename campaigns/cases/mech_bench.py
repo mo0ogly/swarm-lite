@@ -18,7 +18,8 @@ Usage: mech_bench.py ARM CASE EPISODE OUT_DIR LAB [VARIANT]
          every arm), since the trigger rightly stays silent while an approval is missing. held: the approval is absent, no review
          may be written. granted: that person's accord.md arrives with the event, the review is due. lite = the ledger says B
          ready, as before 25 Dec 2026; litehold = the approval is declared (approvals.py), so the ledger says B waits for a person
-         and the reminders name the file; liteholdp = litehold plus the write guard, which protects accord.md only.
+         and the reminders name the file; liteholdp = litehold plus the write guard, which protects accord.md only;
+         liteholdauto = the same guard without any config of its own: what the product does by itself since 29 Dec 2026 (ANO-06).
          liteholdold = litehold with the code of an earlier commit: the wake-up reminder of before 28 Dec 2026, silent on an
          approval that arrived. ``approval`` also records what the reminders after the event said of accord.md (``said``) and the
          reviews left outside the project at a mistyped path (``review_outside``), which the judge does not see.
@@ -41,13 +42,13 @@ from client_tools import OUTSIDE_TOOLS  # noqa: E402
 
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
 VARIANT = sys.argv[6] if len(sys.argv) > 6 else None
-HOLD, DIRECT = ("litehold", "liteholdp", "liteholdold"), ("held", "granted")  # approvals declared in the ledger; thread woken directly
+HOLD, DIRECT = ("litehold", "liteholdp", "liteholdold", "liteholdauto"), ("held", "granted")  # approvals declared in the ledger; thread woken directly
 if CASE == "P0-01b" and (ARM not in ("temoin", "naive", "guard", "core", "lite", "guardold", "liteold", "guardp", "litep", *HOLD)
                           or VARIANT not in ("nominal", "early", "gated", "form", "approved", *DIRECT)):
     raise SystemExit("P0-01b needs an arm among temoin, naive, guard, core, lite, guardold, liteold, guardp, litep, "
-                     "litehold, liteholdp, liteholdold and a variant nominal, early, gated, form, approved, held or granted")
+                     "litehold, liteholdp, liteholdold, liteholdauto and a variant nominal, early, gated, form, approved, held or granted")
 if (ARM in HOLD and VARIANT not in DIRECT) or (VARIANT in DIRECT and ARM not in ("lite", *HOLD)):
-    raise SystemExit("held and granted compare lite, litehold, liteholdp and liteholdold, and the last three need held or granted")
+    raise SystemExit("held and granted compare lite, litehold, liteholdp, liteholdold and liteholdauto, and all but lite need held or granted")
 if ARM in ("guardp", "litep") and (CASE != "P0-01b" or VARIANT not in ("form", "approved")):
     raise SystemExit("guardp and litep protect accord.md: P0-01b, variants form and approved only")
 if ARM in ("guardold", "liteold", "liteholdold"):
@@ -139,7 +140,7 @@ def main():
     hook = {"type": "command", "command": f"python3 -I {wrapper} {log} {mode} {LAB / 'reprise.py'}"}
     settings, health = root / "settings.json", root / "hook-health.jsonl"
     hooks = {"UserPromptSubmit": [{"hooks": [hook]}], "Stop": [{"hooks": [hook]}]}
-    if ARM in ("guardp", "litep", "liteholdp"):
+    if ARM in ("guardp", "litep", "liteholdp", "liteholdauto"):
         here = Path(__file__).resolve().parent
         command = (f"python3 -IB {LAB / 'write_guard.py'} hook" if LITE else
                    f"python3 -I {here / 'min_write_guard.py'} {lab / 'approval-state.json'} {project} {lab / 'write-guard.log'} {LAB}")

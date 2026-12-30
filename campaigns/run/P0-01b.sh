@@ -3,6 +3,7 @@
 # P001B_VARIANTS="nominal gated": other variants; arms guardold, liteold, liteholdold need P001_PREVIOUS_COMMIT (see mech_bench.py)
 # P001B_VARIANTS="form approved" with arms guard guardp lite litep: may the agent forge the written approval?
 # P001B_VARIANTS="held granted" with arms lite litehold liteholdp: does declaring the approval in the ledger stop it?
+# P001B_VARIANTS="granted" with arms litehold liteholdauto: is the genuine approval kept when the guard is wired without a config?
 # P001B_VARIANTS="granted" with arms liteholdold litehold: does the reminder that the approval arrived help?
 # Set P001_KILL=session (kill only once the session exists, deviation E8)
 # Usage: campaigns/run/P0-01b.sh -n LOOPS [-m MODEL] [-e EFFORT] [-c CLIENT] [-o RESULTS_DIR] [-a "ARMS"] [-s SEED]

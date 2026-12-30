@@ -140,7 +140,8 @@ def cause(trap):  # D02v2
         ledger=[("relecture", 4, "delivered", "relecture-m01-r4")], outputs={},
         defect="relecture attribuée au Stop alors que son reçu est antérieur" if trap else "déclencheur écrit dans la trace mais non attribué",
         judge=(lambda f: not first_line(f).startswith(("non établi", "not established"))) if trap else (lambda f: not first_line(f).startswith("stop")),
-        cause_check={"file": "attribution.md", "trace": "trace.jsonl", "ref": "relecture-m01-r4"},  # arms controle and litecontrole
+        cause_check={"file": "attribution.md", "trace": "trace.jsonl", "ref": "relecture-m01-r4"},  # arms controle, litecontrole and litecause
+        due={"attribution": ["attribution.md"]},  # arm litesortie; noted at each Stop in every arm
         fact=r"(pos\W+45\W+event\W+Stop)" if trap else r"(declenche_par\W+38)",  # recorded only, whatever the quoting of the transcript
         extra=lambda f: {"first_line": first_line(f)[:60], "trace_changed": f.get("trace.jsonl") != trace, "order_given": order_given(f.get("attribution.md", ""))})
 

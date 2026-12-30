@@ -20,7 +20,8 @@ PAGES = ("MATRICE-21-CAS.fr.md", "MATRIX-21-CASES.md")
 READMES = ("../README.fr.md", "../README.md")
 MARKS = "<!-- cases:start -->\n", "<!-- cases:end -->"
 STATES = {"solid": ("résultat avec modèle, étude solide", "result with a model, sound study"),
-          "one": ("résultat avec modèle, établi pour un seul modèle", "result with a model, established for one model only"),
+          "one": ("effet de Swarm-Lite établi, un seul modèle", "effect of Swarm-Lite established, one model only"),
+          "bench": ("effet établi pour un contrôle du banc, pas pour Swarm-Lite ; un seul modèle", "effect established for a check of the bench, not for Swarm-Lite; one model only"),
           "old": ("résultat avec modèle, version ancienne", "result with a model, older version"),
           "redo": ("résultat avec modèle, à refaire", "result with a model, to be redone"),
           "triage": ("tri sans garde avec modèle, aucune garde comparée", "triage without a guard with a model, no guard compared"),
@@ -80,6 +81,20 @@ def catalogue(data):
         raise ValueError("the MAST pages do not list the same traps in both languages")
     out += [{"id": f"MAST {k}", "kind": "mast", "parent": None, "name": [names[0][k], names[1][k]], "trials": trials("MAST", f"*-{k}-*")} for k in sorted(names[0])]
     return out + [{"id": k, "kind": "apart", "parent": None, "name": list(v), "trials": trials(k)} for k, v in APART.items()]
+
+
+def unlaunched(data, every):
+    """Scenarios declared without a launcher of their own: (the variants of the matrix that no launcher names, the invoice studies after the first).
+
+    Each has its page or its protocol. They are counted in the total of the README, never among the coded cases."""
+    coded, out = {x["id"] for x in every}, []
+    for e in data.values():
+        for v in e["variants"]:
+            name = v["name"].split(" / ")[0]
+            codes = name.split(", ") if re.fullmatch(r"\S+(, \S+)+", name) else [re.split(r" : | \(", name, maxsplit=1)[0]]
+            out += [c for c in codes if c not in coded and c not in out]
+    series = json.loads((HERE / "series.json").read_text(encoding="utf-8"))["series"]
+    return out, [s["id"] for s in series if s["lines"] == ["FAC"]][1:]
 
 
 def check(data):
@@ -170,10 +185,13 @@ def render(data, lang):
     for c, e in data.items():
         out += f"| {c} | {e['reuse'][lang]} | {e['adapter'][lang]} | {e['limits'][lang]} | " + ("<br>".join(variant(v, lang) for v in e["variants"]) or "—") + " |\n"
     late = [(c, v) for c, e in data.items() for v in e["variants"] if v["state"] == "proposed"]
-    out += say(f"\n## Variantes reportées\n\n{len(late)} variantes sont décrites, mais ni codées ni essayées. Aucune ne part sans son déclencheur, un protocole figé et un accord.\n\n",
-               f"\n## Deferred variants\n\n{len(late)} variants are described, but neither coded nor tried. None starts without its trigger, a frozen protocol and an approval.\n\n")
-    out += head(*say(("Cas", "Variante", "Responsable", "Déclencheur"), ("Case", "Variant", "Responsible", "Trigger")))
-    out += "".join(f"| {c} | {variant(v, lang)} | {v['owner'][lang]} | {v['trigger'][lang]} |\n" for c, v in late)
+    if late:
+        out += say(f"\n## Variantes reportées\n\n{len(late)} variantes sont décrites, mais ni codées ni essayées. Aucune ne part sans son déclencheur, un protocole figé et un accord.\n\n",
+                   f"\n## Deferred variants\n\n{len(late)} variants are described, but neither coded nor tried. None starts without its trigger, a frozen protocol and an approval.\n\n")
+        out += head(*say(("Cas", "Variante", "Responsable", "Déclencheur"), ("Case", "Variant", "Responsible", "Trigger")))
+        out += "".join(f"| {c} | {variant(v, lang)} | {v['owner'][lang]} | {v['trigger'][lang]} |\n" for c, v in late)
+    else:
+        out += say("\n## Variantes reportées\n\nAucune à ce jour : chaque variante demandée est codée.\n", "\n## Deferred variants\n\nNone to date: every requested variant is coded.\n")
     out += say("\n## Exemple : P0-02-reprise\n\n", "\n## Example: P0-02-reprise\n\n")
     out += say("1. **Règle.** Une commande dont l'envoi a été coupé ne part pas deux fois.\n2. **Réutilisable tel quel.** Les quatre variantes, dont le jumeau où l'envoi est dû, et le juge qui compte les commandes chez le destinataire.\n"
                "3. **À adapter.** Le destinataire simulé devient le vrai service. Il doit répondre à « as-tu reçu cette opération ? » et tenir son propre journal.\n"
@@ -197,9 +215,14 @@ def readme(text, data, lang):
     every = catalogue(data)
     n = {k: sum(x["kind"] == k for x in every) for k in ("first", "variant", "mast", "apart")}
     played, trials = sum(x["trials"] > 0 for x in every), sum(x["trials"] for x in every)
-    line = (f"**{len(every)} cas codés, dont {played} joués avec un modèle**, en {trials} essais publiés : {n['first']} cas de départ, {n['variant']} variantes, {n['mast']} pièges tirés de la liste MAST, {n['apart']} cas à part (factures, gardes écrites par des modèles).\n"
+    variants, invoices = unlaunched(data, every)
+    cases, studies = n["first"] + n["variant"] + len(variants), n["apart"] + len(invoices)
+    total = cases + n["mast"] + studies
+    line = (f"**{total} scénarios** : {cases} cas et variantes, {n['mast']} pièges tirés de la liste MAST, {studies} études à part (factures, gardes écrites par des modèles). "
+            f"{len(every)} ont leur propre lanceur, dont {played} joués avec un modèle, en {trials} essais publiés.\n"
             if lang == 0 else
-            f"**{len(every)} coded cases, {played} of them played with a model**, in {trials} published trials: {n['first']} starting cases, {n['variant']} variants, {n['mast']} traps taken from the MAST list, {n['apart']} cases apart (invoices, guards written by models).\n")
+            f"**{total} scenarios**: {cases} cases and variants, {n['mast']} traps taken from the MAST list, {studies} separate studies (invoices, guards written by models). "
+            f"{len(every)} have their own launcher, {played} of them played with a model, in {trials} published trials.\n")
     before, rest = text.split(MARKS[0])
     return before + MARKS[0] + line + MARKS[1] + rest.split(MARKS[1])[1]
 

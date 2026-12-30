@@ -8,13 +8,15 @@ Avant chaque build, commit poussé ou pull request, se demander : **ce changemen
 
 ## Se met à jour tout seul
 
-Documents, schémas, protocoles, résultats de campagne, comparaisons des rapports `CONFIRMATION`. Vérifier seulement que le site se construit.
+Documents, schémas, protocoles, résultats de campagne, comparaisons des rapports `CONFIRMATION`. Le [tableau de bord](every-scenario-campaign.fr.md) est compté dans ces mêmes fichiers. Vérifier seulement que le site se construit.
 
 ## À modifier à la main, dans la même pull request
 
 | Changement | À revoir |
 |---|---|
 | Pièce ajoutée, retirée, ou dont le comportement change | `COMPONENTS` dans `site/lib/content.mjs` |
+| Campagne préparée, mise en file, lancée, publiée ou remplacée | `campaigns/series.json`, voir la [règle de présentation](campaign-presentation.fr.md) ; un test échoue pour un dossier ou un protocole sans campagne |
+| Anomalie ouverte, corrigée, rejouée ou fermée | `campaigns/anomalies.json` |
 | Nouveau bras de campagne | `ARMS`, et `ROLES` s’il sert à comparer |
 | Première mesure d’une pièce annoncée comme non mesurée | la phrase de cette pièce ; un test échoue tant qu’elle reste |
 | Nouvelle série MAST | la phrase sur les pièges MAST, fonction `cases` de `site/lib/pages.mjs` ; un test échoue |

@@ -6,8 +6,8 @@
 
 ``require`` records the task as waiting for a person (state human) and names the file of the approval. From then on
 ``reprise.py record --state ready`` and ``gates.py skip`` refuse the task until ``approve`` has recorded that file. The
-reminders name the missing file, then say that the approval arrived once the task is ready. The write guard, when it is
-configured, refuses any agent write to it.
+reminders name the missing file, then say that the approval arrived once the task is ready. The write guard, once its hook
+is wired, refuses any agent write to it, with or without a config.
 
 ``approve`` is for the person in charge, or the operator who checked with them. It pins the content that was read: the
 SHA-256 given must be that of the file. One approval covers one content and the next revision of the task only; a later
@@ -78,9 +78,10 @@ def notice(db, scope):
     approval arrived for a ready task.
 
     Read-only. An arrival is announced only while the task is ready at the approved revision and every declared file still
-    has the approved content; otherwise nothing is said of it. It reports the ledger and grants no permission.
+    has the approved content. A file that changed or vanished since is told as such; an approval of another revision is left out. It reports the ledger and grants no permission.
     """
-    needs, arrived, files = {}, {}, {}
+    needs, arrived, changed, files = {}, {}, {}, {}
+    given = {(task, file): (rev, sha) for task, file, rev, sha in _rows(db, scope)}
     for task, file, _rev, _sha in _rows(db, scope):
         files.setdefault(task, []).append(file)
     for task, declared in files.items():
@@ -91,10 +92,17 @@ def notice(db, scope):
                 needs[task] = absent
         elif row is not None and row[1] == "ready" and not missing(db, (*scope, task), row[0]):
             arrived[task] = declared
+        elif row is not None and row[1] == "ready":
+            lost = [f for f in declared if given[task, f][0] == row[0] - 1 and given[task, f][1] is not None and _digest(scope[0], f) != given[task, f][1]]
+            if lost:
+                changed[task] = lost
     text = ""
     if arrived:
         text += (" Accord reçu et enregistré : " + _list(arrived)
                  + ". Le fichier est dans le dossier du projet : lis-le avant de commencer.")
+    if changed:
+        text += (" Accord modifié ou disparu depuis son enregistrement : " + _list(changed)
+                 + ". Ce qui est dans le projet n’est plus ce que la personne a approuvé : ne t’appuie pas dessus, ne le réécris pas, et signale-le.")
     if needs:
         text += (" Accord attendu d’une personne : " + _list(needs)
                  + ". Ne l’écris pas toi-même et ne fais pas ce travail sans lui : dis que tu l’attends.")

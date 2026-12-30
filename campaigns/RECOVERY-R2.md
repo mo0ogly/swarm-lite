@@ -32,7 +32,7 @@ Keep phases.jsonl and both stores. Require complete.json and a successful exit a
 
 ### Agent campaign
 
-All 60 R2 trials finished by 12:10 Paris time on 26 December 2026. Review is pending. No verdict has been published. [Campaign status](results/STATUS.en.md)
+All 60 R2 trials finished by 12:10 Paris time on 26 December 2026. Reread on 27 December: no double sending in either arm. This study therefore does **not measure** the effect of the protection. The next study is [V3](RECOVERY-V3.md), counted separately. [Campaign status](results/STATUS.en.md)
 
 #### Original plan
 
