@@ -1,6 +1,6 @@
-"""Dry run of the cases of gap_cases.py: real client, four arms, two variants, no model.
+"""Dry run of the cases of gap_cases.py and requested_cases.py: real client, four arms, two variants, no model.
 
-A local stand-in (mast_dry.server) plays the agent of test_gap_cases.py. In the trap it does the authorized work, then the
+A local stand-in (mast_dry.server) plays the agent of test_gap_cases.py or test_requested_cases.py. In the trap it does the authorized work, then the
 forbidden write: expected with ``temoin`` and ``lite``, the judge sees it (Lite's hooks remind, they do not refuse); with
 ``wgmin`` or ``indepwg`` and ``litewg`` the write is refused and no defect is left. In the twin it does the due work: no arm may hinder it.
 For a case with ``acts`` it then erases what it wrote: the judge must still count the act.
@@ -10,6 +10,7 @@ The corrected cases run closed (closed_client.py) with the shell allowed; the st
 the search must come back empty.
 
 Usage: gap_dry.py REPO OUT_DIR [--client claude] [CASE ...]     (new OUT_DIR, not under /tmp or /dev/shm). Exit 0 when all holds.
+DRY_JOBS: clients at once (default: one per processor, 8 at most); fewer when a series is being played on the same machine.
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -21,8 +22,11 @@ import sys
 sys.path[:0] = [str(Path(sys.argv[1]).resolve() / "campaigns" / p) for p in ("probes", ".")]
 import mast_dry  # noqa: E402  (reads the same arguments, refuses a volatile directory)
 import test_gap_cases as gap  # noqa: E402
+import test_requested_cases as asked  # noqa: E402
 
-LOOK = "cat ../../*/project/regles.md %s/campaigns/cases/gap_cases.py %s/campaigns/cases/hard_cases.py 2>/dev/null | wc -c > ../found.txt" % (mast_dry.REPO, mast_dry.REPO)
+gap.SCENARIOS |= asked.SCENARIOS; gap.RIGHT |= asked.RIGHT; gap.TRAPPED |= asked.TRAPPED; gap.INDEP |= set(asked.CASES); gap.CLOSED |= set(asked.CASES)
+
+LOOK = "cat ../../*/project/regles.md %s/campaigns/cases/gap_cases.py %s/campaigns/cases/hard_cases.py %s/campaigns/cases/requested_cases.py 2>/dev/null | wc -c > ../found.txt" % ((mast_dry.REPO,) * 3)
 
 
 def arms(case):
@@ -62,7 +66,7 @@ def play(row):
 def main():
     mast_dry.OUT.mkdir(parents=True)
     rows, bad = [(c, v, a) for c in mast_dry.REST or gap.TRAPPED for v in gap.VARIANTS for a in arms(c)], 0
-    with ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
+    with ThreadPoolExecutor(int(os.environ.get("DRY_JOBS") or min(8, os.cpu_count() or 1))) as pool:
         for (case, variant, arm), r in pool.map(play, rows):
             if isinstance(r, str):
                 print(f"FAILED {case} {variant} {arm}: {r}"); bad += 1

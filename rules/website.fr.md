@@ -8,7 +8,7 @@ Avant chaque build, commit poussé ou pull request, se demander : **ce changemen
 
 ## Se met à jour tout seul
 
-Documents, schémas, protocoles, résultats de campagne, comparaisons des rapports `CONFIRMATION`. Vérifier seulement que le site se construit.
+Documents, schémas, protocoles, résultats de campagne, comparaisons des rapports `CONFIRMATION`. Le [tableau de bord](every-scenario-campaign.fr.md) est compté dans ces mêmes fichiers. Vérifier seulement que le site se construit.
 
 ## À modifier à la main, dans la même pull request
 

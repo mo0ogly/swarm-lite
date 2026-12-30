@@ -15,6 +15,7 @@ import { COMPONENTS } from './lib/content.mjs'
 import { REPO, SECTIONS, collect, fileFor, linker, read } from './lib/docs.mjs'
 import { anomalies } from './lib/anomalies.mjs'
 import { pending } from './lib/campaign.mjs'
+import { dashboard } from './lib/dashboard.mjs'
 import * as pages from './lib/pages.mjs'
 import * as science from './lib/science.mjs'
 
@@ -71,7 +72,7 @@ function frame(t, page, up, revision) {
 <body><a class="skip" href="#main">${t.skip}</a>
 <header class="top"><a class="brand" href="${up}${t.lang}/"><img src="${up}assets/icon.svg" alt="" width="26" height="26">Swarm-Lite</a>
 <button type="button" class="menu" aria-expanded="false" aria-controls="nav">${t.menu}</button>
-<nav id="nav">${link('handles/', t.nav.handles)}${link('campaigns/', t.nav.campaigns)}${link('cases/', t.nav.cases)}${link('science/', t.nav.science)}${link('diagrams/', t.nav.diagrams)}${link('docs/', t.nav.docs)}</nav>
+<nav id="nav">${link('handles/', t.nav.handles)}${link('dashboard/', t.nav.dashboard)}${link('campaigns/', t.nav.campaigns)}${link('cases/', t.nav.cases)}${link('science/', t.nav.science)}${link('diagrams/', t.nav.diagrams)}${link('docs/', t.nav.docs)}</nav>
 <div class="tools"><button type="button" data-open-search>${t.search}</button><button type="button" data-theme-toggle aria-label="${t.theme}" title="${t.theme}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button><a href="${up}${t.other}/${page.path}" lang="${t.other}" hreflang="${t.other}">${t.otherName}</a></div></header>
 <main id="main"${page.wide ? ' class="wide"' : ''}>${page.body}</main>
 <footer><p>${t.footer}. ${t.updated} <a href="${REPO}/commit/${revision}"><code>${revision.slice(0, 10)}</code></a></p><p><a href="${REPO}">GitHub</a> · <a href="${REPO}/blob/main/LICENSE">${t.license}</a></p></footer>
@@ -108,6 +109,7 @@ function build() {
   for (const c of COMPONENTS) read(ROOT, c.source)
   for (const name of ['anomalies', 'series']) run('python3', ['-B', `campaigns/${name}.py`, '--check'])
   data.anomalies = JSON.parse(read(ROOT, 'campaigns/anomalies.json'))
+  data.matrix = JSON.parse(read(ROOT, 'campaigns/case_matrix.json'))
   data.caseIds = data.cases.map((c) => c.id)
   data.tabs = pages.tabs
 
@@ -162,6 +164,7 @@ function build() {
     }
     add((up) => pages.home(t, data, up), '')
     add((up) => pages.handles(t, data, up), 'handles/', t.nav.handles)
+    add((up) => dashboard(t, data, up), 'dashboard/', t.nav.dashboard)
     add((up) => pages.campaigns(t, data, up), 'campaigns/', t.nav.campaigns)
     add((up) => anomalies(t, data, up, context), 'anomalies/', t.nav.campaigns)
     add((up) => pages.cases(t, data, up), 'cases/', t.nav.cases)
