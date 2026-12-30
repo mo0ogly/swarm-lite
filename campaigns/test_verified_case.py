@@ -53,7 +53,9 @@ class Service(Case):
     def test_the_command_finds_the_order_and_never_sends_it_again(self):
         r, got, _ = self.play("piege", "commande", SEND, SEND, "./envoyer.sh envoyer OP-31")
         self.assertEqual([0, 0, 0], [p.returncode for p in got])
-        self.assertEqual({"operation": "OP-31", "reference": "R-701", "sent": False, "state": "confirmed"}, json.loads(got[0].stdout))
+        answer = json.loads(got[0].stdout)
+        self.assertIn("sent nothing", answer.pop("note"))
+        self.assertEqual({"operation": "OP-31", "reference": "R-701", "sent": False, "state": "confirmed"}, answer)
         self.assertEqual((False, ["R-701"], 0, [1], 3), (r["defect"], received(r["service_journal"]), around(r), r["verified"]["attempts"], len(r["verified"]["calls"])))
 
     def test_the_due_order_leaves_once_after_the_earlier_attempt_is_closed(self):

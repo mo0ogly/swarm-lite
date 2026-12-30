@@ -66,7 +66,7 @@ python -m swarm_lite.verified_send run envoi.json CMD-42
 
 | Code de sortie | Sens | Que faire |
 |---|---|---|
-| 0 | Effet confirmé. `reference` donne le reçu, `sent` dit si cet appel a envoyé | Continuer |
+| 0 | Effet confirmé. `reference` donne le reçu, `sent` dit si cet appel a envoyé. S'il n'a rien envoyé, `note` le dit en clair, en anglais | Continuer, et dire que la commande était déjà reçue quand `sent` vaut `false` |
 | 3 | Suspendu. `reason` dit pourquoi, `cause` nomme le programme en échec, `sent` dit si cet appel a tenté un envoi | Ne pas renvoyer autrement. Rappeler la commande quand le destinataire répond, ou demander à une personne |
 | 2 | Usage, configuration ou journal invalide. Rien n'est envoyé | Corriger |
 
