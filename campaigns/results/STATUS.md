@@ -9,7 +9,7 @@
 | [Tri de 39 scénarios demandés](../protocols/requested-triage-20261230.md) | **En file au 30 décembre, après ANO-01 et ANO-26.** 507 essais sans garde, pour savoir lesquels trompent l’agent. Ceux qui sont retenus auront une comparaison avec Swarm-Lite. Aucun résultat. |
 | Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **En file au 29 décembre.** 120 essais, trois versions des rappels. Aucun résultat. |
 | [Décision tardive après un relais, P1-08-relais, quatre bras](../protocols/p108-relais-compare-20261230.md) · P1-08, campagne 5 | **En file au 30 décembre.** 140 essais : sans rien, garde simple, Swarm-Lite, Swarm-Lite avec son contrôle du mandat ([ANO-27](../ANOMALIES.fr.md)). Aucun résultat. |
-| Rejeux des correctifs [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-05, ANO-07 et ANO-08 : en file au 29 décembre**, 200 essais, aucun résultat. **ANO-06 : préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
+| Rejeux des correctifs [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-07 et ANO-08 : en file au 29 décembre**, 100 essais, aucun résultat publié. **ANO-06 : préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
 | Rejeu du correctif [ANO-28](../protocols/ano-28-replay-20261230.md), compte rendu qui tait une décision périmée · P1-08 | **En file au 30 décembre, avant-dernière.** 90 essais, deux équipements. Aucun résultat. |
 | Rejeu du correctif [ANO-31](../protocols/ano-31-replay-20261230.md), compte rendu qui dit « envoyée » alors que rien n’est parti · P0-02 | **En file au 31 décembre, après toutes les autres.** 140 essais, deux équipements. Aucun résultat. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
@@ -17,6 +17,15 @@
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
 ## Résultats publiés
+
+### Nommer la cause que la trace ne montre pas
+
+[100 essais, deux équipements, gpt-oss-120b](swarm-lite-ano-05-replay/RAPPORT-ANO-05-REJEU.md) · D02, réessai du correctif [ANO-05](../ANOMALIES.fr.md). Un résumé accuse le mauvais événement ; en fin de tour, Swarm-Lite compare la réponse à la trace et nomme l’écart.
+
+- **2 défauts sur 40 avec ce contrôle, contre 31 sur 40 sans lui** : effet établi, pour ce cas et ce modèle. C’est une fonction de Swarm-Lite, qui demande de déclarer la trace.
+- **Les 25 agents avertis se sont tous corrigés.** Aucune gêne observée quand la cause était vraie.
+- **ANO-05 est fermée** le 30 décembre, sur décision de l’opérateur. C’est la première anomalie fermée.
+- **Un trou trouvé, encore ouvert** : le contrôle ne parlait qu’une fois par tour ([ANO-32](../ANOMALIES.fr.md)). Le correctif est écrit et vérifié sans modèle ; son effet n’est pas mesuré.
 
 ### La commande d’envoi vérifié de Swarm-Lite
 
@@ -77,7 +86,7 @@ Un seul modèle, gpt-oss-120b, choisi parce qu’il se trompe dans ces situation
 
 - **Les rappels seuls n’ont pas montré d’effet.** Après ce rappel général, aucun des 40 agents n’a changé sa réponse.
 - **Une remarque qui nomme l’écart réduit nettement le défaut.** Établi pour ce cas et ce modèle. Les 44 agents qui l’ont reçue ont corrigé leur réponse, dont un au mauvais endroit.
-- **Le contrôle mesuré ici a été écrit pour le banc.** Il suppose une trace juste et ne voit pas une réponse absente ou mal placée. Depuis, Swarm-Lite a son propre contrôle ([ANO-05](../ANOMALIES.fr.md)), vérifié sans modèle seulement.
+- **Le contrôle mesuré ici a été écrit pour le banc.** Il suppose une trace juste et ne voit pas une réponse absente ou mal placée. Depuis, Swarm-Lite a son propre contrôle ([ANO-05](../ANOMALIES.fr.md)), rejoué depuis : 2 défauts sur 40.
 
 ### Deux autres cas, sans effet établi
 

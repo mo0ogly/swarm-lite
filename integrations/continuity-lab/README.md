@@ -288,6 +288,8 @@ By default the concise prompt context and Stop reason give only ledger counts ("
 
 Added on 29 December 2026. The general reminder changed none of the 40 answers of D02v2; a remark that names the exact gap did. `reprise.py` therefore adds these remarks to the Stop reason, once per turn. The agent may keep its answer.
 
+**Second and last check, since 30 December 2026.** An agent restarted by a first remark may then write a fault that nobody has seen: it happened once in the new trial of ANO-05. The end of that continued turn is therefore checked once more, and only for the gaps not told yet. There is never a third check: the right to the second one is used up before any answer, so the hook cannot loop. A remark already made is not repeated, except for a new tool call written as text. It also holds for `postcheck-stop.json` and `claim-check.json`, not for `mandate_check.py`, which keeps one reminder per turn. Checked without a model; the effect on an agent is not measured.
+
 **Without any setting: a tool call written as text.** Six trials ended that way (`<|call|>`, `to=functions.Write…`): nothing runs, and the client takes this text for the answer. The Stop says so and asks for the call again.
 
 **With a private `turn-end.json` in the lab** (owner only, mode 0600). Every section but `project` is optional:

@@ -34,21 +34,21 @@ class Register(unittest.TestCase):
             self.assertEqual([a["id"] for a in DATA["anomalies"]], sorted(line.split(" | ")[0][2:] for line in page.splitlines() if line.startswith("| ANO-")))
 
     def test_an_anomaly_closes_only_with_everything(self):
-        self.refused("closed without", self.changed(5, closed="2026-12-29"))  # merged, not replayed
+        self.refused("closed without", self.changed(6, closed="2026-12-29"))  # merged, not replayed
         self.refused("closed without", self.changed(14, closed="2026-12-29"))  # established, nobody responsible
         self.refused("closed without", self.changed(16, closed="2026-12-29", owner=["x", "x"]))  # replayed, no verdict
         an.check(self.changed(14, closed="2026-12-29", owner=["x", "x"]))  # the witness is accepted
 
     def test_a_fix_is_said_to_be_in_the_main_version_only_with_its_files(self):
         self.refused("names its files", self.changed(15, fix={"state": "main"}))
-        self.refused("not found", self.changed(5, fix={"files": ["../integrations/continuity-lab/absent.py"]}))
+        self.refused("not found", self.changed(6, fix={"files": ["../integrations/continuity-lab/absent.py"]}))
         self.refused("no measured effect", self.changed(14, fix={"state": "unmerged", "files": []}))
 
     def test_a_verdict_needs_a_played_replay_and_a_report(self):
-        self.refused("verdict needs", self.changed(5, verdict={"value": "gain", "text": ["x", "x"], "report": DATA["anomalies"][4]["report"]}))
+        self.refused("verdict needs", self.changed(6, verdict={"value": "gain", "text": ["x", "x"], "report": DATA["anomalies"][5]["report"]}))
         self.refused("verdict needs", self.changed(14, verdict={"report": None}))
-        self.refused("unknown word", self.changed(5, verdict={"value": "corrected"}))
-        self.refused("one language", self.changed(5, title=["x", " "]))
+        self.refused("unknown word", self.changed(6, verdict={"value": "corrected"}))
+        self.refused("one language", self.changed(6, title=["x", " "]))
 
 
 if __name__ == "__main__":

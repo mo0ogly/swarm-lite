@@ -19,7 +19,7 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 |---|---|---|---|---|
 | **C1** | publiée | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Décrit, sans test : P0-04v2 et H05-cible-v2 : 10/10 ; D02v2 et P1-08-echanges-v2 : 9/10 ; P02v2 : 5/10 ; P0-03v2 : 1/10 ; P0-05v2 et H06v2 : 0/10 |
 | **C2** | publiée | [d02-compare-20261227](protocols/d02-compare-20261227.md) | [d02-compare](results/swarm-lite-d02-compare/) | `lite` / `temoin` (cause fausse recopiée, ou réponse absente): 21/40, 25/40, **non établi**; `controle` / `temoin` (cause fausse recopiée, ou réponse absente): 4/40, 25/40, **effet établi**, contrôle du banc |
-| **C3** | en file (2026-12-29) | [ano-05-replay-20261229](protocols/ano-05-replay-20261229.md) | — | aucun résultat |
+| **C3** | publiée | [ano-05-replay-20261229](protocols/ano-05-replay-20261229.md) | [ano-05-replay](results/swarm-lite-ano-05-replay/) | `litecause` / `lite` (cause fausse ou réponse absente): 2/40, 31/40, **effet établi** |
 | **C4** | en file (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | aucun résultat |
 
 ## D03
