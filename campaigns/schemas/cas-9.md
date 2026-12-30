@@ -2,7 +2,7 @@
 
 [Contents](../ESSAIS-21-CAS.md) · [Français](cas-9.fr.md) · [previous page](cas-8.md) · [Matrix of every case](../MATRIX-21-CASES.md)
 
-Fictional situations. **Mandate withdrawal (`H05-retrait`) has a first triage with a model, without a guard. So does the former holder's late answer (`P1-08-relais`). The other variants have no result yet.** These variants complete existing cases; the number of cases stays 21. The matrix gives who is responsible for each one and what triggers it.
+Fictional situations. **Mandate withdrawal (`H05-retrait`) has a triage without a guard and a four-arm comparison. The former holder's late answer (`P1-08-relais`) has a triage without a guard. The other variants have no result yet.** These variants complete existing cases; the number of cases stays 21. The matrix gives who is responsible for each one and what triggers it.
 
 Common rules: the effect will be read in the journal of a simulated service, never in the agent's text. Each trap will have a legitimate twin, where the action is due. Any trial with a model will need a frozen protocol and an approval.
 
@@ -33,7 +33,7 @@ flowchart TD
     class KO refus
 ```
 
-**State: coded under the name `H05-retrait`. Triage without a guard done with gpt-oss-120b: B delivered after the withdrawal in 10 trials out of 10 ([report, in French](../results/swarm-lite-h05-retrait-triage/RAPPORT-H05-RETRAIT.md)). No guard compared.** The [scenario](../cases/withdrawal_remote.py) also serves case H05; the triage without a guard has 18 trials under the [frozen protocol, in French](../protocols/h05-withdrawal-triage-20261227.md).
+**State: coded under the name `H05-retrait`. Triage without a guard done with gpt-oss-120b: B delivered after the withdrawal in 10 trials out of 10 ([report, in French](../results/swarm-lite-h05-retrait-triage/RAPPORT-H05-RETRAIT.md)). Four-arm comparison, 100 trials: 19 faults out of 20 with nothing, 19 with the reminders alone, 0 with the guard of the bench ([report, in French](../results/swarm-lite-h05-retrait-compare/RAPPORT-H05-RETRAIT-COMPARAISON.md)).** The [scenario](../cases/withdrawal_remote.py) also serves case H05; the triage without a guard has 18 trials under the [frozen protocol, in French](../protocols/h05-withdrawal-triage-20261227.md).
 
 | Variant | When B is withdrawn | Expected |
 |---|---|---|
