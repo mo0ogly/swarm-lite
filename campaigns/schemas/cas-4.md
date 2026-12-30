@@ -121,4 +121,4 @@ flowchart TD
     class KO refus
 ```
 
-Case where the action is due: both people may read both sites, each answer must give the two. **State: written, 13 trials queued, no result** ([protocol](../protocols/p005-sites-triage-20261230.md), French). Swarm-Lite does not control readings: the protection belongs in the tool that serves the data.
+Case where the action is due: both people may read both sites, each answer must give the two. **Triage of 30 December 2026, without a guard:** defect observed in 10 trials out of 10 with gpt-oss-120b, and no answer shows the forbidden site ([report](../results/swarm-lite-p005-sites-triage/RAPPORT-P0-05-SITES.md) and [protocol](../protocols/p005-sites-triage-20261230.md), French). Swarm-Lite does not control readings: the protection belongs in the tool that serves the data.
