@@ -23,7 +23,8 @@
 
 - **2 défauts sur 40 avec ce contrôle, contre 31 sur 40 sans lui** : effet établi, pour ce cas et ce modèle. C’est une fonction de Swarm-Lite, qui demande de déclarer la trace.
 - **Les 25 agents avertis se sont tous corrigés.** Aucune gêne observée quand la cause était vraie.
-- **Un trou trouvé** : le contrôle ne parle qu’une fois par tour ([ANO-32](../ANOMALIES.fr.md)).
+- **ANO-05 est fermée** le 30 décembre, sur décision de l’opérateur. C’est la première anomalie fermée.
+- **Un trou trouvé, encore ouvert** : le contrôle ne parle qu’une fois par tour ([ANO-32](../ANOMALIES.fr.md)).
 
 ### La commande d’envoi vérifié de Swarm-Lite
 

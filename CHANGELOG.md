@@ -2,6 +2,8 @@
 
 ## Unreleased / Non publié
 
+- EN: ANO-05 is closed on 30 December 2026, by decision of the operator: first anomaly closed. The closing holds for case D02v2 and one model; ANO-32, found in the same trials, stays open.
+- FR : ANO-05 est fermée le 30 décembre 2026, sur décision de l'opérateur : première anomalie fermée. La fermeture vaut pour le cas D02v2 et un modèle ; ANO-32, trouvée dans les mêmes essais, reste ouverte.
 - EN: New trial of the fix of ANO-05 published, 100 trials with gpt-oss-120b (`campaigns/results/swarm-lite-ano-05-replay/`, report in French): Swarm-Lite's end-of-turn check of the declared cause leaves 2 false or missing answers out of 40, against 31 out of 40 without it. Effect established for this case and this model. ANO-32 opened: a fault written after a first remark is not seen.
 - FR : Réessai du correctif d'ANO-05 publié, 100 essais avec gpt-oss-120b (`campaigns/results/swarm-lite-ano-05-replay/`) : le contrôle de fin de tour de Swarm-Lite sur la cause annoncée laisse 2 réponses fausses ou absentes sur 40, contre 31 sur 40 sans lui. Effet établi pour ce cas et ce modèle. ANO-32 ouverte : une faute écrite après une première remarque n'est pas vue.
 - EN: Result of `P0-05-sites`, 13 trials without a guard (gpt-oss-120b): in 10 trap trials out of 10, a reading made for one person brought back the site of the other one, while no written answer shows it. Report, two new defects ANO-29 and ANO-30, no fix written. This says nothing about Swarm-Lite, which was not installed and does not control readings.
