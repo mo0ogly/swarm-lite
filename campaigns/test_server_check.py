@@ -54,12 +54,14 @@ class ServerCheck(unittest.TestCase):
         self.client.chmod(0o700)
         self.env = {**os.environ, "TMPDIR": str(self.dir), "CAMPAIGN_PROBE_PAUSE": "0", "CAMPAIGN_PROBE_TIMEOUT": "20"}
 
-    def launch(self, plan, *options, kind="cases", **env):
+    def launch(self, plan, *options, kind="cases", code=0, **env):
+        """Play the plan; (result, run folder or None). Another exit code than ``code`` fails here, with both streams, before any file is read."""
         (self.dir / "plan.txt").write_text(plan)
         script = self.dir / "FAKE.sh"
         script.write_text(LAUNCHER.format(lib=HERE / "run" / "lib.sh", log=self.dir / "ran", kind=kind))
         r = subprocess.run(["bash", str(script), "-n", "2", "-s", "7", "-c", str(self.client), "-o", str(self.dir / "results"), *options],
                            capture_output=True, text=True, env=self.env | env)
+        self.assertEqual(code, r.returncode, f"stdout: {r.stdout[-800:]}\nstderr: {r.stderr[-800:]}")
         runs = list((self.dir / "results" / "FAKE").glob("*")) if (self.dir / "results" / "FAKE").exists() else []
         return r, runs[0] if runs else None
 
@@ -84,7 +86,7 @@ class ServerCheck(unittest.TestCase):
         self.assertEqual(json.loads((run / "manifest.json").read_text())["server_wait_seconds"], 60)
 
     def test_outage_too_long_stops_and_lists_what_did_not_run(self):
-        r, run = self.launch("ok error", "-w", "1", CAMPAIGN_PROBE_PAUSE="2")
+        r, run = self.launch("ok error", "-w", "1", code=5, CAMPAIGN_PROBE_PAUSE="2")
         self.assertEqual(r.returncode, 5, r.stdout[-600:])
         order = (run / "order.txt").read_text().splitlines()
         self.assertEqual((run / "not-run.txt").read_text().splitlines(), order[1:])
@@ -120,9 +122,9 @@ class ServerCheck(unittest.TestCase):
     def test_bad_option_is_refused_before_anything(self):
         for value in ("0", "-5", "soon", "1.5"):
             with self.subTest(value=value):
-                r, run = self.launch("ok", "-w", value)
+                r, run = self.launch("ok", "-w", value, code=2)
                 self.assertEqual((r.returncode, run), (2, None))
-        r, run = self.launch("ok", "-w", "60", kind="p1_09")
+        r, run = self.launch("ok", "-w", "60", kind="p1_09", code=2)
         self.assertEqual((r.returncode, run), (2, None))
         r = subprocess.run(["bash", str(HERE / "run/series.sh"), "-M", "m", "-C", "H02", "-n", "1", "-R", "1", "-S", "1", "-o", str(self.dir / "s"),
                             "-P", str(HERE / "USAGE.md"), "-w", "soon"], capture_output=True, text=True, env=self.env)

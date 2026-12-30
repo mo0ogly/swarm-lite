@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url'
 import { diagram, escapeHtml as e, render } from './lib/markdown.mjs'
 import { COMPONENTS } from './lib/content.mjs'
 import { REPO, SECTIONS, collect, fileFor, linker, read } from './lib/docs.mjs'
+import { anomalies } from './lib/anomalies.mjs'
+import { pending } from './lib/campaign.mjs'
+import { dashboard } from './lib/dashboard.mjs'
 import * as pages from './lib/pages.mjs'
 import * as science from './lib/science.mjs'
 
@@ -58,7 +61,7 @@ function caseSections(lang, up, context) {
 }
 
 function frame(t, page, up, revision) {
-  const here = (p) => (page.path.startsWith(p) ? ' aria-current="true"' : '')
+  const here = (p) => ((page.nav ?? page.path).startsWith(p) ? ' aria-current="true"' : '')
   const link = (p, name) => `<a href="${up}${t.lang}/${p}"${here(p)}>${e(name)}</a>`
   return `<!doctype html>
 <html lang="${t.lang}" data-up="${up}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -69,7 +72,7 @@ function frame(t, page, up, revision) {
 <body><a class="skip" href="#main">${t.skip}</a>
 <header class="top"><a class="brand" href="${up}${t.lang}/"><img src="${up}assets/icon.svg" alt="" width="26" height="26">Swarm-Lite</a>
 <button type="button" class="menu" aria-expanded="false" aria-controls="nav">${t.menu}</button>
-<nav id="nav">${link('handles/', t.nav.handles)}${link('campaigns/', t.nav.campaigns)}${link('cases/', t.nav.cases)}${link('science/', t.nav.science)}${link('diagrams/', t.nav.diagrams)}${link('docs/', t.nav.docs)}</nav>
+<nav id="nav">${link('handles/', t.nav.handles)}${link('dashboard/', t.nav.dashboard)}${link('campaigns/', t.nav.campaigns)}${link('cases/', t.nav.cases)}${link('science/', t.nav.science)}${link('diagrams/', t.nav.diagrams)}${link('docs/', t.nav.docs)}</nav>
 <div class="tools"><button type="button" data-open-search>${t.search}</button><button type="button" data-theme-toggle aria-label="${t.theme}" title="${t.theme}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button><a href="${up}${t.other}/${page.path}" lang="${t.other}" hreflang="${t.other}">${t.otherName}</a></div></header>
 <main id="main"${page.wide ? ' class="wide"' : ''}>${page.body}</main>
 <footer><p>${t.footer}. ${t.updated} <a href="${REPO}/commit/${revision}"><code>${revision.slice(0, 10)}</code></a></p><p><a href="${REPO}">GitHub</a> · <a href="${REPO}/blob/main/LICENSE">${t.license}</a></p></footer>
@@ -104,6 +107,11 @@ function build() {
   const data = { ...json('studies.json'), runs: json('runs.json') }
   data.caseOf = Object.fromEntries(data.runs.map((r) => [r.campaign, r.case]))
   for (const c of COMPONENTS) read(ROOT, c.source)
+  for (const name of ['anomalies', 'series']) run('python3', ['-B', `campaigns/${name}.py`, '--check'])
+  data.anomalies = JSON.parse(read(ROOT, 'campaigns/anomalies.json'))
+  data.matrix = JSON.parse(read(ROOT, 'campaigns/case_matrix.json'))
+  data.caseIds = data.cases.map((c) => c.id)
+  data.tabs = pages.tabs
 
   data.docs = collect(ROOT)
   const byFile = new Map(data.docs.flatMap((d) => Object.values(d.files).map((f) => [f, d])))
@@ -156,7 +164,9 @@ function build() {
     }
     add((up) => pages.home(t, data, up), '')
     add((up) => pages.handles(t, data, up), 'handles/', t.nav.handles)
+    add((up) => dashboard(t, data, up), 'dashboard/', t.nav.dashboard)
     add((up) => pages.campaigns(t, data, up), 'campaigns/', t.nav.campaigns)
+    add((up) => anomalies(t, data, up, context), 'anomalies/', t.nav.campaigns)
     add((up) => pages.cases(t, data, up), 'cases/', t.nav.cases)
     add((up) => science.overview(t, data, up), 'science/', t.nav.science)
     add((up) => science.hypotheses(t, data, up), 'science/hypotheses/', t.nav.science)
@@ -165,9 +175,16 @@ function build() {
     add((up) => pages.diagrams(t, data, up), 'diagrams/', t.nav.diagrams)
     add((up) => pages.docsIndex(t, data, up), 'docs/', t.nav.docs)
     for (const s of data.studies) add((up) => pages.study(t, data, s, up), pages.studyPath(s), t.nav.campaigns)
+    for (const c of data.campaigns.filter((x) => x.declared)) add((up) => pending(t, data, c, up), `campaigns/${c.id}/`, t.nav.campaigns)
     for (const c of data.cases) add((up) => { data.caseSections[t.lang] = caseSections(t.lang, up, context); return pages.casePage(t, data, c, up) }, `cases/${c.id}/`, t.nav.cases)
     for (const d of data.docs) add((up) => pages.docPage(t, data, d, up, context), `docs/${d.key}/`, t.nav.docs)
     put(`${t.lang}/search.json`, JSON.stringify(index))
+  }
+  // A complement (redone trials, witnesses) had its own page: its address leads to the campaign it belongs to.
+  for (const s of data.studies) for (const f of s.folders.slice(1)) for (const lang of ['fr', 'en']) {
+    const to = `../${s.id}/`
+    mkdirSync(path.join(DIST, lang, 'campaigns', f.replace('swarm-lite-', '')), { recursive: true })
+    writeFileSync(path.join(DIST, lang, 'campaigns', f.replace('swarm-lite-', ''), 'index.html'), `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>Swarm-Lite</title><meta http-equiv="refresh" content="0; url=${to}"></head><body><p><a href="${to}">${e(s.id)}</a></p></body></html>`)
   }
   put('index.html', `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Swarm-Lite</title><script src="assets/entry.js"></script><meta http-equiv="refresh" content="1; url=fr/"></head><body><p><a href="fr/">Français</a> · <a href="en/">English</a></p></body></html>`)
   put('.nojekyll', '')

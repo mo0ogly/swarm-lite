@@ -8,13 +8,15 @@ Before each build, push or pull request, ask: **does this change alter what the 
 
 ## Updated by itself
 
-Documents, diagrams, protocols, campaign results, comparisons of the `CONFIRMATION` reports. Only check that the site builds.
+Documents, diagrams, protocols, campaign results, comparisons of the `CONFIRMATION` reports. The [dashboard](every-scenario-campaign.en.md) is counted from these same files. Only check that the site builds.
 
 ## To be edited by hand, in the same pull request
 
 | Change | To review |
 |---|---|
 | Part added, removed, or whose behaviour changes | `COMPONENTS` in `site/lib/content.mjs` |
+| A campaign prepared, queued, started, published or superseded | `campaigns/series.json`, see the [presentation rule](campaign-presentation.en.md); a test fails for a folder or a protocol in no campaign |
+| An anomaly opened, fixed, replayed or closed | `campaigns/anomalies.json` |
 | New campaign arm | `ARMS`, and `ROLES` if it is used to compare |
 | First measurement of a part announced as unmeasured | the sentence of that part; a test fails as long as it stays |
 | New MAST series | the sentence on the MAST traps, function `cases` of `site/lib/pages.mjs`; a test fails |

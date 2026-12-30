@@ -15,6 +15,8 @@
 
 ## Ce que montrent les essais
 
+> **Chaque scénario de Swarm-Lite doit être éprouvé en campagne.** Ce qui est fait, ce qui attend, les réessais et les archives : [tableau de bord](https://mo0ogly.github.io/swarm-lite/fr/dashboard/) · [la règle](rules/every-scenario-campaign.fr.md)
+
 De vrais agents, sur des tâches fictives, jugés par un programme sur ce qu’ils laissent.
 
 | Situation | Résultat | Portée |
@@ -35,7 +37,7 @@ De vrais agents, sur des tâches fictives, jugés par un programme sur ce qu’i
 ## Les cas étudiés
 
 <!-- cases:start -->
-**66 cas codés, dont 64 joués avec un modèle**, en 7579 essais publiés : 21 cas de départ, 29 variantes, 14 pièges tirés de la liste MAST, 2 cas à part (factures, gardes écrites par des modèles).
+**111 scénarios** : 94 cas et variantes, 14 pièges tirés de la liste MAST, 3 études à part (factures, gardes écrites par des modèles). 106 ont leur propre lanceur, dont 66 joués avec un modèle, en 7777 essais publiés.
 <!-- cases:end -->
 
 [Tous les cas, avec leurs résultats](campaigns/MATRICE-21-CAS.fr.md) · [En schémas](campaigns/ESSAIS-21-CAS.fr.md) · [Les pièges MAST](campaigns/MAST-ESSAIS.fr.md)

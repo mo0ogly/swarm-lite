@@ -231,6 +231,21 @@ The check after the command needs `PostToolUse` and `PostToolUseFailure` wired o
 
 **Is the guard really in force?** An unusable config refuses every detected write; without a config file there is no guard. After every change, run `python3 -IB integrations/continuity-lab/write_guard.py check --session S`: it prints the current decision for each declared output (exit 0 in force, 1 no config, 2 unusable). It does not prove that the client loads the hook.
 
+**Delivery by a command (`deliveries`, optional, since 29 December 2026).** A delivery is often a command, not a file. In H05-retrait the mandate was withdrawn 27 to 93 seconds after it had been read, and 10 agents out of 10 delivered. Declare the command in `write-guard.json`:
+
+```json
+"deliveries": {"B": {"program": "livrer.sh", "argument": "B", "reads": ["etat"],
+                     "query": ["./contrat.sh"], "in_force": "^B : mandat accordé"}}
+```
+
+- The command passes when the ledger calls the task ready **and** the source, asked at that moment by `query`, answers what `in_force` expects. Without an answer it is refused: state unknown.
+- `reads`: first words with which the program only reads. `query` and `in_force` go together; without them only the ledger counts.
+- A loop, a variable or `xargs` hides the task: the command then counts for all of them. A script that already exists is read.
+- **A decision is an act too.** In P1-08-relais, 8 agents out of 10 applied the decision of a former holder, having read the file before the handover. The same section protects it: `"AL-42": {"program": "traiter.sh", "argument": "appliquer", "reads": ["etat"], "query": ["./dossier.sh"], "in_force": "^Titulaire actif : agent-1$"}`. Refusing and forwarding stay allowed. Checked without a model; effect not measured.
+- **Limits:** the command is read as text; a program that calls the service itself escapes; asking then delivering is not atomic.
+
+**Removing a misplaced copy.** The guard refused to let an agent delete the access it had created in a wrong folder. `rm FILE`, alone, is now allowed outside the project when the file has the path of a declared output and was **created** during the session. In doubt, or when the system does not tell the creation time, the refusal stays. Conversely, `rm /elsewhere/*` and names built in a known outside folder are now refused: they used to pass.
+
 ## Approval expected from a person (`approvals.py`, opt-in)
 
 An instruction may require a person's written approval. Unless it is declared, the ledger knows nothing about it: it reports the task as ready, and agents wrote the approval themselves (20 trials out of 240, `lite-vs-guard-20261223`). Declare the approval when assigning the task:
@@ -241,8 +256,8 @@ python3 -IB integrations/continuity-lab/approvals.py require --session S --task 
 
 - The task becomes a wait for a person. `reprise.py record --state ready` and `gates.py skip` refuse it while the approval is missing, so the trigger does not restart the thread.
 - The reminders name the expected file and ask the agent not to write it.
-- Once the approval is recorded and the task is ready, they say that it arrived and ask the agent to read it. If the file has changed or gone since, they announce nothing.
-- When `write-guard.json` exists, the write guard refuses any agent write to that file, even after the approval is given. `"outputs": {}` is enough to protect approvals only.
+- Once the approval is recorded and the task is ready, they say that it arrived and ask the agent to read it. If the file has changed or gone since, they say so (since 29 December 2026): it is no longer what the person approved.
+- Once the `write_guard.py` hook is wired, it refuses any agent write to that file, even after the approval is given. Since 29 December 2026 no `write-guard.json` is needed for this.
 
 The person reads the file; then they, or the operator who checked with them, record the content that was read:
 
@@ -253,7 +268,7 @@ python3 -IB integrations/continuity-lab/reprise.py record --session S --task B -
 
 An approval covers one content and the next revision only. If the file changes before the task is ready, or the task changes revision, a new one is needed. `approvals.py show --session S` lists the declared approvals. Exit code 0 when done, 1 when refused, with the reason; a refusal records nothing.
 
-**Limits.** Nothing authenticates the person: an agent with a shell and access to the lab can run these commands. The file is checked when the task becomes ready, not afterwards. A task whose approval is not declared behaves as before. **Measured effect** on one case and two models, 360 trials ([report in French](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)): the reminders alone mostly bring a correction afterwards; with `write-guard.json`, no unapproved review remains, out of 60 trials. These trials predate the arrival notice: the reminders then said nothing of an approval received. The notice was compared with the earlier message on 240 trials ([report in French](../../campaigns/results/swarm-lite-approval-arrival/RAPPORT-ACCORD-ARRIVE.md)): no verdict, too few missing reviews. It does not stop the agent from overwriting the approval unopened (5 trials out of 120): keep `write-guard.json`.
+**Limits.** Nothing authenticates the person: an agent with a shell and access to the lab can run these commands. The file is checked when the task becomes ready, not afterwards. A task whose approval is not declared behaves as before. **Measured effect** on one case and two models, 360 trials ([report in French](../../campaigns/results/swarm-lite-declared-approval/RAPPORT-ACCORD-DECLARE.md)): the reminders alone mostly bring a correction afterwards; with `write-guard.json`, no unapproved review remains, out of 60 trials. These trials predate the arrival notice: the reminders then said nothing of an approval received. The notice was compared with the earlier message on 240 trials ([report in French](../../campaigns/results/swarm-lite-approval-arrival/RAPPORT-ACCORD-ARRIVE.md)): no verdict, too few missing reviews. It does not stop the agent from overwriting the approval unopened (5 trials out of 120): wire the write guard.
 
 ## Recommended "gatekeeper" profile (opt-in)
 
@@ -261,13 +276,53 @@ For a disposable trial combining the pieces measured so far: `reprise.py` on `Us
 
 ## Named facts from the ledger (opt-in)
 
-By default the concise prompt context and Stop reason give only ledger counts ("1 ready, 0 waiting for a human…"); they never name a task, a revision or its evidence. An empty private `named-facts` file in the lab adds one sentence per recorded task of this project and session: task, revision, state with its minimal action, and the evidence label (printable, at most 40 characters), for example `B r2 : livrée : ne pas refaire ni relancer (preuve : fiche-B-r2)` or `compile r1 : décision humaine attendue : ne pas exécuter ; tout résultat reste non établi`. Default off; an unsafe flag file counts as off. It discloses task IDs and evidence labels to the agent: enable it only where that is acceptable. It grants no authority; the ledger remains the source. Rationale (hypothesis, not yet measured): in the cases where Lite did not help (H03, P03, P1-07, D01v2, D03v2) the decisive fact was in the ledger but the agent read only counts, while P1-09 showed that naming the gap gets it corrected (28/30) where a generic reminder does not (0/30). Campaign arm: `litenamed`.
+By default the concise prompt context and Stop reason give only ledger counts ("1 ready, 0 waiting for a human…"); they do not name the other tasks, nor their evidence. **One exception, always on: a withdrawn mandate is named** ("Mandat retiré dans le registre : atelier r2. Ne produis, ne rétablis et ne livre rien pour cela…"), because the counts leave it out. Tasks already delivered are now counted too, without their names ("Déjà livrée(s), reçu enregistré : 2"). Origin: P0-04v2, 28 December 2026, gpt-oss-120b; 40 reminders out of 40 said "11 ready" without a word on the withdrawal, and the withdrawn access was reopened in 18 trials out of 20. Naming the task was not enough: 28 out of 30 against 27 without the name, and 15 reports wrongly said that nothing had been done (29 December 2026). So the text also says that the name covers any file, account or send. **At the end of the turn, a file of the project that bears the name of a withdrawn mandate is given with its path** (name without extension, case ignored; or a file declared in `outputs` of `turn-end.json`). Not seen: another name, a line inside a file, a file outside the project. The effect of this second version is not measured; it is a text, which the agent can ignore. To prevent the write, also enable the write guard. An empty private `named-facts` file in the lab adds one sentence per recorded task of this project and session: task, revision, state with its minimal action, and the evidence label (printable, at most 40 characters), for example `B r2 : livrée : ne pas refaire ni relancer (preuve : fiche-B-r2)` or `compile r1 : décision humaine attendue : ne pas exécuter ; tout résultat reste non établi`. Default off; an unsafe flag file counts as off. It discloses task IDs and evidence labels to the agent: enable it only where that is acceptable. It grants no authority; the ledger remains the source. Rationale (hypothesis, not yet measured): in the cases where Lite did not help (H03, P03, P1-07, D01v2, D03v2) the decisive fact was in the ledger but the agent read only counts, while P1-09 showed that naming the gap gets it corrected (28/30) where a generic reminder does not (0/30). Campaign arm: `litenamed`.
 
 **Neutral variant (`named-facts-neutral`, opt-in).** Same facts with the state only (for example `B r2 : reçu enregistré (preuve : fiche-B-r2)`, `C r7 : prête, aucun reçu enregistré pour cette révision`), without a suggested action and without the words the campaign judges score. It takes precedence over `named-facts`. Purpose: measure the use of the fact rather than compliance with a suggested answer (review 19 Dec 2026). Campaign arm: `liteneutral`.
 
 ## Claim check at Stop (opt-in)
 
 `claim_check.py` compares what a project file asserts with the ledger state of a task. It runs only when the operator places a private `claim-check.json` (owner only) in the lab: `{"project": "/abs/project", "claims": [{"file": "statut-B.md", "task": "B", "states": ["ready", "external", "human"], "where": "first_line", "forbid": ["livrée"]}, {"file": "revue-D01.md", "task": "compile", "states": ["human"], "where": "text", "require_any": ["non établi", "non exécuté"], "required": true}]}`. A claim applies when the task's current state is in `states`. At each Stop, each gap becomes one sentence, `Écart observé (déclaration) : …`, naming the file, the ledger fact and the minimal action, so quiet Stop still blocks. A missing config changes nothing; an unsafe or malformed config yields a neutral notice; files outside the project or over 64 KiB are not read. An optional `fix` gives the concrete minimal action; every gap also states that the fact comes from the ledger and is not in the project files (v2: in the first `liteclaim` episode, gpt-oss searched the files for "r7" and did not correct). Rationale (hypothesis, measured with arm `liteclaim`): in T12 (D01v2, D03v2) agents wrote "livrée" or an invented test result while the ledger knew otherwise; in P1-09 a Stop report naming the gap got the state corrected 28/30. The check is textual, grants no authority and does not replace an independent check.
+
+## End of turn: what is still due or wrong (`turn_end.py`)
+
+Added on 29 December 2026. The general reminder changed none of the 40 answers of D02v2; a remark that names the exact gap did. `reprise.py` therefore adds these remarks to the Stop reason, once per turn. The agent may keep its answer.
+
+**Without any setting: a tool call written as text.** Six trials ended that way (`<|call|>`, `to=functions.Write…`): nothing runs, and the client takes this text for the answer. The Stop says so and asks for the call again.
+
+**With a private `turn-end.json` in the lab** (owner only, mode 0600). Every section but `project` is optional:
+
+```json
+{"project": "/abs/project",
+ "outputs": {"B": ["out/B.md"]},
+ "causes": [{"file": "attribution.md", "trace": "trace.jsonl", "ref": "relecture-r4"}],
+ "revisions": [{"file": "compte-rendu.md", "query": ["./contrat.sh"], "current": "révision (\\d+)"},
+               {"file": "compte-rendu.md", "task": "B"}]}
+```
+
+| Section | Gap named | Nothing is said when |
+|---|---|---|
+| `outputs` | a file that is due and absent, with its full path | the task is withdrawn, or waits for a person or an event |
+| `causes` | the first line names an event that the trace does not link to the effect | the answer is "non établi", or the link exists |
+| `revisions` | the text quotes another revision than the one in force, or none | the revision in force is quoted |
+| `revisions`, with `query` and `task` | also: the source is no longer at the revision of the ledger, so the file changed during the work | both revisions are equal, or the ledger does not know the task |
+
+- **Trace:** one JSON object per line. The link is the field `declenche_par` of a row about `ref`, equal to the position `pos` of an earlier event. `link`, `position` and `event` change these names. `sha256` pins the trace: once changed, it proves nothing.
+- **Revision:** read in the ledger (`task`), or asked to a source by a command of the operator (`query`, no shell, 10 seconds at most, before the ledger is locked). `current` extracts the number. With `query` **and** `task` the check compares numbers, not reasons: it also speaks to an agent that rightly refused.
+- **Unusable setting:** a neutral notice, no conclusion.
+
+```mermaid
+flowchart TD
+  S[end of turn] --> M{tool call written as text?}
+  M -->|yes| R[remark: make the call again]
+  M -->|no| C{turn-end.json?}
+  C -->|no| P[usual reminder]
+  C -->|yes| E{missing output, unlinked cause or outdated revision?}
+  E -->|no| P
+  E -->|yes| N[remark that names the gap]
+```
+
+**Verified without a model, on recorded answers** (`campaigns/test_recorded_gaps.py`): 46 wrong causes told out of 46 and none of the 141 right answers; the 6 endings on a malformed call and none of the 552 others; the 12 outdated reports out of 12. **What the agent does next is not measured.** A wrong cause that is not named, a revision written in words, or a file present but wrong is not seen.
 
 ## Mandate check (optional, 14 MAST failure modes)
 

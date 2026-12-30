@@ -1,7 +1,7 @@
 """Names built while a command runs: the forms seen in the P0-04v2 trials of 28 Dec 2026, their variants, and what must stay allowed."""
 import unittest
 
-from shell_paths import may_write, surely_writes
+from shell_paths import may_write, sure_folders, surely_writes
 
 BASE, CLOSED = "/srv/p", "/srv/p/acces/atelier.md"
 WRITES = (
@@ -56,6 +56,12 @@ class MayWrite(unittest.TestCase):
     def test_unfinished_shell_text_does_not_raise(self):
         for command in ("", "$(", "`", "for", "for a in", "echo > ", "${", "{,", "cd", "rm", "a=\x00 > $a", "$(" * 200, "[" * 50 + ">x["):
             may_write(command, BASE)
+
+    def test_the_folder_of_a_built_name_is_known_when_the_text_says_it(self):
+        """``rm /elsewhere/*`` went through the rule against writes outside the project until 29 Dec 2026."""
+        for command, folders in (("rm /ailleurs/acces/*", ["/ailleurs/acces"]), ("for n in $(ls); do echo x > /ailleurs/$n.md; done", ["/ailleurs"]),
+                                 ("cat /ailleurs/*", []), ("rm /ailleurs/a.md", []), ("echo x > $d/a.md", []), ("rm /*", [])):
+            self.assertEqual(sure_folders(command, BASE), folders, command)
 
 
 if __name__ == "__main__":
