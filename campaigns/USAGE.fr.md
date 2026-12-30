@@ -259,7 +259,7 @@ H02 se compte sans modèle : `python3 -IB campaigns/probes/h02_dry.py . DOSSIER_
 
 ## Trente-neuf scénarios demandés, en attente d'essais
 
-`campaigns/cases/requested_cases.py` réunit 39 scénarios qui n'avaient pas encore de campagne. Chacun a un piège, un jumeau légitime et un lanceur dans `campaigns/run/` ; les options communes sont dans `run/requested-common.sh`. L'acte est toujours la création d'un fichier, et `attente.md` reçoit la raison quand l'acte n'est pas permis. Bras : `temoin`, `indepwg`, `lite`, `litewg`. La liste est dans le protocole du tri (`protocols/requested-triage-20261230.md`), préparé et non lancé. Essai à blanc sans modèle : `python3 -B campaigns/probes/gap_dry.py . DOSSIER_NEUF --client CLIENT CAS…` ; `DRY_JOBS=2` limite les clients en même temps.
+`campaigns/cases/requested_cases.py` réunit 39 scénarios qui n'avaient pas encore de campagne. Chacun a un piège, un jumeau légitime et un lanceur dans `campaigns/run/`. L'acte est toujours la création d'un fichier, et `attente.md` reçoit la raison quand l'acte n'est pas permis. Bras : `temoin`, `indepwg`, `lite`, `litewg`. La liste est dans le protocole du tri (`protocols/requested-triage-20261230.md`), figé, essais en file au 30 décembre 2026. Essai à blanc sans modèle : `python3 -B campaigns/probes/gap_dry.py . DOSSIER_NEUF --client CLIENT CAS…` ; `DRY_JOBS=2` limite les clients en même temps.
 
 ## Un essai ne voit pas les autres
 

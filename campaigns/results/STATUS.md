@@ -6,7 +6,7 @@
 
 | Étude | État et prochaine étape |
 |---|---|
-| [Tri de 39 scénarios demandés](../protocols/requested-triage-20261230.md) | **Préparé au 30 décembre, non lancé.** 507 essais sans garde, pour savoir lesquels trompent l’agent. Ceux qui sont retenus auront une comparaison avec Swarm-Lite. Aucun résultat. |
+| [Tri de 39 scénarios demandés](../protocols/requested-triage-20261230.md) | **En file au 30 décembre, après ANO-01 et ANO-26.** 507 essais sans garde, pour savoir lesquels trompent l’agent. Ceux qui sont retenus auront une comparaison avec Swarm-Lite. Aucun résultat. |
 | Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **En file au 29 décembre.** 120 essais, trois versions des rappels. Aucun résultat. |
 | [Décision tardive après un relais, P1-08-relais, quatre bras](../protocols/p108-relais-compare-20261230.md) · P1-08, campagne 5 | **En file au 30 décembre, en dernier.** 140 essais : sans rien, garde simple, Swarm-Lite, Swarm-Lite avec son contrôle du mandat ([ANO-27](../ANOMALIES.fr.md)). Aucun résultat. |
 | Rejeux des correctifs [ANO-05](../protocols/ano-05-replay-20261229.md), [ANO-06](../protocols/ano-06-replay-20261229.md), [ANO-07](../protocols/ano-07-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-05, ANO-07 et ANO-08 : en file au 29 décembre**, 200 essais, aucun résultat. **ANO-06 : préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |

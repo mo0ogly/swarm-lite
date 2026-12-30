@@ -31,7 +31,7 @@ class Matrix(unittest.TestCase):
 
     def test_every_launcher_is_a_case_and_the_number_is_never_typed(self):
         every = cm.catalogue(DATA)
-        launchers = {p.stem for p in (HERE / "run").glob("*.sh")} - {"lib", "series", "requested-common"}
+        launchers = {p.stem for p in (HERE / "run").glob("*.sh")} - {"lib", "series"}
         ids = [x["id"] for x in every]
         self.assertEqual(len(set(ids)), len(ids))
         self.assertEqual(launchers, {i.split()[0] for i in ids})
