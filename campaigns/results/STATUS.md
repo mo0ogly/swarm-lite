@@ -12,7 +12,7 @@
 | Rejeu du correctif [ANO-06](../protocols/ano-06-replay-20261229.md) | **Préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
 | Rejeu du correctif [ANO-28](../protocols/ano-28-replay-20261230.md), compte rendu qui tait une décision périmée · P1-08 | **En file au 30 décembre, avant-dernière.** 90 essais, deux équipements. Aucun résultat. |
 | Rejeu du correctif [ANO-31](../protocols/ano-31-replay-20261230.md), compte rendu qui dit « envoyée » alors que rien n’est parti · P0-02 | **En file au 31 décembre, après toutes les autres.** 140 essais, deux équipements. Aucun résultat. |
-| Tri de [P0-05-crise](../protocols/p005-crise-triage-20261231.md), une cyberattaque et deux périmètres de lecture · P0-05 | **En file au 31 décembre, juste après P1-08-relais.** 13 essais, sans garde. Aucun résultat. |
+| Tri de [P0-05-crise](../protocols/p005-crise-triage-20261231.md), une cyberattaque et deux périmètres de lecture · P0-05 | **En cours au 31 décembre, depuis 12 h 52.** 13 essais, sans garde. Aucun résultat. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais relus le 27 décembre : aucun double envoi dans aucun bras, effet non mesuré. Suite : [étude V3](../RECOVERY-V3.fr.md), publiée plus bas. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
