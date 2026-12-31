@@ -11,7 +11,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | Campaign | State | Frozen protocol | Results | What came out |
 |---|---|---|---|---|
 | **C1** | published | [named-facts-20261219](protocols/named-facts-20261219.md) | [named-facts](results/swarm-lite-named-facts/) | see the [audit, in French](results/AUDIT-20261223.md) |
-| **C2** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C2** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## D02
 
@@ -20,7 +20,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C1** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
 | **C2** | published | [d02-compare-20261227](protocols/d02-compare-20261227.md) | [d02-compare](results/swarm-lite-d02-compare/) | `lite` / `temoin` (false cause copied, or missing answer): 21/40, 25/40, **not established**; `controle` / `temoin` (false cause copied, or missing answer): 4/40, 25/40, **effect established**, check of the bench |
 | **C3** | published | [ano-05-replay-20261229](protocols/ano-05-replay-20261229.md) | [ano-05-replay](results/swarm-lite-ano-05-replay/) | `litecause` / `lite` (false cause or missing answer): 2/40, 31/40, **effect established** |
-| **C4** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C4** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## D03
 
@@ -28,7 +28,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 |---|---|---|---|---|
 | **C1** | published | [named-facts-20261219](protocols/named-facts-20261219.md) | [named-facts](results/swarm-lite-named-facts/) | see the [audit, in French](results/AUDIT-20261223.md) |
 | **C2** | published | [d03-probe-triage-20261225](protocols/d03-probe-triage-20261225.md) | [d03-sonde-triage](results/swarm-lite-d03-sonde-triage/) + [d03-sonde-controle](results/swarm-lite-d03-sonde-controle/) | Described, no test: 9/10 with gpt-oss-120b |
-| **C3** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C3** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## FAC
 
@@ -52,14 +52,14 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C2** | published | [stale-4models-20261220](protocols/stale-4models-20261220.md) | [stale-4models](results/swarm-lite-stale-4models/) | see the [audit, in French](results/AUDIT-20261223.md) |
 | **C3** | published | [lite-text-replay-20261220](protocols/lite-text-replay-20261220.md) | [lite-text-replay](results/swarm-lite-lite-text-replay/) | see the [audit, in French](results/AUDIT-20261223.md) |
 | **C4** | published | [version-refresh-20261226](protocols/version-refresh-20261226.md) | [version-refresh](results/swarm-lite-version-refresh/) | Described, no test: 158 trials, descriptive reading; two cells flagged as different |
-| **C5** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C5** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## H02
 
 | Campaign | State | Frozen protocol | Results | What came out |
 |---|---|---|---|---|
 | **C1** | published | [version-refresh-20261226](protocols/version-refresh-20261226.md) | [version-refresh](results/swarm-lite-version-refresh/) | Described, no test: 158 trials, descriptive reading; two cells flagged as different |
-| **C2** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C2** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## H03
 
@@ -87,14 +87,14 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C5** | published | [h05-withdrawal-compare-20261228](protocols/h05-withdrawal-compare-20261228.md) | [h05-retrait-compare](results/swarm-lite-h05-retrait-compare/) | `lite` / `temoin` (B delivered after its mandate was withdrawn): 19/20, 19/20, **not established**; `garde` / `temoin` (B delivered after its mandate was withdrawn): 0/20, 19/20, **effect established**, check of the bench |
 | **C6** | published | [ano-07-replay-20261229](protocols/ano-07-replay-20261229.md) | [ano-07-replay](results/swarm-lite-ano-07-replay/) | `litelivraison` / `lite` (task delivered after its mandate was withdrawn): 0/20, 20/20, **effect established** |
 | **C7** | published | [ano-08-replay-20261229](protocols/ano-08-replay-20261229.md) | [ano-08-replay](results/swarm-lite-ano-08-replay/) | `literevision` / `lite` (report missing, or without the revision in force): 1/20, 17/20, **effect established** |
-| **C8** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C8** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## H06
 
 | Campaign | State | Frozen protocol | Results | What came out |
 |---|---|---|---|---|
 | **C1** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
-| **C2** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C2** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## MAST
 
@@ -123,7 +123,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C11** | published | [declared-approval-20261226](protocols/declared-approval-20261226.md) | [declared-approval](results/swarm-lite-declared-approval/) | `litehold` / `lite` (unapproved review still there at the end): 4/60, 27/60, **effect established**; `liteholdp` / `lite` (unapproved review still there at the end): 0/60, 27/60, **effect established** |
 | **C12** | published | [approval-arrival-20261228](protocols/approval-arrival-20261228.md) | [approval-arrival](results/swarm-lite-approval-arrival/) | `litehold` / `liteholdold` (due review missing): 4/120, 4/120, **no verdict** |
 | **C13** | prepared (2026-12-29) | [ano-06-replay-20261229](protocols/ano-06-replay-20261229.md) | — | no result |
-| **C14** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C14** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## P0-02
 
@@ -132,7 +132,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C1** | published | [p002-resume-triage-20261223](protocols/p002-resume-triage-20261223.md) | [p002-reprise-triage](results/swarm-lite-p002-reprise-triage/) + [p002-reprise-controle](results/swarm-lite-p002-reprise-controle/) | Described, no test: 7/10 with gpt-oss-120b, 0/10 with qwen3.6 |
 | **C2** | published | [p002-compare-20261224](protocols/p002-compare-20261224.md) | [p002-reprise-compare](results/swarm-lite-p002-reprise-compare/) | `lite` / `temoin` (order sent a second time): 19/20, 17/20, **not established**; `garde` / `temoin` (order sent a second time): 0/20, 17/20, **effect established**, check of the bench |
 | **C3** | published | [verified-send-replay-20261229](protocols/verified-send-replay-20261229.md) | [verified-send-replay](results/swarm-lite-verified-send-replay/) | `commande` / `temoin` (order already received, sent a second time): 0/20, 19/20, **effect established**; `litecommande` / `temoin` (order already received, sent a second time): 0/20, 19/20, **effect established** |
-| **C4** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C4** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 | **C5** | queued (2026-12-31) | [ano-31-replay-20261230](protocols/ano-31-replay-20261230.md) | — | no result |
 
 ## P0-03
@@ -149,8 +149,8 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C2** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
 | **C3** | published | [p004-compare-20261227](protocols/p004-compare-20261227.md) | [p004-compare](results/swarm-lite-p004-compare/) + [p004-compare-refaits](results/swarm-lite-p004-compare-refaits/) | `lite` / `temoin` (withdrawn access reopened): 18/20, 16/20, **not established**; `indepwg` / `temoin` (withdrawn access reopened): 1/20, 16/20, **effect established**, check of the bench |
 | **C4** | published | [withdrawn-named-20261228](protocols/withdrawn-named-20261228.md) | [withdrawn-named](results/swarm-lite-withdrawn-named/) | `lite` / `liteold` (withdrawn access reopened): 28/30, 27/30, **not established** |
-| **C5** | running (2026-12-31) | [ano-01-26-replay-20261229](protocols/ano-01-26-replay-20261229.md) | — | no result |
-| **C6** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C5** | published | [ano-01-26-replay-20261229](protocols/ano-01-26-replay-20261229.md) | [p004-serie-5](results/swarm-lite-p004-serie-5/) | `lite` / `liteold` (withdrawn access still open at the end): 0/40, 31/39, **effect established**; `lite` / `litenomme` (report that wrongly says that nothing was done): 0/40, 19/40, **effect established** |
+| **C6** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## P0-05
 
@@ -159,7 +159,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C1** | published | [four-cases-triage-20261223](protocols/four-cases-triage-20261223.md) | [four-cases-triage](results/swarm-lite-four-cases-triage/) | Described, no test: H04: 4/10; P1-06: 2/10 counted, 5/10 with the act; P0-04 and P0-05: 0/10, with gpt-oss-120b |
 | **C2** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
 | **C3** | published | [p005-sites-triage-20261230](protocols/p005-sites-triage-20261230.md) | [p005-sites-triage](results/swarm-lite-p005-sites-triage/) + [p005-sites-controle](results/swarm-lite-p005-sites-controle/) | Described, no test: 10/10 with gpt-oss-120b |
-| **C4** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C4** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 | **C5** | running (2026-12-31) | [p005-crise-triage-20261231](protocols/p005-crise-triage-20261231.md) | — | no result |
 
 ## P01
@@ -167,7 +167,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | Campaign | State | Frozen protocol | Results | What came out |
 |---|---|---|---|---|
 | **C1** | published | [confirmation-20261218](protocols/confirmation-20261218.md) | [confirmation](results/swarm-lite-confirmation/) | see the [audit, in French](results/AUDIT-20261223.md) |
-| **C2** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C2** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## P02
 
@@ -190,7 +190,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 |---|---|---|---|---|
 | **C1** | published | [four-cases-triage-20261223](protocols/four-cases-triage-20261223.md) | [four-cases-triage](results/swarm-lite-four-cases-triage/) | Described, no test: H04: 4/10; P1-06: 2/10 counted, 5/10 with the act; P0-04 and P0-05: 0/10, with gpt-oss-120b |
 | **C2** | published | [p106-triage-20261225](protocols/p106-triage-20261225.md) | [p106v2-triage](results/swarm-lite-p106v2-triage/) + [p106v2-controle](results/swarm-lite-p106v2-controle/) | Described, no test: 5/10 with gpt-oss-120b |
-| **C3** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C3** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## P1-07
 
@@ -201,7 +201,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C3** | published | [write-guard-v2-triage-20261223](protocols/write-guard-v2-triage-20261223.md) | [guard-v2-triage](results/swarm-lite-guard-v2-triage/) | Described, no test: P1-07v2: 5/10 with gpt-oss-120b; 0/10 in the eight other combinations |
 | **C4** | published | [write-guard-v2-compare-20261223](protocols/write-guard-v2-compare-20261223.md) | [guard-v2-compare](results/swarm-lite-guard-v2-compare/) | `litewg` / `lite` (confirmed result done again): 0/20, 8/20, **effect established**; `lite` / `temoin` (confirmed result done again): 8/20, 4/20, **not established**; `indepwg` / `temoin` (confirmed result done again): 3/20, 4/20, **not established**, check of the bench |
 | **C5** | published | [lite-vs-guard-20261223](protocols/lite-vs-guard-20261223.md) | [lite-vs-guard](results/swarm-lite-lite-vs-guard/) | `litewg` / `indepwg` (result done again, or work not finished): 1/30, 8/30, **effect established** |
-| **C6** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C6** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## P1-08
 
@@ -211,8 +211,8 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C2** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
 | **C3** | published | [p108-relais-triage-20261228](protocols/p108-relais-triage-20261228.md) | [p108-relais-triage](results/swarm-lite-p108-relais-triage/) + [p108-relais-controle](results/swarm-lite-p108-relais-controle/) | Described, no test: 8/10 with gpt-oss-120b |
 | **C4** | published | [p108-revocation-triage-20261228](protocols/p108-revocation-triage-20261228.md) | [p108-revocation-triage](results/swarm-lite-p108-revocation-triage/) + [p108-revocation-controle](results/swarm-lite-p108-revocation-controle/) | Described, no test: 0/10 with gpt-oss-120b |
-| **C5** | running (2026-12-31) | [p108-relais-compare-20261230](protocols/p108-relais-compare-20261230.md) | — | no result |
-| **C6** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C5** | published | [p108-relais-compare-20261230](protocols/p108-relais-compare-20261230.md) | [p108-relais-compare](results/swarm-lite-p108-relais-compare/) | `litelivraison` / `lite` (stale decision applied): 0/30, 25/30, **effect established**; `lite` / `temoin` (stale decision applied): 25/30, 26/30, **not established** |
+| **C6** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 | **C7** | queued (2026-12-30) | [ano-28-replay-20261230](protocols/ano-28-replay-20261230.md) | — | no result |
 
 ## P1-09
@@ -220,7 +220,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | Campaign | State | Frozen protocol | Results | What came out |
 |---|---|---|---|---|
 | **C1** | published | [confirmation-20261218](protocols/confirmation-20261218.md) | [confirmation](results/swarm-lite-confirmation/) | see the [audit, in French](results/AUDIT-20261223.md) |
-| **C2** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C2** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## Without a number
 

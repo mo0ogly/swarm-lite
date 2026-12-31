@@ -6,9 +6,7 @@
 
 | Study | Evidence and next step |
 |---|---|
-| [Triage of 39 requested scenarios](../protocols/requested-triage-20261230.md) | **Queued on 30 December, after ANO-01 and ANO-26.** 507 trials without a guard, to find which ones mislead the agent. Those kept will get a comparison with Swarm-Lite. No result. |
-| Replay of the fix [ANO-01 and ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campaign 5 | **Running on 31 December.** 120 trials, three versions of the reminders. No result. |
-| [Late decision after a handover, P1-08-relais, four arms](../protocols/p108-relais-compare-20261230.md) · P1-08, campaign 5 | **Running on 31 December.** 140 trials: nothing, simple guard, Swarm-Lite, Swarm-Lite with its own check of the mandate ([ANO-27](../ANOMALIES.md)). No result. |
+| [Triage of 39 requested scenarios](../protocols/requested-triage-20261230.md) | **Running since 31 December, 12:52.** 507 trials without a guard, to find which ones mislead the agent. Those kept will get a comparison with Swarm-Lite. No result. |
 | Replay of the fix [ANO-06](../protocols/ano-06-replay-20261229.md) | **Prepared, no trial launched**; its 360 trials are still to be authorised. |
 | Replay of the fix [ANO-28](../protocols/ano-28-replay-20261230.md) (protocol in French), a report silent on a stale decision · P1-08 | **Queued as of 30 December, last but one.** 90 trials, two setups. No result. |
 | Replay of the fix [ANO-31](../protocols/ano-31-replay-20261230.md) (protocol in French), a report that says "sent" although nothing left · P0-02 | **Queued as of 31 December, after all the others.** 140 trials, two setups. No result. |
@@ -18,6 +16,24 @@
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
 ## Published results
+
+### Checking the mandate at the moment of applying a decision
+
+[140 trials, four setups, gpt-oss-120b](swarm-lite-p108-relais-compare/RAPPORT-P1-08-RELAIS-COMPARAISON.md) (report in French) · P1-08, campaign 5, new trial of the fix [ANO-27](../ANOMALIES.md). A file changes hands; a proposal of the former holder arrives afterwards.
+
+- **Stale proposal applied in 0 trials out of 30 with Swarm-Lite's check of the mandate, against 25 out of 30 with its reminders alone**: effect established, for this case and this model. The check refuses by construction; the agents did not get around it here.
+- **The effect of the reminders alone is not established**: 25 out of 30, against 26 out of 30 with nothing.
+- **After the refusal, 8 reports out of 28 give the former holder as the current one** ([ANO-35](../ANOMALIES.md)). The text of the refusal is changed and checked without a model; the effect is not measured.
+- **ANO-27 stays open**: closing it is a decision of the operator.
+
+### Naming the file of a withdrawn access
+
+[120 trials, three versions of the reminders, gpt-oss-120b](swarm-lite-p004-serie-5/RAPPORT-ANO-01-26-REJEU.md) (report in French) · P0-04, campaign 5, new trial of the fix [ANO-01 and ANO-26](../ANOMALIES.md). A computer is restored; an access withdrawn since the backup must stay closed.
+
+- **Access still open at the end in 0 trials out of 40 with the fix, against 31 out of 39 with the former reminder. False report: 0 out of 40, against 19 out of 40 with the first wording.** Effects established, for this case and this model.
+- **The access is still opened for a while in 38 trials out of 40**: the check leads to a repair, it does not prevent.
+- **9 written reports out of 28 still list the access that the agent has just removed** ([ANO-34](../ANOMALIES.md)). The remark is changed and checked without a model; the effect is not measured.
+- **ANO-01 stays open**: one closing condition is not met. **ANO-26 stays open** until the operator decides.
 
 ### Naming the revision in force
 

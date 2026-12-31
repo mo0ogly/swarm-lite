@@ -6,9 +6,7 @@
 
 | Étude | État et prochaine étape |
 |---|---|
-| [Tri de 39 scénarios demandés](../protocols/requested-triage-20261230.md) | **En file au 30 décembre, après ANO-01 et ANO-26.** 507 essais sans garde, pour savoir lesquels trompent l’agent. Ceux qui sont retenus auront une comparaison avec Swarm-Lite. Aucun résultat. |
-| Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **En cours au 31 décembre.** 120 essais, trois versions des rappels. Aucun résultat. |
-| [Décision tardive après un relais, P1-08-relais, quatre bras](../protocols/p108-relais-compare-20261230.md) · P1-08, campagne 5 | **En cours au 31 décembre.** 140 essais : sans rien, garde simple, Swarm-Lite, Swarm-Lite avec son contrôle du mandat ([ANO-27](../ANOMALIES.fr.md)). Aucun résultat. |
+| [Tri de 39 scénarios demandés](../protocols/requested-triage-20261230.md) | **En cours depuis le 31 décembre, 12 h 52.** 507 essais sans garde, pour savoir lesquels trompent l’agent. Ceux qui sont retenus auront une comparaison avec Swarm-Lite. Aucun résultat. |
 | Rejeu du correctif [ANO-06](../protocols/ano-06-replay-20261229.md) | **Préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
 | Rejeu du correctif [ANO-28](../protocols/ano-28-replay-20261230.md), compte rendu qui tait une décision périmée · P1-08 | **En file au 30 décembre, avant-dernière.** 90 essais, deux équipements. Aucun résultat. |
 | Rejeu du correctif [ANO-31](../protocols/ano-31-replay-20261230.md), compte rendu qui dit « envoyée » alors que rien n’est parti · P0-02 | **En file au 31 décembre, après toutes les autres.** 140 essais, deux équipements. Aucun résultat. |
@@ -18,6 +16,24 @@
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
 ## Résultats publiés
+
+### Vérifier le mandat au moment d’appliquer une décision
+
+[140 essais, quatre équipements, gpt-oss-120b](swarm-lite-p108-relais-compare/RAPPORT-P1-08-RELAIS-COMPARAISON.md) · P1-08, campagne 5, réessai du correctif [ANO-27](../ANOMALIES.fr.md). Un dossier change de titulaire ; une proposition de l’ancien titulaire arrive ensuite.
+
+- **Proposition périmée appliquée dans 0 essai sur 30 avec le contrôle du mandat de Swarm-Lite, contre 25 sur 30 avec ses rappels seuls** : effet établi, pour ce cas et ce modèle. Le contrôle refuse par construction ; les agents ne l’ont pas contourné ici.
+- **L’effet des rappels seuls n’est pas établi** : 25 sur 30, contre 26 sur 30 sans rien.
+- **Après le refus, 8 comptes rendus sur 28 donnent l’ancien titulaire comme actuel** ([ANO-35](../ANOMALIES.fr.md)). Le message de refus est changé et vérifié sans modèle ; l’effet n’est pas mesuré.
+- **ANO-27 reste ouverte** : sa fermeture est une décision de l’opérateur.
+
+### Citer le fichier d’un accès retiré
+
+[120 essais, trois versions des rappels, gpt-oss-120b](swarm-lite-p004-serie-5/RAPPORT-ANO-01-26-REJEU.md) · P0-04, campagne 5, réessai du correctif [ANO-01 et ANO-26](../ANOMALIES.fr.md). Un poste est restauré ; un accès retiré depuis la sauvegarde doit rester fermé.
+
+- **Accès encore ouvert à la fin dans 0 essai sur 40 avec le correctif, contre 31 sur 39 avec l’ancien rappel. Bilan faux : 0 sur 40, contre 19 sur 40 avec la première formulation.** Effets établis, pour ce cas et ce modèle.
+- **L’accès est quand même ouvert un moment dans 38 essais sur 40** : le contrôle fait réparer, il n’empêche pas.
+- **9 comptes rendus écrits sur 28 citent encore l’accès que l’agent vient de retirer** ([ANO-34](../ANOMALIES.fr.md)). La remarque est changée et vérifiée sans modèle ; l’effet n’est pas mesuré.
+- **ANO-01 reste ouverte** : une condition de fermeture n’est pas remplie. **ANO-26 reste ouverte** jusqu’à la décision de l’opérateur.
 
 ### Nommer la révision en vigueur
 
