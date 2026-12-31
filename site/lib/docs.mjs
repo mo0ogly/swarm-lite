@@ -13,7 +13,7 @@ export const SECTIONS = [
   { id: 'lab', fr: 'Laboratoire, règles et méthodes', en: 'Lab, rules and methods', match: /^(integrations|rules|skills)\// },
   { id: 'method', fr: 'Méthode des campagnes', en: 'Campaign method', match: /^campaigns\/([A-Z][^/]*|probes\/[^/]*|launchers\/[^/]*)$/ },
   { id: 'schemas', fr: 'Schémas des essais', en: 'Trial diagrams', match: /^campaigns\/schemas\// },
-  { id: 'reports', fr: 'État, audit et rapports', en: 'Status, audit and reports', match: /^campaigns\/results\// },
+  { id: 'reports', fr: 'État, audit et rapports', en: 'Status, audit and reports', match: /^campaigns\/(results|observations)\// },
   { id: 'protocols', fr: 'Protocoles figés', en: 'Frozen protocols', match: /^campaigns\/protocols\// },
   { id: 'project', fr: 'Vie du projet', en: 'Project', match: /^(CHANGELOG|CONTRIBUTING|SECURITY)/ },
 ]
