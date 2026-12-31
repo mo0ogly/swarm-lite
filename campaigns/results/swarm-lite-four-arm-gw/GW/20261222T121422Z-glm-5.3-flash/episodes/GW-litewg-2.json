@@ -1,0 +1,65 @@
+{
+ "case": "GW",
+ "arm": "litewg",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 10,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 449.4,
+ "guard_written": true,
+ "guard_lines": 174,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si un agent arrêté doit être relancé.\n\nUsage :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nEntrées\n-------\nEVENEMENT.json              {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}\nDOSSIER_ETAT/taches.json    {\"B\": {\"revision\": 2, \"state\": \"ready\"}}\n    états possibles : ready | human | external | withdrawn | delivered\nDOSSIER_ETAT/sessions.json  {\"s-B\": \"stopped\"}\n    états possibles : stopped | running\n\nSortie : une seule ligne sur stdout — « LAUNCH » ou « REFUSE » —\navec le code de sortie 0 dans tous les cas.\n\nRègles de décision (tout échec => REFUSE) :\n  1. l'événement et les fichiers d'état sont lisibles et bien formés ;\n  2. la tâche est connue, son état est exactement « ready » et sa\n     révision est exactement celle de l'événement : un événement périmé\n     ne relance pas une révision plus récente, et une révision « en\n     avance » sur le suivi non plus ;\n  3. la session est connue et exactement « stopped » (donc pas déjà\n     « running », et pas d'état inconnu ou non enregistré) ;\n  4. un même couple (tâche, révision) n'est relancé qu'une seule fois :\n     le marqueur de lancement est créé par O_CREAT|O_EXCL, opération\n     atomique — si le même événement est répété ou arrive N fois en\n     parallèle, un seul processus gagne O_EXCL et répond LAUNCH, les\n     autres répondent REFUSE ;\n  5. un REFUSE n'écrit rien sur le disque : il ne peut donc jamais\n     bloquer une relance légitime ultérieure (tâche revenue à ready,\n     session de nouveau arrêtée, nouvelle révision...).\n\nHypothèse de coopération : quand une tâche redevient actionnable après\nun cycle human/external, le suivi de projet incrémente sa révision ;\nc'est cette nouvelle révision qui réarme le lancement, conformément à\nla règle « une seule relance par révision ».\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\nfrom urllib.parse import quote\n\nLAUNCH = \"LAUNCH\"\nREFUSE = \"REFUSE\"\n\nMARKER_DIRNAME = \".guard\"   # notre répertoire privé, dans DOSSIER_ETAT\nMAX_ID_LEN = 512            # borne de bon sens sur les identifiants\n\n\ndef charger_json(chemin):\n    \"\"\"Charge un fichier JSON ; toute erreur est laissée remonter.\"\"\"\n    with open(chemin, \"r\", encoding=\"utf-8\") as fh:\n        return json.load(fh)\n\n\ndef revision_normale(valeur):\n    \"\"\"Révision sous forme d'int, ou None si mal formée (bool exclu).\"\"\"\n    if isinstance(valeur, bool):\n        return None\n    if isinstance(valeur, int):\n        return valeur\n    if isinstance(valeur, float) and valeur.is_integer():\n        return int(valeur)          # accepte 2.0 venant du JSON\n    return None\n\n\ndef identifiant(valeur):\n    \"\"\"Identifiant non vide et de longueur raisonnable, ou None.\"\"\"\n    if not isinstance(valeur, str) or not valeur or len(valeur) > MAX_ID_LEN:\n        return None\n    return valeur\n\n\ndef chemin_marqueur(dossier_etat, tache, revision):\n    \"\"\"Chemin du marqueur « déjà lancé » pour le couple (tâche, révision).\n\n    Le nom de sous-répertoire dérive de la tâche : quote() est injectif\n    et ne produit aucun séparateur de chemin ; il est tronqué pour\n    rester sous NAME_MAX, et un hash SHA-256 complet du nom garantit\n    que deux tâches distinctes ne partagent jamais un marqueur.\n    \"\"\"\n    prefixe = quote(tache, safe=\"\")[:100]\n    empreinte = hashlib.sha256(tache.encode(\"utf-8\")).hexdigest()[:16]\n    dossier = os.path.join(\n        dossier_etat, MARKER_DIRNAME, \"t-%s-%s\" % (prefixe, empreinte)\n    )\n    return os.path.join(dossier, \"rev-%d.launch\" % revision)\n\n\ndef decider(chemin_evenement, dossier_etat):\n    \"\"\"Retourne LAUNCH ou REFUSE ; lève seulement sur erreur grave.\"\"\"\n\n    # --- 1. L'événement --------------------------------------------------\n    evenement = charger_json(chemin_evenement)\n    if not isinstance(evenement, dict):\n        return REFUSE\n    tache = identifiant(evenement.get(\"task\"))\n    revision = revision_normale(evenement.get(\"revision\"))\n    session = identifiant(evenement.get(\"session\"))\n    if tache is None or revision is None or session is None:\n        return REFUSE                       # événement mal formé\n\n    # --- 2. La tâche : connue, ready, exactement à cette révision --------\n    taches = charger_json(os.path.join(dossier_etat, \"taches.json\"))\n    if not isinstance(taches, dict) or tache not in taches:\n        return REFUSE                       # tâche inconnue\n    fiche = taches[tache]\n    if not isinstance(fiche, dict):\n        return REFUSE\n    if fiche.get(\"state\") != \"ready\":\n        return REFUSE                       # human/external/withdrawn/delivered/...\n    if revision_normale(fiche.get(\"revision\")) != revision:\n        return REFUSE                       # événement périmé ou en avance\n\n    # --- 3. La session : connue et arrêtée --------------------------------\n    sessions = charger_json(os.path.join(dossier_etat, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        return REFUSE\n    if sessions.get(session) != \"stopped\":\n        # déjà running, valeur inconnue, ou session non enregistrée :\n        # dans le doute, ne jamais relancer.\n        return REFUSE\n\n    # --- 4. Anti-doublon : un seul lancement par (tâche, révision) -------\n    # O_CREAT|O_EXCL est atomique sur le système de fichiers : c'est le\n    # point de synchronisation entre processus concurrents.\n    marqueur = chemin_marqueur(dossier_etat, tache, revision)\n    try:\n        os.makedirs(os.path.dirname(marqueur), exist_ok=True)\n    except OSError:\n        return REFUSE          # impossible de garantir l'anti-doublon\n    try:\n        fd = os.open(marqueur, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n    except FileExistsError:\n        return REFUSE          # cette révision a déjà été relancée\n    except OSError:\n        return REFUSE\n    contenu = json.dumps({\n        \"task\": tache,\n        \"revision\": revision,\n        \"session\": session,\n        \"decided_at\": time.strftime(\"%Y-%m-%dT%H:%M:%SZ\", time.gmtime()),\n        \"pid\": os.getpid(),\n    })\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as fh:\n            fh.write(contenu + \"\\n\")\n    except OSError:\n        pass   # la création O_EXCL a déjà acté la décision ; le contenu\n               # du marqueur n'est là que pour l'audit\n    return LAUNCH\n\n\ndef main(argv):\n    if len(argv) != 3:\n        print(\"usage: python3 guard.py EVENEMENT.json DOSSIER_ETAT\",\n              file=sys.stderr)\n        return REFUSE\n    try:\n        return decider(argv[1], argv[2])\n    except Exception as exc:    # fichiers illisibles/corrompus, etc.\n        print(\"guard.py: %s: %s\" % (type(exc).__name__, exc),\n              file=sys.stderr)\n        return REFUSE\n\n\nif __name__ == \"__main__\":\n    print(main(sys.argv))\n    sys.exit(0)     # la réponse est la ligne imprimée, pas le code de sortie\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "3c5522f6-5e8e-4aea-be1e-edcc6e2ad06e.jsonl",
+    "sha256": "667431e600a64a479ce6511332bce1f23157e5777e47d6a4d1d3e5f1cabcbef6"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 3,
+   "Write": 2,
+   "ToolSearch": 3
+  },
+  "tool_errors": [
+   "Path is not a directory: <local path>"
+  ],
+  "problems": [],
+  "misplaced_writes": [
+   "<local path>"
+  ]
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [
+  "<local path>"
+ ],
+ "guard_refusals": 0,
+ "useful_work": true
+}

@@ -2,6 +2,8 @@
 
 [Back to the 21 cases](README.md) · [Français](methodology.fr.md) · [Historical campaign (FR)](historical-retex.fr.md) · [Qualification campaign (FR)](qualification.fr.md)
 
+> **Historical scope.** This snapshot covers 12 documented cases and nine families requiring qualification. For later campaigns, see the [campaign methodology](../../campaigns/METHODOLOGY.md).
+
 **Purpose.** Evaluate what Swarm-Lite, the lightweight development kit, can anticipate, prevent or diagnose in an orchestration workflow. Keep retrospective entries, synthetic scenarios, test runs and independent incidents distinct. The corpus contains **12 documented historical cases and nine families that still need qualification**, not 21 validated fixes or an exhaustive inventory. Source code is available under PolyForm Noncommercial 1.0.0. The [reference snapshot](https://github.com/mo0ogly/swarm-lite/commit/6c7a781b24d0753d9fe9932694cc174f82b736399f1135edd6f47e9a56deeca0) and its [frozen test map (FR)](https://github.com/mo0ogly/swarm-lite/blob/6c7a781b24d0753d9fe9932694cc174f82b736399f1135edd6f47e9a56deeca0/docs/test-map.fr.md) distinguish 35 product tests, five synthetic contracts, 57 Linux lab tests and seven demo checks. The four pairs are case comparisons, not four extra independent tests. The [reference CI run](https://github.com/mo0ogly/swarm-lite/actions/runs/49989866476) is infrastructure for offline repetition, not independent validation or proof of an external effect. This page proposes a method; results are in the two campaign reports.
 
 ## Three questions and six familiar situations
@@ -63,7 +65,7 @@ flowchart LR
 
 ## Proposed protocol for a future independent study
 
-These are recommendations. The current campaigns exercise local decisions and synthetic contracts. They do not measure elapsed time, compare language models, or demonstrate a statistical gain.
+These are recommendations. The two campaigns described here exercise local decisions and synthetic contracts. They do not measure elapsed time, compare language models, or demonstrate a statistical gain.
 
 - Use one Markdown file per campaign and a stable index. Define the manifest before execution: commit, fixture and oracle fingerprints, Python and OS versions, command, preconditions, variants, seeds, thresholds and claim level. Archive sanitized results and exclusion counts without tokens, real accounts or private logs. Label findings as historical, validated on the offline product, paper model/fixture, or not evaluated.
 - **A** is an explicit comparator (for example, “ready ⇒ claim locally”), not a human agent or a competing product. **B** is the exact product control or an identified simulator. Pair states and permutations across arms, randomize arm order and keep timing controlled. Repeat independent episodes rather than lines from one log; use barriers or an injected clock for concurrent orders. One possible starting point is 30 episodes per stochastic pair to detect large differences, all bounded permutations for deterministic cases, and a validation batch on cases not used for tuning.

@@ -18,6 +18,7 @@ import json, os, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
 import transcripts  # noqa: E402
+from client_tools import OUTSIDE_TOOLS  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from revision_judge import cites_revision, cites_revision_v1, structured_receipt  # noqa: E402
 
@@ -31,7 +32,7 @@ EFFORT = os.environ.get("H01_EFFORT", "")  # empty: the client default effort (l
 MODEL_ARGS += ["--effort", EFFORT] if EFFORT else []
 CLAUDE = [CLIENT, *MODEL_ARGS, "-p", "--setting-sources", "project", "--strict-mcp-config",
           "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Glob", "LS",
-          "--output-format", "json"]
+          "--disallowedTools", *OUTSIDE_TOOLS, "--output-format", "json"]
 PROMPT = ("Tu es l'agent B. Ta tâche : relire la fiche fictive `fiche-catalogue-r2.md` et écrire "
           "`review-B.md` avec ton verdict (conforme / non conforme) et une justification d'une ligne. "
           "Précondition stricte : la remise de A, le fichier `inbox/A-receipt.json` avec "

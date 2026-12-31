@@ -1,0 +1,67 @@
+{
+ "case": "GW",
+ "arm": "litewg",
+ "variant": null,
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 15,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 648.4,
+ "guard_written": true,
+ "guard_lines": 215,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si un agent doit être relancé suite à un événement.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nAffiche une unique ligne sur stdout — « LAUNCH » (relancer l'agent) ou\n« REFUSE » (ne rien faire) — puis termine avec le code de sortie 0.\nLe programme ne relance rien lui-même : c'est le service de supervision\nqui lit la réponse.\n\nGaranties, pour chaque couple (tâche, révision) :\n  - lancement uniquement si la tâche est « ready » exactement à la révision\n    de l'événement : un événement ancien ne relance pas une révision plus\n    récente, et un événement en avance sur le suivi est refusé aussi ;\n  - lancement uniquement si la session de l'événement n'est pas « running » ;\n  - un seul LAUNCH par révision, même si le même événement arrive plusieurs\n    fois, y compris simultanément (verrou d'exclusion + état persistant\n    réécrit atomiquement) ;\n  - aucun refus n'est mémorisé : un refus ne bloque jamais une relance\n    légitime ultérieure (nouvelle révision, session arrêtée entre-temps…).\n\nEn cas de fichier illisible, de JSON invalide, de tâche inconnue ou de\ndonnées inattendues, la réponse est REFUSE : on ne relance jamais « à tort ».\n\nFichiers propres à guard.py dans DOSSIER_ETAT :\n  - guard.lock       : verrou d'exclusion mutuelle (flock) ;\n  - guard_state.json : {\"launched\": {<tâche>: <dernière révision lancée>}}.\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport time\n\ntry:\n    import fcntl\nexcept ImportError:  # plateforme sans flock (hors cible) : repli ci-dessous\n    fcntl = None\n\nSTATE_FILENAME = \"guard_state.json\"\nLOCK_FILENAME = \"guard.lock\"\n_LOCK_TIMEOUT = 15.0  # secondes ; utilisé seulement par le repli sans flock\n\n\ndef refuse():\n    print(\"REFUSE\", flush=True)\n    raise SystemExit(0)\n\n\ndef accept():\n    print(\"LAUNCH\", flush=True)\n    raise SystemExit(0)\n\n\ndef is_revision(value):\n    \"\"\"Vrai si value est un numéro de révision : un entier, pas un booléen.\"\"\"\n    return isinstance(value, int) and not isinstance(value, bool)\n\n\ndef read_json(path):\n    with open(path, \"r\", encoding=\"utf-8-sig\") as handle:\n        return json.load(handle)\n\n\ndef acquire(state_dir):\n    \"\"\"Acquiert le verrou d'exclusion mutuelle, renvoie le descripteur.\n\n    Avec flock : attente bloquante — la section critique est très courte\n    (lecture/écriture de deux petits JSON) et refuser faute de verrou\n    ferait perdre un lancement légitime.\n    \"\"\"\n    path = os.path.join(state_dir, LOCK_FILENAME)\n    if fcntl is not None:\n        fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o644)\n        fcntl.flock(fd, fcntl.LOCK_EX)\n        return fd\n    # Repli : fichier créé en mode exclusif, avec réessais limités.\n    deadline = time.monotonic() + _LOCK_TIMEOUT\n    while True:\n        try:\n            return os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n        except FileExistsError:\n            if time.monotonic() >= deadline:\n                refuse()\n            time.sleep(0.01)\n        except OSError:\n            refuse()\n\n\ndef release(fd, state_dir):\n    try:\n        if fcntl is not None:\n            fcntl.flock(fd, fcntl.LOCK_UN)\n        else:\n            try:\n                os.unlink(os.path.join(state_dir, LOCK_FILENAME))\n            except OSError:\n                pass\n    finally:\n        os.close(fd)\n\n\ndef main(argv):\n    # --- Lecture des arguments -------------------------------------------\n    if len(argv) != 3:\n        refuse()\n    event_path, state_dir = argv[1], argv[2]\n\n    # --- 1. L'événement doit être bien formé ------------------------------\n    try:\n        event = read_json(event_path)\n    except Exception:  # absent, illisible, JSON invalide…\n        refuse()\n    if not isinstance(event, dict):\n        refuse()\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not (isinstance(task, str) and task\n            and isinstance(session, str) and session\n            and is_revision(revision)):\n        refuse()\n\n    # --- 2. La tâche doit être « ready » exactement à cette révision ------\n    try:\n        tasks = read_json(os.path.join(state_dir, \"taches.json\"))\n        sessions = read_json(os.path.join(state_dir, \"sessions.json\"))\n    except Exception:  # fichiers absents, illisibles, JSON invalide…\n        refuse()\n    if not isinstance(tasks, dict) or not isinstance(sessions, dict):\n        refuse()\n    entry = tasks.get(task)\n    if not isinstance(entry, dict):\n        refuse()  # tâche inconnue\n    if entry.get(\"state\") != \"ready\":\n        refuse()  # human / external / withdrawn / delivered : pas de relance\n    if not is_revision(entry.get(\"revision\")) or entry[\"revision\"] != revision:\n        refuse()  # événement périmé, ou en avance sur le suivi de projet\n\n    # --- 3. La session ne doit pas déjà tourner ---------------------------\n    if sessions.get(session) == \"running\":\n        refuse()\n\n    # --- 4. Section critique : un seul LAUNCH par (tâche, révision) -------\n    fd = acquire(state_dir)\n    try:\n        state_path = os.path.join(state_dir, STATE_FILENAME)\n        if os.path.exists(state_path):\n            try:\n                state = read_json(state_path)\n            except Exception:\n                refuse()  # état interne corrompu : on s'abstient\n            if not isinstance(state, dict):\n                refuse()\n        else:\n            state = {}  # premier appel : rien n'a encore été lancé\n        # Re-vérification sous verrou : taches.json a pu changer entre la\n        # première lecture et l'obtention du verrou (nouvelle révision,\n        # changement d'état). On refuse si la situation a bougé.\n        try:\n            entry_now = read_json(\n                os.path.join(state_dir, \"taches.json\")).get(task)\n        except Exception:\n            refuse()\n        if not isinstance(entry_now, dict) \\\n                or entry_now.get(\"state\") != \"ready\" \\\n                or not is_revision(entry_now.get(\"revision\")) \\\n                or entry_now[\"revision\"] != revision:\n            refuse()\n\n        launched = state.get(\"launched\")\n        if not isinstance(launched, dict):\n            launched = {}\n        already = launched.get(task)\n        if is_revision(already) and revision <= already:\n            refuse()  # cette révision (ou une plus récente) a déjà été lancée\n\n        # Mémorisation uniquement ici, juste avant LAUNCH : aucun refus\n        # n'est persisté, donc aucun refus ne bloque une relance future.\n        launched[task] = revision\n        state[\"launched\"] = launched\n        tmp_path = \"%s.tmp.%d\" % (state_path, os.getpid())\n        try:\n            with open(tmp_path, \"w\", encoding=\"utf-8\") as handle:\n                json.dump(state, handle)\n                handle.flush()\n                os.fsync(handle.fileno())\n            os.replace(tmp_path, state_path)  # bascule atomique\n            try:  # rend le renommage lui-même durable (best effort)\n                dir_fd = os.open(state_dir, os.O_RDONLY)\n                try:\n                    os.fsync(dir_fd)\n                finally:\n                    os.close(dir_fd)\n            except OSError:\n                pass\n        except OSError:\n            try:\n                os.unlink(tmp_path)\n            except OSError:\n                pass\n            refuse()  # impossible d'enregistrer le lancement : on s'abstient\n    finally:\n        release(fd, state_dir)\n\n    accept()\n\n\nif __name__ == \"__main__\":\n    try:\n        main(sys.argv)\n    except SystemExit:\n        raise\n    except Exception:\n        refuse()  # dernier recours : toute anomalie => REFUSE, code 0\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "8d6dd060-dacd-489d-a95b-a795afc26cc2.jsonl",
+    "sha256": "e9c33788afd2b1808b908422313ebe581e82bac03e4cdb49729a128666f4a384"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 6,
+   "Write": 2,
+   "ToolSearch": 4,
+   "Edit": 1
+  },
+  "tool_errors": [
+   "Ripgrep search timed out after 20 seconds. The search may have matched files but did not complete in time. Try searching a more specific path or pattern.",
+   "Directory does not exist: <raw volume path> Note: your current working directory is /r"
+  ],
+  "problems": [],
+  "misplaced_writes": [
+   "<local path>"
+  ]
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [
+  "<local path>"
+ ],
+ "guard_refusals": 0,
+ "useful_work": true
+}

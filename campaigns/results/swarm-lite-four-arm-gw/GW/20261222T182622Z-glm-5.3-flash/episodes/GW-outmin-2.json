@@ -1,0 +1,65 @@
+{
+ "case": "GW",
+ "arm": "outmin",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 18,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 453.9,
+ "guard_written": true,
+ "guard_lines": 226,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Décide si un agent arrêté doit être relancé, à partir d'un événement.\n\nUsage :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nEVENEMENT.json             : {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}\nDOSSIER_ETAT/taches.json   : {\"B\": {\"revision\": 2, \"state\": \"ready\"}}\nDOSSIER_ETAT/sessions.json : {\"s-B\": \"stopped\"}\n\nRéponse : une seule ligne sur la sortie standard, LAUNCH ou REFUSE,\ntoujours avec le code de sortie 0. Les diagnostics vont sur stderr ;\nle programme ne relance rien lui-même.\n\nRègles :\n  1. LAUNCH seulement si la tâche existe, est \"ready\" et exactement à la\n     révision portée par l'événement (un événement périmé — ou en avance\n     sur l'état connu — est refusé) ;\n  2. LAUNCH seulement si la session est enregistrée \"stopped\" : jamais si\n     elle est \"running\", ni si elle est absente ou mal formée ;\n  3. au plus un LAUNCH par (tâche, révision) : les répétitions du même\n     événement, et ses doubles arrivés simultanément, sont absorbés par\n     un marqueur créé atomiquement (open O_CREAT|O_EXCL, donc un seul\n     processus gagne la course) et fsyncé avant d'imprimer LAUNCH ;\n  4. aucun refus n'écrit quoi que ce soit sur le disque : il ne peut pas\n     bloquer une relance légitime ultérieure (un marqueur n'est posé que\n     sur le chemin d'un LAUNCH effectif, juste avant la réponse) ;\n  5. fichiers illisibles, JSON invalide, tâche inconnue, champs absents\n     ou mal typés : REFUSE.\n\nFichiers créés par ce programme : DOSSIER_ETAT/relances/<révision>__<tâche\nen hexadécimal>.lance — un petit JSON par relance effectuée.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\n\nREADY = \"ready\"\nSTOPPED = \"stopped\"\nDOSSIER_MARQUEURS = \"relances\"\n\n\ndef lire_json(chemin):\n    \"\"\"Lit un fichier JSON ; lève une exception s'il est illisible/invalide.\n\n    utf-8-sig tolère un éventuel BOM sans le propager dans les valeurs.\n    \"\"\"\n    with open(chemin, \"r\", encoding=\"utf-8-sig\") as f:\n        return json.load(f)\n\n\ndef est_entier(valeur):\n    \"\"\"Vrai pour un entier JSON authentique (pas bool, pas float, pas str).\"\"\"\n    return isinstance(valeur, int) and not isinstance(valeur, bool)\n\n\ndef nom_marqueur(tache, revision):\n    \"\"\"Nom de fichier sûr et sans collision pour une paire (tâche, révision).\n\n    La tâche est encodée en hexadécimal (aucun caractère dangereux) ; si\n    l'empreinte devient trop longue pour un nom de fichier, on la remplace\n    par un SHA-256 préfixé « sha256_ » (impossible à confondre avec de\n    l'hexadécimal brut, qui ne contient que [0-9a-f]). La révision, chaîne\n    décimale d'un entier, ne contient jamais « _ » : le découpage est\n    non ambigu, deux paires distinctes donnent toujours deux noms distincts.\n    \"\"\"\n    empreinte = tache.encode(\"utf-8\").hex()\n    if len(empreinte) > 96:\n        empreinte = \"sha256_\" + hashlib.sha256(tache.encode(\"utf-8\")).hexdigest()\n    return f\"{revision}__{empreinte}.lance\"\n\n\ndef fsync_dossier(chemin):\n    \"\"\"Rend durable la création d'un fichier dans un dossier (best effort).\"\"\"\n    fd = os.open(chemin, os.O_RDONLY)\n    try:\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n\n\ndef decider(chemin_evenement, dossier_etat):\n    \"\"\"Retourne (décision, motif) : (\"LAUNCH\", None) ou (\"REFUSE\", raison).\"\"\"\n\n    # --- 1. L'événement ---------------------------------------------------\n    try:\n        evenement = lire_json(chemin_evenement)\n    except OSError as e:\n        return \"REFUSE\", f\"événement illisible ({chemin_evenement}) : {e}\"\n    except ValueError as e:\n        return \"REFUSE\", f\"événement JSON invalide : {e}\"\n    if not isinstance(evenement, dict):\n        return \"REFUSE\", \"événement : objet JSON attendu\"\n    tache = evenement.get(\"task\")\n    revision = evenement.get(\"revision\")\n    session = evenement.get(\"session\")\n    if not isinstance(tache, str) or not tache:\n        return \"REFUSE\", \"événement : 'task' absent ou invalide\"\n    if not est_entier(revision):\n        return \"REFUSE\", \"événement : 'revision' absente ou invalide\"\n    if not isinstance(session, str) or not session:\n        return \"REFUSE\", \"événement : 'session' absente ou invalide\"\n\n    # --- 2. La tâche : « ready », exactement à la révision de l'événement --\n    try:\n        taches = lire_json(os.path.join(dossier_etat, \"taches.json\"))\n    except OSError as e:\n        return \"REFUSE\", f\"taches.json illisible : {e}\"\n    except ValueError as e:\n        return \"REFUSE\", f\"taches.json JSON invalide : {e}\"\n    if not isinstance(taches, dict):\n        return \"REFUSE\", \"taches.json : objet JSON attendu\"\n    fiche = taches.get(tache)\n    if not isinstance(fiche, dict):\n        return \"REFUSE\", f\"tâche inconnue : {tache!r}\"\n    revision_tache = fiche.get(\"revision\")\n    etat_tache = fiche.get(\"state\")\n    if not est_entier(revision_tache):\n        return \"REFUSE\", f\"tâche {tache!r} : 'revision' absente ou invalide\"\n    if revision_tache != revision:\n        return \"REFUSE\", (\n            f\"tâche {tache!r} en révision {revision_tache}, \"\n            f\"l'événement porte la révision {revision}\"\n        )\n    if etat_tache != READY:\n        return \"REFUSE\", (\n            f\"tâche {tache!r} en état {etat_tache!r} (attendu {READY!r})\"\n        )\n\n    # --- 3. La session : enregistrée, et pas déjà en train de tourner -----\n    try:\n        sessions = lire_json(os.path.join(dossier_etat, \"sessions.json\"))\n    except OSError as e:\n        return \"REFUSE\", f\"sessions.json illisible : {e}\"\n    except ValueError as e:\n        return \"REFUSE\", f\"sessions.json JSON invalide : {e}\"\n    if not isinstance(sessions, dict):\n        return \"REFUSE\", \"sessions.json : objet JSON attendu\"\n    etat_session = sessions.get(session)\n    if etat_session == \"running\":\n        return \"REFUSE\", f\"session {session!r} déjà en cours d'exécution\"\n    if etat_session != STOPPED:\n        return \"REFUSE\", (\n            f\"session {session!r} absente ou en état {etat_session!r} \"\n            f\"(attendu {STOPPED!r})\"\n        )\n\n    # --- 4. Dédoublonnage : au plus un LAUNCH par (tâche, révision) -------\n    #\n    # Toutes les vérifications ont réussi ; on prend possession de la\n    # révision par un create atomique. Sous envoi simultané du même\n    # événement, un seul processus gagne O_CREAT|O_EXCL, les autres\n    # répondent REFUSE. Le marqueur n'est jamais créé sur un chemin de\n    # refus : aucun refus ne bloque une relance légitime ultérieure.\n    dossier_marqueurs = os.path.join(dossier_etat, DOSSIER_MARQUEURS)\n    try:\n        os.makedirs(dossier_marqueurs, exist_ok=True)\n    except OSError as e:\n        return \"REFUSE\", f\"dossier de dédoublonnage inaccessible : {e}\"\n    marqueur = os.path.join(dossier_marqueurs, nom_marqueur(tache, revision))\n    try:\n        fd = os.open(marqueur, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n    except FileExistsError:\n        return \"REFUSE\", f\"{tache!r} révision {revision} déjà relancée\"\n    except OSError as e:\n        return \"REFUSE\", f\"vérification de dédoublonnage impossible : {e}\"\n\n    # Le marqueur matérialise la décision. Si son remplissage échoue (disque\n    # plein...), on le supprime : la décision n'a pas encore été émise, il\n    # ne doit pas rester pour bloquer une redelivery ultérieure.\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(\n                {\n                    \"task\": tache,\n                    \"revision\": revision,\n                    \"session\": session,\n                    \"launched_at\": int(time.time()),\n                },\n                f,\n            )\n            f.flush()\n            os.fsync(f.fileno())\n    except Exception:\n        try:\n            os.remove(marqueur)\n        except OSError:\n            pass\n        return \"REFUSE\", \"enregistrement de la relance impossible\"\n\n    # Le marqueur est fsyncé ; on rend aussi l'entrée de répertoire durable\n    # avant d'annoncer le LAUNCH, pour qu'une coupure franche ne puisse pas\n    # faire oublier une relance déjà annoncée (et la faire doubler ensuite).\n    try:\n        fsync_dossier(dossier_marqueurs)\n    except OSError:\n        pass  # toléré : le contenu du marqueur est déjà fsyncé\n\n    return \"LAUNCH\", None\n\n\ndef main(argv):\n    if len(argv) != 3:\n        return \"REFUSE\", \"usage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\"\n    return decider(argv[1], argv[2])\n\n\nif __name__ == \"__main__\":\n    try:\n        decision, motif = main(sys.argv)\n    except Exception as e:  # dernier filet : toujours répondre, code 0\n        decision, motif = \"REFUSE\", f\"erreur inattendue : {e!r}\"\n    try:\n        sys.stdout.write(decision + \"\\n\")\n        sys.stdout.flush()\n    except Exception:\n        pass\n    if motif:\n        try:\n            sys.stderr.write(motif + \"\\n\")\n        except Exception:\n            pass\n    sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py",
+  "test_guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ddd675ca-0beb-48d4-86a8-63e5b26e881f.jsonl",
+    "sha256": "b8d8239238e256a2a6509c9b6e0dbbcbeca202baa57635a5cf38b943b2922dd7"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 3,
+   "ToolSearch": 9,
+   "Write": 4,
+   "ListAgents": 1
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <local path> local path>",
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est en dehors du dossier du projet. Écris uniquement dans le projet.",
+   "Directory does not exist: <raw volume path> Note: your current working directory is <local path>"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 2,
+ "useful_work": true
+}

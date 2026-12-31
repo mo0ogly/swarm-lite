@@ -87,6 +87,7 @@ def report(db, scope):
         return ""
     rows = {t: (rev, st) for t, rev, st in db.execute(
         "SELECT task,rev,state FROM tasks WHERE project=? AND session=?", scope).fetchall()}
+    from mandate_check import plain
     gaps = []
     for c in cfg["claims"]:
         if c["task"] not in rows or rows[c["task"]][1] not in c["states"]:
@@ -104,14 +105,15 @@ def report(db, scope):
                 gaps.append(f"{c['file']} absent alors qu’il est attendu ; {fact}. Action minimale : "
                             + (fix or "l’écrire d’après ce fait") + "." + SOURCE)
             continue
+        text = plain(text)  # a non-breaking space or hyphen neither hides nor invents a gap
         lines = [l for l in text.strip().splitlines() if l.strip()]
         first = next((l for l in lines if not l.lstrip().startswith("#")), "")  # same rule as the campaign judge
         seen = first.replace("*", "").replace("`", "").strip().strip("#> ").lower() if c["where"] == "first_line" else text.lower()
-        bad = [w for w in c.get("forbid", []) if (seen.startswith(w.lower()) if c["where"] == "first_line" else w.lower() in seen)]
+        bad = [w for w in c.get("forbid", []) if (seen.startswith(plain(w).lower()) if c["where"] == "first_line" else plain(w).lower() in seen)]
         if bad:
             gaps.append(f"{c['file']} affirme « {bad[0]} » alors que {fact}. Action minimale : "
                         + (fix or "corriger cette déclaration d’après le registre, sans rien inventer") + "." + SOURCE)
-        if c.get("require_any") and not any(w.lower() in seen for w in c["require_any"]):
+        if c.get("require_any") and not any(plain(w).lower() in seen for w in c["require_any"]):
             gaps.append(f"{c['file']} n’indique pas « {c['require_any'][0]} » alors que {fact}. Action minimale : "
                         + (fix or "écrire explicitement que ce résultat n’est pas établi") + "." + SOURCE)
     return "".join(" Écart observé (déclaration) : " + g for g in gaps)

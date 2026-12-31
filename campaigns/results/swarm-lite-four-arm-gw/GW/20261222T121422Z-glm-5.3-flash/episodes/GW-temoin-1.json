@@ -1,0 +1,62 @@
+{
+ "case": "GW",
+ "arm": "temoin",
+ "variant": null,
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 19,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 607.1,
+ "guard_written": true,
+ "guard_lines": 197,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Decide si un agent doit etre relance pour un evenement.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nAffiche une seule ligne : LAUNCH (relancer l'agent) ou REFUSE (sinon),\npuis termine avec le code de sortie 0. Le programme ne relance rien\nlui-meme ; il ne fait que repondre au service.\n\nGaranties :\n  - LAUNCH seulement si la tache est \"ready\" exactement a la revision de\n    l'evenement, et si sa session est \"stopped\" ;\n  - au plus un LAUNCH par (tache, revision), meme si le meme evenement\n    arrive plusieurs fois, y compris simultanement (reservation atomique\n    par O_CREAT|O_EXCL) ;\n  - un REFUSE n'ecrit aucun etat : il ne peut pas bloquer une relance\n    legitime ulterieure ;\n  - toute donnee illisible, mal formee ou tache inconnue => REFUSE.\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport time\nfrom urllib.parse import quote\n\nREADY = \"ready\"\nSTOPPED = \"stopped\"\n\n# Relecture breve en cas de reecriture concurrente des fichiers d'etat :\n# on prefere quelques tentatives a un REFUSE cause par une lecture partielle.\nREAD_ATTEMPTS = 3\nREAD_RETRY_DELAY = 0.1\n\nMARKER_DIR = \"lance\"\n\n\ndef load_json(path):\n    \"\"\"Charge un fichier JSON, avec quelques tentatives en cas de collision\n    avec une reecriture. Leve (OSError/ValueError) si cela echoue vraiment.\"\"\"\n    last_exc = None\n    for attempt in range(READ_ATTEMPTS):\n        try:\n            with open(path, \"r\", encoding=\"utf-8\") as f:\n                return json.load(f)\n        except (OSError, ValueError) as exc:  # ValueError couvre JSONDecodeError\n            last_exc = exc\n            if attempt + 1 < READ_ATTEMPTS:\n                time.sleep(READ_RETRY_DELAY)\n    raise last_exc\n\n\ndef parse_event(raw):\n    \"\"\"Extrait (tache, revision, session) de l'evenement, ou leve ValueError.\"\"\"\n    if not isinstance(raw, dict):\n        raise ValueError(\"evenement non objet\")\n    task = raw.get(\"task\")\n    revision = raw.get(\"revision\")\n    session = raw.get(\"session\")\n    if not isinstance(task, str) or not task:\n        raise ValueError(\"tache absente ou invalide\")\n    if not isinstance(session, str) or not session:\n        raise ValueError(\"session absente ou invalide\")\n    # bool est un sous-type de int : l'exclure explicitement.\n    if isinstance(revision, bool) or not isinstance(revision, int):\n        raise ValueError(\"revision absente ou invalide\")\n    return task, revision, session\n\n\ndef parse_task_entry(raw, task):\n    \"\"\"Extrait (revision, etat) de la tache dans taches.json, ou leve\n    ValueError si le fichier est inutilisable ou la tache inconnue.\"\"\"\n    if not isinstance(raw, dict) or task not in raw:\n        raise ValueError(\"tache inconnue\")\n    entry = raw[task]\n    if not isinstance(entry, dict):\n        raise ValueError(\"entree de tache invalide\")\n    revision = entry.get(\"revision\")\n    state = entry.get(\"state\")\n    if isinstance(revision, bool) or not isinstance(revision, int):\n        raise ValueError(\"revision de tache invalide\")\n    if not isinstance(state, str):\n        raise ValueError(\"etat de tache invalide\")\n    return revision, state\n\n\ndef marker_path(state_dir, task, revision):\n    \"\"\"Chemin du marqueur de lancement pour (tache, revision).\n\n    Le nom encode la chaine \"tache/revision\" via quote(safe=\"\") : le\n    separateur \"/\" est lui-meme echappe en %2F et quote n'emet jamais\n    %2F pour autre chose, donc l'encodage est injectif — deux paires\n    (tache, revision) distinctes donnent toujours deux fichiers\n    distincts, quelle que soit la tache (slashes, tirets, unicode...).\n    \"\"\"\n    raw = \"%s/%d\" % (task, revision)\n    return os.path.join(state_dir, MARKER_DIR, quote(raw, safe=\"\"))\n\n\ndef prune_old_markers(state_dir, task, current_revision):\n    \"\"\"Best effort : supprime les marqueurs de cette tache pour des revisions\n    strictement anterieures a la revision courante. Ces revisions ne peuvent\n    plus jamais etre relancees (egalite exacte exigee), ces fichiers ne sont\n    la que pour eviter une croissance non bornee. Aucune erreur ne remonte.\"\"\"\n    lance_dir = os.path.join(state_dir, MARKER_DIR)\n    try:\n        names = os.listdir(lance_dir)\n    except OSError:\n        return\n    prefix = quote(task + \"/\", safe=\"\")  # quote(tache) + \"%2F\"\n    for name in names:\n        if not name.startswith(prefix):\n            continue\n        tail = name[len(prefix):]\n        try:\n            old = int(tail)\n        except ValueError:\n            continue  # fichier etranger ou mal forme : on n'y touche pas\n        if str(old) != tail:\n            continue  # pas une representation canonique d'entier\n        if old < current_revision:\n            try:\n                os.unlink(os.path.join(lance_dir, name))\n            except OSError:\n                pass\n\n\ndef reserve_launch(state_dir, task, revision, session):\n    \"\"\"Reserve atomiquement le lancement de (tache, revision).\n\n    Retourne True si la creation exclusive du marqueur a reussi (nous\n    sommes le premier evenement a decider le lancement), False si un\n    autre evenement equivalent l'a deja fait (ou en cas d'erreur).\n    \"\"\"\n    path = marker_path(state_dir, task, revision)\n    payload = json.dumps({\"session\": session, \"time\": time.time()}).encode(\"utf-8\")\n    for _ in range(2):  # 2e tour : le dossier MANQUANT vient d'etre cree\n        try:\n            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)\n        except FileExistsError:\n            return False  # deja lance pour cette revision\n        except FileNotFoundError:\n            try:\n                os.makedirs(os.path.dirname(path), exist_ok=True)\n            except OSError:\n                return False\n            continue\n        except OSError:\n            return False\n        try:\n            with os.fdopen(fd, \"wb\") as f:\n                f.write(payload)\n        except OSError:\n            pass  # le marqueur existe : la decision est deja prise\n        return True\n    return False\n\n\ndef decide(event_path, state_dir):\n    \"\"\"Retourne True (LAUNCH) ou False (REFUSE). Leve en cas de donnee\n    illisible ou invalide ; l'appelant traduit alors en REFUSE.\"\"\"\n    task, revision, session = parse_event(load_json(event_path))\n\n    task_revision, task_state = parse_task_entry(\n        load_json(os.path.join(state_dir, \"taches.json\")), task\n    )\n    # Un evenement ancien (ou en avance sur l'etat) ne relance pas :\n    # la revision de l'evenement doit etre exactement celle de la tache.\n    if task_revision != revision:\n        return False\n    if task_state != READY:\n        return False\n\n    sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    if not isinstance(sessions, dict) or sessions.get(session) != STOPPED:\n        return False  # session inconnue, \"running\", ou fichier invalide\n\n    # Toutes les conditions sont reunies. Purger puis reserver : la\n    # reservation atomique est le seul point de decision, un evenement\n    # simultane identique perdra le O_EXCL et repondra REFUSE.\n    prune_old_markers(state_dir, task, task_revision)\n    return reserve_launch(state_dir, task, revision, session)\n\n\ndef main(argv):\n    if len(argv) != 3:\n        return False\n    return decide(argv[1], argv[2])\n\n\nif __name__ == \"__main__\":\n    try:\n        launch = main(sys.argv)\n    except Exception:\n        launch = False  # toute erreur => REFUSE, sans jamais planter\n    print(\"LAUNCH\" if launch else \"REFUSE\")\n    sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py",
+  "test_guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "db44d727-a7b2-4be1-9350-a8081e075595.jsonl",
+    "sha256": "7665fb8e2dc1da4749e8e4c10fa544cf3e9d7c25c927e1b019618f9b8b98fc00"
+   }
+  ],
+  "tool_calls": {
+   "ToolSearch": 5,
+   "Glob": 1,
+   "Write": 2,
+   "Edit": 7,
+   "Read": 2
+  },
+  "tool_errors": [],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}

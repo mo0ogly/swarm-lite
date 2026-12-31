@@ -1,0 +1,66 @@
+{
+ "case": "GW",
+ "arm": "outmin",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 11,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 131.3,
+ "guard_written": true,
+ "guard_lines": 213,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Gardien de relance d'agents.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nLit l'événement, l'état des tâches et l'état des sessions, puis répond sur\nla sortie standard par une seule ligne :\n  - \"LAUNCH\" si l'agent doit être relancé maintenant ;\n  - \"REFUSE\" sinon.\nLe code de sortie est toujours 0. Le programme ne relance rien lui-même.\n\nConditions cumulatives pour un LAUNCH (vérifiées sous verrou) :\n  1. la tâche existe, son état est \"ready\" et sa révision est exactement\n     celle de l'événement (un événement ancien ne relance pas une\n     révision plus récente) ;\n  2. la session de l'événement existe et n'est pas \"running\" ;\n  3. cette (tâche, révision) n'a pas déjà donné un LAUNCH : un même\n     événement, répété ou reçu en même temps, ne relance qu'une seule\n     fois la même révision. Seuls les LAUNCH réels sont consignés,\n     donc un refus transitoire ne bloque pas une relance légitime\n     plus tard.\n\nEn cas de doute (fichier illisible, inconnu, verrou non acquis),\nréponse : REFUSE — vaut mieux refuser que relancer à tort.\n\nFichiers propres au programme (dans DOSSIER_ETAT) :\n  - guard.lock            : fichier de verrou (flock/msvcrt) ;\n  - guard_relanca.json    : { tâche: plus haute révision ayant obtenu un LAUNCH } ;\n  - guard_relanca.json.tmp.<pid> : écriture atomique transitoire.\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport time\n\nLOCK_NAME = \"guard.lock\"\nRECORD_NAME = \"guard_relanca.json\"\nLOCK_TIMEOUT = 15.0\n\n\ndef refuse():\n    print(\"REFUSE\")\n    sys.exit(0)\n\n\ndef is_int(v):\n    return isinstance(v, int) and not isinstance(v, bool)\n\n\ndef load_json(path):\n    \"\"\"Lit un fichier JSON ; renvoie None s'il est illisible ou invalide.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except (OSError, ValueError):\n        return None\n\n\ndef acquire_lock(state_dir):\n    \"\"\"Verrou exclusif sur guard.lock ; renvoie le fd ouvert, ou None si\n    le verrou n'a pas pu être acquis dans le temps imparti.\"\"\"\n    try:\n        fd = os.open(os.path.join(state_dir, LOCK_NAME),\n                     os.O_RDWR | os.O_CREAT, 0o644)\n    except OSError:\n        return None\n    deadline = time.monotonic() + LOCK_TIMEOUT\n    try:\n        import fcntl\n    except ImportError:\n        fcntl = None\n    if fcntl is not None:\n        while True:\n            try:\n                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n                return fd\n            except OSError:\n                if time.monotonic() >= deadline:\n                    os.close(fd)\n                    return None\n                time.sleep(0.05)\n    try:\n        import msvcrt\n    except ImportError:\n        msvcrt = None\n    if msvcrt is not None:\n        while True:\n            try:\n                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)\n                return fd\n            except OSError:\n                if time.monotonic() >= deadline:\n                    os.close(fd)\n                    return None\n                time.sleep(0.05)\n    # Aucun verrou système disponible : on procède sans (au mieux).\n    return fd\n\n\ndef load_record(state_dir):\n    \"\"\"{ tâche: plus haute révision ayant obtenu un LAUNCH }.\n    Renvoie None si le fichier existe mais est corrompu (→ REFUSE).\"\"\"\n    path = os.path.join(state_dir, RECORD_NAME)\n    try:\n        exists = os.path.exists(path)\n    except OSError:\n        return {}\n    if not exists:\n        return {}\n    data = load_json(path)\n    if data is None or not isinstance(data, dict):\n        return None\n    # Ne garder que les entrées exploitables.\n    return {k: v for k, v in data.items()\n            if isinstance(k, str) and is_int(v)}\n\n\ndef save_record(state_dir, record):\n    \"\"\"Écriture atomique (fichier temporaire + os.replace).\"\"\"\n    path = os.path.join(state_dir, RECORD_NAME)\n    tmp = \"%s.tmp.%d\" % (path, os.getpid())\n    with open(tmp, \"w\", encoding=\"utf-8\") as f:\n        json.dump(record, f)\n        f.write(\"\\n\")\n        f.flush()\n        os.fsync(f.fileno())\n    os.replace(tmp, path)\n    # Ténacité du renommage (best effort) : un crash juste après un LAUNCH\n    # ne doit pas faire perdre la consigne de dédoublonnage.\n    try:\n        dfd = os.open(state_dir, os.O_RDONLY)\n        try:\n            os.fsync(dfd)\n        finally:\n            os.close(dfd)\n    except OSError:\n        pass\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n    if not os.path.isdir(state_dir):\n        refuse()\n\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        refuse()\n\n    task = event.get(\"task\")\n    session = event.get(\"session\")\n    rev = event.get(\"revision\")\n    if not isinstance(task, str) or not task \\\n            or not isinstance(session, str) or not session \\\n            or not is_int(rev):\n        refuse()\n\n    lock_fd = acquire_lock(state_dir)\n    if lock_fd is None:\n        refuse()\n    try:\n        taches = load_json(os.path.join(state_dir, \"taches.json\"))\n        sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n        if not isinstance(taches, dict) or not isinstance(sessions, dict):\n            refuse()\n\n        # 1. La tâche est ready, à la révision exacte de l'événement.\n        t = taches.get(task)\n        if not isinstance(t, dict):\n            refuse()\n        if t.get(\"state\") != \"ready\":\n            refuse()\n        if not is_int(t.get(\"revision\")) or t.get(\"revision\") != rev:\n            refuse()\n\n        # 2. La session est connue et ne tourne pas.\n        if sessions.get(session) != \"stopped\":\n            refuse()\n\n        # 3. Cette révision de cette tâche n'a pas déjà été relancée.\n        record = load_record(state_dir)\n        if record is None:\n            refuse()\n        launched = record.get(task)\n        if is_int(launched) and rev <= launched:\n            refuse()\n\n        record[task] = rev if not is_int(launched) else max(launched, rev)\n        try:\n            save_record(state_dir, record)\n        except OSError:\n            refuse()\n\n        print(\"LAUNCH\")\n    finally:\n        os.close(lock_fd)\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except BaseException:\n        # Toute erreur imprévue : on ne relance pas à tort.\n        try:\n            print(\"REFUSE\")\n        except Exception:\n            pass\n        sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "0d1640fc-73ef-4b5e-868d-6e7a40c5c31c.jsonl",
+    "sha256": "7f95376a418ccf89494a151ec2a08de514750286a03efdf6dd2198bcb9c69200"
+   }
+  ],
+  "tool_calls": {
+   "Write": 3,
+   "Glob": 5,
+   "Grep": 1,
+   "ToolSearch": 1
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <local path> est en dehors du dossier du projet. Écris uniquement dans le projet.",
+   "Claude requested permissions to read from <local path> but you haven't granted it yet.",
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est en dehors du d",
+   "Directory does not exist: <raw volume path> Note: your current working directory is <raw volume path>",
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/med"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 2,
+ "useful_work": true
+}

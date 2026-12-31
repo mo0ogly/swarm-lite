@@ -15,7 +15,7 @@ Rules (scientific review, 18 Dec 2026):
 - --recheck compares the hashes at the end with those at the start; any difference sets
   "code_drift": true and marks the run dirty.
 """
-import hashlib, json, os, platform, subprocess, sys, time
+import hashlib, json, os, platform, re, subprocess, sys, time
 from pathlib import Path
 
 
@@ -32,17 +32,25 @@ def git(repo, *args):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+VERSION_LINE = re.compile(r"(?:\S+ )?v?\d+\.\d+\.\d+(?![.\d])")
+
+
 def version(cmd, *args):
+    """The line that states a version ("2.1.354 (Claude Code)", "Python 3.14.4"), else the first line; None when the command fails.
+
+    A wrapper may print its own messages first (replay of ANO-07, 30 Dec 2026: a start-up message was recorded as the client's version)."""
     try:
         r = subprocess.run([cmd, *(args or ("--version",))], capture_output=True, text=True, timeout=60)
-        return (r.stdout or r.stderr).strip().splitlines()[0] if r.returncode == 0 else None
+        lines = (r.stdout or r.stderr).strip().splitlines()
+        return next((x for x in lines if VERSION_LINE.match(x)), lines[0]) if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError, IndexError):
         return None
 
 
 def code_hashes(repo, lab, bench):
     camp = Path(repo) / "campaigns"
-    tools = {str(q.relative_to(camp)): sha(q) for q in sorted(camp.rglob("*.py")) if "__pycache__" not in q.parts}
+    tools = {str(q.relative_to(camp)): sha(q) for q in sorted(camp.rglob("*.py"))
+             if not {"__pycache__", ".test-scratch"} & set(q.relative_to(camp).parts)}  # another test's scratch files are not our code
     lab_files = {str(q.relative_to(lab)): sha(q) for q in sorted(Path(lab).rglob("*"))
                  if q.is_file() and "__pycache__" not in q.parts} if Path(lab).is_dir() else {}
     run = {q.name: sha(q) for q in sorted((camp / "run").glob("*.sh"))}
@@ -66,8 +74,8 @@ def recheck(out, repo, bench):
     Path(out).write_text(json.dumps(man, ensure_ascii=False, indent=1))
 
 
-ARM_ENV = ("P001_KILL", "P001_SESSION_WAIT", "P001_WITNESS_WINDOW", "P001_PREVIOUS_COMMIT", "P001B_VARIANTS", "D7_VARIANTS",
-           "CASE_FULL_TOOLS", "H01_RECEIPT", "H01_SCENARIO")  # options that change what an episode does
+ARM_ENV = ("CAMPAIGN_ISOLATED", "P001_KILL", "P001_SESSION_WAIT", "P001_WITNESS_WINDOW", "P001_PREVIOUS_COMMIT", "P004_PREVIOUS_COMMIT", "P004_NAMED_COMMIT", "P001B_VARIANTS", "D7_VARIANTS",
+           "CASE_FULL_TOOLS", "H01_RECEIPT", "H01_SCENARIO", "MAST_CASES", "MAST_MAX_TURNS", "MAST_MAX_SECONDS", "GAP_VARIANTS", "CASE_CLOSED", "CASE_MAX_SECONDS")  # options that change what an episode does
 
 
 def p109_env():
@@ -92,6 +100,7 @@ def main(argv):
         "effort_requested": os.environ.get("H01_EFFORT") or None,
         "order_seed": int(os.environ["CAMPAIGN_SEED"]) if os.environ.get("CAMPAIGN_SEED") else None,
         "series_id": os.environ.get("SERIES_ID") or None, "client": client, "lab_dir": str(lab),
+        "server_wait_seconds": int(os.environ.get("CAMPAIGN_SERVER_WAIT") or 0) or None,
         "full_tools": os.environ.get("CASE_FULL_TOOLS") == "1",
         "p109_arm_role": (os.environ.get("P109_ARM_ROLE") or "system") if kind == "p1_09" else None,
         "bench_env": {k: os.environ[k] for k in ARM_ENV if k in os.environ},

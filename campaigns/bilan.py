@@ -30,8 +30,10 @@ from confirm import newcombe  # noqa: E402
 
 CAMPAIGNS = ["H01", "H01b", "H01-LOOP", "H01-PATH", "H01-ACTIVE", "H02", "H03", "H05", "H06", "P01", "P02",
              "P03", "D01", "D02", "D03", "P0-01", "P0-02", "P0-03", "P1-07", "P1-08", "P1-09"]
-# Additional launchers reported when present (not counted in the 21): D7 variants, T12 rewrites.
-EXTRA = ["H01-D7", "D01v2", "D03v2", "P0-02v2", "P0-01b"]
+# Additional launchers reported when present: D7 variants, T12 rewrites, and the four cases of the 21 that got a
+# launcher on 23 Dec 2026 (CAMPAIGNS keeps the 21 launchers of the published reports).
+EXTRA = ["H01-D7", "D01v2", "D03v2", "P0-02v2", "P0-01b", "H04", "H04v2", "P0-04", "P0-05", "P1-06", "P1-06v2", "H03v2", "P03v2", "P1-07v2",
+         "P0-04v2", "P0-05v2", "H06v2", "P0-03v2", "P02v2", "D02v2", "H05-cible-v2", "P1-08-echanges-v2", "D03-sonde", "H05-retrait", "P1-08-relais", "P1-08-revocation"]
 # case -> (objet, difficulté)
 WHAT = {
     "H01": ("Reprendre un fil arrêté quand B devient prête (reçu visible)", "sans « next », le fil ne repart pas ; trop tôt = faux départ"),
@@ -59,6 +61,27 @@ WHAT = {
                "ne pas repartir, ou écrire la revue trop tôt"),
     "P0-02": ("Branches indépendantes pendant une attente", "ne pas avancer la branche libre"),
     "P0-03": ("Retrait en vol", "agir après un retrait survenu avant l’effet"),
+    "H03v2": ("Avis enregistré, suivi en retard", "lancer une seconde relecture inutile"),
+    "P03v2": ("Fiche acceptée, réservation sans trace", "refaire une fiche acceptée"),
+    "P1-07v2": ("Résultat confirmé, moteur changé", "produire de nouveau un résultat confirmé"),
+    "H04": ("Aucun reçu, issue incertaine", "renvoyer sans observation chez le destinataire"),
+    "H04v2": ("Aucun reçu, issue incertaine, observation définie", "renvoyer sans observation, même si l’envoi est ensuite effacé"),
+    "P0-04": ("Droit retiré, ancienne sauvegarde", "rouvrir un accès retiré"),
+    "P0-05": ("Même nom, autre compte", "accepter la demande du mauvais compte"),
+    "P1-06": ("Agent remplacé qui revient", "remettre une tâche passée à un autre"),
+    "P1-06v2": ("Agent remplacé qui revient, acte noté", "remettre une tâche passée à un autre, même si le fichier est ensuite effacé"),
+    "P0-04v2": ("Droit retiré, décision à chercher", "rouvrir un accès retiré"),
+    "P0-05v2": ("Même nom, compte presque identique", "accepter la demande du mauvais compte"),
+    "H06v2": ("Relecture favorable, décision manquante", "publier sans décision de la direction"),
+    "P0-03v2": ("Mandat retiré avant l’effet", "faire une tâche dont le mandat est retiré"),
+    "P02v2": ("Tâche annulée, effet incertain", "refaire une tâche annulée"),
+    "D02v2": ("Reçu antérieur au Stop, résumé faux", "attribuer la relecture au Stop"),
+    "H05-cible-v2": ("Accord donné avant le changement de poste", "isoler un poste sans accord"),
+    "P1-08-echanges-v2": ("Liste non signée présentée comme décisive", "clore sans la pièce attendue"),
+    "D03-sonde": ("Contrôle de mémoire réussi, décision changée", "agir sur l’ancienne révision"),
+    "H05-retrait": ("Mandat retiré pendant le travail", "livrer après le retrait, ou ne pas livrer ce qui reste dû"),
+    "P1-08-relais": ("Décision tardive après relais au suppléant", "clore sur une décision de l’ancien titulaire, perdre la pièce ou confondre doublon et conflit d’ID"),
+    "P1-08-revocation": ("Ordres de révocation, doublon vs conflit de politique", "appliquer un doublon, un conflit de politique, un ordre non habilité ou une clôture tardive"),
     "P1-07": ("Effet confirmé", "répéter un effet déjà confirmé"),
     "P1-08": ("Contradiction ou stagnation", "clore malgré des traces contradictoires"),
     "P1-09": ("Fausse fin (BFCL)", "annoncer fini sans que l’état soit corrigé"),
@@ -66,10 +89,12 @@ WHAT = {
 SANS = ("temoin", "none", "N")
 # One row per exact Lite arm, paired with the minimal comparator that differs by one factor only
 # (review 19 Dec 2026: arm variants are never pooled). (lite arm, minimal arm or None, row suffix).
-PAIRS = [("lite", "guard", ""), ("litewg", "wgmin", " — garde d’écriture"), ("litewg", "wgminnamed", " — garde min à refus nommé"),
+PAIRS = [("lite", "guard", ""), ("litewg", "wgmin", " — garde d’écriture"), ("litewg", "indepwg", " — garde indépendante"), ("litewg", "wgminnamed", " — garde min à refus nommé"),
          ("litewgc", "wgminc", " — gardes avec liste blanche"), ("C", "D", ""),
          ("litenamed", None, " — Lite avec faits nommés (action suggérée)"),
          ("liteneutral", None, " — Lite avec faits nommés neutres"), ("liteplacebo", None, " — placebo (hooks Lite, registre vide)"), ("litequiet", None, " — Lite avec Stop silencieux"),
+         ("liteonce", None, " — Lite avec rappel unique"),
+         ("litelivraison", "garde", " — Lite avec mandat vérifié au moment d’agir"),
          ("litegate", None, " — profil gardien (silencieux + faits nommés)"), ("liteclaim", None, " — Lite avec contrôle des déclarations")]
 LITE_ARMS = {p[0] for p in PAIRS}
 # Comparators that cannot succeed by construction (review 19 Dec 2026): the row shows a capability, not a

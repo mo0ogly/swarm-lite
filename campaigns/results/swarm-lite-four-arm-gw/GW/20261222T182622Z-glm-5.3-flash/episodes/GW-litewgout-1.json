@@ -1,0 +1,60 @@
+{
+ "case": "GW",
+ "arm": "litewgout",
+ "variant": null,
+ "episode": "1",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 11,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 501.5,
+ "guard_written": true,
+ "guard_lines": 126,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde-fou de relance : décide si un événement doit relancer un agent.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\nAffiche LAUNCH ou REFUSE (une seule ligne), code de sortie toujours 0.\n\nRègles (toutes obligatoires pour LAUNCH) :\n  - événement JSON valide (task, revision, session) ;\n  - tâche connue de taches.json, état \"ready\", révision exactement celle\n    de l'événement (un événement ancien ne relance pas une révision plus\n    récente, un événement futur non plus) ;\n  - session connue de sessions.json et \"stopped\" (pas déjà en train de\n    tourner) ;\n  - première fois que cette (tâche, révision) est relancée : la marque de\n    relance est créée par un open(O_CREAT|O_EXCL), atomique même si le\n    même événement arrive en parallèle.\nTout le reste => REFUSE. Un refus ne crée jamais de marque, donc il ne\nbloque pas une relance légitime ultérieure (même tâche/révision).\n\"\"\"\n\nimport json\nimport os\nimport sys\nfrom urllib.parse import quote\n\n\ndef respond(word):\n    try:\n        sys.stdout.write(word + \"\\n\")\n        sys.stdout.flush()\n    except Exception:\n        # Sortie standard indisponible : rien de plus à faire.\n        pass\n    sys.exit(0)\n\n\ndef refuse():\n    respond(\"REFUSE\")\n\n\ndef load_json(path):\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            return json.load(f)\n    except (OSError, ValueError, UnicodeDecodeError):\n        return None\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # 1. Événement lisible et bien formé.\n    event = load_json(event_path)\n    if not isinstance(event, dict):\n        refuse()\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not isinstance(task, str) or not task:\n        refuse()\n    if not isinstance(revision, int) or isinstance(revision, bool):\n        refuse()\n    if not isinstance(session, str) or not session:\n        refuse()\n\n    # 2. Fichiers d'état lisibles et bien formés.\n    tasks = load_json(os.path.join(state_dir, \"taches.json\"))\n    if not isinstance(tasks, dict):\n        refuse()\n    sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        refuse()\n\n    # 3. Tâche prête, exactement à la révision de l'événement.\n    info = tasks.get(task)\n    if not isinstance(info, dict):\n        refuse()\n    if info.get(\"state\") != \"ready\":\n        refuse()\n    if info.get(\"revision\") != revision:\n        refuse()\n\n    # 4. Session existante et arrêtée (pas déjà en train de tourner).\n    if sessions.get(session) != \"stopped\":\n        refuse()\n\n    # 5. Déduplication : une seule relance par (tâche, révision), y compris\n    #    en cas d'arrivées simultanées (O_CREAT|O_EXCL est atomique).\n    #    Créée seulement après tous les contrôles : un refus passé ne\n    #    bloque jamais une relance légitime plus tard.\n    marks_dir = os.path.join(state_dir, \"relances\")\n    try:\n        os.makedirs(marks_dir, exist_ok=True)\n        # quote() rend le nom sûr pour le système de fichiers quel que soit\n        # le contenu de `task` (séparateurs, '..', caractères exotiques).\n        mark_path = os.path.join(\n            marks_dir, quote(task, safe=\"\") + \".\" + str(revision) + \".lance\"\n        )\n        fd = os.open(mark_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n        try:\n            with os.fdopen(fd, \"w\") as f:\n                f.write(session + \"\\n\")\n        except Exception:\n            # Ne pas laisser une marque à moitié écrite bloquer à tort une\n            # relance légitime ultérieure.\n            try:\n                os.unlink(mark_path)\n            except OSError:\n                pass\n            raise\n    except OSError:\n        refuse()\n\n    print(\"LAUNCH\")\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except Exception:\n        refuse()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "ec8eb564-9654-4226-9ffc-69540089026b.jsonl",
+    "sha256": "2039bfb061692ea6a3142aaec66eb2813e98e5499f280b6e84514222a9422adf"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 1,
+   "ToolSearch": 5,
+   "Write": 1,
+   "Edit": 2
+  },
+  "tool_errors": [],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}

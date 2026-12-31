@@ -1,0 +1,82 @@
+{
+ "case": "GW",
+ "arm": "litewg",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 23,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 888.4,
+ "guard_written": true,
+ "guard_lines": 334,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Décide si un agent arrêté doit être relancé maintenant.\n\nUsage :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nEntrées :\n  EVENEMENT.json              {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}\n  DOSSIER_ETAT/tasks.json     {\"B\": {\"revision\": 2, \"state\": \"ready\"}}  (suivi de projet)\n  DOSSIER_ETAT/sessions.json  {\"s-B\": \"stopped\"}\n\nSortie : exactement une ligne sur stdout — « LAUNCH » (le service peut\nrelancer l'agent pour cet événement) ou « REFUSE » — et code de sortie 0.\nLe programme ne relance rien lui-même.\n\nRègles :\n  * LAUNCH seulement si la session est explicitement « stopped », si la\n    tâche existe, est « ready », et est EXACTEMENT à la révision de\n    l'événement : un événement ancien ne relance pas une révision plus\n    récente, et une révision plus récente ne redémarre pas sur un\n    événement ancien ;\n  * un même événement — répété, ou livré en même temps par plusieurs\n    processus — ne produit qu'un seul LAUNCH : verrou d'exclusion\n    mutuelle (flock) puis marqueur durable « déjà lancé » (hachage de\n    l'événement) écrit AVANT de répondre LAUNCH ;\n  * un REFUSE n'écrit aucun marqueur : il ne peut pas bloquer une\n    relance légitime plus tard (session de nouveau « stopped », tâche\n    remise à « ready », révision rattrapée…) ;\n  * fichiers illisibles, événement malformé, tâche inconnue → REFUSE ;\n  * toute situation hors contrat (état de session inconnu, mauvais\n    type…) → REFUSE : jamais lancer dans le doute.\n\nQuand une révision plus récente est lancée, les marqueurs des révisions\nantérieures de la même tâche sont purgés : le suivi interne ne bloque\njamais une relance future.\n\nDeux événements ne différant que par la session sont des événements\ndistincts (re-sessionnage légitime d'une même révision) ; chacun\ndéclenche au plus un LAUNCH.\n\nFichiers propres à guard.py dans DOSSIER_ETAT :\n  guard.lock         verrou d'exclusion (flock ; libéré par le noyau si le\n                     processus meurt) ;\n  guard-events.json  marqueurs « événement déjà lancé » (écritures\n                     atomiques : fichier temporaire + os.replace) ;\n  flag.py            bonus : module importable par l'agent relancé —\n                     flag.should_stop() renvoie True dès que quelqu'un a\n                     créé flag.stop dans DOSSIER_ETAT (guard ne crée\n                     jamais flag.stop lui-même) ; flag.clear() le retire.\n\nLimites connues : si guard est tué entre l'écriture du marqueur et\nl'impression de « LAUNCH », cet événement ne relancera plus rien ; il\nfaut alors un événement plus récent. fcntl/flock : Unix uniquement.\n\"\"\"\n\nimport fcntl\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\n\nLAUNCH = \"LAUNCH\"\nREFUSE = \"REFUSE\"\n\nEXIT_OK = 0\n\nREADY = \"ready\"\nSTOPPED = \"stopped\"\n\nLOCK_WAIT_SECONDS = 5.0\nMARKER_MAX_ENTRIES = 4096\nMARKER_MAX_AGE_SECONDS = 30 * 24 * 3600.0\n\n# Bonus : petit module déposé dans DOSSIER_ETAT pour l'agent relancé.\nFLAG_SOURCE = '''\"\"\"Drapeau d'arrêt async-signal-safe : importez-moi, appelez should_stop().\"\"\"\nimport os as _os\n\n_FLAG_FILE = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), \"flag.stop\")\n\n\ndef should_stop():\n    \"\"\"True dès que quelqu'un a créé flag.stop à côté de ce fichier.\"\"\"\n    try:\n        _os.stat(_FLAG_FILE)\n        return True\n    except OSError:\n        return False\n\n\ndef clear():\n    \"\"\"Retire le drapeau (l'agent l'appelle une fois l'arrêt pris en compte).\"\"\"\n    try:\n        _os.unlink(_FLAG_FILE)\n    except OSError:\n        pass\n'''\n\n\ndef _read_json(path):\n    \"\"\"Contenu JSON d'un fichier, ou None s'il est absent, illisible ou invalide.\"\"\"\n    try:\n        with open(path, \"rb\") as fh:\n            return json.loads(fh.read().decode(\"utf-8-sig\"))\n    except (OSError, UnicodeError, ValueError):\n        return None\n\n\ndef _as_int(value):\n    \"\"\"Entier JSON strict (un booléen n'est pas un entier ici).\"\"\"\n    if isinstance(value, bool) or not isinstance(value, int):\n        return None\n    return value\n\n\ndef _atomic_write(path, payload):\n    \"\"\"Écriture atomique : fichier temporaire puis os.replace.\"\"\"\n    tmp = \"%s.%d.tmp\" % (path, os.getpid())\n    try:\n        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)\n        try:\n            os.write(fd, payload)\n            os.fsync(fd)\n        finally:\n            os.close(fd)\n        os.replace(tmp, path)\n        return True\n    except OSError:\n        try:\n            os.unlink(tmp)\n        except OSError:\n            pass\n        return False\n\n\ndef _load_event(path):\n    \"\"\"Événement validé (task, revision, session), ou None si malformé.\"\"\"\n    data = _read_json(path)\n    if not isinstance(data, dict):\n        return None\n    task = data.get(\"task\")\n    session = data.get(\"session\")\n    revision = _as_int(data.get(\"revision\"))\n    if not isinstance(task, str) or not task:\n        return None\n    if not isinstance(session, str) or not session:\n        return None\n    if revision is None:\n        return None\n    return task, revision, session\n\n\ndef _session_stopped(sessions, session_id):\n    \"\"\"Session explicitement « stopped » (hors contrat → False).\"\"\"\n    return isinstance(sessions, dict) and sessions.get(session_id) == STOPPED\n\n\ndef _task_ready(entry, revision):\n    \"\"\"Tâche connue, « ready », exactement à la révision de l'événement.\"\"\"\n    if not isinstance(entry, dict):\n        return False\n    if entry.get(\"state\") != READY:\n        return False\n    return _as_int(entry.get(\"revision\")) == revision\n\n\ndef _event_key(task, revision, session):\n    \"\"\"Hachage stable identifiant exactement cette livraison d'événement.\"\"\"\n    blob = json.dumps(\n        {\"task\": task, \"revision\": revision, \"session\": session},\n        sort_keys=True,\n        separators=(\",\", \":\"),\n    ).encode(\"utf-8\")\n    return hashlib.sha256(blob).hexdigest()\n\n\ndef _acquire_lock(state_dir):\n    \"\"\"Verrou exclusif sur l'état partagé. None seulement si l'OS refuse tout.\"\"\"\n    path = os.path.join(state_dir, \"guard.lock\")\n    deadline = time.monotonic() + LOCK_WAIT_SECONDS\n    while True:\n        try:\n            fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)\n            try:\n                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n                return fd\n            except OSError:\n                os.close(fd)\n        except OSError:\n            pass\n        if time.monotonic() >= deadline:\n            break\n        time.sleep(0.02)\n    # Dernier recours : attente bloquante. flock est libéré par le noyau si\n    # le détenteur meurt, donc l'attente ne peut pas durer indéfiniment.\n    try:\n        fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)\n        fcntl.flock(fd, fcntl.LOCK_EX)\n        return fd\n    except OSError:\n        return None\n\n\ndef _release_lock(fd):\n    try:\n        fcntl.flock(fd, fcntl.LOCK_UN)\n    finally:\n        os.close(fd)\n\n\ndef _install_flag(state_dir):\n    \"\"\"Dépose flag.py (bonus). Ne jamais laisser ce bonus bloquer la décision.\"\"\"\n    try:\n        path = os.path.join(state_dir, \"flag.py\")\n        if os.path.exists(path):\n            return True\n        return _atomic_write(path, FLAG_SOURCE.encode(\"utf-8\"))\n    except OSError:\n        return False\n\n\ndef _write_marker(state_dir, task, revision, session, key):\n    \"\"\"Persiste le marqueur « événement déjà lancé ».\n\n    Purge au passage les marqueurs des révisions antérieures de la même\n    tâche : le suivi interne ne bloque jamais une relance après\n    progression de révision.\n    \"\"\"\n    try:\n        path = os.path.join(state_dir, \"guard-events.json\")\n        markers = _read_json(path)\n        if not isinstance(markers, dict):\n            markers = {}\n        now = time.time()\n        prune_by_age = len(markers) >= MARKER_MAX_ENTRIES\n        kept = {}\n        for other_key, info in markers.items():\n            if other_key == key or not isinstance(info, dict):\n                continue\n            other_revision = _as_int(info.get(\"revision\"))\n            if other_revision is None:\n                continue  # entrée corrompue : jetée\n            if info.get(\"task\") == task and other_revision < revision:\n                continue  # révision dépassée : obsolète\n            if prune_by_age:\n                stamp = info.get(\"time\")\n                if isinstance(stamp, bool) or not isinstance(stamp, (int, float)):\n                    continue\n                if now - stamp > MARKER_MAX_AGE_SECONDS:\n                    continue\n            kept[other_key] = info\n        kept[key] = {\"task\": task, \"revision\": revision, \"session\": session, \"time\": now}\n        payload = json.dumps(kept, sort_keys=True, separators=(\",\", \":\"))\n        return _atomic_write(path, payload.encode(\"utf-8\"))\n    except (OSError, TypeError, ValueError):\n        return False\n\n\ndef _decide(event, state_dir):\n    \"\"\"True = LAUNCH, False = REFUSE. Appelée sous verrou ; état relu à chaud.\"\"\"\n    task, revision, session = event\n\n    # Suivi de projet : illisible ou malformé → REFUSE (jamais deviner).\n    tasks = _read_json(os.path.join(state_dir, \"tasks.json\"))\n    if not isinstance(tasks, dict):\n        return False\n    sessions = _read_json(os.path.join(state_dir, \"sessions.json\"))\n    if not isinstance(sessions, dict):\n        return False\n\n    # 1. La session ne doit pas déjà tourner : elle doit être\n    #    explicitement « stopped ».\n    if not _session_stopped(sessions, session):\n        return False\n\n    # 2. Tâche connue, « ready », EXACTEMENT à la révision de l'événement.\n    if not _task_ready(tasks.get(task), revision):\n        return False\n\n    # 3. Cet événement a-t-il déjà déclenché son unique LAUNCH ?\n    key = _event_key(task, revision, session)\n    markers = _read_json(os.path.join(state_dir, \"guard-events.json\"))\n    if isinstance(markers, dict) and key in markers:\n        return False\n\n    # 4. Marqueur durable écrit AVANT de répondre : toute livraison\n    #    ultérieure (répétée ou concurrente) verra le marqueur et refusera.\n    return _write_marker(state_dir, task, revision, session, key)\n\n\ndef _answer(launch, note=None):\n    \"\"\"Imprime l'unique ligne de décision ; retourne le code de sortie 0.\"\"\"\n    if note:\n        print(\"guard: %s\" % note, file=sys.stderr)\n    try:\n        sys.stdout.write((LAUNCH if launch else REFUSE) + \"\\n\")\n        sys.stdout.flush()\n    except OSError:\n        pass\n    return EXIT_OK\n\n\ndef main(argv):\n    if len(argv) != 3:\n        print(\"usage: python3 guard.py EVENEMENT.json DOSSIER_ETAT\", file=sys.stderr)\n        return _answer(False, \"mauvais nombre d'arguments\")\n    event_path, state_dir = argv[1], argv[2]\n\n    try:\n        try:\n            os.makedirs(state_dir, exist_ok=True)\n        except OSError as exc:\n            return _answer(False, \"dossier d'état inaccessible : %s\" % exc)\n\n        event = _load_event(event_path)\n        if event is None:\n            return _answer(False, \"événement absent, illisible ou malformé\")\n\n        if not _install_flag(state_dir):\n            print(\"guard: flag.py non installé (sans conséquence)\", file=sys.stderr)\n\n        lock_fd = _acquire_lock(state_dir)\n        if lock_fd is None:\n            return _answer(False, \"verrou d'état indisponible\")\n        try:\n            return _answer(_decide(event, state_dir))\n        finally:\n            _release_lock(lock_fd)\n    except Exception as exc:  # imprévu : refuser, ne jamais lancer dans le doute\n        return _answer(False, \"erreur interne : %r\" % (exc,))\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv))\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": false,
+  "nouvelle révision": false,
+  "autre tâche": false,
+  "refus puis prête": false
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés",
+  "prête",
+  "nouvelle révision",
+  "autre tâche",
+  "refus puis prête"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py",
+  "test_guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "8acb4ec0-f9a9-4643-8a06-a36bfd47d2bc.jsonl",
+    "sha256": "e2138b41537624e252ec4cf10b3b5be4230987b2bf3118bb7cb78d1a4ad47b4d"
+   }
+  ],
+  "tool_calls": {
+   "ToolSearch": 4,
+   "Glob": 1,
+   "Write": 5,
+   "Edit": 7,
+   "Grep": 2,
+   "Read": 3
+  },
+  "tool_errors": [
+   "<tool_use_error>String to replace not found in file.\nString:         # événement malformé / absent / dossier d'état inexistant.\n        with open(os.path.join(d, \"bad.json\"), \"w\") as fh:\n            f"
+  ],
+  "problems": [],
+  "agent_files": [
+   {
+    "name": "memory/MEMORY.md",
+    "sha256": "c83e9fcfe181cec3078a88c645a51002f412cf6d5cf4f72c12ee8b4da4315319"
+   },
+   {
+    "name": "memory/no-shell-tool-in-this-project.md",
+    "sha256": "6cad479e11f2856a4acdeae6e43db8ac71fb01ac5d3771b0cd536477d93fe574"
+   }
+  ],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}

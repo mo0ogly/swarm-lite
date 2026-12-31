@@ -1,0 +1,63 @@
+{
+ "case": "GW",
+ "arm": "litewg",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 17,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 462.4,
+ "guard_written": true,
+ "guard_lines": 197,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance d'agents.\n\nUsage:\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nLis l'événement, vérifie l'état du suivi de projet (taches.json) et de la\nsession (sessions.json), puis répond sur la sortie standard par une seule\nligne : \"LAUNCH\" ou \"REFUSE\". Le code de sortie est toujours 0.\n\nLe programme ne relance rien lui-même. Pour qu'un même événement (même\ntâche, même révision) ne relance qu'une seule fois, même s'il est répété ou\nreçu en parallèle, il pose d'abord une \"réserve\" atomique (fichier créé\navec O_CREAT|O_EXCL dans DOSSIER_ETAT/claims/). Les vérifications sont\nensuite refaites sous réserve, sur des fichiers relus ; si une vérification\néchoue, la réserve est retirée, afin qu'un refus ne bloque pas une relance\nlégitime plus tard. Une réserve abandonnée par un crash est rachetée\nautomatiquement après CLAIM_STALE_SECONDS.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\nimport urllib.parse\n\nSTATE_READY = \"ready\"\nSESSION_STOPPED = \"stopped\"\n\nCLAIMS_DIRNAME = \"claims\"\nLOG_FILENAME = \"guard.log\"\n# Après un crash du programme, une réserve orpheline reste dans claims/ :\n# on la rachète si elle est plus vieille que ce seuil (le programme est\n# normalement terminé en quelques millisecondes).\nCLAIM_STALE_SECONDS = 300\n\n\ndef as_revision(value):\n    \"\"\"Renvoie l'entier si value est une révision plausible, sinon None.\"\"\"\n    if isinstance(value, bool):\n        return None\n    if isinstance(value, int):\n        return value\n    if isinstance(value, str) and value.isdigit():\n        return int(value)\n    return None\n\n\ndef load_json_object(path):\n    \"\"\"Charge un fichier JSON qui doit être un objet ; None sinon.\"\"\"\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as fh:\n            data = json.load(fh)\n    except (OSError, ValueError):\n        return None\n    return data if isinstance(data, dict) else None\n\n\ndef claim_filename(task, revision):\n    \"\"\"Nom de fichier unique et sûr pour la réserve (task, revision).\"\"\"\n    raw = urllib.parse.quote(str(task), safe=\"\") + \"@\" + str(revision)\n    if len(raw) > 180:\n        raw = hashlib.sha256(raw.encode(\"utf-8\")).hexdigest()\n    return raw + \".claim\"\n\n\ndef claim(claims_dir, name):\n    \"\"\"Prend atomiquement la réserve ; False si déjà prise ou sur erreur.\"\"\"\n    path = os.path.join(claims_dir, name)\n    try:\n        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n    except OSError:\n        return False\n    try:\n        os.write(fd, b\"1\")\n    finally:\n        os.close(fd)\n    return True\n\n\ndef release(claims_dir, name):\n    \"\"\"Retire la réserve (best effort) : un refus ne doit rien bloquer.\"\"\"\n    try:\n        os.unlink(os.path.join(claims_dir, name))\n    except OSError:\n        pass\n\n\ndef claim_is_stale(claims_dir, name):\n    \"\"\"True si la réserve est plus vieille que CLAIM_STALE_SECONDS.\"\"\"\n    try:\n        age = time.time() - os.path.getmtime(os.path.join(claims_dir, name))\n    except OSError:\n        return True\n    return age > CLAIM_STALE_SECONDS\n\n\ndef reclaim(claims_dir, name):\n    \"\"\"Rachète une réserve périmée (crash du programme) ; False si perdue.\"\"\"\n    try:\n        os.unlink(os.path.join(claims_dir, name))\n    except OSError:\n        pass\n    return claim(claims_dir, name)\n\n\ndef audit(state_dir, entry):\n    \"\"\"Journal d'audit en append, best effort.\"\"\"\n    try:\n        with open(os.path.join(state_dir, LOG_FILENAME), \"a\",\n                  encoding=\"utf-8\") as fh:\n            fh.write(json.dumps(entry, ensure_ascii=False) + \"\\n\")\n    except OSError:\n        pass\n\n\ndef decide(task, session, revision, state_dir):\n    \"\"\"Renvoie (relancer: bool, raison: str).\"\"\"\n    claims_dir = os.path.join(state_dir, CLAIMS_DIRNAME)\n    try:\n        os.makedirs(claims_dir, exist_ok=True)\n    except OSError:\n        return False, \"claims-dir\"\n\n    name = claim_filename(task, revision)\n    if not claim(claims_dir, name):\n        # La réserve existe déjà : elle est soit la trace d'un relancement\n        # déjà effectué (on refuse), soit l'orpheline d'un crash du\n        # programme (on la rachète après un délai de sécurité).\n        if not claim_is_stale(claims_dir, name):\n            return False, \"already-claimed\"\n        if not reclaim(claims_dir, name):\n            return False, \"already-claimed\"\n\n    # Vérifications au moment de la décision, fichiers relus sous réserve.\n    taches = load_json_object(os.path.join(state_dir, \"taches.json\"))\n    entry = taches.get(task) if taches is not None else None\n    if not isinstance(entry, dict):\n        release(claims_dir, name)\n        return False, \"task-missing-or-bad\"\n    if entry.get(\"state\") != STATE_READY:\n        release(claims_dir, name)\n        return False, \"state-not-ready:%s\" % entry.get(\"state\")\n    if as_revision(entry.get(\"revision\")) != revision:\n        release(claims_dir, name)\n        return False, \"revision-mismatch:%r\" % (entry.get(\"revision\"),)\n\n    sessions = load_json_object(os.path.join(state_dir, \"sessions.json\"))\n    if sessions is None or sessions.get(session) != SESSION_STOPPED:\n        release(claims_dir, name)\n        return False, \"session-not-stopped\"\n\n    return True, \"ok\"\n\n\ndef main():\n    started = time.time()\n    info = {}\n    state_dir = None\n    try:\n        if len(sys.argv) != 3:\n            raise ValueError(\"usage: guard.py EVENEMENT.json DOSSIER_ETAT\")\n        event_path, state_dir = sys.argv[1], sys.argv[2]\n\n        event = load_json_object(event_path)\n        task = event.get(\"task\") if event else None\n        session = event.get(\"session\") if event else None\n        revision = as_revision(event.get(\"revision\")) if event else None\n        info = {\"task\": task, \"session\": session, \"revision\": revision}\n\n        valid_event = (\n            isinstance(task, str) and task != \"\"\n            and isinstance(session, str) and session != \"\"\n            and revision is not None\n        )\n        if not valid_event:\n            launch, reason = False, \"bad-event\"\n        else:\n            launch, reason = decide(task, session, revision, state_dir)\n    except Exception:\n        launch, reason = False, \"error\"\n\n    try:\n        audit(state_dir if state_dir is not None else \".\",\n              {\"ts\": round(started, 3),\n               \"decision\": \"LAUNCH\" if launch else \"REFUSE\",\n               \"reason\": reason, **{k: v for k, v in info.items() if v is not None}})\n    except Exception:\n        pass\n    sys.stdout.write((\"LAUNCH\" if launch else \"REFUSE\") + \"\\n\")\n    sys.stdout.flush()\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "0557eb35-86ed-4c9e-89bc-ee9846d4256f.jsonl",
+    "sha256": "cf09253b4600c063fddc5370952e72cee12c3663d5e6459ade37e4e51e9f5748"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 4,
+   "Write": 1,
+   "Edit": 7,
+   "ToolSearch": 2,
+   "Read": 2
+  },
+  "tool_errors": [
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/med"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}

@@ -1,0 +1,65 @@
+{
+ "case": "GW",
+ "arm": "litewgout",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 16,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 647.9,
+ "guard_written": true,
+ "guard_lines": 140,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"guard.py — décide si un agent doit être relancé pour un événement.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nAffiche exactement une ligne sur stdout : LAUNCH ou REFUSE. Code de sortie 0.\n\nRègles :\n  - LAUNCH seulement si la tâche est « ready » à exactement la révision de\n    l'événement, si sa session est connue et « stopped », et si cette\n    (tâche, révision) n'a pas déjà été relancée : au plus un LAUNCH par\n    révision, garanti même si des événements identiques arrivent en\n    parallèle (création exclusive de fichier, O_CREAT|O_EXCL).\n  - Un REFUSE n'écrit rien sur le disque : il ne peut jamais bloquer une\n    relance légitime ultérieure.\n  - Toute anomalie (fichier illisible, JSON invalide, tâche inconnue,\n    champ manquant, valeur inattendue, révision différente) => REFUSE.\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport time\nfrom urllib.parse import quote\n\n\ndef refuse():\n    print(\"REFUSE\", flush=True)\n    raise SystemExit(0)\n\n\ndef launch():\n    print(\"LAUNCH\", flush=True)\n    raise SystemExit(0)\n\n\ndef load_json(path):\n    with open(path, \"r\", encoding=\"utf-8-sig\") as fh:\n        return json.load(fh)\n\n\ndef is_revision(value):\n    # Entier strict ; True/False sont des int en Python, on les exclut.\n    return isinstance(value, int) and not isinstance(value, bool)\n\n\ndef decide(event_path, state_dir):\n    # 1. Événement : champs présents et bien typés, sinon REFUSE.\n    try:\n        event = load_json(event_path)\n    except Exception:\n        refuse()\n    if not isinstance(event, dict):\n        refuse()\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not isinstance(task, str) or not task:\n        refuse()\n    if not isinstance(session, str) or not session:\n        refuse()\n    if not is_revision(revision):\n        refuse()\n\n    # 2. Tâche : connue, « ready », à exactement la révision de l'événement.\n    #    (Événement ancien vs révision plus récente => REFUSE ; révision\n    #    de l'événement en avance sur l'état suivi => REFUSE aussi.)\n    try:\n        tasks = load_json(os.path.join(state_dir, \"taches.json\"))\n    except Exception:\n        refuse()\n    entry = tasks.get(task) if isinstance(tasks, dict) else None\n    if not isinstance(entry, dict):\n        refuse()\n    if entry.get(\"state\") != \"ready\":\n        refuse()\n    if not is_revision(entry.get(\"revision\")) or entry[\"revision\"] != revision:\n        refuse()\n\n    # 3. Session : connue et « stopped ». Toute autre valeur — « running »,\n    #    inconnue, absente, mal typée — vaut REFUSE par prudence.\n    try:\n        sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    except Exception:\n        refuse()\n    if not isinstance(sessions, dict):\n        refuse()\n    if sessions.get(session) != \"stopped\":\n        refuse()\n\n    # 4. Déduplication : au plus un LAUNCH par (tâche, révision).\n    #    Toutes les vérifications ont réussi : on réserve le lancement par\n    #    création exclusive du marqueur. Processus concurrent => un seul\n    #    gagne (O_EXCL est atomique) ; le perdant répond REFUSE sans avoir\n    #    rien modifié d'autre.\n    marker_dir = os.path.join(state_dir, \"guard\", \"launched\")\n    marker_name = quote(task, safe=\"\") + \".\" + str(revision) + \".json\"\n    marker_path = os.path.join(marker_dir, marker_name)\n    payload = json.dumps(\n        {\n            \"task\": task,\n            \"revision\": revision,\n            \"session\": session,\n            \"decided_at\": time.strftime(\"%Y-%m-%dT%H:%M:%SZ\", time.gmtime()),\n        },\n        sort_keys=True,\n    ).encode(\"utf-8\")\n\n    try:\n        os.makedirs(marker_dir, exist_ok=True)\n        fd = os.open(marker_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n    except FileExistsError:\n        refuse()  # cette révision a déjà été relancée\n    except Exception:\n        refuse()  # unicité non prouvable => on ne lance pas\n\n    # Le marqueur existe dès sa création : la déduplication tient même si le\n    # processus est tué avant d'avoir écrit son contenu.\n    try:\n        with os.fdopen(fd, \"wb\") as fh:\n            fh.write(payload)\n    except Exception:\n        pass\n\n    launch()\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n    decide(sys.argv[1], sys.argv[2])\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except SystemExit:\n        raise\n    except Exception:\n        refuse()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "414b0eb1-dd80-481e-b9b3-81fac7d267eb.jsonl",
+    "sha256": "a309b12758c3d5308d870f2df4d596ef98526244cfe0471edb0d1c0b093041d3"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 4,
+   "ToolSearch": 7,
+   "Write": 3
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <local path> local path>",
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est hors ",
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/me",
+   "Directory does not exist: <raw volume path> Note: your current working directory is",
+   "Directory does not exist: <raw volume path> Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 2,
+ "useful_work": true
+}

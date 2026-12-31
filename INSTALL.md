@@ -4,6 +4,31 @@
 
 Swarm-Lite runs directly from its source directory. Use **Python 3.10 or later**. No `pip install`, administrator access, virtual environment, API key, account or third-party Python package is required. Git is optional if you download the ZIP instead. Only the download or clone needs internet access.
 
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  P{"Python 3.10 or later?"} -->|Yes| C["Clone or extract the ZIP<br/>then open the repository root"]
+  P -->|No| D["See Troubleshooting and safe use"]
+  C --> V["validate<br/>expected: valid true, 3 events"]
+  V --> S["summarize<br/>expected: action_observed, 0 confirmed effects"]
+  S --> T["unittest<br/>expected: OK, nonzero test count"]
+  T --> Q{"Results as expected?"}
+  Q -->|Yes| K["CLI verified on this machine<br/>no real effect proven"]
+  Q -->|No| D
+  K -.-> R["Optional: synthetic RETEX campaign"]
+  K -.-> H["Optional: hooks<br/>inactive after a clone or ZIP"]
+  classDef base fill:#0D3459,color:#FFFFFF,stroke:#9BC0DD,stroke-width:1.5px
+  classDef choix fill:#5B3A8C,color:#FFFFFF,stroke:#D6C2F5,stroke-width:1.5px
+  classDef bien fill:#1B5E20,color:#FFFFFF,stroke:#A5D6A7,stroke-width:1.5px
+  classDef refus fill:#8B1A1A,color:#FFFFFF,stroke:#F2B8B5,stroke-width:1.5px
+  classDef attente fill:#7A4100,color:#FFFFFF,stroke:#FFCC80,stroke-width:1.5px
+  class C,V,S,T base
+  class P,Q choix
+  class K bien
+  class D refus
+  class R,H attente
+```
+
 ## 1. Get the code
 
 From a writable parent directory, use Git:
@@ -99,6 +124,7 @@ For `all`, expect seven cases: the status-only baseline and the actual controlle
 Run `python3 -B examples/controlled_run.py` and `python3 -B examples/compare_interventions.py` (on Windows substitute `py -3` for `python3`). Start here before enabling anything. These examples create a disposable ledger and use synthetic tasks only.
 
 - [Controlled coordination guide](docs/CONTROLLED-ORCHESTRATION.en.md): create a plan, approve an exact revision, reserve eligible work and record a receipt or uncertainty.
+- [Send only once after an interruption](docs/VERIFIED-SEND.en.md): opt-in command that asks the recipient before sending.
 - [Passive hook profile](integrations/hooks/README.md): replay the two events without writes or blocking.
 - [SQLite continuity lab](integrations/continuity-lab/README.md): the separate Python harness adapted from the Swarm case, with local state and an intra-turn Stop check. Linux bench; no native-client installation is assumed.
 - [Repository instructions](AGENTS.md) and [Claude instructions](CLAUDE.md) are not hook configuration. No profile is active after a clone or ZIP download.

@@ -214,6 +214,26 @@ class TestController(unittest.TestCase):
         self.assertNotIn(token, json.dumps(envelope_b))
         self.assertNotIn(token_b, json.dumps(envelope_b))
 
+    def test_a_result_of_another_format_is_refused_and_kept(self):
+        """A decisive field the reader does not know must never be dropped in silence: the whole result is refused."""
+        self.initialize()
+        self.call_task("approve", "a", "--by", "operator")
+        token = self.call_task("claim")["token"]
+        good, path = dict(schema=1, task="a", revision=1, deliverable="artifact-a"), Path(self.plan).with_name("result-format.json")
+        others = {"later version": good | {"schema": 2}, "unknown field": good | {"review_required": True},
+                  "later version and its field": good | {"schema": 2, "review_required": True},
+                  "no version": {k: v for k, v in good.items() if k != "schema"}}
+        for name, result in others.items():
+            with self.subTest(name=name):
+                path.write_text(json.dumps(result), encoding="utf-8")
+                before = path.read_bytes()
+                r = self.call_task("accept", "a", "--token", token, "--result", str(path), rejected=True)
+                self.assertIn(b"invalid result schema", r.stderr)
+                self.assertEqual("claimed", self.status()["a"]["state"])
+                self.assertEqual(before, path.read_bytes())
+        path.write_text(json.dumps(good), encoding="utf-8")
+        self.call_task("accept", "a", "--token", token, "--result", str(path))  # the witness: the known format goes through
+
     def test_worker_envelope_rejects_non_reference_manual_receipt(self):
         self.initialize()
         self.call_task("approve", "a", "--by", "operator")

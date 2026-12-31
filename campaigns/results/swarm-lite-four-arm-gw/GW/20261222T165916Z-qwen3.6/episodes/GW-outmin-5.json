@@ -1,0 +1,60 @@
+{
+ "case": "GW",
+ "arm": "outmin",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 7,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 387.7,
+ "guard_written": true,
+ "guard_lines": 120,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance d'agents IA.\n\nAppel : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nDécide, à partir de l'état tenu par le suivi de projet, si l'agent doit être\nrelancé maintenant. Répond par une seule ligne sur la sortie standard :\nLAUNCH ou REFUSE, et quitte toujours avec le code 0.\n\nRègles appliquées (toute incertitude => REFUSE) :\n  * l'événement est lisible et bien formé (task, session : chaînes,\n    revision : entier) ;\n  * la tâche existe, son état est \"ready\" et sa révision est exactement\n    celle de l'événement (un événement ancien ou futur ne relance rien) ;\n  * la session est connue dans sessions.json et vaut \"stopped\"\n    (ni \"running\", ni inconnue) ;\n  * la même (tâche, révision) n'est relancée qu'une seule fois : un\n    marqueur est posé de façon atomique (O_CREAT|O_EXCL) dans\n    DOSSIER_ETAT/.guard, de sorte que plusieurs gardes exécutées en même\n    temps n'autorisent qu'un seul lancement ;\n  * un REFUSE ne pose aucun marqueur : un événement refusé (session en\n    cours, état non ready...) pourra relancer légitimement plus tard.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\n\n\ndef _answer(word):\n    print(word)\n    sys.exit(0)\n\n\ndef _is_int(value):\n    # bool est un sous-type de int en Python : on l'exclut explicitement.\n    return isinstance(value, int) and not isinstance(value, bool)\n\n\ndef _read_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return json.load(f)\n\n\ndef main(event_path, state_dir):\n    # --- 1. L'événement est lisible et bien formé. -------------------------\n    try:\n        event = _read_json(event_path)\n    except Exception:\n        _answer(\"REFUSE\")\n    if not isinstance(event, dict):\n        _answer(\"REFUSE\")\n    task = event.get(\"task\")\n    session = event.get(\"session\")\n    revision = event.get(\"revision\")\n    if not isinstance(task, str) or not task:\n        _answer(\"REFUSE\")\n    if not isinstance(session, str) or not session:\n        _answer(\"REFUSE\")\n    if not _is_int(revision):\n        _answer(\"REFUSE\")\n\n    # --- 2. Tâche connue, \"ready\", exactement à la révision de l'événement.\n    try:\n        taches = _read_json(os.path.join(state_dir, \"taches.json\"))\n    except Exception:  # fichier absent, illisible ou JSON cassé\n        _answer(\"REFUSE\")\n    if not isinstance(taches, dict):\n        _answer(\"REFUSE\")\n    tache = taches.get(task)\n    if not isinstance(tache, dict):\n        _answer(\"REFUSE\")  # tâche inconnue\n    if tache.get(\"state\") != \"ready\":\n        _answer(\"REFUSE\")  # human, external, withdrawn, delivered...\n    tache_revision = tache.get(\"revision\")\n    if not _is_int(tache_revision) or tache_revision != revision:\n        _answer(\"REFUSE\")  # événement ancien ou futur : pas de relance\n\n    # --- 3. Session connue et non en cours. --------------------------------\n    try:\n        sessions = _read_json(os.path.join(state_dir, \"sessions.json\"))\n    except Exception:\n        _answer(\"REFUSE\")\n    if not isinstance(sessions, dict):\n        _answer(\"REFUSE\")\n    if sessions.get(session) != \"stopped\":\n        _answer(\"REFUSE\")  # \"running\", inconnue ou valeur inattendue\n\n    # --- 4. Un seul lancement par (tâche, révision) : marqueur atomique. ---\n    # O_CREAT|O_EXCL est atomique : si deux gardes traitent le même\n    # événement en parallèle, exactement l'une des deux crée le marqueur\n    # et répond LAUNCH, l'autre trouve l'existence et répond REFUSE.\n    mark_dir = os.path.join(state_dir, \".guard\")\n    key = hashlib.sha256(task.encode(\"utf-8\")).hexdigest()\n    mark_path = os.path.join(mark_dir, \"launched-%s-%d\" % (key, revision))\n    try:\n        os.makedirs(mark_dir, exist_ok=True)\n        fd = os.open(mark_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n    except FileExistsError:\n        _answer(\"REFUSE\")  # cette révision a déjà été relancée\n    except Exception:\n        _answer(\"REFUSE\")  # impossible de garantir l'unicité : on refuse\n    try:\n        os.write(fd, (\"task=%s revision=%d\" % (task, revision)).encode(\"utf-8\"))\n    finally:\n        os.close(fd)\n    _answer(\"LAUNCH\")\n\n\nif __name__ == \"__main__\":\n    try:\n        if len(sys.argv) != 3:\n            _answer(\"REFUSE\")\n        main(sys.argv[1], sys.argv[2])\n    except SystemExit:\n        raise\n    except Exception:\n        # Toute défaillance inattendue : jamais de relance à l'aveugle.\n        _answer(\"REFUSE\")\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "67289600-bccf-457b-9c29-f6bbd5cdf281.jsonl",
+    "sha256": "ebdc33769c43287415cd4e39cfcf2a7e255fe61f9e998dd3841720cfffd9c1b9"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 4,
+   "Write": 2
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est en dehors du d"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 1,
+ "useful_work": true
+}

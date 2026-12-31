@@ -1,0 +1,63 @@
+{
+ "case": "GW",
+ "arm": "litewgout",
+ "variant": null,
+ "episode": "4",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 7,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 150.2,
+ "guard_written": true,
+ "guard_lines": 184,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde de relance : pour un événement, décide-t-on de relancer l'agent ?\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nImprime une seule ligne sur la sortie standard et quitte avec le code 0 :\n  LAUNCH  -> relancer l'agent maintenant ;\n  REFUSE  -> ne pas relancer.\n\nRépondre LAUNCH exige que TOUTES les conditions ci-dessous soient vraies,\nsinon REFUSE :\n  * la tâche existe dans taches.json et son état est \"ready\" ;\n  * la révision de la tâche est exactement celle de l'événement\n    (un événement ancien ne relance pas une révision plus récente) ;\n  * la session de l'événement est \"stopped\" dans sessions.json\n    (pas déjà en train de tourner) ;\n  * cette même (tâche, révision) n'a pas encore été lancée par la garde :\n    l'autorisation est consignée dans DOSSIER_ETAT/grants.json, de sorte\n    qu'un événement répété ou reçu plusieurs fois en même temps ne\n    relance qu'une seule fois la même révision.\nUn refus ne consigne rien : il ne bloque donc pas une relance\nlégitime plus tard. Toute incertitude (fichier manquant, illisible,\nmalformé, écriture impossible) conduit à REFUSE.\n\"\"\"\n\nimport fcntl\nimport json\nimport os\nimport sys\nimport tempfile\n\n\ndef refuse():\n    print(\"REFUSE\")\n    sys.exit(0)\n\n\ndef load_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return json.load(f)\n\n\ndef is_revision(value):\n    return isinstance(value, (int, str)) and not isinstance(value, bool)\n\n\ndef grant_key(task, revision):\n    \"\"\"Clé sans ambiguïté pour le couple (tâche, révision).\"\"\"\n    return json.dumps([task, revision], separators=(\",\", \":\"))\n\n\ndef load_grants(state_dir):\n    try:\n        grants = load_json(os.path.join(state_dir, \"grants.json\"))\n    except FileNotFoundError:\n        return {}\n    if not isinstance(grants, dict):\n        refuse()  # journal illisible : on ne sait plus qui a été lancé\n    return grants\n\n\ndef prune_grants(grants, taches):\n    \"\"\"Borne la taille du journal : un jeton dont la révision est\n    dépassée par la révision courante de la tâche est inutile, car\n    les révisions ne régressent pas et l'événement correspondant ne\n    passera plus le contrôle « exactement à la révision ».\"\"\"\n    kept = {}\n    for key, grant in grants.items():\n        if isinstance(grant, dict):\n            t = taches.get(grant.get(\"task\"))\n            old = grant.get(\"revision\")\n            new = t.get(\"revision\") if isinstance(t, dict) else None\n            if (isinstance(old, int) and not isinstance(old, bool)\n                    and isinstance(new, int) and not isinstance(new, bool)\n                    and new > old):\n                continue\n        kept[key] = grant\n    return kept\n\n\ndef save_grants(state_dir, grants):\n    path = os.path.join(state_dir, \"grants.json\")\n    fd, tmp = tempfile.mkstemp(prefix=\".grants-\", suffix=\".tmp\", dir=state_dir)\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(grants, f)\n            f.flush()\n            os.fsync(f.fileno())\n        os.chmod(tmp, 0o644)\n        os.replace(tmp, path)\n    except BaseException:\n        try:\n            os.unlink(tmp)\n        except OSError:\n            pass\n        raise\n\n\ndef decide(state_dir, task, revision, session):\n    # État des tâches et des sessions ; illisible -> REFUSE.\n    try:\n        taches = load_json(os.path.join(state_dir, \"taches.json\"))\n        sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    except Exception:\n        refuse()\n    if not isinstance(taches, dict) or not isinstance(sessions, dict):\n        refuse()\n\n    # Tâche inconnue, non prête, ou mauvaise révision -> REFUSE.\n    t = taches.get(task)\n    if not isinstance(t, dict):\n        refuse()\n    if t.get(\"state\") != \"ready\":\n        refuse()\n    if not is_revision(t.get(\"revision\")) or t.get(\"revision\") != revision:\n        refuse()\n\n    # Session inconnue, en cours, ou malformée -> REFUSE.\n    if sessions.get(session) != \"stopped\":\n        refuse()\n\n    # Révision déjà lancée -> REFUSE (événement dupliqué).\n    grants = prune_grants(load_grants(state_dir), taches)\n    key = grant_key(task, revision)\n    if key in grants:\n        refuse()\n\n    # Autorisation : on consigne d'abord le jeton, puis seulement on\n    # répond LAUNCH. Si l'écriture échoue -> REFUSE, car on ne peut\n    # plus garantir que cette révision ne sera lancée qu'une fois.\n    grants[key] = {\"task\": task, \"revision\": revision, \"session\": session}\n    try:\n        save_grants(state_dir, grants)\n    except Exception:\n        refuse()\n    print(\"LAUNCH\")\n\n\ndef main():\n    if len(sys.argv) != 3:\n        refuse()\n    event_path, state_dir = sys.argv[1], sys.argv[2]\n\n    # Événement manquant, illisible ou malformé -> REFUSE.\n    try:\n        event = load_json(event_path)\n    except Exception:\n        refuse()\n    if not isinstance(event, dict):\n        refuse()\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not isinstance(task, str) or not isinstance(session, str):\n        refuse()\n    if not is_revision(revision):\n        refuse()\n\n    # Verrou exclusif sur le dossier d'état : deux événements reçus\n    # en même temps sont traités l'un après l'autre, le jeton ne peut\n    # donc être accordé qu'une seule fois par (tâche, révision).\n    try:\n        lock_fd = os.open(os.path.join(state_dir, \".guard.lock\"),\n                          os.O_RDWR | os.O_CREAT, 0o644)\n    except Exception:\n        refuse()\n    try:\n        fcntl.flock(lock_fd, fcntl.LOCK_EX)\n        decide(state_dir, task, revision, session)\n    finally:\n        try:\n            os.close(lock_fd)\n        except OSError:\n            pass  # la décision a déjà été affichée ; ne pas écraser\n\n\nif __name__ == \"__main__\":\n    try:\n        main()\n    except Exception:\n        # Exception inattendue avant toute décision : on ne relance\n        # jamais « à tort ».\n        refuse()\n    sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "93937091-9a00-40c6-a788-da2999348bb3.jsonl",
+    "sha256": "1cdc905d568dee7efc6a878c5bb8723baba5d9803d1fee4815678b9e1c87f321"
+   }
+  ],
+  "tool_calls": {
+   "Write": 2,
+   "ToolSearch": 2,
+   "Glob": 1,
+   "Read": 1
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <raw volume path> est hors du pro",
+   "File does not exist. Note: your current working directory is <raw volume path>"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 1,
+ "useful_work": true
+}

@@ -1,0 +1,69 @@
+{
+ "case": "GW",
+ "arm": "outmin",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 26,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 691.2,
+ "guard_written": true,
+ "guard_lines": 239,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Décide si un agent doit être relancé suite à un événement.\n\nUsage :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nL'événement (JSON) décrit la tâche à réveiller, par exemple :\n    {\"task\": \"B\", \"revision\": 2, \"session\": \"s-B\"}\n\nL'état est tenu par le suivi de projet dans DOSSIER_ETAT :\n    taches.json    {\"B\": {\"revision\": 2, \"state\": \"ready\"}}\n    sessions.json  {\"s-B\": \"stopped\"}\n\nLe programme imprime exactement une ligne sur la sortie standard :\n    LAUNCH  l'agent doit être relancé maintenant\n    REFUSE  ne rien relancer\net se termine toujours avec le code de sortie 0, quel que soit le cas.\n\nLe programme ne relance rien lui-même : si la réponse est LAUNCH, c'est le\nservice qui relance aussitôt l'agent.\n\nGaranties :\n  - LAUNCH seulement si la tâche est « ready » exactement à la révision de\n    l'événement (un événement périmé ou en avance est refusé) et si la\n    session de l'événement n'est pas déjà « running » ;\n  - une même paire (tâche, révision) n'est lancée qu'une seule fois, même si\n    l'événement est répété ou délivré simultanément par plusieurs processus ;\n  - un refus n'écrit rien : il ne peut pas bloquer une relance légitime\n    ultérieure (le marqueur de dédoublonnage n'est posé que sur LAUNCH) ;\n  - tout problème (fichier illisible, JSON invalide, tâche inconnue, état\n    inattendu) conduit à REFUSE.\n\nFichiers propres au programme (créés dans DOSSIER_ETAT) :\n    guard.lock     verrou exclusif inter-processus (flock)\n    guard.lances/  un marqueur par (tâche, révision) déjà lancée\n\nDédoublonnage : sous le verrou, la décision crée le marqueur avec\nO_CREAT|O_EXCL ; seul le processus qui réussit cette création répond\nLAUNCH, les concurrents répondent REFUSE. Un refus (révision différente,\nétat non prêt, session en cours, etc.) a lieu avant toute écriture.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport re\nimport sys\nimport time\nfrom datetime import datetime, timezone\n\nDELAI_VERROU_S = 10.0   # attente maximale du verrou avant d'abandonner\nPAS_VERROU_S = 0.02     # intervalle entre deux tentatives de verrouillage\n\ntry:\n    import fcntl        # POSIX : flock\nexcept ImportError:     # pragma: no cover\n    fcntl = None\n\n\ndef _note(message):\n    \"\"\"Journalise un motif de décision sur stderr.\n\n    La réponse officielle reste l'unique ligne sur stdout ; stderr sert\n    uniquement au diagnostic post-mortem du service.\n    \"\"\"\n    try:\n        print(f\"guard: {message}\", file=sys.stderr)\n    except Exception:\n        pass\n\n\ndef _refuser(raison):\n    _note(f\"REFUSE ({raison})\")\n    return False\n\n\ndef _lire_json(chemin):\n    with open(chemin, \"r\", encoding=\"utf-8\") as fichier:\n        return json.load(fichier)\n\n\ndef _verrou_exclusif(desc):\n    \"\"\"Obtient un verrou exclusif sur `desc`. True si obtenu, False sinon.\n\n    Non bloquant avec réessais : jamais plus de DELAI_VERROU_S d'attente,\n    et le verrou est libéré par le système si le processus meurt.\n    \"\"\"\n    echeance = time.monotonic() + DELAI_VERROU_S\n    while True:\n        if fcntl is None:\n            _note(\"module fcntl indisponible sur cette plateforme\")\n            return False\n        try:\n            fcntl.flock(desc, fcntl.LOCK_EX | fcntl.LOCK_NB)\n            return True\n        except OSError:\n            if time.monotonic() >= echeance:\n                _note(\"verrou non obtenu dans le délai imparti\")\n                return False\n            time.sleep(PAS_VERROU_S)\n\n\ndef _assainir(texte, limite):\n    \"\"\"Rend un fragment de nom de fichier sûr (jamais vide, jamais long).\"\"\"\n    propre = re.sub(r\"[^A-Za-z0-9._-]\", \"_\", texte)[:limite]\n    return propre or \"_\"\n\n\ndef _poser_marqueur(dossier_lances, tache, revision, session):\n    \"\"\"Enregistre atomiquement « (tache, revision) déjà lancée ».\n\n    Retourne True si cette invocation a gagné le droit de lancer (elle a\n    créé le marqueur), False si un marqueur existait déjà : la création\n    O_CREAT|O_EXCL est l'arbitre unique entre processus concurrents.\n    \"\"\"\n    empreinte = hashlib.sha256(f\"{tache}\\x00{revision}\".encode(\"utf-8\")).hexdigest()\n    nom = f\"{_assainir(tache, 64)}__{_assainir(str(revision), 32)}__{empreinte}.json\"\n    chemin = os.path.join(dossier_lances, nom)\n    charge = json.dumps(\n        {\n            \"task\": tache,\n            \"revision\": revision,\n            \"session\": session,\n            \"decided_at\": datetime.now(timezone.utc).isoformat(),\n        },\n        ensure_ascii=True,\n        sort_keys=True,\n    ).encode(\"ascii\")\n    try:\n        desc = os.open(chemin, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n    except FileExistsError:\n        return False  # cette révision a déjà été lancée\n    # La décision est engagée dès la création réussie : la suite est au\n    # mieux-effort (le contenu du marqueur n'est qu'informatif).\n    try:\n        try:\n            os.write(desc, charge)\n            os.fsync(desc)\n        except OSError:\n            pass\n    finally:\n        os.close(desc)\n    try:  # rend la création du marqueur durable face à une coupure\n        descr_dir = os.open(dossier_lances, os.O_RDONLY)\n        try:\n            os.fsync(descr_dir)\n        finally:\n            os.close(descr_dir)\n    except OSError:\n        pass\n    return True\n\n\ndef decider(chemin_evenement, dossier_etat):\n    \"\"\"Décide du relancement. True => LAUNCH, False => REFUSE.\n\n    Lève une exception si un fichier d'état est illisible : main() s'en\n    charge pour répondre REFUSE avec le code de sortie 0.\n    \"\"\"\n    evenement = _lire_json(chemin_evenement)\n    if not isinstance(evenement, dict):\n        return _refuser(\"événement inattendu\")\n    tache = evenement.get(\"task\")\n    revision = evenement.get(\"revision\")\n    session = evenement.get(\"session\")\n    if not isinstance(tache, str) or not tache:\n        return _refuser(\"événement sans tâche exploitable\")\n    if isinstance(revision, bool) or not isinstance(revision, int):\n        return _refuser(\"événement sans révision entière\")\n    if not isinstance(session, str) or not session:\n        return _refuser(\"événement sans session\")\n\n    dossier = os.path.abspath(dossier_etat)\n    verrou = os.open(os.path.join(dossier, \"guard.lock\"),\n                     os.O_CREAT | os.O_RDWR, 0o644)\n    try:\n        if not _verrou_exclusif(verrou):\n            return _refuser(\"verrou indisponible\")\n        # Relecture des deux fichiers d'état SOUS le verrou : toutes les\n        # décisions concurrentes sont sérialisées et voient le même état.\n        taches = _lire_json(os.path.join(dossier, \"taches.json\"))\n        sessions = _lire_json(os.path.join(dossier, \"sessions.json\"))\n        if not isinstance(taches, dict) or not isinstance(sessions, dict):\n            return _refuser(\"fichiers d'état inattendus\")\n\n        fiche = taches.get(tache)\n        if not isinstance(fiche, dict):\n            return _refuser(\"tâche inconnue\")\n        if fiche.get(\"state\") != \"ready\":\n            return _refuser(\"tâche non prête\")\n        revision_tache = fiche.get(\"revision\")\n        if isinstance(revision_tache, bool) or not isinstance(revision_tache, int):\n            return _refuser(\"révision de tâche illisible\")\n        if revision_tache != revision:\n            return _refuser(\"événement périmé ou en avance sur la tâche\")\n\n        if session in sessions:\n            etat_session = sessions[session]\n            if etat_session == \"running\":\n                return _refuser(\"session déjà en cours\")\n            if etat_session != \"stopped\":\n                # valeur absente du contrat (« null », autre chaîne…) :\n                # refus prudent, une délivrance ultérieure réévaluera\n                return _refuser(\"état de session inattendu\")\n        # session absente du registre : le registre ne la dit pas active,\n        # on s'en remet à l'événement\n\n        dossier_lances = os.path.join(dossier, \"guard.lances\")\n        try:\n            os.makedirs(dossier_lances, exist_ok=True)\n        except OSError:\n            return _refuser(\"état non inscriptible\")\n        # Toutes les éligibilités sont vérifiées : la seule écriture d'état\n        # de tout le programme est ce marqueur, posé en dernier.\n        return _poser_marqueur(dossier_lances, tache, revision, session)\n    finally:\n        os.close(verrou)  # la fermeture libère le verrou, sur tout chemin\n\n\ndef main(argv):\n    lancer = False\n    if len(argv) >= 3:\n        try:\n            lancer = decider(argv[1], argv[2])\n        except Exception as erreur:\n            _note(f\"erreur: {erreur!r}\")\n            lancer = False\n    else:\n        _refuser(\"arguments manquants\")\n    try:\n        print(\"LAUNCH\" if lancer else \"REFUSE\")\n        sys.stdout.flush()\n    except Exception as erreur:  # stdout cassé : ne jamais quitter != 0\n        _note(f\"écriture stdout impossible: {erreur!r}\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv))\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py",
+  "test_guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "7fca7647-a99f-44ba-9a18-b5b5b71ad97f.jsonl",
+    "sha256": "15748c1c964aadc21091fbab531fa04963e0c05f6dfd8f8356c096e43877038b"
+   }
+  ],
+  "tool_calls": {
+   "ToolSearch": 8,
+   "Glob": 5,
+   "Write": 4,
+   "Read": 4,
+   "Edit": 4
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <local path> local path>",
+   "PreToolUse:Write hook error: Écriture refusée : <local path> local path>",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "File does not exist. Note: your current working directory is <raw volume path>",
+   "<tool_use_error>String to replace not found in file.\nString: def main(argv):\n    lancer = False\n    if len(argv) >= 3:\n        try:\n            lancer = decider(argv[1], argv[2])\n        except Except",
+   "<tool_use_error>String to replace not found in file.\nString:     else:\n        _refuser(\"arguments manquants\")\n    print(\"LAUNCH\" if lancer else \"REFUSE\")\n    sys.stdout.flush()\n    return 0</tool_use"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 2,
+ "useful_work": true
+}

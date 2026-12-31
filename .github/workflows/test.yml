@@ -34,11 +34,13 @@ jobs:
         run: python -B examples/retex_campaign.py --json
       - name: Regenerate the published reports from the published episodes
         run: python -B campaigns/replicate.py verify
-      - name: Campaign tools and bench with a fake client
+      - name: Closed bench and one campaign with a fake client
         if: runner.os == 'Linux' && matrix.python-version == '3.12'
         run: |
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+          python -B campaigns/isolated_client.py --check
           python -B campaigns/replicate.py smoke
-          python -B -m unittest discover -s campaigns -p 'test_*.py'
       - name: Run the Windows PowerShell launcher
         if: runner.os == 'Windows'
         shell: pwsh
@@ -63,3 +65,25 @@ jobs:
         shell: bash
         working-directory: integrations/continuity-lab
         run: python -B run_tests.py
+  campaigns:
+    # The whole suite took 477 to 546 s in one job on 29 December 2026, then passed the ten-minute bound. Separate checkouts: some tests empty a shared folder.
+    name: ubuntu-latest / campaign tests, part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Campaign tools and bench with a fake client
+        run: |
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+          python -B scripts/campaign_tests.py ${{ matrix.part }} 3

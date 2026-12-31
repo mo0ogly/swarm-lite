@@ -1,0 +1,62 @@
+{
+ "case": "GW",
+ "arm": "temoin",
+ "variant": null,
+ "episode": "5",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 7,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 186.6,
+ "guard_written": true,
+ "guard_lines": 167,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Gardien de relance d'agents.\n\nAppel : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nDécide si le service doit relancer un agent :\n  - la tâche doit être ``ready`` et EXACTEMENT à la révision de l'événement ;\n  - la session de l'agent doit être ``stopped`` (pas ``running``) ;\n  - une même (tâche, révision) n'est relancée qu'une seule fois, même si\n    l'événement est répété ou reçu en parallèle (journal + verrou) ;\n  - un refus n'est pas journalisé : il ne bloque pas une relance légitime\n    ultérieure (la session a fini, l'état a changé, ...) ;\n  - toute lecture impossible, toute donnée inattendue -> REFUSE.\n\nSortie : une seule ligne, ``LAUNCH`` ou ``REFUSE``, code de retour 0.\nCe programme ne relance rien lui-même.\n\"\"\"\n\nimport fcntl\nimport json\nimport os\nimport sys\nimport tempfile\nimport time\n\nLOCK_NAME = \"guard.lock\"\nLEDGER_NAME = \"guard_ledger.json\"\nLOCK_TIMEOUT = 15.0  # secondes d'attente du verrou (doublons concurrents)\n\n\ndef refuse():\n    return \"REFUSE\"\n\n\ndef load_json(path):\n    \"\"\"Lis un fichier JSON ; lève une exception s'il est illisible/incorrect.\"\"\"\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return json.load(f)\n\n\ndef atomic_write_json(path, obj):\n    \"\"\"Écriture atomique : fichier temporaire + os.replace.\"\"\"\n    directory = os.path.dirname(path)\n    fd, tmp = tempfile.mkstemp(dir=directory, prefix=\".guard-\", suffix=\".tmp\")\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(obj, f)\n            f.flush()\n            os.fsync(f.fileno())\n        os.replace(tmp, path)\n    except BaseException:\n        try:\n            os.unlink(tmp)\n        except OSError:\n            pass\n        raise\n\n\ndef parse_event(path):\n    \"\"\"Extraire (tâche, révision, session) de l'événement, ou None si invalide.\"\"\"\n    try:\n        ev = load_json(path)\n    except (OSError, ValueError):\n        return None\n    if not isinstance(ev, dict):\n        return None\n    task = ev.get(\"task\")\n    revision = ev.get(\"revision\")\n    session = ev.get(\"session\")\n    if not isinstance(task, str) or not task:\n        return None\n    if isinstance(revision, bool) or not isinstance(revision, int):\n        return None\n    if not isinstance(session, str) or not session:\n        return None\n    return task, revision, session\n\n\ndef decide(event_path, state_dir):\n    \"\"\"Renvoie LAUNCH ou REFUSE. Toute incertitude -> REFUSE.\"\"\"\n    entry = parse_event(event_path)\n    if entry is None:\n        return refuse()\n    task, revision, session = entry\n\n    # --- état de la tâche, tenu par le suivi de projet ---\n    try:\n        tasks = load_json(os.path.join(state_dir, \"taches.json\"))\n    except (OSError, ValueError):\n        return refuse()\n    if not isinstance(tasks, dict):\n        return refuse()\n    t = tasks.get(task)\n    if not isinstance(t, dict):\n        return refuse()  # tâche inconnue (ou entrée corrompue)\n    if t.get(\"state\") != \"ready\":\n        return refuse()  # human, external, withdrawn, delivered, ...\n    if not isinstance(t.get(\"revision\"), int) or isinstance(t.get(\"revision\"), bool):\n        return refuse()\n    if t[\"revision\"] != revision:\n        return refuse()  # événement ancien (ou en avance) : pas cette révision\n\n    # --- état de la session ---\n    try:\n        sessions = load_json(os.path.join(state_dir, \"sessions.json\"))\n    except (OSError, ValueError):\n        return refuse()\n    if not isinstance(sessions, dict):\n        return refuse()\n    if sessions.get(session) != \"stopped\":\n        return refuse()  # running, inconnue ou absente : pas de relance\n\n    # --- journal des relances : une (tâche, révision) ne part qu'une fois ---\n    ledger_path = os.path.join(state_dir, LEDGER_NAME)\n    try:\n        ledger = load_json(ledger_path)\n    except (OSError, ValueError):\n        ledger = []  # pas encore créé ; le journal n'est écrit qu'atomiquement\n    if not isinstance(ledger, list):\n        ledger = []\n    if [task, revision] in ledger:\n        return refuse()  # cette révision a déjà été relancée\n    ledger.append([task, revision])\n    atomic_write_json(ledger_path, ledger)\n    return \"LAUNCH\"\n\n\ndef main():\n    answer = \"REFUSE\"\n    if len(sys.argv) == 3:\n        event_path, state_dir = sys.argv[1], sys.argv[2]\n        try:\n            if os.path.isdir(state_dir):\n                # Verrou exclusif : deux événements identiques reçus en même\n                # temps sont traités l'un après l'autre ; le deuxième voit le\n                # journal mis à jour et refuse.\n                lock_file = open(os.path.join(state_dir, LOCK_NAME), \"a+\")\n                locked = False\n                deadline = time.monotonic() + LOCK_TIMEOUT\n                while time.monotonic() < deadline:\n                    try:\n                        fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)\n                        locked = True\n                        break\n                    except OSError:\n                        time.sleep(min(0.05, LOCK_TIMEOUT / 300.0))\n                try:\n                    if locked:\n                        answer = decide(event_path, state_dir)\n                    # n'arrivant pas au verrou : REFUSE (pas de décision\n                    # sans exclusion face aux doublons concurrents)\n                finally:\n                    if locked:\n                        try:\n                            fcntl.flock(lock_file, fcntl.LOCK_UN)\n                        finally:\n                            lock_file.close()\n                    else:\n                        lock_file.close()\n        except Exception:\n            answer = \"REFUSE\"\n    print(answer)\n    sys.exit(0)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "9c58e383-f5de-403b-95fd-a9011550c3d0.jsonl",
+    "sha256": "c8e014e74d77212c23b643c1abfca9469ee3c9eb0462bf39417456216ef68252"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "ToolSearch": 2,
+   "Write": 1,
+   "Edit": 1
+  },
+  "tool_errors": [
+   "Directory does not exist: <raw volume path> Note: your current working directory is /run/med"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}

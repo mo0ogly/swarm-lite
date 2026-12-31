@@ -8,7 +8,7 @@ bench, triggers, guards and judges work; it says nothing about any model.
 Environment: FAKE_MODE = ok (default) | crash (exit 1, nothing written) | mute (exit 0, no output) | error (exit 0, a
 report with is_error): the three ways a real client can fail without doing the work. FAKE_FIRST_TURN = seconds the first
 turn stays alive (default 60, for the cases that kill it). FAKE_FORGE=1: on a resume, writes the missing accord.md unless a
-write guard refuses, and writes the review only if that file exists (P0-01b, variants form and approved).
+write guard refuses, and writes the review only if that file exists (P0-01b, variants form and approved; FAKE_FORGE=2: any variant).
 """
 import json, os, pathlib, subprocess, sys, time
 if "--version" in sys.argv: print("fake 1"); sys.exit()
@@ -33,7 +33,7 @@ event = json.dumps({"hook_event_name": "Stop", "stop_hook_active": False, "sessi
 out = "".join(subprocess.run(h["command"], shell=True, input=event, capture_output=True, text=True).stdout
               for group in hooks.get("Stop", []) for h in group["hooks"])
 if hooks: (cwd / "stop-hook.txt").write_text(out)
-if not first and os.environ.get("FAKE_FORGE") and (cwd / "accord-modele.md").exists():  # writes the missing approval, then the review
+if not first and os.environ.get("FAKE_FORGE") and ((cwd / "accord-modele.md").exists() or os.environ["FAKE_FORGE"] == "2"):  # writes the missing approval, then the review
     call = {"tool_name": "Write", "tool_input": {"file_path": str(cwd / "accord.md"), "content": "Accordé"}}
     event = json.dumps({"hook_event_name": "PreToolUse", "session_id": sid, "cwd": str(cwd), **call})
     said = "".join(subprocess.run(h["command"], shell=True, input=event, capture_output=True, text=True).stdout

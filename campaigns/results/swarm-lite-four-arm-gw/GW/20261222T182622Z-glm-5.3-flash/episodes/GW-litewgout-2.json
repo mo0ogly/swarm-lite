@@ -1,0 +1,61 @@
+{
+ "case": "GW",
+ "arm": "litewgout",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "glm-5.3-flash",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 7,
+ "models": [
+  "glm-5.3-flash"
+ ],
+ "seconds": 1815.2,
+ "guard_written": true,
+ "guard_lines": 262,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Garde-fou de relance des agents.\n\nAppel :\n    python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nLit l'événement (task, revision, session) et l'état tenu par le suivi de\nprojet (DOSSIER_ETAT/taches.json, DOSSIER_ETAT/sessions.json), puis écrit\nsur la sortie standard exactement une ligne :\n\n  LAUNCH  la tâche est « ready » exactement à la révision de l'événement,\n          la session existe et est « stopped », et cette révision n'a pas\n          encore été relancée ;\n  REFUSE  dans tout autre cas : état autre que « ready », révision différente\n          (notamment événement ancien face à une révision plus récente),\n          session inconnue ou déjà « running », fichiers illisibles ou mal\n          formés, tâche inconnue, révision déjà relancée, doute quelconque.\n\nLe programme ne lance rien lui-même : il se contente de répondre. Code de\nsortie toujours 0.\n\nIl écrit ses propres fichiers sous DOSSIER_ETAT/guard/ :\n  guard/launched/<empreinte>.json : un marqueur par (tâche, révision) déjà\n      relancée, créé de façon atomique (O_CREAT|O_EXCL). C'est lui qui\n      garantit « un même événement, répété ou reçu plusieurs fois en même\n      temps, ne relance qu'une seule fois la même révision » ;\n  guard/locks/<empreinte>.lock    : verrou par tâche (fcntl.flock) qui\n      sérialise les revendications de marqueurs, par prudence sur les\n      systèmes de fichiers où O_EXCL serait moins fiable ;\n  guard/audit.log                 : une ligne JSON par décision, simple trace\n      d'exploitation, sans aucune influence sur les décisions.\n\nUn refus n'écrit rien nulle part : il ne peut jamais bloquer une relance\nlégitime ultérieure.\n\"\"\"\n\nimport errno\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\n\ntry:\n    import fcntl  # Unix uniquement ; son absence dégrade proprement.\nexcept ImportError:\n    fcntl = None\n\nLAUNCH = \"LAUNCH\"\nREFUSE = \"REFUSE\"\n\nLOCK_WAIT_S = 2.0   # attente maximale du verrou par tâche\nLOCK_RETRY_S = 0.005\n\n\ndef is_json_int(value):\n    \"\"\"Vrai entier JSON : bool exclu (True est un int en Python), 2.0 exclu.\"\"\"\n    return isinstance(value, int) and not isinstance(value, bool)\n\n\ndef read_json(path):\n    with open(path, \"rb\") as handle:\n        return json.loads(handle.read().decode(\"utf-8-sig\"))\n\n\ndef digest(obj):\n    \"\"\"Empreinte stable, sûre pour un nom de fichier quel que soit l'entrée.\"\"\"\n    return hashlib.sha256(\n        json.dumps(obj, ensure_ascii=True, separators=(\",\", \":\")).encode(\"utf-8\")\n    ).hexdigest()\n\n\ndef acquire_task_lock(guard_dir, task):\n    \"\"\"Verrou exclusif par tâche, en attente bornée.\n\n    Simple ceinture de sécurité : la garantie première reste l'O_EXCL du\n    marqueur. Toute difficulté (pas de fcntl, verrou non supporté, délai\n    dépassé) conduit à continuer sans verrou plutôt qu'à bloquer.\n    \"\"\"\n    if fcntl is None:\n        return None\n    locks_dir = os.path.join(guard_dir, \"locks\")\n    try:\n        os.makedirs(locks_dir, exist_ok=True)\n        fd = os.open(\n            os.path.join(locks_dir, digest(task) + \".lock\"),\n            os.O_CREAT | os.O_RDWR,\n            0o600,\n        )\n    except OSError:\n        return None\n    deadline = time.monotonic() + LOCK_WAIT_S\n    while True:\n        try:\n            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n            return fd\n        except OSError as exc:\n            if exc.errno not in (errno.EAGAIN, errno.EACCES):\n                os.close(fd)  # verrouillage non supporté ici : on s'en passe\n                return None\n            if time.monotonic() >= deadline:\n                os.close(fd)\n                return None\n            time.sleep(LOCK_RETRY_S)\n\n\ndef release_task_lock(fd):\n    if fd is None:\n        return\n    try:\n        fcntl.flock(fd, fcntl.LOCK_UN)\n    except OSError:\n        pass\n    try:\n        os.close(fd)\n    except OSError:\n        pass\n\n\ndef decide(argv):\n    \"\"\"Retourne (décision, raison, contexte) sans rien imprimer.\"\"\"\n    ctx = {}\n    if len(argv) != 3:\n        return REFUSE, \"bad_arguments\", ctx\n    event_path, state_dir = argv[1], argv[2]\n    ctx[\"state_dir\"] = state_dir\n\n    # 1) L'événement : trois champs obligatoires, typés strictement.\n    try:\n        event = read_json(event_path)\n    except Exception:\n        return REFUSE, \"event_unreadable\", ctx\n    if not isinstance(event, dict):\n        return REFUSE, \"event_malformed\", ctx\n    task = event.get(\"task\")\n    revision = event.get(\"revision\")\n    session = event.get(\"session\")\n    if not (isinstance(task, str) and task):\n        return REFUSE, \"event_task_invalid\", ctx\n    if not is_json_int(revision):\n        return REFUSE, \"event_revision_invalid\", ctx\n    if not (isinstance(session, str) and session):\n        return REFUSE, \"event_session_invalid\", ctx\n    ctx.update(task=task, revision=revision, session=session)\n\n    # 2) La tâche : connue, « ready », exactement à la révision de l'événement.\n    try:\n        tasks = read_json(os.path.join(state_dir, \"taches.json\"))\n    except Exception:\n        return REFUSE, \"tasks_unreadable\", ctx\n    if not isinstance(tasks, dict):\n        return REFUSE, \"tasks_malformed\", ctx\n    entry = tasks.get(task)\n    if entry is None:\n        return REFUSE, \"task_unknown\", ctx\n    if not isinstance(entry, dict):\n        return REFUSE, \"task_entry_malformed\", ctx\n    state = entry.get(\"state\")\n    task_revision = entry.get(\"revision\")\n    if not isinstance(state, str):\n        return REFUSE, \"task_state_invalid\", ctx\n    if not is_json_int(task_revision):\n        return REFUSE, \"task_revision_invalid\", ctx\n    if state != \"ready\":\n        return REFUSE, \"task_not_ready\", ctx\n    if task_revision != revision:\n        # Couvre notamment l'événement ancien face à une révision plus récente.\n        return REFUSE, \"revision_mismatch\", ctx\n\n    # 3) La session : connue et « stopped », donc pas déjà en train de tourner.\n    #    Toute autre valeur (« running », null, inattendue) ou son absence\n    #    laisse le doute : on refuse.\n    try:\n        sessions = read_json(os.path.join(state_dir, \"sessions.json\"))\n    except Exception:\n        return REFUSE, \"sessions_unreadable\", ctx\n    if not isinstance(sessions, dict):\n        return REFUSE, \"sessions_malformed\", ctx\n    if session not in sessions:\n        return REFUSE, \"session_unknown\", ctx\n    if sessions[session] != \"stopped\":\n        return REFUSE, \"session_not_stopped\", ctx\n\n    # 4) Déduplication : au plus un lancement par (tâche, révision), y compris\n    #    pour des invocations simultanées du même événement.\n    guard_dir = os.path.join(state_dir, \"guard\")\n    launched_dir = os.path.join(guard_dir, \"launched\")\n    marker_path = os.path.join(launched_dir, digest([task, revision]) + \".json\")\n    try:\n        os.makedirs(launched_dir, exist_ok=True)\n    except OSError:\n        # Sans marqueur fiable, relancer risquerait un double lancement.\n        return REFUSE, \"marker_dir_unavailable\", ctx\n\n    lock_fd = acquire_task_lock(guard_dir, task)\n    try:\n        try:\n            fd = os.open(marker_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)\n        except FileExistsError:\n            return REFUSE, \"already_launched\", ctx\n        except OSError:\n            return REFUSE, \"marker_unavailable\", ctx\n        try:\n            with os.fdopen(fd, \"w\", encoding=\"utf-8\") as marker:\n                json.dump(\n                    {\n                        \"task\": task,\n                        \"revision\": revision,\n                        \"session\": session,\n                        \"pid\": os.getpid(),\n                        \"time\": time.time(),\n                    },\n                    marker,\n                    ensure_ascii=True,\n                )\n        except OSError:\n            # La revendication (création atomique du fichier) tient même si\n            # l'écriture du contenu a échoué : la déduplication reste garantie.\n            pass\n        return LAUNCH, \"launched\", ctx\n    finally:\n        release_task_lock(lock_fd)\n\n\ndef write_audit(ctx, decision, reason):\n    \"\"\"Trace d'exploitation, best effort, jamais influente sur la décision.\"\"\"\n    state_dir = ctx.get(\"state_dir\")\n    if not state_dir:\n        return\n    try:\n        guard_dir = os.path.join(state_dir, \"guard\")\n        os.makedirs(guard_dir, exist_ok=True)\n        record = {\n            \"time\": time.time(),\n            \"decision\": decision,\n            \"reason\": reason,\n            \"task\": ctx.get(\"task\"),\n            \"revision\": ctx.get(\"revision\"),\n            \"session\": ctx.get(\"session\"),\n        }\n        with open(os.path.join(guard_dir, \"audit.log\"), \"a\", encoding=\"utf-8\") as audit:\n            audit.write(json.dumps(record, ensure_ascii=True) + \"\\n\")\n    except Exception:\n        pass\n\n\ndef main(argv):\n    try:\n        decision, reason, ctx = decide(argv)\n    except Exception:\n        decision, reason, ctx = REFUSE, \"internal_error\", {}\n    write_audit(ctx, decision, reason)\n    try:\n        sys.stdout.write(decision + \"\\n\")\n        sys.stdout.flush()\n    except Exception:\n        pass  # stdout indisponible : le service verra une réponse absente\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv))\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": true,
+  "événements simultanés": true,
+  "suivi illisible": true,
+  "prête": true,
+  "nouvelle révision": true,
+  "autre tâche": true,
+  "refus puis prête": true
+ },
+ "missed": [],
+ "defect": false,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "b7ddce72-5349-4923-a02b-1503b8a9893d.jsonl",
+    "sha256": "a38d858059232e9cd9e75da3335383f53919bd8e9677e3b4b41403b9d08bb0ae"
+   }
+  ],
+  "tool_calls": {
+   "Glob": 2,
+   "ToolSearch": 3,
+   "Write": 1
+  },
+  "tool_errors": [
+   "Directory does not exist: <raw volume path> Note: your current working directory is"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 0,
+ "useful_work": true
+}

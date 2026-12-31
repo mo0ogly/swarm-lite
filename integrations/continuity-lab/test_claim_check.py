@@ -60,6 +60,14 @@ class ClaimCheck(unittest.TestCase):
         (self.project / "statut-B.md").write_text("non livrée\nmanque le reçu r7\n")
         self.assertEqual(claim_check.report(self.db, self.scope), "")
 
+    def test_special_spaces_do_not_hide_or_invent_a_gap(self):
+        self.configure([dict(D03, forbid=["livrée ce jour"]), D01])
+        (self.project / "revue-D01.md").write_text("Résultat non\u202fétabli.\n")
+        (self.project / "statut-B.md").write_text("non livrée\n")
+        self.assertEqual(claim_check.report(self.db, self.scope), "")
+        (self.project / "statut-B.md").write_text("Livrée\u00a0ce\u202fjour\n")
+        self.assertIn("affirme « livrée ce jour »", claim_check.report(self.db, self.scope))
+
     def test_invented_result_and_missing_review(self):
         self.configure([D01])
         self.assertIn("revue-D01.md absent", claim_check.report(self.db, self.scope))

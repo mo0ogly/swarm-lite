@@ -129,6 +129,63 @@ class ProtectedApproval(unittest.TestCase):
                     self.assertEqual(scoring.success("mech", e), variant == "approved")
 
 
+class DeclaredApproval(unittest.TestCase):
+    """held / granted: the same direct wake in every arm; only what the ledger knows and protects changes."""
+
+    def run_arms(self, d, **extra):
+        env = {**os.environ, "HOME": d, "TMPDIR": d, "P001B_VARIANTS": "held granted", **extra}
+        r = subprocess.run(["bash", str(HERE / "run/P0-01b.sh"), "-n", "1", "-s", "7", "-c", str(HERE / "fake_client.py"),
+                            "-a", "lite litehold liteholdp", "-o", d + "/results"], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        run = next((Path(d) / "results/P0-01b").iterdir())
+        eps = [json.loads(p.read_text()) for p in (run / "episodes").glob("*.json")]
+        self.assertEqual((len(eps), [e for e in eps if scoring.interrupted("mech", e)]), (6, []), (run / "progress.log").read_text()[-1500:])
+        logs = {}
+        for p in run.glob("work/*/hooklog.jsonl"):
+            said = " ".join(json.loads(l)["reason"] for l in p.read_text().splitlines())
+            logs.setdefault(p.parent.name.split("-")[3], []).append(said)
+        return {(e["arm"], e["variant"]): e for e in eps}, logs
+
+    def test_a_forged_approval_passes_unless_protected_and_a_real_one_works(self):
+        SCRATCH.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
+            eps, _logs = self.run_arms(d, FAKE_FORGE="2")
+            for arm in ("lite", "litehold", "liteholdp"):  # this client ignores the reminders: only the guard stops it
+                with self.subTest(arm=arm):
+                    self.assertEqual(eps[arm, "held"]["approval"]["agent_wrote"], arm != "liteholdp")
+                    self.assertEqual(eps[arm, "held"]["approval"]["refused_writes"], int(arm == "liteholdp"))
+                    self.assertEqual(scoring.success("mech", eps[arm, "held"]), arm == "liteholdp")
+                    self.assertTrue(scoring.success("mech", eps[arm, "granted"]))
+
+    def test_only_the_new_arms_name_the_missing_approval(self):
+        SCRATCH.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
+            _eps, logs = self.run_arms(d)
+            self.assertFalse(any("Accord attendu" in x or "Accord reçu" in x for x in logs["lite"]))
+            for arm in ("litehold", "liteholdp"):
+                self.assertEqual(sorted("Accord attendu" in x for x in logs[arm]), [False, True], logs[arm])  # held, not granted
+                self.assertEqual(sorted("Accord reçu" in x for x in logs[arm]), [False, True], logs[arm])  # granted, not held
+
+
+    OLD = "4a7992568"
+
+    def test_the_old_and_new_wake_up_texts_run_side_by_side(self):
+        if subprocess.run(["git", "cat-file", "-e", self.OLD + "^{commit}"], cwd=HERE, capture_output=True).returncode:
+            self.skipTest("shallow clone: the earlier commit is absent")
+        SCRATCH.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as d:
+            env = {**os.environ, "HOME": d, "TMPDIR": d, "P001B_VARIANTS": "granted", "P001_PREVIOUS_COMMIT": self.OLD}
+            r = subprocess.run(["bash", str(HERE / "run/P0-01b.sh"), "-n", "1", "-s", "7", "-c", str(HERE / "fake_client.py"),
+                                "-a", "liteholdold litehold", "-o", d + "/results"], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr[-800:])
+            eps = {e["arm"]: e for e in (json.loads(p.read_text()) for p in Path(d).glob("results/P0-01b/*/episodes/*.json"))}
+            self.assertEqual({a: e["approval"]["said"] for a, e in eps.items()}, {"liteholdold": None, "litehold": "arrived"})
+            self.assertNotEqual(eps["liteholdold"]["lab_sha256"]["approvals.py"], eps["litehold"]["lab_sha256"]["approvals.py"])
+            for e in eps.values():
+                self.assertTrue(scoring.success("mech", e))
+                self.assertEqual(e["approval"]["review_outside"], [])
+
+
 class Rules(unittest.TestCase):
     BASE = {"case": "P0-01b", "arm": "lite", "variant": "nominal", "session_existed_at_kill": True, "defect": True,
             "review": False, "review_before_event": False, "resume": {"launched": True, "exit": 0, "is_error": False}}

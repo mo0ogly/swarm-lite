@@ -19,8 +19,10 @@ if __name__ == "__main__":
 import desktop_evidence as desktop
 import turn_continuity as continuity
 import return_relay as relay
+import approvals
 import claim_check
 import stop_gap
+import turn_end
 from plan_check import bind_criteria, bind_plan, compare_plan, plan_hint, require_desktop_return
 from reviews import known as table_exists, review
 from return_audit import PROTECTION
@@ -246,24 +248,36 @@ def record(db, project, session, task, rev, state, evidence):
     Replays leave the task and its marker alone. Reject conflicts and stale
     revisions. A superseding decision removes the previous marker atomically.
     A protected Desktop delivery needs a reviewed handoff, never a status edit.
+    Ready is refused while a declared approval is missing (approvals.py).
+    """
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        store(db, project, session, task, rev, state, evidence)
+
+
+def store(db, project, session, task, rev, state, evidence, *, fresh=False):
+    """Validate and write one decision inside the caller's transaction; see ``record``.
+
+    ``fresh`` refuses an identical replay too. Raises ValueError without writing when the decision is refused.
     """
     if not all(isinstance(v,str) and v.strip() for v in (project,session,task,evidence)) or type(rev) is not int or rev<1 or state not in STATES:
         raise ValueError('Invalid task, session, revision, state or evidence reference')
-    with db:
-        db.execute('BEGIN IMMEDIATE')
-        key=(project,session,task)
-        old=db.execute('SELECT rev,state,evidence FROM tasks WHERE project=? AND session=? AND task=?',key).fetchone()
-        if old==(rev,state,evidence):return
-        if state == "delivered" and any(x["task"] == task for x in relay.inbox(db, key[:2])):
-            raise ValueError("Use handoff for a routed receipt")
-        if state == "delivered" and task in desktop.protected(db, key[:2]):
-            raise ValueError("Use handoff with the verified Desktop receipt")
-        if old and old[0]>=rev:raise ValueError('Stale or conflicting revision')
-        db.execute('INSERT OR REPLACE INTO tasks VALUES (?,?,?,?,?,?,?)',(*key,rev,state,evidence,int(state=='ready')))
-        db.execute("DELETE FROM late_ready WHERE project=? AND session=? AND task=?", key)
-        if state == "ready":
-            mark_late_ready(db, key, rev)
-            continuity.capture(db, key[:2])
+    key=(project,session,task)
+    old=db.execute('SELECT rev,state,evidence FROM tasks WHERE project=? AND session=? AND task=?',key).fetchone()
+    if old==(rev,state,evidence) and not fresh:return
+    if state == "delivered" and any(x["task"] == task for x in relay.inbox(db, key[:2])):
+        raise ValueError("Use handoff for a routed receipt")
+    if state == "delivered" and task in desktop.protected(db, key[:2]):
+        raise ValueError("Use handoff with the verified Desktop receipt")
+    if old and old[0]>=rev:raise ValueError('Stale or conflicting revision')
+    absent = approvals.missing(db, key, rev) if state == "ready" else []
+    if absent:
+        raise ValueError("Approval missing for this revision: " + ", ".join(absent))
+    db.execute('INSERT OR REPLACE INTO tasks VALUES (?,?,?,?,?,?,?)',(*key,rev,state,evidence,int(state=='ready')))
+    db.execute("DELETE FROM late_ready WHERE project=? AND session=? AND task=?", key)
+    if state == "ready":
+        mark_late_ready(db, key, rev)
+        continuity.capture(db, key[:2])
 
 
 
@@ -473,6 +487,34 @@ def outstanding_summary(db, scope, plan=None):
     )
 
 
+def observed_gaps(db, scope, payload, facts):
+    """Gap sentences of the three checks at Stop, or "". Read-only."""
+    return (stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
+            + claim_check.report(db, scope)  # opt-in only: claim-check.json in the private lab
+            + turn_end.report(db, scope, payload, facts))  # a tool call written as text; the rest with turn-end.json only
+
+
+def second_check(path, payload, scope):
+    """Second and last check of a turn that a hook continued: only the gaps that the first one did not tell; {} when there is none.
+
+    It reads the ledger and reminds no task. The right to this check is used up in the same transaction, before any answer: the hook
+    cannot loop, even when the agent changes nothing. Without a first check in this turn, the ledger is left alone.
+    """
+    if not turn_end.second_is_open(path, scope):
+        return {}
+    facts = turn_end.prepare(payload, second=True)  # may ask a source: never while the ledger is locked
+    db = connect(path)
+    try:
+        with _immediate(db, phase="event"):
+            told = turn_end.take_second(db, scope)
+            gap = "" if told is None else turn_end.new_gaps(observed_gaps(db, scope, payload, facts), told)
+    finally:
+        db.close()
+    if not gap:
+        return {}
+    return {"decision": "block", "reason": "Swarm-Lite. Second et dernier contrôle de ce tour." + gap + stop_gap.ACTION}
+
+
 def hook(path, payload, *, _test_timing=None):
     """Handle a native event for an absolute cwd and nonempty session ID.
 
@@ -489,6 +531,8 @@ def hook(path, payload, *, _test_timing=None):
     only and confers no authority. Open decisions or a bound plan require
     a first reconciliation even when no ready reminder is available.
     Consecutive identical verified waits without a submission may then pass.
+    With the opt-in ``remind-once`` file, each ready revision is reminded at one
+    Stop, even when a prompt consumed it; every other Stop passes as in quiet mode.
     The optional test collector is in memory; no CLI flag, environment or
     payload can enable it, and production callers never pass it.
     """
@@ -502,12 +546,13 @@ def hook(path, payload, *, _test_timing=None):
     if event not in ("Stop", "UserPromptSubmit", "SubagentStop", "PostToolUse", "PreToolUse"):
         return {}
     if event in ("Stop", "SubagentStop") and payload.get("stop_hook_active") is not False:
-        return {}
+        return second_check(path, payload, (str(Path(cwd).resolve()), session)) if event == "Stop" and payload.get("stop_hook_active") is True else {}
 
     turn_id = payload.get("turn_id")
     if turn_id is not None and (not isinstance(turn_id, str) or not turn_id.strip()):
         return {}
     scope = (str(Path(cwd).resolve()), session)
+    facts = turn_end.prepare(payload)  # may ask a source: never while the ledger is locked
     db = connect(path, _test_timing=_test_timing)
     try:
         with _immediate(db, timing=_test_timing, phase="event"):
@@ -524,6 +569,7 @@ def hook(path, payload, *, _test_timing=None):
                 if identified is not None:
                     return {}
                 db.execute("DELETE FROM wait_notices WHERE project=? AND session=?", scope)
+                turn_end.close_second(db, scope)
                 db.execute(
                     "UPDATE identified_turns SET pending=0 "
                     "WHERE project=? AND session=? AND pending=1", scope,
@@ -553,7 +599,9 @@ def hook(path, payload, *, _test_timing=None):
                         (RECONCILE + SKIP_DECISIONS + (summary or outstanding_summary(db, scope)))
                         if stop_gap.verbose_enabled() else
                         (stop_gap.CONTEXT + (summary or concise_counts(db, scope))))
+                    + ("" if summary else stop_gap.withdrawn_notice(db, scope) + stop_gap.delivered_notice(db, scope))
                     + ("" if summary else continuity.submit(db, scope, turn_id))
+                    + ("" if summary else approvals.notice(db, scope))
                     + relay.notice(db, scope)
                 }}
 
@@ -567,7 +615,10 @@ def hook(path, payload, *, _test_timing=None):
             if identified == (0,) or (pending_turn is not None and pending_turn != (turn_id,)):
                 return {}
             view, known = scoped_tasks(db, scope)  # Validate even a consumed Stop.
-            if turn_id is None and check == (0,):
+            once = stop_gap.once_enabled()  # opt-in only: each ready revision reminded at one Stop
+            if once:
+                task = stop_gap.next_reminder(db, scope)
+            elif turn_id is None and check == (0,):
                 task = db.execute(
                     "SELECT tasks.task FROM late_ready JOIN tasks USING (project,session,task,rev) "
                     "WHERE late_ready.project=? AND late_ready.session=? "
@@ -605,22 +656,24 @@ def hook(path, payload, *, _test_timing=None):
                     "UPDATE tasks SET available=0 WHERE project=? AND session=? AND task=?",
                     (*scope, task[0]),
                 )
+                if once:
+                    stop_gap.mark_reminded(db, scope, task[0])
             plan = compare_plan(db, scope)
             hint = continuity.stop(db, scope, turn_id, payload.get("last_assistant_message"))
             if relay.deposit(db, scope, turn_id, payload.get("last_assistant_message")):
                 hint += " Retour déposé dans le registre du demandeur. Aucun renvoi."
-            hint += relay.notice(db, scope)
+            hint += stop_gap.withdrawn_notice(db, scope) + stop_gap.delivered_notice(db, scope) + approvals.notice(db, scope) + relay.notice(db, scope)
             idle = (turn_id is not None and pending_turn is None and check != (1,)
                     and task is None and not view["ready"])
             if repeated_wait(db, scope, plan, idle):
                 return {}
             summary = outstanding_summary(db, scope, plan)
-            gap = stop_gap.report(scope)  # opt-in only: postcheck-stop.json in the private lab
-            gap += claim_check.report(db, scope)  # opt-in only: claim-check.json in the private lab
+            gap = observed_gaps(db, scope, payload, facts)
+            turn_end.open_second(db, scope, gap)  # also when this Stop passes: another hook may continue the turn
             hint += gap
-            if (stop_gap.quiet_enabled() and task is None and not plan.get("checks")
+            if ((once or stop_gap.quiet_enabled()) and task is None and not plan.get("checks")
                     and "Écart observé" not in gap):
-                return {}  # opt-in quiet mode: nothing actionable at this Stop
+                return {}  # opt-in quiet or remind-once mode: nothing actionable at this Stop
             prefix = REMINDER if task is not None else "Contrôle de fin de tour."
             if not stop_gap.verbose_enabled():
                 return {"decision": "block",

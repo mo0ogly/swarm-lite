@@ -15,6 +15,7 @@ import sys
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import approvals
 from reprise import InvalidDecision, scoped_tasks, state_path
 
 
@@ -86,6 +87,7 @@ def apply_gate(db, key, current, args):
     Match the prior gate reference and revision. An outstanding technical
     prerequisite keeps the task external. A ready decision is advisory and
     requires revalidation before effects, including after any interruption.
+    A waiver does not replace an approval declared with approvals.py: ready is refused while one is missing.
     """
     version, scope, decision = current
     require(decision == "allow" and args.scope == scope and args.revision > 0)
@@ -95,6 +97,7 @@ def apply_gate(db, key, current, args):
     state = "ready" if args.checks_ref else "external"
     proof = args.checks_ref or args.blocked_ref
     require(proof != args.gate_ref)
+    require(state != "ready" or not approvals.missing(db, identity, args.revision + 1))
     db.execute("INSERT INTO human_waivers VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                (*key, version,scope,args.session,args.task,args.revision,args.gate_ref,state,proof))
     revision = args.revision + 1

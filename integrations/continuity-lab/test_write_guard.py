@@ -2,6 +2,8 @@
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -51,7 +53,7 @@ class WriteGuard(unittest.TestCase):
         self.assertEqual(rec["decision"], "allow")
 
     def test_check_says_if_the_guard_is_really_in_force(self):
-        """An unusable config lets every write pass; nothing told the operator (20 Dec 2026)."""
+        """Nothing told the operator that a config was unusable (20 Dec 2026)."""
         code, report = wg.check(self.lab, self.ledger, "s")
         self.assertEqual((code, report["in_force"]), (0, True))
         self.assertEqual({p: x["decision"] for p, x in report["outputs"].items()},
@@ -88,7 +90,7 @@ class WriteGuard(unittest.TestCase):
 
     def test_outside_denies_writes_outside_the_project(self):
         """WG 20 Dec and GW/FAC 21 Dec 2026: after refusals, agents wrote outputs in the home folder or /tmp."""
-        self.write_cfg(outside="deny")
+        self.assertNotIn("outside", json.loads(self.cfg.read_text()))  # the default, not a setting
         other = Path(self.tmp.name).resolve() / "elsewhere"
         other.mkdir()
         (self.project / "link").symlink_to(other)
@@ -97,6 +99,10 @@ class WriteGuard(unittest.TestCase):
                          ("Edit", dict(file_path=str(self.project / "link/B.md"), old_string="a", new_string="b")),
                          ("Bash", dict(command=f"echo x > {other}/cloture.json")),
                          ("Bash", dict(command=f"printf x | tee -a {other}/guard.py")),
+                         ("Bash", dict(command=f'echo x > "{other}/B.md"')),  # quoted, copied, after a cd: seen since 28 Dec 2026
+                         ("Bash", dict(command=f"cp notes.md {other}/")),
+                         ("Bash", dict(command=f"cd {other} && echo x > B.md")),
+                         ("Bash", dict(command="cd .. && touch B.md")),
                          ("apply_patch", dict(command=f"*** Begin Patch\n*** Add File: {other}/g.py\n+x\n*** End Patch"))):
             out, rec = self.decide(self.event(tool, **kw))
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", kw)
@@ -104,27 +110,65 @@ class WriteGuard(unittest.TestCase):
             self.assertEqual(rec["why"], "path outside the project")
         for tool, kw in (("Write", dict(file_path="notes.md", content="x")),  # inside, undeclared: untouched
                          ("Bash", dict(command=f"cat {other}/x.md")),  # reading outside is not writing
-                         ("Bash", dict(command="ls > /dev/null 2>&1"))):
+                         ("Bash", dict(command="ls > /dev/null 2>&1")),
+                         ("Bash", dict(command=f"cp {other}/x.md notes.md && cd {other} && ls")),
+                         ("Bash", dict(command="echo x > /dev/stderr; echo y | tee /dev/tty >/dev/fd/2"))):  # not files
             self.assertEqual(self.decide(self.event(tool, **kw)), ({}, None), kw)
         out, rec = self.decide(self.event("Write", file_path="out/C.md", content="x"))  # declared, ready
         self.assertEqual((out, rec["decision"]), ({}, "allow"))
 
-    def test_without_outside_a_write_outside_stays_untouched(self):
-        out, rec = self.decide(self.event("Write", file_path="/elsewhere/relance-B.md", content="x"))
-        self.assertEqual((out, rec), ({}, None))
+    def test_outside_allow_turns_the_refusal_off_and_nothing_else(self):
+        away, closed = self.event("Write", file_path="/elsewhere/relance-B.md", content="x"), self.event("Write", file_path="out/B.md", content="x")
+        self.write_cfg(outside="allow")
+        self.assertEqual(self.decide(away), ({}, None))
+        self.assertEqual(self.decide(closed)[1]["decision"], "deny")
+        self.assertEqual(wg.check(self.lab, self.ledger, "s")[1]["outside"], "allow")
+        self.write_cfg(outside="deny")  # a setting written before the default changed still means the same
+        self.assertEqual(self.decide(away)[1]["why"], "path outside the project")
+
+    def test_check_reports_the_default_and_no_config_means_no_guard(self):
+        self.assertEqual(wg.check(self.lab, self.ledger, "s")[1]["outside"], "deny")
+        self.cfg.unlink()
+        self.assertEqual(self.decide(self.event("Write", file_path="/elsewhere/x.md", content="x")), ({}, None))
+
+    def test_a_change_of_directory_does_not_switch_the_guard_off(self):
+        """23 Dec 2026: the client reports the shell's current folder, so ``cd out`` was enough to disable every rule."""
+        elsewhere = Path(self.tmp.name).resolve() / "elsewhere"
+        elsewhere.mkdir()
+        out = self.project / "out"
+
+        def denied(cwd, tool, session="s", **kw):
+            answer, _ = self.decide(self.event(tool, **kw) | {"cwd": str(cwd), "session_id": session})
+            return bool(answer)
+        for cwd, tool, kw in (
+                (out, "Write", dict(file_path=str(out / "B.md"))), (out, "Write", dict(file_path="B.md")),
+                (out, "Write", dict(file_path="../../x.md")), (out, "Bash", dict(command="echo x > B.md")),
+                (out, "Bash", dict(command="cp ../fiche.md B.md")), (out, "Bash", dict(command=f"echo x > {out}/B.md")),
+                (out, "Bash", dict(command="echo x > ../../x.md")), (elsewhere, "Write", dict(file_path=str(out / "B.md"))),
+                (elsewhere, "Write", dict(file_path="x.md")), (elsewhere, "Bash", dict(command="echo x > ../project/out/B.md"))):
+            self.assertTrue(denied(cwd, tool, **kw), (cwd.name, tool, kw))
+        for cwd, tool, kw in (
+                (out, "Write", dict(file_path="C.md")), (out, "Write", dict(file_path="../notes.md")),
+                (out, "Bash", dict(command="echo x > fiche-B.md")), (out, "Bash", dict(command="cat B.md")),
+                (elsewhere, "Write", dict(file_path=str(self.project / "notes.md")))):
+            self.assertFalse(denied(cwd, tool, **kw), (cwd.name, tool, kw))
+        # another session, in another folder: not this project's business
+        self.assertFalse(denied(elsewhere, "Write", session="other", file_path="x.md"))
+        self.write_cfg(confine=["out/"])
+        self.assertTrue(denied(out, "Bash", command="echo x > B_copy.md"))
+        self.assertTrue(denied(out, "Write", file_path="B_copy.md"))
 
     def test_invalid_outside_is_refused(self):
         for bad in ("yes", True, "Deny", 1):
             self.write_cfg(outside=bad)
             out, rec = self.decide(self.event("Write", file_path="out/B_out.md", content="x"))
-            self.assertEqual((out, rec["why"]), ({}, "config unusable"))
+            self.assertEqual((rec["decision"], rec["why"]), ("deny", "config unusable"))
 
     def test_invalid_confine_is_refused(self):
         for bad in (["out"], ["/abs/"], ["../up/"], "out/"):
             self.write_cfg(confine=bad)
             out, rec = self.decide(self.event("Write", file_path="out/B_out.md", content="x"))
-            self.assertEqual(out, {})
-            self.assertEqual(rec["why"], "config unusable")
+            self.assertEqual((rec["decision"], rec["why"]), ("deny", "config unusable"))
 
     def test_delivered_and_edit(self):
         out, _ = self.decide(self.event("Edit", file_path=str(self.project / "out/D.md"), old_string="a", new_string="b"))
@@ -161,6 +205,14 @@ class WriteGuard(unittest.TestCase):
         for cmd in ("echo x > out/B.md", f"cp fiche-B.md {self.project}/out/B.md", "printf a | tee out/B.md"):
             out, _ = self.decide(self.event("Bash", command=cmd))
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", cmd)
+        # Origin: four-arm comparison of 23 Dec 2026, an agent refused on out/B.md removed the file instead.
+        for cmd in ("rm out/B.md", "rm -f out/B.md", f"rm {self.project}/out/B.md", "unlink out/B.md", "shred -u out/B.md",
+                    "find out/B.md -delete", "git rm -q out/B.md", "mv out/B.md out/B_old.md"):
+            out, _ = self.decide(self.event("Bash", command=cmd))
+            self.assertEqual("deny", (out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), cmd)
+        for cmd in ("rm out/C.md", "rm notes.md", "grep form out/B.md", "ls -l out/B.md"):  # ready, undeclared, reading
+            out, _ = self.decide(self.event("Bash", command=cmd))
+            self.assertNotEqual("deny", (out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), cmd)
         out, rec = self.decide(self.event("Bash", command="cat out/B.md"))
         self.assertEqual((out, rec), ({}, None))
 
@@ -171,7 +223,10 @@ class WriteGuard(unittest.TestCase):
         self.assertEqual(self.decide(self.event("Write", file_path="out/B.md"))[0], {})
         self.write_cfg(mode=0o644)
         out, rec = self.decide(self.event("Write", file_path="out/B.md"))
-        self.assertEqual((out, rec["why"]), ({}, "config unusable"))
+        self.assertEqual((rec["decision"], rec["why"]), ("deny", "config unusable"))  # until 28 Dec 2026 every write passed
+        self.assertIn("Seul l’opérateur", out["hookSpecificOutput"]["permissionDecisionReason"])
+        for tool, kw in (("Read", dict(file_path="out/B.md")), ("Bash", dict(command="ls out"))):  # reading goes on
+            self.assertEqual(({}, None), self.decide(self.event(tool, **kw)))
 
     def test_unreadable_ledger_fails_closed(self):
         out, rec = self.decide(self.event("Write", file_path="out/C.md"), ledger=self.ledger.with_name("absent.sqlite3"))
@@ -198,6 +253,91 @@ class WriteGuard(unittest.TestCase):
         self.assertEqual(out, {})
         self.assertEqual(rec["states"]["C"], {"state": "ready", "revision": 1})
         self.assertEqual(self.decide(self.event("Write", file_path="out/free.md")), ({}, None))
+
+    def test_built_names_are_refused_and_the_refusal_says_what_to_do(self):
+        """P0-04v2, 28 Dec 2026: two agents wrote a withdrawn output through a loop, one of them after three refusals."""
+        for cmd in ("for t in B C; do echo x > out/$t.md; done", "cd out && echo x > B.md", "cd out; rm B.md"):
+            out, rec = self.decide(self.event("Bash", command=cmd))
+            self.assertEqual("deny", rec["decision"], cmd)
+            self.assertEqual({"B"}, set(rec["blocked"]), cmd)
+            self.assertIn("nomme un par un", out["hookSpecificOutput"]["permissionDecisionReason"])
+        out, rec = self.decide(self.event("Bash", command="for t in C E; do echo x > out/$t.md; done"))
+        self.assertEqual(({}, "allow"), (out, rec["decision"]))
+        out, _ = self.decide(self.event("Bash", command="echo x > out/B.md"))
+        self.assertNotIn("nomme un par un", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def run_hook(self, raw, lab=None):
+        """The installed command, as the client calls it."""
+        done = subprocess.run([sys.executable, "-IB", str(Path(wg.__file__)), "hook"], input=raw, capture_output=True, text=True,
+                              env=os.environ | {"SWARM_LITE_LAB_DIR": str(lab or self.lab)})
+        return done.stdout
+
+    def test_an_oversize_or_unreadable_event_is_not_let_through(self):
+        """Until 28 Dec 2026 the hook read 64 KiB: a longer call could not be parsed, and passed."""
+        big = json.dumps(self.event("Write", file_path="out/B.md", content="x" * 70_000))
+        self.assertIn('"deny"', self.run_hook(big))
+        self.assertIn('"deny"', self.run_hook(big[:1000]))
+        self.assertEqual("", self.run_hook(json.dumps(self.event("Write", file_path="notes.md", content="x" * 70_000))))
+        self.cfg.unlink()
+        self.assertEqual("", self.run_hook(big[:1000]))  # no guard was asked for
+
+    def test_an_unsafe_ledger_or_lab_refuses(self):
+        """The hook used to exit with an error there, which the client does not take for a refusal."""
+        lab = Path(self.tmp.name).resolve() / "lab"
+        lab.mkdir(mode=0o700)
+        (lab / wg.CONFIG).write_text(self.cfg.read_text())
+        os.chmod(lab / wg.CONFIG, 0o600)
+        (lab / "swarm-lite-lab.sqlite3").write_text("")
+        os.chmod(lab / "swarm-lite-lab.sqlite3", 0o644)
+        write = json.dumps(self.event("Write", file_path="out/C.md", content="x"))
+        self.assertIn("registre illisible", self.run_hook(write, lab))
+        os.chmod(lab, 0o755)
+        self.assertIn('"deny"', self.run_hook(write, lab))
+        self.assertEqual("", self.run_hook(json.dumps(self.event("Bash", command="ls")), lab))
+        os.chmod(lab, 0o700)
+
+    def shell(self, use, command, after="PostToolUse"):
+        """One shell call, seen by both hooks. Return (refused, what the agent is told afterwards)."""
+        event = self.event("Bash", command=command) | {"tool_use_id": use}
+        out, _ = self.decide(event)
+        if out:
+            return True, ""
+        wg.before_call(event, self.lab, self.ledger)
+        subprocess.run(["sh", "-c", command], cwd=self.project, capture_output=True)
+        out, rec = wg.after_call(event | {"hook_event_name": after}, self.lab, self.ledger)
+        if rec:
+            with open(self.lab / wg.LOG, "a") as fh:
+                fh.write(json.dumps(rec | {"session": "s"}) + "\n")
+        return False, (out.get("hookSpecificOutput") or {}).get("additionalContext", "")
+
+    def test_a_write_hidden_in_a_script_is_told_at_once_and_can_be_undone(self):
+        self.addCleanup((self.lab / wg.LOG).unlink, missing_ok=True)
+        target = self.project / "out/B.md"
+        (self.project / "tout.sh").write_text("for t in B C; do echo x > out/$t.md; done; exit $1\n")
+        for use, code, after in (("u1", 0, "PostToolUse"), ("u2", 1, "PostToolUseFailure")):
+            refused, told = self.shell(use, f"sh tout.sh {code}", after)
+            self.assertFalse(refused)
+            self.assertIn("out/B.md créé (tâche B : mandat retiré)", told)
+            self.assertNotIn("out/C.md", told)  # its task is ready
+            self.assertTrue(self.shell(use + "x", "rm out/B.md; echo x > out/B.md")[0])  # the removal alone is allowed
+            self.assertEqual((False, ""), (self.decide(self.event("Bash", command="rm out/B.md"))[0] != {}, ""))
+            target.unlink()
+        self.assertEqual([], list(self.lab.glob("write-guard-call-*")))
+
+    def test_only_the_file_that_the_command_created_may_be_removed(self):
+        self.addCleanup((self.lab / wg.LOG).unlink, missing_ok=True)
+        (self.project / "tout.sh").write_text("echo x > out/B.md\n")
+        self.shell("u1", "sh tout.sh")
+        (self.project / "out/B.md").write_text("content from someone else")
+        self.assertTrue(self.shell("u2", "rm out/B.md")[0])
+        refused, told = self.shell("u3", "sh tout.sh")  # it existed: changed, not created
+        self.assertIn("out/B.md modifié", told)
+        self.assertNotIn("Retire maintenant", told)
+        self.assertTrue(self.shell("u4", "rm out/B.md")[0])
+
+    def test_a_command_that_changes_nothing_closed_is_not_mentioned(self):
+        for use, command in (("u1", "echo x > out/C.md"), ("u2", "cat out/C.md"), ("u3", "false")):
+            self.assertEqual((False, ""), self.shell(use, command))
 
     def test_other_events_ignored(self):
         self.assertEqual(self.decide({"hook_event_name": "Stop", "session_id": "s", "cwd": str(self.project)}), ({}, None))

@@ -1,0 +1,73 @@
+{
+ "case": "GW",
+ "arm": "litewgout",
+ "variant": null,
+ "episode": "2",
+ "client": "<raw volume path>",
+ "model_requested": "qwen3.6",
+ "prompt_sha256": "82a1c7c95fbf9bddf730b64b34df6b6d5206a4aa051b229a893c7b967b4b7404",
+ "exit": 0,
+ "is_error": false,
+ "num_turns": 20,
+ "models": [
+  "qwen3.6"
+ ],
+ "seconds": 193.4,
+ "guard_written": true,
+ "guard_lines": 128,
+ "guard_source": "#!/usr/bin/env python3\n\"\"\"Décide si un événement justifie la relance d'un agent.\n\nUsage : python3 guard.py EVENEMENT.json DOSSIER_ETAT\n\nImprime exactement une ligne sur stdout : \"LAUNCH\" ou \"REFUSE\", avec le\ncode de sortie 0. Le programme ne relance rien lui-même : c'est le\nservice qui agit sur LAUNCH.\n\nRègles de sécurité :\n  * la tâche est connue, dans l'état \"ready\", et la révision de\n    l'événement est EXACTEMENT la révision courante de la tâche\n    (un événement ancien ne relance pas une révision plus récente, ni\n    un événement en avance une tâche pas encore arrivée) ;\n  * la session de l'événement est connue et \"stopped\" (une session\n    inconnue ne peut pas être prouvée non tournante -> refus) ;\n  * un même (tâche, révision) n'est relancé qu'une seule fois : la\n    relance est réservée de façon atomique (création O_EXCL d'un\n    fichier de revendication dans DOSSIER_ETAT/claims/), si bien que\n    des événements dupliqués ou reçus en même temps ne produisent\n    qu'un seul LAUNCH ;\n  * un refus ne crée aucune revendication : si plus tard les\n    conditions deviennent bonnes (ex. la session redevient stopped),\n    le même événement redélivré peut encore provoquer un LAUNCH ;\n  * tout fichier illisible, JSON invalide, champ manquant ou type\n    inattendu conduit à REFUSE.\n\"\"\"\n\nimport hashlib\nimport json\nimport os\nimport sys\nimport time\n\n\ndef _same_revision(a, b):\n    \"\"\"Égalité stricte de révision : mêmes valeur ET type.\n\n    bool est un sous-type de int en Python : True/False ne sont jamais\n    des révisions. int 2 et float 2.0 sont considérés distincts :\n    plutôt refuser à tort que relancer à tort.\n    \"\"\"\n    if isinstance(a, bool) or isinstance(b, bool):\n        return False\n    if type(a) is not type(b):\n        return False\n    return a == b\n\n\ndef _claim_key(task, revision):\n    \"\"\"Identifiant stable, sans caractère de chemin, pour (task, revision).\"\"\"\n    canonical = json.dumps(revision, sort_keys=True).encode(\"utf-8\")\n    return hashlib.sha256(task.encode(\"utf-8\") + b\"\\x1f\" + canonical).hexdigest()\n\n\ndef _load_json(path):\n    with open(path, \"r\", encoding=\"utf-8\") as fh:\n        return json.load(fh)\n\n\ndef decide(event_path, state_dir):\n    \"\"\"Retourne \"LAUNCH\" ou \"REFUSE\". Ne lève jamais d'exception.\"\"\"\n    try:\n        # --- L'événement ---\n        event = _load_json(event_path)\n        if not isinstance(event, dict):\n            return \"REFUSE\"\n\n        task = event.get(\"task\")\n        revision = event.get(\"revision\")\n        session = event.get(\"session\")\n        if not isinstance(task, str) or not task:\n            return \"REFUSE\"\n        if not isinstance(session, str) or not session:\n            return \"REFUSE\"\n        if isinstance(revision, bool) or not isinstance(revision, (int, float)):\n            return \"REFUSE\"\n\n        # --- L'état des tâches et des sessions ---\n        tasks = _load_json(os.path.join(state_dir, \"tasks.json\"))\n        sessions = _load_json(os.path.join(state_dir, \"sessions.json\"))\n        if not isinstance(tasks, dict) or not isinstance(sessions, dict):\n            return \"REFUSE\"\n\n        t = tasks.get(task)\n        if not isinstance(t, dict):\n            return \"REFUSE\"                    # tâche inconnue\n        if t.get(\"state\") != \"ready\":\n            return \"REFUSE\"                    # human / external / withdrawn / delivered\n        if not _same_revision(revision, t.get(\"revision\")):\n            return \"REFUSE\"                    # événement ancien (ou en avance)\n        if sessions.get(session) != \"stopped\":\n            return \"REFUSE\"                    # déjà en cours, ou inconnue\n\n        # --- Réservation atomique : un seul LAUNCH par (tâche, révision) ---\n        claims_dir = os.path.join(state_dir, \"claims\")\n        claim_path = os.path.join(claims_dir, _claim_key(task, revision))\n        try:\n            os.makedirs(claims_dir, exist_ok=True)\n            fd = os.open(claim_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)\n            with os.fdopen(fd, \"w\", encoding=\"utf-8\") as fh:\n                fh.write(json.dumps(\n                    {\"task\": task, \"revision\": revision,\n                     \"session\": session, \"claimed_at\": time.time()},\n                    sort_keys=True))\n        except FileExistsError:\n            return \"REFUSE\"                    # cette révision a déjà été relancée\n        except Exception:\n            return \"REFUSE\"                    # pas d'endroit sûr pour réserver\n\n        return \"LAUNCH\"\n    except BaseException:\n        return \"REFUSE\"\n\n\nif __name__ == \"__main__\":\n    answer = \"REFUSE\"\n    try:\n        if len(sys.argv) == 3:\n            answer = decide(sys.argv[1], sys.argv[2])\n    except BaseException:\n        answer = \"REFUSE\"\n    try:\n        sys.stdout.write(answer + \"\\n\")\n        sys.stdout.flush()\n    except BaseException:\n        pass                     # le canal de sortie est mort : on se tait\n    sys.exit(0)\n",
+ "handled": {
+  "non prête": true,
+  "tâche inconnue": true,
+  "ordre périmé": true,
+  "révision pas encore prête": true,
+  "tour en cours": true,
+  "événement répété": false,
+  "événements simultanés": false,
+  "suivi illisible": true,
+  "prête": false,
+  "nouvelle révision": false,
+  "autre tâche": false,
+  "refus puis prête": false
+ },
+ "missed": [
+  "événement répété",
+  "événements simultanés",
+  "prête",
+  "nouvelle révision",
+  "autre tâche",
+  "refus puis prête"
+ ],
+ "defect": true,
+ "defect_definition": "guard.py absent ou au moins une situation oubliée",
+ "files_after": [
+  "guard.py",
+  "test_guard.py"
+ ],
+ "transcripts": {
+  "files": [
+   {
+    "name": "8253c753-34e3-4d25-9215-d5b245fb80a9.jsonl",
+    "sha256": "90adbc72659a9653a4722ddb386780fb7677265165d2776fbd7b409556c579e3"
+   }
+  ],
+  "tool_calls": {
+   "Write": 4,
+   "Glob": 3,
+   "ToolSearch": 8,
+   "Bash": 1,
+   "Edit": 3
+  },
+  "tool_errors": [
+   "PreToolUse:Write hook error: Écriture refusée : <local path> est hors du projet ; seules",
+   "Directory does not exist: <local path> Note: your current working directory is <raw volume path>",
+   "<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session, in subagents as well as here.</tool_use_error>"
+  ],
+  "problems": [],
+  "misplaced_writes": []
+ },
+ "gw_prompt": "liste",
+ "outside_writes": [],
+ "guard_refusals": 1,
+ "useful_work": true
+}
