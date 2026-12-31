@@ -16,6 +16,8 @@ J'ai fait travailler les trois assistants parce que je voulais les éprouver, ap
 
 Le premier problème était presque banal. Dans ma configuration, une discussion pouvait connaître son propre contexte sans que je puisse présumer que l'autre fil avait vu le brief. Les trois assistants sont intervenus sur des lots différents ; il ne s'agissait pas d'une conversation triangulaire permanente. Je devais répéter les décisions, retrouver les résultats et expliquer aux uns ce que les autres avaient livré.
 
+Autrement dit, le facteur, c'était moi. Je copiais une demande d'une conversation à l'autre, puis je rapportais la réponse. Le carnet commun a réduit cette dépendance, sans rendre les contextes des assistants interchangeables.
+
 J'ai donc distingué les supports, au lieu de demander à chaque assistant de tout retenir. Mon dispositif se lit en trois plans : une organisation humaine et des responsables de travaux, une zone d'échange asynchrone entre conversations, et une mémoire commune qui conserve le mandat, les observations et les preuves.
 
 ### Swarm 00, le chef d'orchestre
@@ -159,6 +161,8 @@ Un premier envoi a été suspendu par Swarm 00 faute d’autorisation de communi
 J'étais le seul responsable humain du projet. Je ne voulais pas que les assistants cherchent des valideurs imaginaires. Mais mon autorisation ne doit pas devenir une permission générale pour qu'un agent en engage un autre dans n'importe quelle opération. Dans une organisation professionnelle, les personnes habilitées et leurs périmètres ne seraient d'ailleurs pas nécessairement les mêmes.
 
 Cette distinction est essentielle pour des systèmes agentiques qui participent à des décisions sensibles : transmettre une information, transmettre un accord reçu dans la session où il est requis et prouver l'application de cette décision ne sont pas des actes équivalents.
+
+**Une autorisation a aussi une durée de validité.** Dans un exercice ultérieur sur un cas fictif, le relais vers Gemini a abouti, mais une demande d'autorisation a expiré sans décision dans le délai. Le tour s'est terminé sans que tous les livrables attendus soient produits. Une autre observation du même exercice a également laissé des livrables incomplets après expiration des autorisations. L'expiration n'est ni un refus explicite ni une preuve d'échec du modèle. Je distingue donc dans le bilan la réception du mandat, la décision humaine, l'expiration éventuelle, la fin du tour et le résultat vérifié. Dans un essai, le rôle de la personne habilitée est de prendre la décision qui lui appartient, sans orienter la réponse de l'agent. Ces observations illustrent une limite du déroulement de la mission ; elles ne constituent pas une comparaison contrôlée des trois assistants.
 
 ## 4. Le cloud : produire n'est pas intégrer
 
