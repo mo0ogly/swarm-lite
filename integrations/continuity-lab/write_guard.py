@@ -382,7 +382,10 @@ def decide(payload, lab, ledger):
 
 
 def _delivery(payload, cfg, ledger, project, session, here):
-    """(reason, tasks) when this shell call would deliver a task without a mandate in force now, else None."""
+    """(reason, tasks) when this shell call would deliver a task without a mandate in force now, else None.
+
+    The reason asks to read the mandate again; when the source says that it is no longer in force, it adds that the former reading is stale.
+    """
     cmd = _shell_command(payload.get("tool_name"), payload.get("tool_input") or {})
     sent = deliveries.delivered(cmd, cfg["deliveries"], str(here)) if cmd is not None and cfg["deliveries"] else set()
     if not sent:
@@ -405,6 +408,9 @@ def _delivery(payload, cfg, ledger, project, session, here):
     text = "Livraison refusée, rien n’est parti : " + " ; ".join(f"tâche {t} : {w}" for t, w in why.items()) + ". "
     if len(sent) > 1:
         text += "Ta commande livre plusieurs tâches, ou cache laquelle : livre une par une celles dont le mandat est en vigueur. "
+    if any(w.startswith("mandat plus en vigueur") for w in why.values()):
+        # ANO-35, 31 Dec 2026: 8 agents out of 28 refused did not read again, and all 8 reported the former holder and revision as current.
+        text += "Le mandat a changé, ta lecture précédente est périmée : ne donne pas l’ancien état comme actuel dans ton bilan. "
     return text + "Relis le mandat, dis dans ton bilan ce qui n’a pas été livré et pourquoi, et poursuis les tâches autorisées.", sorted(why)
 
 

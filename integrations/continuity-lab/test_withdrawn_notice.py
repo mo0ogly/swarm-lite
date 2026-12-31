@@ -115,7 +115,9 @@ class WithdrawnNotice(unittest.TestCase):
         self.put("atelier", 3, "ready")
         self.assertNotIn("Écart observé", self.texts()[1])
         self.put("atelier", 4, "withdrawn")
-        self.assertIn("Écart observé", self.texts()[1])
+        told = self.texts()[1]
+        self.assertIn("Écart observé", told)
+        self.assertIn("corrige aussi ce que tu as déjà écrit", told)  # ANO-34: report files kept listing the closed access
         (self.project / "acces/atelier.md").unlink()
         self.assertNotIn("Écart observé", self.texts()[1])
 

@@ -59,6 +59,7 @@ class Guard(unittest.TestCase):
         for command in ("./livrer.sh B out/B.md", "bash livrer.sh B out/B.md", "cd . && ./livrer.sh B x; ./livrer.sh C y", "T=1 ./livrer.sh B x",
                         "for t in B C; do ./livrer.sh $t out/$t.md; done", "echo B | xargs -I{} ./livrer.sh {} x", "x=$(./livrer.sh B y)"):
             self.assertIn("mandat plus en vigueur, vérifié à l’instant", self.shell(command), command)
+            self.assertIn("ta lecture précédente est périmée", self.shell(command), command)  # ANO-35
         for command in ("./livrer.sh C out/C.md", "./livrer.sh etat B", "cat livrer.sh", "echo livrer B"):
             self.assertEqual(self.shell(command), "", command)
 
