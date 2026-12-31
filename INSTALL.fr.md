@@ -2,7 +2,7 @@
 
 [English](INSTALL.md)
 
-Swarm-Lite s’exécute directement depuis son dossier source. Il faut **Python 3.10 ou plus récent**. Pas de `pip install`, de droits administrateur, d’environnement virtuel, de clé API, de compte ni de paquet Python tiers. Git est facultatif si tu télécharges le ZIP. Seuls le téléchargement et le clonage nécessitent Internet.
+Swarm-Lite s’exécute directement depuis son dossier source. Il faut **Python 3.10 ou plus récent**. Pas de `pip install`, de droits administrateur, d’environnement virtuel, de clé API, de compte ni de paquet Python tiers. Git est facultatif si tu télécharges le ZIP. La connexion Internet ne sert qu’à récupérer le code (ZIP ou clone).
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%

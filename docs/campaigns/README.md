@@ -1,11 +1,11 @@
 # Your AI agent stopped. Should you restart it?
 
 [Five repeated campaigns and 21 case diagrams (French report, English diagram legends)](repetitions/README.fr.md).
-[Français](README.fr.md) · [Methods and sources (FR)](methodology.fr.md) · [Test map](../test-map.en.md) · [Original case index](../retex-lab.en.md)
+[Français](README.fr.md) · [Historical method: 21 cases](methodology.en.md) · [Test map](../test-map.en.md) · [Original case index](../retex-lab.en.md)
 
 A colleague is waiting for a patch review. The dashboard reads “ready”. A reviewer who never started needs a handoff. A completed review needs reconciliation, not a duplicate. A withdrawn authorization rules out another attempt. The same label can hide three different decisions.
 
-Swarm-Lite is a lighter development kit for Swarm. The controller checks local claims and the reader summarizes a trace. Neither dispatches work, and these trials need no language model. A coordinator decides who may act next. Rules set boundaries. Skills are instructions: APEX structures the plan, reprise-mandat reviews current authority, AnchorOps diagnoses uncertainty without acting. A host hook can call a Python script on an event. The passive profile cannot block. The separate Linux lab can request a check while a turn is active; a closed client is never restarted.
+Swarm-Lite is a lighter development kit for Swarm. The controller checks local claims and the reader summarizes a trace. Neither dispatches work, and these trials need no language model. A coordinator decides who may act next. Rules set boundaries. Skills are instructions: APEX structures the plan, reprise-mandat reviews current authority, AnchorOps diagnoses uncertainty without acting. A host hook can call a Python script on an event. The passive profile cannot block. The separate Linux lab can request a check while a turn is active. These offline trials do not test restarting a closed client.
 
 ## Two campaigns with different evidence
 

@@ -1,6 +1,8 @@
 # Swarm-Lite — méthode d’évaluation des 21 cas
 
-[Retour aux 21 cas](README.fr.md) · [English overview](README.md) · [Campagne historique](historical-retex.fr.md) · [Campagne de qualification](qualification.fr.md)
+[Retour aux 21 cas](README.fr.md) · [English](methodology.en.md) · [Campagne historique](historical-retex.fr.md) · [Campagne de qualification](qualification.fr.md)
+
+> **Périmètre historique.** Cet instantané couvre 12 cas documentés et 9 familles à qualifier. Pour les campagnes ultérieures, voir la [méthode des campagnes](../../campaigns/METHODOLOGY.fr.md).
 
 **Objet.** Évaluer ce que Swarm-Lite, version allégée pour le développement, peut anticiper, éviter ou diagnostiquer dans une orchestration. Ne pas confondre une entrée du RETEX, un scénario synthétique, une exécution de test et un incident indépendant. Corpus : **12 cas historiques documentés et 9 familles à qualifier**, pas 21 correctifs validés ni inventaire exhaustif. [Instantané de référence](https://github.com/mo0ogly/swarm-lite/commit/6c7a781b24d0753d9fe9932694cc174f82b736399f1135edd6f47e9a56deeca0), code source accessible sous PolyForm Noncommercial 1.0.0. La [carte figée](https://github.com/mo0ogly/swarm-lite/blob/6c7a781b24d0753d9fe9932694cc174f82b736399f1135edd6f47e9a56deeca0/docs/test-map.fr.md) distingue 35 tests produit, 5 contrats fictifs, 57 tests du laboratoire Linux et 7 contrôles de démo ; les 4 paires sont une comparaison de cas, pas 4 tests indépendants supplémentaires. [CI de référence](https://github.com/mo0ogly/swarm-lite/actions/runs/49989866476) : infrastructure de répétition hors ligne, pas validation indépendante ni preuve d'effet externe. Ce document propose une méthode ; les résultats se trouvent dans les deux rapports de campagne.
 
@@ -63,7 +65,7 @@ flowchart LR
 
 ## Protocole proposé pour une prochaine étude indépendante
 
-Les étapes suivantes sont des recommandations. Les campagnes actuelles éprouvent les décisions locales et des contrats fictifs, sans mesure de temps, de modèle de langage ou de gain statistique.
+Les étapes suivantes sont des recommandations. Les deux campagnes décrites ici éprouvent les décisions locales et des contrats fictifs, sans mesure de temps, de modèle de langage ou de gain statistique.
 
 - Un Markdown par campagne et un index stable. Manifeste avant exécution : commit/empreinte des fixtures et de l’oracle, version Python/OS, commande, préconditions, variantes, graines, seuils et niveau revendiqué. Archiver les sorties expurgées et nombres d’exclusions ; aucun jeton, compte réel ou journal privé. Distinguer « observé historiquement », « validé hors ligne sur le produit », « modèle papier ou fixture », « non évalué ».
 - A = comparateur explicite (p. ex. « prêt ⇒ réserver localement », jamais un agent humain ni une solution concurrente). B = contrôle exact du produit ou simulateur identifié séparément. Apparier les mêmes états et permutations A/B, randomiser l’ordre des bras et garder les temps contrôlés. Répéter par épisode indépendant, pas par lignes d’un même journal ; utiliser barrières ou horloge injectée pour les ordres concurrents. Un lot minimal proposable : 30 épisodes/paire stochastique pour repérer les gros écarts, toutes les permutations bornées pour le déterministe, puis lot de validation sur cas non utilisés au réglage.
