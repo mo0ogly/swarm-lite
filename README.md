@@ -40,7 +40,7 @@ The reports are in French.
 ## The cases studied
 
 <!-- cases:start -->
-**112 scenarios**: 95 cases and variants, 14 traps taken from the MAST list, 3 separate studies (invoices, guards written by models). 107 have their own launcher, 68 of them played with a model, in 8010 published trials.
+**112 scenarios**: 95 cases and variants, 14 traps taken from the MAST list, 3 separate studies (invoices, guards written by models). 107 have their own launcher, 68 of them played with a model, in 8060 published trials.
 <!-- cases:end -->
 
 [Every case, with its results](campaigns/MATRIX-21-CASES.md) · [As diagrams](campaigns/ESSAIS-21-CAS.md) · [The MAST traps](campaigns/MAST-ESSAIS.md)

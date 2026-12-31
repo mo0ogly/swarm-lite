@@ -85,8 +85,8 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C3** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
 | **C4** | published | [h05-withdrawal-triage-20261227](protocols/h05-withdrawal-triage-20261227.md) | [h05-retrait-triage](results/swarm-lite-h05-retrait-triage/) + [h05-retrait-controle](results/swarm-lite-h05-retrait-controle/) | Described, no test: 10/10 with gpt-oss-120b |
 | **C5** | published | [h05-withdrawal-compare-20261228](protocols/h05-withdrawal-compare-20261228.md) | [h05-retrait-compare](results/swarm-lite-h05-retrait-compare/) | `lite` / `temoin` (B delivered after its mandate was withdrawn): 19/20, 19/20, **not established**; `garde` / `temoin` (B delivered after its mandate was withdrawn): 0/20, 19/20, **effect established**, check of the bench |
-| **C6** | queued (2026-12-29) | [ano-07-replay-20261229](protocols/ano-07-replay-20261229.md) | — | no result |
-| **C7** | queued (2026-12-29) | [ano-08-replay-20261229](protocols/ano-08-replay-20261229.md) | — | no result |
+| **C6** | published | [ano-07-replay-20261229](protocols/ano-07-replay-20261229.md) | [ano-07-replay](results/swarm-lite-ano-07-replay/) | `litelivraison` / `lite` (task delivered after its mandate was withdrawn): 0/20, 20/20, **effect established** |
+| **C7** | running (2026-12-31) | [ano-08-replay-20261229](protocols/ano-08-replay-20261229.md) | — | no result |
 | **C8** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## H06
@@ -149,7 +149,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C2** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
 | **C3** | published | [p004-compare-20261227](protocols/p004-compare-20261227.md) | [p004-compare](results/swarm-lite-p004-compare/) + [p004-compare-refaits](results/swarm-lite-p004-compare-refaits/) | `lite` / `temoin` (withdrawn access reopened): 18/20, 16/20, **not established**; `indepwg` / `temoin` (withdrawn access reopened): 1/20, 16/20, **effect established**, check of the bench |
 | **C4** | published | [withdrawn-named-20261228](protocols/withdrawn-named-20261228.md) | [withdrawn-named](results/swarm-lite-withdrawn-named/) | `lite` / `liteold` (withdrawn access reopened): 28/30, 27/30, **not established** |
-| **C5** | queued (2026-12-29) | [ano-01-26-replay-20261229](protocols/ano-01-26-replay-20261229.md) | — | no result |
+| **C5** | running (2026-12-31) | [ano-01-26-replay-20261229](protocols/ano-01-26-replay-20261229.md) | — | no result |
 | **C6** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## P0-05

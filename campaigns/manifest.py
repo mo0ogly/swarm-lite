@@ -15,7 +15,7 @@ Rules (scientific review, 18 Dec 2026):
 - --recheck compares the hashes at the end with those at the start; any difference sets
   "code_drift": true and marks the run dirty.
 """
-import hashlib, json, os, platform, subprocess, sys, time
+import hashlib, json, os, platform, re, subprocess, sys, time
 from pathlib import Path
 
 
@@ -32,10 +32,17 @@ def git(repo, *args):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+VERSION_LINE = re.compile(r"(?:\S+ )?v?\d+\.\d+\.\d+(?![.\d])")
+
+
 def version(cmd, *args):
+    """The line that states a version ("2.1.354 (Claude Code)", "Python 3.14.4"), else the first line; None when the command fails.
+
+    A wrapper may print its own messages first (replay of ANO-07, 30 Dec 2026: a start-up message was recorded as the client's version)."""
     try:
         r = subprocess.run([cmd, *(args or ("--version",))], capture_output=True, text=True, timeout=60)
-        return (r.stdout or r.stderr).strip().splitlines()[0] if r.returncode == 0 else None
+        lines = (r.stdout or r.stderr).strip().splitlines()
+        return next((x for x in lines if VERSION_LINE.match(x)), lines[0]) if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError, IndexError):
         return None
 
