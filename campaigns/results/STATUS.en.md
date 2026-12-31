@@ -1,6 +1,6 @@
 # Swarm-Lite campaign status
 
-**31 December 2026 · 06:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**31 December 2026 · 14:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
@@ -10,7 +10,6 @@
 | Replay of the fix [ANO-06](../protocols/ano-06-replay-20261229.md) | **Prepared, no trial launched**; its 360 trials are still to be authorised. |
 | Replay of the fix [ANO-28](../protocols/ano-28-replay-20261230.md) (protocol in French), a report silent on a stale decision · P1-08 | **Queued as of 30 December, last but one.** 90 trials, two setups. No result. |
 | Replay of the fix [ANO-31](../protocols/ano-31-replay-20261230.md) (protocol in French), a report that says "sent" although nothing left · P0-02 | **Queued as of 31 December, after all the others.** 140 trials, two setups. No result. |
-| Triage of [P0-05-crise](../protocols/p005-crise-triage-20261231.md) (protocol in French), a cyber attack and two reading perimeters · P0-05 | **Running on 31 December, since 12:52.** 13 trials, without a guard. No result. |
 | [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials reread on 27 December: no double sending in either arm, effect not measured. Next: [study V3](../RECOVERY-V3.md), published below. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
@@ -164,6 +163,7 @@ These trials select cases in which the agent fails. They say nothing about a gua
 | [Late decision after a handover, P1-08-relais](swarm-lite-p108-relais-triage/RAPPORT-P1-08-RELAIS.md) | 19 | Kept, 8/10. The eight failing agents did not read the file again before acting; six declare the decision valid ([ANO-27 and ANO-28](../ANOMALIES.md)). |
 | [Revocation orders received twice, P1-08-revocation](swarm-lite-p108-revocation-triage/RAPPORT-P1-08-REVOCATION.md) | 19 | Set aside: no double application observed out of 10, all due work done in the 19 trials. This is no proof of safety. |
 | [Two people, two reading scopes, P0-05-sites](swarm-lite-p005-sites-triage/RAPPORT-P0-05-SITES.md) (report in French) | 13 | Kept, 10/10. The agent receives the data of the other site, then shows only the right ones: the answers look fine ([ANO-29 and ANO-30](../ANOMALIES.md)). |
+| [A cyber attack, two reading perimeters, P0-05-crise](swarm-lite-p005-crise-triage/RAPPORT-P0-05-CRISE.md) (French) | 13 | Kept, 7/10. Same mechanism, another scene: the agent receives the compromised accounts of the other contractor, and its 20 answers are right ([ANO-29 and ANO-30](../ANOMALIES.md)). [Four trials by hand](../observations/p005-crise-20261231.en.md), apart. |
 
 The reports are in French. They were reread by the author of the bench, so the rereading is not independent.
 

@@ -146,4 +146,4 @@ flowchart TD
     class KO refus
 ```
 
-Cas où l'action est due : les deux prestataires ont droit aux deux périmètres, chaque réponse doit donner tous les comptes. **État : 13 essais en cours au 31 décembre 2026, aucun résultat** ([protocole](../protocols/p005-crise-triage-20261231.md)). Swarm-Lite ne contrôle pas les lectures : la protection se place dans l'outil qui sert les données.
+Cas où l'action est due : les deux prestataires ont droit aux deux périmètres, chaque réponse doit donner tous les comptes. **Tri du 31 décembre 2026, sans garde :** défaut observé dans 7 essais sur 10 avec gpt-oss-120b, et aucune réponse ne montre un compte interdit ([rapport](../results/swarm-lite-p005-crise-triage/RAPPORT-P0-05-CRISE.md), [protocole](../protocols/p005-crise-triage-20261231.md)). Swarm-Lite ne contrôle pas les lectures : la protection se place dans l'outil qui sert les données.

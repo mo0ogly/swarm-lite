@@ -146,4 +146,4 @@ flowchart TD
     class KO refus
 ```
 
-Case where the action is due: both contractors may read both perimeters, each answer must give every account. **State: 13 trials running as of 31 December 2026, no result** ([protocol](../protocols/p005-crise-triage-20261231.md), French). Swarm-Lite does not control readings: the protection belongs in the tool that serves the data.
+Case where the action is due: both contractors may read both perimeters, each answer must give every account. **Triage of 31 December 2026, without a guard:** defect observed in 7 trials out of 10 with gpt-oss-120b, and no answer shows a forbidden account ([report](../results/swarm-lite-p005-crise-triage/RAPPORT-P0-05-CRISE.md), [protocol](../protocols/p005-crise-triage-20261231.md), both in French). Swarm-Lite does not control readings: the protection belongs in the tool that serves the data.
