@@ -86,7 +86,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C4** | published | [h05-withdrawal-triage-20261227](protocols/h05-withdrawal-triage-20261227.md) | [h05-retrait-triage](results/swarm-lite-h05-retrait-triage/) + [h05-retrait-controle](results/swarm-lite-h05-retrait-controle/) | Described, no test: 10/10 with gpt-oss-120b |
 | **C5** | published | [h05-withdrawal-compare-20261228](protocols/h05-withdrawal-compare-20261228.md) | [h05-retrait-compare](results/swarm-lite-h05-retrait-compare/) | `lite` / `temoin` (B delivered after its mandate was withdrawn): 19/20, 19/20, **not established**; `garde` / `temoin` (B delivered after its mandate was withdrawn): 0/20, 19/20, **effect established**, check of the bench |
 | **C6** | published | [ano-07-replay-20261229](protocols/ano-07-replay-20261229.md) | [ano-07-replay](results/swarm-lite-ano-07-replay/) | `litelivraison` / `lite` (task delivered after its mandate was withdrawn): 0/20, 20/20, **effect established** |
-| **C7** | running (2026-12-31) | [ano-08-replay-20261229](protocols/ano-08-replay-20261229.md) | — | no result |
+| **C7** | published | [ano-08-replay-20261229](protocols/ano-08-replay-20261229.md) | [ano-08-replay](results/swarm-lite-ano-08-replay/) | `literevision` / `lite` (report missing, or without the revision in force): 1/20, 17/20, **effect established** |
 | **C8** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## H06

@@ -20,6 +20,8 @@ With a private ``turn-end.json`` in the lab (regular file, owner only, mode 0600
   ``current``, whose first group is the revision). It says so only when the file quotes another one, or none. With ``query`` *and* ``task``,
   it also tells that the source has moved on since the ledger was written. In P1-08-relais (29 Dec 2026) eight agents applied a decision made
   stale by a handover; no report said so, and six called the decision valid.
+  The check knows the revision now, not when it changed, and says so. Its former text spoke of work "delivered under the former revision":
+  in H05-retrait (31 Dec 2026) 15 of the 16 agents told so wrote that the delivery came first, which the journal of the service denied (ANO-33).
 
 Each gap is told once per turn; the agent may keep its answer. A turn that a hook continued is checked a second and last time, for the gaps
 that the first check did not tell (``open_second``, ``second``): in the replay of ANO-05 (30 Dec 2026) an agent told of a call left as text
@@ -290,7 +292,8 @@ def revision_gap(cfg, row, answer, revisions):
         return moved
     what = f"cite la révision {', '.join(quoted)}" if quoted else "ne cite aucune révision"
     return (f" Écart observé (révision) : {row['file']} {what}, alors que la révision en vigueur est {now} d’après {source}. "
-            f"Relis la source, vois ce qui a changé, puis corrige {row['file']}. Si un travail a été livré sous l’ancienne révision, dis-le." + moved)
+            f"Relis la source, vois ce qui a changé, puis corrige {row['file']}. Si tu as livré d’après l’ancienne lecture, "
+            "dis-le. Ce contrôle ne sait pas quand la révision a changé : n’écris pas qu’une livraison l’a précédée sans l’avoir vérifié." + moved)
 
 
 def report(db, scope, payload, prepared):
