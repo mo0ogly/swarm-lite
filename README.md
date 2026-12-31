@@ -98,6 +98,14 @@ Expect seven synthetic comparisons. The two arms agree in three cases and differ
 
 Go further: [controlled coordination](docs/CONTROLLED-ORCHESTRATION.en.md) · [passive hooks](integrations/hooks/README.md) · [agent](AGENTS.md) and [Claude](CLAUDE.md) instructions.
 
+## APEX workshop: portable coordination example
+
+For readers who want to try the method on a new computer, the public [documentary workshop (ZIP, English, R2)](docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-EN-r2.zip) is a standalone exercise with fictional notes and a shared record. The [French ZIP](docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-FR-r2.zip) is available too.
+
+The exercise illustrates how to distinguish a deposited message, a declared reading, a response for the correct revision, and a human decision. It does not configure or connect AI accounts or launch agents. See the [coordination field report](https://mo0ogly.github.io/swarm-lite/en/docs/docs/retex-coordination-modeles/) for the context and limits of the experiments.
+
+A portable R4 candidate adds a bilingual guide and local setup scripts for Linux, Windows and macOS, with a check of the initial document copies. It has been tested on Linux only; native Windows/macOS installation and live cross-model communication remain unverified. R4 is not yet a public download.
+
 ## Run locally
 
 Use Python 3.10 or later. No package installation, account, API key or third-party dependency is needed. From the repository root:
