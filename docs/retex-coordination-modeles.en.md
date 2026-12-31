@@ -16,6 +16,8 @@ I used three assistants because I wanted to try all three, understand how each w
 
 The first problem was almost mundane. One thread knew its own context; I couldn’t assume a second thread had even seen the brief. The three assistants worked on different assignments. They weren’t permanently connected in a three-way chat. I kept repeating decisions, tracking down results and explaining to one assistant what another had delivered.
 
+In other words, I was the messenger. I copied a request from one conversation to another, then carried the reply back. Shared notes reduced that dependency without making the assistants’ conversation histories interchangeable.
+
 Rather than asking every assistant to remember everything, I separated three things: the people and threads responsible for the work, an asynchronous exchange area between conversations, and a shared record of the assignment, observations and evidence.
 
 ### Swarm 00, the conductor
@@ -156,6 +158,8 @@ Swarm 00 held back one message because it couldn’t see permission to communica
 I was the sole human owner of this project. I didn’t want the assistants inventing extra people to approve things. Equally, my approval was not blanket permission for one agent to involve another in any operation. In a professional organisation, the authorised people and what each may approve may differ.
 
 For agent systems involved in sensitive decisions, the distinction matters: conveying information, relaying an approval received in the session that requires it, and proving that the decision was carried out are three different acts.
+
+**An approval also has a limited lifetime.** In a later exercise involving a fictional case, the relay to Gemini succeeded, but an approval request expired without a decision in time. The run ended before all expected deliverables had been produced. Another observation in the same exercise likewise left deliverables incomplete after approvals expired. Expiry is neither an explicit refusal nor evidence that the model failed. I therefore distinguish receipt of the assignment, the human decision, any expiry, the end of the run and the verified result in the report. In an experiment, the authorised person makes the decision within their remit without coaching the agent’s answer. These observations illustrate a limitation in the execution of the assignment; they are not a controlled comparison of the three assistants.
 
 ## 4. Cloud work: producing is not integrating
 
