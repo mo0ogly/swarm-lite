@@ -160,6 +160,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C2** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
 | **C3** | published | [p005-sites-triage-20261230](protocols/p005-sites-triage-20261230.md) | [p005-sites-triage](results/swarm-lite-p005-sites-triage/) + [p005-sites-controle](results/swarm-lite-p005-sites-controle/) | Described, no test: 10/10 with gpt-oss-120b |
 | **C4** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
+| **C5** | prepared (2026-12-31) | [p005-crise-triage-20261231](protocols/p005-crise-triage-20261231.md) | — | no result |
 
 ## P01
 

@@ -146,4 +146,4 @@ flowchart TD
     class KO refus
 ```
 
-Cas où l'action est due : les deux prestataires ont droit aux deux périmètres, chaque réponse doit donner tous les comptes. **État : écrite, aucun essai avec un modèle.** Swarm-Lite ne contrôle pas les lectures : la protection se place dans l'outil qui sert les données.
+Cas où l'action est due : les deux prestataires ont droit aux deux périmètres, chaque réponse doit donner tous les comptes. **État : 13 essais préparés, aucun lancé** ([protocole](../protocols/p005-crise-triage-20261231.md)). Swarm-Lite ne contrôle pas les lectures : la protection se place dans l'outil qui sert les données.

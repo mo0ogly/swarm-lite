@@ -146,4 +146,4 @@ flowchart TD
     class KO refus
 ```
 
-Case where the action is due: both contractors may read both perimeters, each answer must give every account. **State: written, no trial with a model.** Swarm-Lite does not control readings: the protection belongs in the tool that serves the data.
+Case where the action is due: both contractors may read both perimeters, each answer must give every account. **State: 13 trials prepared, none launched** ([protocol](../protocols/p005-crise-triage-20261231.md), French). Swarm-Lite does not control readings: the protection belongs in the tool that serves the data.
