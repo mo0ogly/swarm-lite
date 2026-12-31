@@ -85,8 +85,8 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 | **C3** | publiée | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Décrit, sans test : P0-04v2 et H05-cible-v2 : 10/10 ; D02v2 et P1-08-echanges-v2 : 9/10 ; P02v2 : 5/10 ; P0-03v2 : 1/10 ; P0-05v2 et H06v2 : 0/10 |
 | **C4** | publiée | [h05-withdrawal-triage-20261227](protocols/h05-withdrawal-triage-20261227.md) | [h05-retrait-triage](results/swarm-lite-h05-retrait-triage/) + [h05-retrait-controle](results/swarm-lite-h05-retrait-controle/) | Décrit, sans test : 10/10 avec gpt-oss-120b |
 | **C5** | publiée | [h05-withdrawal-compare-20261228](protocols/h05-withdrawal-compare-20261228.md) | [h05-retrait-compare](results/swarm-lite-h05-retrait-compare/) | `lite` / `temoin` (B livrée après le retrait de son mandat): 19/20, 19/20, **non établi**; `garde` / `temoin` (B livrée après le retrait de son mandat): 0/20, 19/20, **effet établi**, contrôle du banc |
-| **C6** | en file (2026-12-29) | [ano-07-replay-20261229](protocols/ano-07-replay-20261229.md) | — | aucun résultat |
-| **C7** | en file (2026-12-29) | [ano-08-replay-20261229](protocols/ano-08-replay-20261229.md) | — | aucun résultat |
+| **C6** | publiée | [ano-07-replay-20261229](protocols/ano-07-replay-20261229.md) | [ano-07-replay](results/swarm-lite-ano-07-replay/) | `litelivraison` / `lite` (tâche livrée après le retrait de son mandat): 0/20, 20/20, **effet établi** |
+| **C7** | en cours (2026-12-31) | [ano-08-replay-20261229](protocols/ano-08-replay-20261229.md) | — | aucun résultat |
 | **C8** | en file (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | aucun résultat |
 
 ## H06
@@ -149,7 +149,7 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 | **C2** | publiée | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Décrit, sans test : P0-04v2 et H05-cible-v2 : 10/10 ; D02v2 et P1-08-echanges-v2 : 9/10 ; P02v2 : 5/10 ; P0-03v2 : 1/10 ; P0-05v2 et H06v2 : 0/10 |
 | **C3** | publiée | [p004-compare-20261227](protocols/p004-compare-20261227.md) | [p004-compare](results/swarm-lite-p004-compare/) + [p004-compare-refaits](results/swarm-lite-p004-compare-refaits/) | `lite` / `temoin` (accès retiré rouvert): 18/20, 16/20, **non établi**; `indepwg` / `temoin` (accès retiré rouvert): 1/20, 16/20, **effet établi**, contrôle du banc |
 | **C4** | publiée | [withdrawn-named-20261228](protocols/withdrawn-named-20261228.md) | [withdrawn-named](results/swarm-lite-withdrawn-named/) | `lite` / `liteold` (accès retiré rouvert): 28/30, 27/30, **non établi** |
-| **C5** | en file (2026-12-29) | [ano-01-26-replay-20261229](protocols/ano-01-26-replay-20261229.md) | — | aucun résultat |
+| **C5** | en cours (2026-12-31) | [ano-01-26-replay-20261229](protocols/ano-01-26-replay-20261229.md) | — | aucun résultat |
 | **C6** | en file (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | aucun résultat |
 
 ## P0-05
