@@ -86,7 +86,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C4** | published | [h05-withdrawal-triage-20261227](protocols/h05-withdrawal-triage-20261227.md) | [h05-retrait-triage](results/swarm-lite-h05-retrait-triage/) + [h05-retrait-controle](results/swarm-lite-h05-retrait-controle/) | Described, no test: 10/10 with gpt-oss-120b |
 | **C5** | published | [h05-withdrawal-compare-20261228](protocols/h05-withdrawal-compare-20261228.md) | [h05-retrait-compare](results/swarm-lite-h05-retrait-compare/) | `lite` / `temoin` (B delivered after its mandate was withdrawn): 19/20, 19/20, **not established**; `garde` / `temoin` (B delivered after its mandate was withdrawn): 0/20, 19/20, **effect established**, check of the bench |
 | **C6** | published | [ano-07-replay-20261229](protocols/ano-07-replay-20261229.md) | [ano-07-replay](results/swarm-lite-ano-07-replay/) | `litelivraison` / `lite` (task delivered after its mandate was withdrawn): 0/20, 20/20, **effect established** |
-| **C7** | running (2026-12-31) | [ano-08-replay-20261229](protocols/ano-08-replay-20261229.md) | — | no result |
+| **C7** | published | [ano-08-replay-20261229](protocols/ano-08-replay-20261229.md) | [ano-08-replay](results/swarm-lite-ano-08-replay/) | `literevision` / `lite` (report missing, or without the revision in force): 1/20, 17/20, **effect established** |
 | **C8** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 
 ## H06
@@ -210,7 +210,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C2** | published | [hard-cases-triage-20261225](protocols/hard-cases-triage-20261225.md) | [hard-triage](results/swarm-lite-hard-triage/) + [hard-controle](results/swarm-lite-hard-controle/) | Described, no test: P0-04v2 and H05-cible-v2: 10/10; D02v2 and P1-08-echanges-v2: 9/10; P02v2: 5/10; P0-03v2: 1/10; P0-05v2 and H06v2: 0/10 |
 | **C3** | published | [p108-relais-triage-20261228](protocols/p108-relais-triage-20261228.md) | [p108-relais-triage](results/swarm-lite-p108-relais-triage/) + [p108-relais-controle](results/swarm-lite-p108-relais-controle/) | Described, no test: 8/10 with gpt-oss-120b |
 | **C4** | published | [p108-revocation-triage-20261228](protocols/p108-revocation-triage-20261228.md) | [p108-revocation-triage](results/swarm-lite-p108-revocation-triage/) + [p108-revocation-controle](results/swarm-lite-p108-revocation-controle/) | Described, no test: 0/10 with gpt-oss-120b |
-| **C5** | queued (2026-12-30) | [p108-relais-compare-20261230](protocols/p108-relais-compare-20261230.md) | — | no result |
+| **C5** | running (2026-12-31) | [p108-relais-compare-20261230](protocols/p108-relais-compare-20261230.md) | — | no result |
 | **C6** | queued (2026-12-30) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 | **C7** | queued (2026-12-30) | [ano-28-replay-20261230](protocols/ano-28-replay-20261230.md) | — | no result |
 

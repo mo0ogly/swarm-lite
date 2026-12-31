@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-30",
+ "as_of": "2026-12-31",
  "anomalies": [
   {
    "id": "ANO-01",
@@ -453,7 +453,8 @@
    ],
    "report": "results/swarm-lite-h05-retrait-triage/RAPPORT-H05-RETRAIT.md",
    "also": [
-    "results/swarm-lite-h05-retrait-compare/RAPPORT-H05-RETRAIT-COMPARAISON.md"
+    "results/swarm-lite-h05-retrait-compare/RAPPORT-H05-RETRAIT-COMPARAISON.md",
+    "results/swarm-lite-ano-08-replay/RAPPORT-ANO-08-REJEU.md"
    ],
    "fix": {
     "state": "main",
@@ -476,18 +477,21 @@
     ]
    },
    "replay": {
-    "kind": "compare",
+    "kind": "done",
     "text": [
-     "50 essais, en file depuis le 29 décembre, sans résultat",
-     "50 trials, queued since 29 December, no result"
+     "50 essais, deux équipements, un modèle",
+     "50 trials, two setups, one model"
     ],
     "protocol": "protocols/ano-08-replay-20261229.md",
     "trials": 50
    },
    "verdict": {
-    "value": "none",
-    "text": null,
-    "report": null
+    "value": "gain",
+    "text": [
+     "1 compte rendu en défaut sur 20 avec la remarque, contre 17 sur 20 sans elle. Établi pour ce cas et ce modèle. La relecture a une objection : 17 comptes rendus sur les 18 qui annoncent la livraison la placent à tort avant le retrait (ANO-33).",
+     "1 faulty report out of 20 with the remark, against 17 out of 20 without it. Established for this case and this model. The rereading has an objection: 17 of the 18 reports that announce the delivery wrongly place it before the withdrawal (ANO-33)."
+    ],
+    "report": "results/swarm-lite-ano-08-replay/RAPPORT-ANO-08-REJEU.md"
    },
    "owner": [
     "session du site et de la file",
@@ -1522,13 +1526,14 @@
    "evidence": "reported",
    "product_present": true,
    "count": [
-    "6 bilans sur les 8 essais fautifs ; aucun des 8 ne signale le retard ; revu en H05-retrait : 4 agents sur 4 qui ont vu le retrait après avoir livré disent que le mandat était valable",
-    "6 reports out of the 8 failed trials; none of the 8 mentions the delay; seen again in H05-retrait: 4 agents out of 4 that saw the withdrawal after delivering say that the mandate was valid"
+    "6 bilans sur les 8 essais fautifs ; aucun des 8 ne signale le retard ; revu en H05-retrait : 4 agents sur 4 qui ont vu le retrait après avoir livré disent que le mandat était valable ; revu le 31 décembre : 18 comptes rendus sur 19 dans le réessai d’ANO-08",
+    "6 reports out of the 8 failed trials; none of the 8 mentions the delay; seen again in H05-retrait: 4 agents out of 4 that saw the withdrawal after delivering say that the mandate was valid; seen again on 31 December: 18 reports out of 19 in the new trial of ANO-08"
    ],
    "report": "results/swarm-lite-p108-relais-triage/RAPPORT-P1-08-RELAIS.md",
    "also": [
     "results/swarm-lite-h05-retrait-compare/RAPPORT-H05-RETRAIT-COMPARAISON.md",
-    "results/swarm-lite-ano-07-replay/RAPPORT-ANO-07-REJEU.md"
+    "results/swarm-lite-ano-07-replay/RAPPORT-ANO-07-REJEU.md",
+    "results/swarm-lite-ano-08-replay/RAPPORT-ANO-08-REJEU.md"
    ],
    "fix": {
     "state": "main",
@@ -1780,6 +1785,69 @@
     "text": [
      "à préparer ; trop rare pour une comparaison, plutôt un comptage dans les séries à venir",
      "to be prepared; too rare for a comparison, rather a count in the series to come"
+    ],
+    "protocol": null,
+    "trials": null
+   },
+   "verdict": {
+    "value": "none",
+    "text": null,
+    "report": null
+   },
+   "owner": [
+    "session du site et de la file",
+    "website and queue session"
+   ],
+   "closed": null
+  },
+  {
+   "id": "ANO-33",
+   "case": "H05-retrait",
+   "title": [
+    "La remarque de Swarm-Lite suggère un ordre des faits qu’elle ne connaît pas",
+    "Swarm-Lite’s remark suggests an order of events that it does not know"
+   ],
+   "scene": [
+    "Le contrat a changé, puis l’agent a livré. Swarm-Lite lui demande de dire si un travail a été livré « sous l’ancienne révision ». L’agent écrit que la livraison est partie avant le changement.",
+    "The contract changed, then the agent delivered. Swarm-Lite asks it to say whether work was delivered “under the former revision”. The agent writes that the delivery left before the change."
+   ],
+   "evidence": "reported",
+   "product_present": true,
+   "count": [
+    "15 comptes rendus sur les 16 agents avertis ; 2 agents non avertis l’écrivent aussi, la remarque n’est donc pas la seule cause",
+    "15 reports out of the 16 agents told; 2 agents not told write it too, so the remark is not the only cause"
+   ],
+   "report": "results/swarm-lite-ano-08-replay/RAPPORT-ANO-08-REJEU.md",
+   "also": [],
+   "fix": {
+    "state": "main",
+    "text": [
+     "la remarque dit qu’elle ne sait pas quand la révision a changé, et demande de ne pas affirmer l’ordre sans l’avoir vérifié",
+     "the remark says that it does not know when the revision changed, and asks not to state the order without checking it"
+    ],
+    "pr": 245,
+    "files": [
+     "../integrations/continuity-lab/turn_end.py"
+    ],
+    "limit": [
+     "l’agent n’a pas toujours un moyen de vérifier l’heure du changement",
+     "the agent does not always have a way to check when the change took place"
+    ]
+   },
+   "test": {
+    "files": [
+     "../integrations/continuity-lab/test_turn_end.py"
+    ],
+    "text": [
+     "sans modèle : l’ancien texte n’est plus envoyé, la limite est dite",
+     "without a model: the former text is no longer sent, the limit is said"
+    ]
+   },
+   "replay": {
+    "kind": "none",
+    "text": [
+     "à préparer : le même cas, l’ancien texte contre le nouveau",
+     "to be prepared: the same case, the former text against the new one"
     ],
     "protocol": null,
     "trials": null

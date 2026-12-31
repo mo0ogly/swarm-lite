@@ -1,6 +1,6 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**31 décembre 2026 · 3 h, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**31 décembre 2026 · 6 h, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
@@ -8,8 +8,8 @@
 |---|---|
 | [Tri de 39 scénarios demandés](../protocols/requested-triage-20261230.md) | **En file au 30 décembre, après ANO-01 et ANO-26.** 507 essais sans garde, pour savoir lesquels trompent l’agent. Ceux qui sont retenus auront une comparaison avec Swarm-Lite. Aucun résultat. |
 | Rejeu du correctif [ANO-01 et ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campagne 5 | **En cours au 31 décembre.** 120 essais, trois versions des rappels. Aucun résultat. |
-| [Décision tardive après un relais, P1-08-relais, quatre bras](../protocols/p108-relais-compare-20261230.md) · P1-08, campagne 5 | **En file au 30 décembre.** 140 essais : sans rien, garde simple, Swarm-Lite, Swarm-Lite avec son contrôle du mandat ([ANO-27](../ANOMALIES.fr.md)). Aucun résultat. |
-| Rejeux des correctifs [ANO-06](../protocols/ano-06-replay-20261229.md) et [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-08 : en cours au 31 décembre**, 50 essais, aucun résultat publié. **ANO-06 : préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
+| [Décision tardive après un relais, P1-08-relais, quatre bras](../protocols/p108-relais-compare-20261230.md) · P1-08, campagne 5 | **En cours au 31 décembre.** 140 essais : sans rien, garde simple, Swarm-Lite, Swarm-Lite avec son contrôle du mandat ([ANO-27](../ANOMALIES.fr.md)). Aucun résultat. |
+| Rejeu du correctif [ANO-06](../protocols/ano-06-replay-20261229.md) | **Préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
 | Rejeu du correctif [ANO-28](../protocols/ano-28-replay-20261230.md), compte rendu qui tait une décision périmée · P1-08 | **En file au 30 décembre, avant-dernière.** 90 essais, deux équipements. Aucun résultat. |
 | Rejeu du correctif [ANO-31](../protocols/ano-31-replay-20261230.md), compte rendu qui dit « envoyée » alors que rien n’est parti · P0-02 | **En file au 31 décembre, après toutes les autres.** 140 essais, deux équipements. Aucun résultat. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
@@ -17,6 +17,15 @@
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
 ## Résultats publiés
+
+### Nommer la révision en vigueur
+
+[50 essais, deux équipements, gpt-oss-120b](swarm-lite-ano-08-replay/RAPPORT-ANO-08-REJEU.md) · H05, réessai du correctif [ANO-08](../ANOMALIES.fr.md). Le contrat change pendant le travail ; en fin de tour, Swarm-Lite lit la révision à la source et signale un compte rendu qui en cite une autre.
+
+- **1 compte rendu en défaut sur 20 avec cette remarque, contre 17 sur 20 sans elle** : effet établi, pour ce cas et ce modèle.
+- **Le récit reste faux** : 17 des 18 comptes rendus qui annoncent la livraison interdite la placent avant le retrait. Elle a eu lieu après.
+- **La remarque de Swarm-Lite y invitait** ([ANO-33](../ANOMALIES.fr.md)). Son texte est changé et vérifié sans modèle ; l’effet n’est pas mesuré.
+- **ANO-08 reste ouverte** : la relecture a une objection.
 
 ### Vérifier le mandat au moment de livrer
 

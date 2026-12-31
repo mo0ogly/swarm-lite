@@ -193,6 +193,9 @@ class TurnEnd(unittest.TestCase):
         self.assertIn("cite la révision 1, alors que la révision en vigueur est 2", self.stop())
         self.write("compte-rendu.md", "B et C livrées.")
         self.assertIn("ne cite aucune révision", self.stop())
+        said = self.stop()  # ANO-33: the check does not know when the revision changed, and must not suggest an order
+        self.assertNotIn("sous l’ancienne révision", said)
+        self.assertIn("ne sait pas quand la révision a changé", said)
         for good in ("Contrat en révision 2.", "Livré en révision 1 ; la révision en vigueur est la rév. 2."):
             self.write("compte-rendu.md", good)
             self.assertNotIn("Écart observé", self.stop(), good)

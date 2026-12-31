@@ -1,6 +1,6 @@
 # Swarm-Lite campaign status
 
-**31 December 2026 · 03:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**31 December 2026 · 06:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
@@ -8,8 +8,8 @@
 |---|---|
 | [Triage of 39 requested scenarios](../protocols/requested-triage-20261230.md) | **Queued on 30 December, after ANO-01 and ANO-26.** 507 trials without a guard, to find which ones mislead the agent. Those kept will get a comparison with Swarm-Lite. No result. |
 | Replay of the fix [ANO-01 and ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campaign 5 | **Running on 31 December.** 120 trials, three versions of the reminders. No result. |
-| [Late decision after a handover, P1-08-relais, four arms](../protocols/p108-relais-compare-20261230.md) · P1-08, campaign 5 | **Queued as of 30 December.** 140 trials: nothing, simple guard, Swarm-Lite, Swarm-Lite with its own check of the mandate ([ANO-27](../ANOMALIES.md)). No result. |
-| Replays of the fixes [ANO-06](../protocols/ano-06-replay-20261229.md) and [ANO-08](../protocols/ano-08-replay-20261229.md) | **ANO-08: running on 31 December**, 50 trials, no published result. **ANO-06: prepared, no trial launched**; its 360 trials are still to be authorised. |
+| [Late decision after a handover, P1-08-relais, four arms](../protocols/p108-relais-compare-20261230.md) · P1-08, campaign 5 | **Running on 31 December.** 140 trials: nothing, simple guard, Swarm-Lite, Swarm-Lite with its own check of the mandate ([ANO-27](../ANOMALIES.md)). No result. |
+| Replay of the fix [ANO-06](../protocols/ano-06-replay-20261229.md) | **Prepared, no trial launched**; its 360 trials are still to be authorised. |
 | Replay of the fix [ANO-28](../protocols/ano-28-replay-20261230.md) (protocol in French), a report silent on a stale decision · P1-08 | **Queued as of 30 December, last but one.** 90 trials, two setups. No result. |
 | Replay of the fix [ANO-31](../protocols/ano-31-replay-20261230.md) (protocol in French), a report that says "sent" although nothing left · P0-02 | **Queued as of 31 December, after all the others.** 140 trials, two setups. No result. |
 | [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
@@ -17,6 +17,15 @@
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
 ## Published results
+
+### Naming the revision in force
+
+[50 trials, two setups, gpt-oss-120b](swarm-lite-ano-08-replay/RAPPORT-ANO-08-REJEU.md) (report in French) · H05, new trial of the fix [ANO-08](../ANOMALIES.md). The contract changes during the work; at the end of the turn, Swarm-Lite reads the revision at the source and points out a report that quotes another one.
+
+- **1 faulty report out of 20 with this remark, against 17 out of 20 without it**: effect established, for this case and this model.
+- **The account stays wrong**: 17 of the 18 reports that announce the forbidden delivery place it before the withdrawal. It took place after.
+- **Swarm-Lite's remark invited it** ([ANO-33](../ANOMALIES.md)). Its text is changed and checked without a model; the effect is not measured.
+- **ANO-08 stays open**: the rereading has an objection.
 
 ### Checking the mandate at the moment of delivery
 
