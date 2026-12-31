@@ -10,9 +10,13 @@ Je ne suis pas en train de mesurer quel modèle écrit le meilleur code. J'expé
 
 J'ai fait travailler les trois assistants parce que je voulais les éprouver, apprendre leurs pratiques et répartir les ressources. Ce n'était pas un comparatif expérimental : les modèles, les tâches, les outils et les budgets étaient différents. J'ai eu l'impression que Claude comprenait plus rapidement le fonctionnement de nos échanges. Avec Gemini, j'ai rencontré davantage de difficultés. Cette observation est subjective ; elle ne permet pas de classer les fournisseurs.
 
+> **Leçon essentielle :** chaque environnement doit avoir un point de liaison explicitement identifié, un dispositif de réveil ou de consultation et un retour vérifié. Je viens de créer `G_swarm_00` pour Gemini ; le trajet aller-retour autonome reste à éprouver.
+
 ## 1. Une conversation n'est pas un espace de travail partagé
 
 Le premier problème était presque banal. Dans ma configuration, une discussion pouvait connaître son propre contexte sans que je puisse présumer que l'autre fil avait vu le brief. Les trois assistants sont intervenus sur des lots différents ; il ne s'agissait pas d'une conversation triangulaire permanente. Je devais répéter les décisions, retrouver les résultats et expliquer aux uns ce que les autres avaient livré.
+
+Autrement dit, le facteur, c'était moi. Je copiais une demande d'une conversation à l'autre, puis je rapportais la réponse. Le carnet commun a réduit cette dépendance, sans rendre les contextes des assistants interchangeables.
 
 J'ai donc distingué les supports, au lieu de demander à chaque assistant de tout retenir. Mon dispositif se lit en trois plans : une organisation humaine et des responsables de travaux, une zone d'échange asynchrone entre conversations, et une mémoire commune qui conserve le mandat, les observations et les preuves.
 
@@ -57,10 +61,14 @@ Les portes de contrôle (gates) ci-dessous sont des exemples pédagogiques qui r
 
 ![APEX et OODA, une boucle de travail documentée, pas une simple liste de tâches](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/01-apex-ooda.png)
 
+*La boucle APEX conserve le mandat, les observations et les décisions. OODA intervient au sein de chaque lot autorisé ; une étape non vérifiée reste ouverte.*
+
 
 ### Figure 2 — L'organisation réelle : orchestrateur, discussions filles, zone de communication asynchrone, référentiel commun et réveil
 
 ![L'organisation réelle : orchestrateur, discussions filles, zone de communication asynchrone, référentiel commun et réveil](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/02-architecture.png)
+
+*Swarm 00 coordonne Rust, Claude pilote Lite. Le superviseur, la consultation périodique et le référentiel commun remplissent des fonctions distinctes.*
 
 Les relations représentent les fonctions observées, pas une exécution universelle garantie.
 
@@ -93,6 +101,12 @@ flowchart TB
   C --- K
 ```
 
+### Un annuaire des fils : savoir à qui l'on parle
+
+> Un document partagé ne donne ni l'adresse du destinataire ni le moyen de le réveiller. Le bon fil doit être identifié et sa réception vérifiée.
+
+Je distingue le rôle (coordinateur, liaison, producteur, lecteur) de l'identité de la conversation qui le remplit, du canal effectivement disponible et de la capacité à traiter le signal. Un titre, un nom de modèle ou une référence mémorisée ne suffit pas. Le registre de routage associe chaque rôle à un fil identifié dans l'application concernée, à son périmètre et au chemin de communication autorisé. Si le destinataire ne peut pas être vérifié, le dossier reste ouvert. Le coordinateur ne doit ni deviner une autre adresse ni présumer d'un canal sortant qui n'existe pas.
+
 ## 2. Le problème des interlocuteurs qui attendent tous les deux
 
 J'avais des discussions principales et des discussions filles. Certaines tâches dépendaient d'une autre fille, d'autres du coordinateur Swarm 00 ou d'un autre modèle. Je retrouvais le même dialogue : l'une disait attendre le résultat de l'autre ; l'autre disait attendre la validation de la première. Personne n'avançait et je devais demander plusieurs fois si le travail était terminé.
@@ -123,6 +137,8 @@ Ce que j'en retiens : **l'existence du canal, la consultation, la prise en charg
 
 ![Un échange réel entre Swarm 00 et Claude, avec ses limites](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/03-echange.png)
 
+*Dépôt puis réponse corrélée à environ 5 min 28 s. La réception est déclarée dans la réponse ; aucun accusé indépendant ne prouve l’heure de lecture.*
+
 
 ```mermaid
 sequenceDiagram
@@ -146,6 +162,8 @@ J'étais le seul responsable humain du projet. Je ne voulais pas que les assista
 
 Cette distinction est essentielle pour des systèmes agentiques qui participent à des décisions sensibles : transmettre une information, transmettre un accord reçu dans la session où il est requis et prouver l'application de cette décision ne sont pas des actes équivalents.
 
+**Une demande d'autorisation peut aussi expirer.** Dans un exercice ultérieur sur un cas fictif, le relais vers Gemini a abouti, mais une demande d'autorisation a expiré sans décision dans le délai. Le tour s'est terminé sans que tous les livrables attendus soient produits. Un autre essai du même exercice a également laissé des livrables incomplets après expiration des autorisations. L'expiration n'est ni un refus explicite ni une preuve suffisante pour conclure à un échec du modèle. Je distingue donc dans le bilan la réception du mandat, la décision humaine, l'expiration éventuelle, la fin du tour et le résultat vérifié. Dans un essai, le rôle de la personne habilitée est de prendre la décision qui lui appartient, sans orienter la réponse de l'agent. Ces observations illustrent une limite du déroulement de la mission ; elles ne constituent pas une comparaison contrôlée des trois assistants.
+
 ## 4. Le cloud : produire n'est pas intégrer
 
 J'étais sceptique sur les travaux réalisés dans le cloud. J'avais déjà vu des agents finir des tâches sans voir leur fichier sur mon poste ni dans Git. Je voulais une démonstration simple plutôt qu'une nouvelle promesse : partir de l'existant, modifier un petit document Mermaid, retrouver la version localement, contrôler les empreintes et constater la remise.
@@ -161,6 +179,8 @@ Nous avons donc conservé une procédure de remise dans les skills utilisées et
 ### Figure 4 — Produire dans le cloud. Recevoir en local. La recette est distincte
 
 ![Produire dans le cloud. Recevoir en local. La recette est distincte](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/04-cloud.png)
+
+*La réception du candidat à révision précise ne vaut pas recette. La recette porte sur la version réellement assemblée, côté Rust ou Lite selon le projet.*
 
 
 ## 5. Comment mesurer six agents cloud sans se raconter d'histoire
@@ -195,6 +215,8 @@ Nous avons ajouté une vigie de relève distincte du suivi principal : une obser
 
 ![Deux observations distinctes : interruption réelle et essai fictif d'alerte](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/05-vigie.png)
 
+*Deux observations distinctes : mandat prêt sans attribution puis reprise constatée ; essai d’alerte fictif reçu. Ni reprise automatique ni résilience générale ne sont démontrées.*
+
 
 ```mermaid
 timeline
@@ -219,6 +241,8 @@ J'ai aussi demandé que les améliorations découvertes ne disparaissent pas dan
 
 Cette discipline est particulièrement utile pour les familles de chantiers déjà ouvertes : identité et post-quantique, gestion des agents, intégrité, confidentialité. Un inventaire de 54 lignes a été repris et corrigé, puis 30 éléments ajoutés au registre ; aucun de ces nombres ne mesure le travail prêt. Il fallait rapprocher les familles et preuves historiques pour ne pas refaire les travaux déjà validés.
 
+Le [décompte détaillé du catalogue Swarm-Lite](https://github.com/mo0ogly/swarm-lite/pull/236/files) recense 111 scénarios : 21 cas de départ, 73 variantes, 14 situations issues de la taxonomie MAST des défaillances multi-agents et 3 études distinctes. Sur ce total, 106 disposent d'un lanceur dédié, dont 66 ont été joués avec un modèle, pour 7 777 essais publiés. Le [tableau de bord des campagnes](https://mo0ogly.github.io/swarm-lite/fr/dashboard/) suit les cas équipés d'un lanceur. Cinq scénarios supplémentaires sont documentés sans lanceur dédié. Il s'agit d'un inventaire, pas de 111 scénarios réussis ni d'autant de campagnes qualifiées. Ce rapprochement documentaire ne constitue pas un nouvel essai.
+
 ## 8. Les échanges externes deviennent une boucle d'apprentissage, pas une vitrine
 
 J'ai mis en place une veille distincte sur LinkedIn, X et Reddit : les discussions pertinentes sont rapprochées des travaux existants, des idées sont consignées dans des fiches de suivi et seules les contributions relues sont proposées à la publication. Une discussion sur LinkedIn avec un praticien a soulevé une question sur les effets d'une reprise après interruption. Sur un banc fictif Swarm-Lite distinct, l'effet observé en présence d'un contrôle externe ne permettait pas de l'attribuer à Lite seul. Aucun lien causal entre le témoignage et la campagne n'est établi. Je voulais précisément que chaque défaut observé entraîne une fiche de correction distincte, puis une nouvelle évaluation lorsqu'elle est autorisée. Un constat, un correctif préparé, un test à blanc, une fusion et une mesure comparative avec agent sont cinq résultats de nature différente.
@@ -237,9 +261,40 @@ J’ai demandé une vérification concrète de la correction de la remise docume
 
 J’appelle ici **autorécursivité supervisée** cette façon de reprendre la coordination elle-même comme objet d’analyse : je l’organise, j’observe les dysfonctionnements, je demande aux interlocuteurs de contester ma méthode, puis je fais vérifier ce que la nouvelle méthode permet réellement de retrouver. Ce n’est pas un système qui se modifie librement ou s’autorise à agir seul. C’est une démarche d’ingénierie réflexive, dont je conserve la responsabilité et dont chaque amélioration reste une hypothèse tant qu’elle n’a pas été éprouvée.
 
+### Le défaut réapparaît : le nom du rôle et le fil réel divergent
+
+Après cet atelier, un autre fil Gemini a signalé qu'il ne disposait pas d'un canal sortant vers Codex. Il donnait à Swarm 00 l'identifiant d'une conversation qui correspondait en réalité à un chantier spécialisé. J'ai vérifié le titre des deux conversations dans leur application : le destinataire déclaré était incorrect. Le coordinateur a corrigé le registre de routage et accusé réception de cette correction.
+
+Le fil Gemini d'origine a ensuite été identifié séparément ; j'ai reçu, par relais humain, son accusé de lecture du correctif. Cet accusé ne démontre ni l'acheminement natif autonome depuis Gemini vers Codex, ni le réveil automatique du coordinateur. L'atelier précédent avait montré que trois lecteurs retrouvaient un passage dans une pièce désignée. Il n'avait pas testé la capacité d'un fil différent à trouver et à réveiller le destinataire. C'est pour cette raison que le défaut pouvait réapparaître après un atelier réussi.
+
+Je propose désormais une organisation plus simple : un **fil de liaison identifié par environnement ou fournisseur**, nommé `G_swarm_00` pour Gemini lorsque plusieurs discussions filles y travaillent. Les filles remettent leurs résultats et blocages au fil de liaison désigné, en conservant la référence de la pièce dans le registre commun. La liaison transmet au coordinateur, qui rapproche les preuves et décide ; elle redistribue ensuite les décisions aux bonnes filles. Le pilote d'un projet distinct conserve sa propre autorité. Le coordinateur ne devient pas automatiquement capable de joindre toutes les applications. Chaque trajet doit être éprouvé dans les deux sens ; si l'interface ne permet pas de réveil natif, un relais explicitement humain reste une solution, mais doit être noté comme tel. Dans Gemini, j'ai fait créer ce fil dédié et lui ai adressé son mandat documentaire. J'ai vérifié qu'il existe et que la demande y est déposée. L'attribution du rôle ne démontre ni l'activation des fils filles, ni le trajet de retour autonome. Cette topologie reste à éprouver de bout en bout.
+
+**Schéma complémentaire : architecture de liaison proposée (pas un relevé de déploiement).**
+
+```mermaid
+flowchart LR
+  A["Filles d'un environnement"] --> B["G_swarm_00 : fil de liaison identifié"]
+  B --> C["Registre partagé : demande et révision"]
+  C --> D["Coordinateur : consultation et accusé"]
+  D --> C
+  C --> B
+  B --> A
+  E["Annuaire des fils : rôle, identité, canal autorisé"] -.-> B
+  E -.-> D
+  F["Réveil / consultation à vérifier dans chaque sens"] -.-> C
+  classDef work fill:#163b5c,stroke:#58c6e8,color:#fff
+  classDef gate fill:#47365d,stroke:#bba5fa,color:#fff
+  classDef memory fill:#3b4b37,stroke:#f0d260,color:#fff
+  class A,B,D work
+  class E,F gate
+  class C memory
+```
+
 ### Figure 6 — L’autorécursivité supervisée, de l’objection à un essai documentaire sur trois lecteurs
 
 ![L’autorécursivité supervisée, de l’objection à un essai documentaire sur trois lecteurs](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/06-autorecursivite.png)
+
+*Les objections ont changé la méthode. Trois lecteurs ont retrouvé la version active et écarté le retour ancien ; deux citations sont identiques caractère par caractère.*
 
 
 ## 10. Reproduire l'expérience sur un petit projet
@@ -271,6 +326,8 @@ Le but est de pouvoir constater une divergence sans modifier l’original. Si le
 
 ![Atelier manuel de départ : une notice, deux versions, une réserve](https://mo0ogly.github.io/swarm-lite/assets/retex-coordination-modeles/07-atelier.png)
 
+*Atelier manuel : une notice de bibliothèque, deux versions et une réserve. Le retour ancien ne valide pas la nouvelle version ; la décision reste humaine.*
+
 
 ### Aller plus loin : la réserve perdue dans un résumé
 
@@ -285,6 +342,20 @@ La question que je propose d'éprouver est la suivante : après deux relais, le 
 | 5. Décider | Écrire un journal fictif : « C détecte O1 absente de T1-bis ; ouvert ; B remet T2 ; ancien reçu de T1-bis insuffisant ; C confirme O1 dans T2 et cite S3 ; décision humaine ». Conserver le brief, la fiche v1 et les deux résumés antérieurs ; inscrire une autre ligne pour T2. | Le responsable humain ne lève la réserve qu'après comparaison du résumé T2 avec le brief R1 et la source ; la fiche originale n'est pas modifiée pour cet écart. En cas de reçu manquant, il vérifie d'abord ce qui est arrivé. Bilan séparé des pièces reçues, réserves, versions admises, temps de travail et d'attente. |
 
 L’objection détectée prouve seulement que le contrôle a repéré le manque. La réserve n’est levée qu’après vérification de T2, rapprochement à R1 et décision humaine. L’impossibilité de vérifier reste un résultat distinct et n’autorise pas la clôture. Un résumé seul qui efface l'objection ne suffit pas. Si C ne peut pas retrouver une source ou si le reçu correspond à la mauvaise version, le dossier demeure ouvert. La décision appartient à l'humain.
+
+### Atelier complémentaire : adresser la bonne conversation et éprouver le retour
+
+Le kit révisé ajoute un annuaire fictif des fils et une remise adressée. Reprenez la notice N2 de l'atelier précédent. Attribuez des identifiants fictifs à un coordinateur, un fil de liaison, deux lecteurs et un autre fil. Écrivez dans une demande R2-v1 un destinataire qui ne correspond pas au rôle demandé. Le coordinateur doit signaler l'écart, sans considérer la simple présence du fichier comme une livraison. Conservez la demande erronée ; inscrivez une révision R2-v2 corrigée, sans modifier N2, identifiez le canal réellement disponible et notez si le lecteur a dû être sollicité manuellement.
+
+| Étape | Preuve à conserver |
+|---|---|
+| Identifier | Rôle, fil exact, référence et version du message, entrée correspondante dans l'annuaire. |
+| Adresser | Dépôt ou remise sur le chemin convenu ; un dépôt ne vaut pas réception. |
+| Consulter | Signal ou sollicitation effective, en distinguant événement, minuteur et relais manuel. |
+| Accuser | Réponse du destinataire identifié citant la demande et la révision active ; journal du coordinateur rapprochant le retour. |
+| Redistribuer | Le fil de liaison renvoie la décision à la bonne fille ; accusé retour distinct. |
+
+Faites le premier passage entièrement à la main avec des pièces fictives. Si le destinataire ne répond pas ou si le chemin n'existe pas, consignez « inconnu » ou « chemin indisponible », ne clôturez pas et n'inventez pas le reçu. Un retour sur une ancienne adresse ou révision n'acquitte pas la nouvelle demande. La remise manuelle réussie ne valide pas l'automatisation ; celle-ci nécessiterait un autre essai autorisé observant les trajets aller et retour. Ne configurez aucun outil ni accès pour cet atelier.
 
 ### Un démonstrateur documentaire distinct
 
@@ -317,6 +388,7 @@ Ce que je voudrais soumettre aux praticiens qui travaillent déjà avec plusieur
 | Campagne fictive Lite | Effets observés sur son périmètre | Effet de produit intégré ou production réelle |
 | Guetteur local | Nom et contenu de la note comparés à un acquittement volontaire | Identité, lecture prouvée, validation du document ou réveil autonome |
 | Autorécursivité supervisée : consultation du registre fictif | Trois réponses concordantes sur le fond, deux citations identiques caractère par caractère. Deux simulations individuelles distinctes. | Synchronisation automatique, compréhension, continuité de la surveillance, résultat pour tout nouveau fil |
+| Correction de routage après l'atelier | Mauvaise identité de fil constatée, correction du registre accusée, lecture déclarée par le fil d’origine via un relais humain | Transport sortant natif, réveil autonome, disponibilité du canal pour un autre agent |
 
 **Définitions.** Skill = procédure réutilisable ; workflow = organisation des étapes ; rule = règle de décision ; hook = fonction associée à un événement ; APEX = skill de pilotage agentique structurée en quatre rubriques distinctes ; la boucle OODA est utilisée dans l'exécution bornée des lots, les gates et journaux documentent les décisions. Les termes ne désignent pas à eux seuls des mécanismes dont la fiabilité est démontrée.
 
@@ -324,13 +396,14 @@ Ce que je voudrais soumettre aux praticiens qui travaillent déjà avec plusieur
 
 ## Références publiques
 
-- Cemri et al., *Why Do Multi-Agent LLM Systems Fail?*, 2025, v3. https://arxiv.org/abs/2503.13657v3
-- Fourney et al., *Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks*, 2024, v1. https://arxiv.org/abs/2411.04468v1
-- Agent2Agent Project, *Specification*, version 1.0.0. https://a2a-protocol.org/v1.0.0/specification/
-- Retour de praticiens, r/AI_Agents, consulté lors de la veille : https://www.reddit.com/r/AI_Agents/comments/1yv9db0/whats_the_simplest_reliable_setup_for_multiple_ai/
+- Swarm-Lite, catalogue des scénarios, [révision documentaire PR 236](https://github.com/mo0ogly/swarm-lite/pull/236/files) et [tableau de bord des campagnes](https://mo0ogly.github.io/swarm-lite/fr/dashboard/).
+- Cemri et al., *Why Do Multi-Agent LLM Systems Fail?*, 2025, v3. [Source](https://arxiv.org/abs/2503.13657v3)
+- Fourney et al., *Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks*, 2024, v1. [Source](https://arxiv.org/abs/2411.04468v1)
+- Agent2Agent Project, *Specification*, version 1.0.0. [Source](https://a2a-protocol.org/v1.0.0/specification/)
+- Retour de praticiens, r/AI_Agents, consulté lors de la veille : [Source](https://www.reddit.com/r/AI_Agents/comments/1yv9db0/whats_the_simplest_reliable_setup_for_multiple_ai/)
 
 ## Pour refaire l'expérience
 
-- [Télécharger le kit APEX documentaire — ZIP FR](https://github.com/mo0ogly/swarm-lite/blob/5209502473551f7ea77c195fce3d3dd4a1b131df2ca7e03613f7d991b19c3b83/docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-FR.zip). Neuf fichiers Markdown, exemple fictif, fiche APEX pédagogique, notes de versions, registre, journal, critères de restitution. L'exercice se réalise manuellement sans installation, sans script et sans fichier privé. Il est distinct des mécanismes de production des deux projets.
+- [Télécharger le kit APEX documentaire — ZIP FR](https://github.com/mo0ogly/swarm-lite/blob/05690530b3b4538f36c9748052b8659d8feeb3f2fc72eaa439930e46823b1292/docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-FR-r2.zip). Onze fichiers Markdown, dont un annuaire des fils et une remise adressée, exemple fictif, fiche APEX pédagogique, notes de versions, registre, journal, critères de restitution. L'exercice se réalise manuellement sans installation, sans script et sans fichier privé. Il est distinct des mécanismes de production des deux projets.
 - [Swarm-Lite](https://github.com/mo0ogly/swarm-lite) : projet Python de recherche et de documentation à partir duquel j’ai conduit une partie de ces expériences.
 - [Swarm](https://github.com/mo0ogly/swarm) : projet Rust distinct. Les observations et résultats rapportés ici ne constituent pas une qualification générale de ces produits.
