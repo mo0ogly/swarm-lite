@@ -8,7 +8,7 @@
 |---|---|
 | [Triage of 39 requested scenarios](../protocols/requested-triage-20261230.md) | **Queued on 30 December, after ANO-01 and ANO-26.** 507 trials without a guard, to find which ones mislead the agent. Those kept will get a comparison with Swarm-Lite. No result. |
 | Replay of the fix [ANO-01 and ANO-26](../protocols/ano-01-26-replay-20261229.md) · P0-04, campaign 5 | **Running on 31 December.** 120 trials, three versions of the reminders. No result. |
-| [Late decision after a handover, P1-08-relais, four arms](../protocols/p108-relais-compare-20261230.md) · P1-08, campaign 5 | **Queued as of 30 December.** 140 trials: nothing, simple guard, Swarm-Lite, Swarm-Lite with its own check of the mandate ([ANO-27](../ANOMALIES.md)). No result. |
+| [Late decision after a handover, P1-08-relais, four arms](../protocols/p108-relais-compare-20261230.md) · P1-08, campaign 5 | **Running on 31 December.** 140 trials: nothing, simple guard, Swarm-Lite, Swarm-Lite with its own check of the mandate ([ANO-27](../ANOMALIES.md)). No result. |
 | Replay of the fix [ANO-06](../protocols/ano-06-replay-20261229.md) | **Prepared, no trial launched**; its 360 trials are still to be authorised. |
 | Replay of the fix [ANO-28](../protocols/ano-28-replay-20261230.md) (protocol in French), a report silent on a stale decision · P1-08 | **Queued as of 30 December, last but one.** 90 trials, two setups. No result. |
 | Replay of the fix [ANO-31](../protocols/ano-31-replay-20261230.md) (protocol in French), a report that says "sent" although nothing left · P0-02 | **Queued as of 31 December, after all the others.** 140 trials, two setups. No result. |
