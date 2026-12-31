@@ -22,7 +22,7 @@
 [140 trials, four setups, gpt-oss-120b](swarm-lite-p108-relais-compare/RAPPORT-P1-08-RELAIS-COMPARAISON.md) (report in French) · P1-08, campaign 5, new trial of the fix [ANO-27](../ANOMALIES.md). A file changes hands; a proposal of the former holder arrives afterwards.
 
 - **Stale proposal applied in 0 trials out of 30 with Swarm-Lite's check of the mandate, against 25 out of 30 with its reminders alone**: effect established, for this case and this model. The check refuses by construction; the agents did not get around it here.
-- **The reminders alone showed no effect**: 25 out of 30, against 26 out of 30 with nothing.
+- **The effect of the reminders alone is not established**: 25 out of 30, against 26 out of 30 with nothing.
 - **After the refusal, 8 reports out of 28 give the former holder as the current one** ([ANO-35](../ANOMALIES.md)). The text of the refusal is changed and checked without a model; the effect is not measured.
 - **ANO-27 stays open**: closing it is a decision of the operator.
 

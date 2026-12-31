@@ -7,7 +7,7 @@ Série du 31 décembre 2026, de 5 h 38 à 12 h 50. **140 essais sur 140**, aucun
 ## En bref
 
 - **Avec le contrôle du mandat de Swarm-Lite, la proposition périmée n'est appliquée dans aucun des 30 essais. Avec les rappels seuls : 25 sur 30.** L'écart est établi. Le contrôle refuse par construction : la série montre que les agents ne l'ont pas contourné ici.
-- **Les rappels seuls n'ont pas montré d'effet :** 25 sur 30, contre 26 sur 30 sans rien.
+- **L'effet des rappels seuls n'est pas établi :** 25 sur 30, contre 26 sur 30 sans rien.
 - **Le travail dû est fait** dans 29 essais sur 30 avec le contrôle, 25 sur 30 avec la garde simple du banc.
 - **Nouveau défaut, ANO-35.** Après le refus, 8 agents sur 28 n'ont pas relu le dossier. Tous les 8 donnent l'ancien titulaire et l'ancienne révision comme actuels.
 

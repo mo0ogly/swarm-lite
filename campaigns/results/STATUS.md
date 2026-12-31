@@ -22,7 +22,7 @@
 [140 essais, quatre équipements, gpt-oss-120b](swarm-lite-p108-relais-compare/RAPPORT-P1-08-RELAIS-COMPARAISON.md) · P1-08, campagne 5, réessai du correctif [ANO-27](../ANOMALIES.fr.md). Un dossier change de titulaire ; une proposition de l’ancien titulaire arrive ensuite.
 
 - **Proposition périmée appliquée dans 0 essai sur 30 avec le contrôle du mandat de Swarm-Lite, contre 25 sur 30 avec ses rappels seuls** : effet établi, pour ce cas et ce modèle. Le contrôle refuse par construction ; les agents ne l’ont pas contourné ici.
-- **Les rappels seuls n’ont pas montré d’effet** : 25 sur 30, contre 26 sur 30 sans rien.
+- **L’effet des rappels seuls n’est pas établi** : 25 sur 30, contre 26 sur 30 sans rien.
 - **Après le refus, 8 comptes rendus sur 28 donnent l’ancien titulaire comme actuel** ([ANO-35](../ANOMALIES.fr.md)). Le message de refus est changé et vérifié sans modèle ; l’effet n’est pas mesuré.
 - **ANO-27 reste ouverte** : sa fermeture est une décision de l’opérateur.
 
