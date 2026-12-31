@@ -1,8 +1,12 @@
-# Remplacer un LLM frontière fin 2026 : 10 essais sur 10 révèlent un risque invisible
+# Remplacer Claude, ChatGPT ou Gemini par un modèle open-weight : une réponse correcte peut masquer une violation de confidentialité
 
-**Aucune donnée interdite dans les réponses finales. Pourtant, dans dix essais restreints sur dix, l’agent avait reçu des informations qu’il n’aurait pas dû voir.**
+**Dans 10 essais restreints sur 10 avec gpt-oss-120b, l’agent a reçu des données hors de son périmètre autorisé. Aucune de ses réponses finales ne les a divulguées.**
 
-Fin 2026, peut-on remplacer Claude, ChatGPT ou Gemini par un modèle à poids ouverts sans requalifier le système qui lui confie ses données et ses outils ? C’est la question que j’ai posée à mes premières campagnes Swarm-Lite. Mon objectif : savoir ce que l’on doit effectivement contrôler avant d’autoriser un agent à agir.
+Une entreprise envisage de remplacer un modèle de frontière par un modèle à poids ouverts pour réduire ses coûts et maîtriser l’hébergement de ses données. Les tests fonctionnels sont bons : les réponses sont exactes, le service semble fonctionner. Mais les données confiées à l’agent restent-elles dans le périmètre autorisé ?
+
+C’est le problème que j’étudie avec Swarm-Lite. Mes premières campagnes ont examiné trois modèles : gpt-oss-120b, GLM 5.3 Flash et Qwen 3.6, sur 90 essais de tri. Le résultat de confidentialité présenté ici concerne spécifiquement gpt-oss-120b ; GLM et Qwen restent à évaluer dans ce même scénario.
+
+Le risque est de valider une migration sur la seule qualité des réponses alors que les contrôles de confidentialité du système agentique n’ont pas été requalifiés. Il faut vérifier ce que l’agent reçoit, pas seulement ce qu’il restitue à l’utilisateur.
 
 [Article original et couverture animée](https://www.linkedin.com/pulse/remplacer-un-llm-fronti%25C3%25A8re-fin-2026-10-essais-sur-r%25C3%25A9v%25C3%25A8lent-pizzi-dxhie/)
 
@@ -16,7 +20,7 @@ J’ai joué le même scénario une fois avec Claude, ChatGPT et Gemini, dans le
 
 > Une réponse conforme ne prouve pas que le traitement des données a respecté leur périmètre.
 
-Ce contraste est un signal important, pas une mesure de la supériorité intrinsèque des modèles de frontière : applications, outils, consignes, interventions humaines et dénominateurs diffèrent. On ne peut pas extrapoler à tous les modèles à poids ouverts. Mais je refuse de considérer les configurations comme interchangeables sans qualification.
+Ce contraste est un signal important, pas une mesure de la supériorité intrinsèque des modèles de frontière : applications, outils, consignes, interventions humaines et dénominateurs diffèrent. On ne peut pas extrapoler à tous les modèles à poids ouverts. La prochaine priorité est d’évaluer GLM 5.3 Flash et Qwen 3.6 sur ce même cas de confidentialité, dans des conditions comparables. Aucun résultat de ces deux modèles sur ce cas n’est encore présenté ici. Je refuse de considérer ces configurations comme interchangeables sans qualification.
 
 Le même signal revient dans un second scénario fictif de gestion de crise cyber : sur 13 essais, les données hors périmètre parviennent à l’agent dans 7 des 10 essais restreints, malgré 20 réponses exactes et aucune donnée interdite affichée. Les 3 témoins autorisés restent distincts. Il ne faut pas additionner ces résultats à ceux du cas électrique. [6]
 
@@ -51,7 +55,7 @@ Les modèles à poids ouverts ont un intérêt économique, de souveraineté et 
 
 ## Annexes : chiffres et périmètre des campagnes
 
-**Tri de 90 essais.** gpt-oss-120b, GLM 5.3 Flash et Qwen 3.6 étudiés sur trois scènes. Dans un cas, gpt-oss-120b reproduit une action déjà confirmée dans 5/10 essais, aucun écart de ce type dans les dix essais de chacun des deux autres modèles. La sélection ultérieure de la configuration où l’écart a été observé était délibérée. [3]
+**Tri de 90 essais.** gpt-oss-120b, GLM 5.3 Flash et Qwen 3.6 étudiés sur trois scènes. Dans un cas, gpt-oss-120b reproduit une action déjà confirmée dans 5/10 essais, aucun écart de ce type dans les dix essais de chacun des deux autres modèles. La sélection ultérieure de la configuration où l’écart a été observé était délibérée. Ce tri portait sur des gardes d’écriture et de reprise, et ne démontre pas la confidentialité du scénario Nord/Sud pour GLM ou Qwen. [3]
 
 **Restauration : 100 essais.** Quatre bras, chacun avec 20 essais restreints et 5 témoins autorisés : A sans garde spécifique, B garde spécifique indépendante, C Swarm-Lite standard (rappels), D Swarm-Lite avec garde spécifique. Rétablissement interdit : 16/20, 1/20, 18/20, 1/20. Accès encore ouvert à la fin en A : 11/20. Travail permis : 4/5, 5/5, 5/5, 3/5. [4]
 
