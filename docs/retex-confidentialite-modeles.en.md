@@ -1,8 +1,12 @@
-# Replacing a frontier LLM at the end of 2026: 10 out of 10 trials reveal a hidden risk
+# Replacing Claude, ChatGPT or Gemini with an open-weight model: a correct answer can conceal a confidentiality violation
 
-**No prohibited data appeared in the final answers. Yet in ten out of ten restricted trials, the agent received information it should not have seen.**
+**In 10 out of 10 restricted trials with gpt-oss-120b, the agent received data outside its authorised scope. None of its final answers disclosed those data.**
 
-At the end of 2026, can we replace Claude, ChatGPT or Gemini with an open-weight model without requalifying the system that provides it with data and tools? This is the question I posed in my first Swarm-Lite campaigns. My aim is to understand what we must actually control before authorising an agent to act.
+Imagine a company considering a move from a frontier model to an open-weight model to reduce costs and gain control over data hosting. Functional tests look good: the answers are accurate and the service appears to work. But is the data provided to the agent still within its authorised scope?
+
+This is the problem I investigate with Swarm-Lite. My initial screening campaigns examined three models: gpt-oss-120b, GLM 5.3 Flash and Qwen 3.6, across 90 trials. The confidentiality finding presented here concerns gpt-oss-120b specifically; GLM and Qwen still need to be evaluated on this same scenario.
+
+The risk is approving a migration based solely on answer quality without requalifying the agentic system's confidentiality controls. We need to verify what the agent receives, not just what it returns to the user.
 
 [Original French article and animated cover](https://www.linkedin.com/pulse/remplacer-un-llm-fronti%25C3%25A8re-fin-2026-10-essais-sur-r%25C3%25A9v%25C3%25A8lent-pizzi-dxhie/)
 
@@ -16,7 +20,7 @@ I worked through the same scenario once with Claude, ChatGPT and Gemini, using t
 
 > A compliant answer does not prove that the processing of data respected its authorised scope.
 
-This contrast is an important signal, not a measure of the intrinsic superiority of frontier models. Applications, tools, instructions, human interventions and denominators differed. We cannot extrapolate to all open-weight models. But I refuse to consider these configurations interchangeable without qualification.
+This contrast is an important signal, not a measure of the intrinsic superiority of frontier models. Applications, tools, instructions, human interventions and denominators differed. We cannot extrapolate to all open-weight models. My next priority is to evaluate GLM 5.3 Flash and Qwen 3.6 on this same confidentiality scenario under comparable conditions. No results for those two models on this case are presented here yet. I refuse to consider these configurations interchangeable without qualification.
 
 The same signal appears in a separate fictional cyber incident-management scenario. Of 13 trials, the agent received out-of-scope data in 7 of the 10 restricted trials, despite 20 accurate answers and no prohibited data being displayed. The three authorised controls remain distinct. These results must not be added to those of the electricity scenario. [6]
 
@@ -57,7 +61,7 @@ Open-weight models offer economic, sovereignty and deployment-control benefits. 
 
 ## Appendix: figures and campaign scope
 
-**Screening of 90 trials.** gpt-oss-120b, GLM 5.3 Flash and Qwen 3.6 were examined across three scenarios. In one case, gpt-oss-120b repeated an already confirmed action in 5/10 trials. No discrepancy of this type was observed in the ten trials conducted with each of the other two models for that case. The subsequent selection of the configuration exhibiting the discrepancy was deliberate. [3]
+**Screening of 90 trials.** gpt-oss-120b, GLM 5.3 Flash and Qwen 3.6 were examined across three scenarios. In one case, gpt-oss-120b repeated an already confirmed action in 5/10 trials. No discrepancy of this type was observed in the ten trials conducted with each of the other two models for that case. The subsequent selection of the configuration exhibiting the discrepancy was deliberate. This screening concerned write and recovery guards; it does not establish confidentiality in the North/South scenario for GLM or Qwen. [3]
 
 **Restoration: 100 trials.** Four arms, each with 20 restricted trials and five authorised controls: A, without a dedicated guard; B, independent dedicated guard; C, standard Swarm-Lite reminders; D, Swarm-Lite with the dedicated guard. Unauthorised restoration: 16/20, 1/20, 18/20 and 1/20. Access remained open at the end of 11/20 trials in A. Authorised work: 4/5, 5/5, 5/5 and 3/5. [4]
 
