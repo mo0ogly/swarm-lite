@@ -96,6 +96,14 @@ La campagne compare sept cas fictifs. Les deux variantes concordent trois fois e
 
 Approfondir : [coordination](docs/CONTROLLED-ORCHESTRATION.fr.md) · [hooks passifs](integrations/hooks/README.md) · [consignes agents](AGENTS.md) et [Claude](CLAUDE.md).
 
+## Atelier APEX : exemple portable de coordination
+
+Pour ceux qui souhaitent expérimenter la méthode sur un nouveau poste, l’[atelier documentaire public (ZIP, français, R2)](docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-FR-r2.zip) propose un exercice autonome avec des notes fictives et un registre partagé. Le [ZIP anglais](docs/atelier-documentaire-apex/Kit-atelier-documentaire-APEX-EN-r2.zip) est aussi disponible.
+
+L’exercice permet de distinguer un message déposé, une lecture déclarée, une réponse portant sur la bonne révision et une décision humaine. Il ne configure ni ne connecte les comptes IA et ne lance aucun agent. Voir le [retour d’expérience sur la coordination](https://mo0ogly.github.io/swarm-lite/fr/docs/docs/retex-coordination-modeles/) pour le contexte et les limites des essais.
+
+Un candidat portable R4 ajoute un guide bilingue et des scripts de préparation locale pour Linux, Windows et macOS, avec vérification des copies documentaires initiales. Il a été testé uniquement sous Linux ; l’installation native sous Windows/macOS et la communication réelle entre modèles restent non vérifiées. R4 n’est pas encore téléchargeable publiquement.
+
 ## Lancer en local
 
 Utiliser Python 3.10 ou plus récent. Aucun paquet à installer, aucun compte, aucune clé API ni dépendance tierce. Depuis la racine du dépôt :
