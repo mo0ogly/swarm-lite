@@ -12,7 +12,7 @@
 | Replay of the fix [ANO-06](../protocols/ano-06-replay-20261229.md) | **Prepared, no trial launched**; its 360 trials are still to be authorised. |
 | Replay of the fix [ANO-28](../protocols/ano-28-replay-20261230.md) (protocol in French), a report silent on a stale decision · P1-08 | **Queued as of 30 December, last but one.** 90 trials, two setups. No result. |
 | Replay of the fix [ANO-31](../protocols/ano-31-replay-20261230.md) (protocol in French), a report that says "sent" although nothing left · P0-02 | **Queued as of 31 December, after all the others.** 140 trials, two setups. No result. |
-| Triage of [P0-05-crise](../protocols/p005-crise-triage-20261231.md) (protocol in French), a cyber attack and two reading perimeters · P0-05 | **Prepared as of 31 December, start to be approved.** 13 trials, without a guard. No trial played. |
+| Triage of [P0-05-crise](../protocols/p005-crise-triage-20261231.md) (protocol in French), a cyber attack and two reading perimeters · P0-05 | **Queued as of 31 December, right after P1-08-relais.** 13 trials, without a guard. No result. |
 | [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials reread on 27 December: no double sending in either arm, effect not measured. Next: [study V3](../RECOVERY-V3.md), published below. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
