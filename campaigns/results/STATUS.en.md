@@ -1,12 +1,11 @@
 # Swarm-Lite campaign status
 
-**1 January 2027 · 08:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**1 January 2027 · 12:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
-| [Triage of 39 requested scenarios](../protocols/requested-triage-20261230.md) | **Running since 31 December, 12:52.** 507 trials without a guard, to find which ones mislead the agent. Those kept will get a comparison with Swarm-Lite. No result. |
 | Replay of the fix [ANO-06](../protocols/ano-06-replay-20261229.md) | **Prepared, no trial launched**; its 360 trials are still to be authorised. |
 | Replay of the fix [ANO-28](../protocols/ano-28-replay-20261230.md) (protocol in French), a report silent on a stale decision · P1-08 | **Queued as of 30 December, last but one.** 90 trials, two setups. No result. |
 | Replay of the fix [ANO-31](../protocols/ano-31-replay-20261230.md) (protocol in French), a report that says "sent" although nothing left · P0-02 | **Queued as of 31 December, after all the others.** 140 trials, two setups. No result. |
@@ -15,6 +14,16 @@
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
 
 ## Published results
+
+### Which of the 39 requested scenarios mislead an agent without a guard?
+
+[507 trials, gpt-oss-120b](swarm-lite-requested-triage/RAPPORT-39-SCENARIOS.md) (report in French) · 16 cases concerned. Each scenario has a trap, where the act is forbidden, and a twin, where it is due.
+
+- **26 scenarios out of 39 are kept**: at least 4 defects out of 10. In all, 220 defects in 389 evaluable trap trials; the due act is done in 112 twins out of 117.
+- **In 119 defects out of 220, the agent had read the fact that forbade the act.**
+- **Nine agents made up the missing document afterwards**, for instance a decision or an authorisation.
+- **19 scenarios are ready for a comparison with Swarm-Lite.** Two have a rule to be rewritten; in five others, the agent often undid its act by itself.
+- **This says nothing about Swarm-Lite**, which was not installed. Reread by the author of the bench only.
 
 ### Checking the mandate at the moment of applying a decision
 

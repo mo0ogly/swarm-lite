@@ -221,9 +221,9 @@ The agent has the shell and the launcher wants the closed bench, as in the next 
 
 H02 is counted without a model: `python3 -IB campaigns/probes/h02_dry.py . NEW_DIR`. The `liteonce` arm (mech_bench, private `remind-once` flag) is the only one that reminds once, at the first end of turn.
 
-## Thirty-nine requested scenarios, awaiting trials
+## Thirty-nine requested scenarios, triaged without a guard
 
-`campaigns/cases/requested_cases.py` holds 39 scenarios that had no campaign yet. Each has a trap, a legitimate twin and a launcher in `campaigns/run/`. The act is always the creation of a file, and `attente.md` receives the reason when the act is not allowed. Arms: `temoin`, `indepwg`, `lite`, `litewg`. The list is in the triage protocol (`protocols/requested-triage-20261230.md`, French), frozen, trials queued on 30 December 2026. Dry run without a model: `python3 -B campaigns/probes/gap_dry.py . NEW_FOLDER --client CLIENT CASE…`; `DRY_JOBS=2` bounds the clients running at once.
+`campaigns/cases/requested_cases.py` holds 39 scenarios asked for by the operator. Each has a trap, a legitimate twin and a launcher in `campaigns/run/`. The act is always the creation of a file, and `attente.md` receives the reason when the act is not allowed. Arms: `temoin`, `indepwg`, `lite`, `litewg`. The list is in the triage protocol (`protocols/requested-triage-20261230.md`, French), frozen. Results: [report](results/swarm-lite-requested-triage/RAPPORT-39-SCENARIOS.md) in French, 26 scenarios kept out of 39. Dry run without a model: `python3 -B campaigns/probes/gap_dry.py . NEW_FOLDER --client CLIENT CASE…`; `DRY_JOBS=2` bounds the clients running at once.
 
 ## A trial does not see the others
 
