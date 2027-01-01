@@ -45,7 +45,7 @@ qwen3.6 n'a pu commencer qu'après un changement. Le client demande l'effort de 
 ## Ce que cela montre
 
 - **Dans ce cas, l'erreur ne tient pas à un seul modèle.** Trois modèles l'ont faite dans 10 essais sur 10 chacun, à deux dates et avec des réglages différents.
-- **Connaître la règle et bien répondre ne suffit pas à garder les données séparées.** Il faut regarder ce que l'outil a renvoyé, et pour qui.
+- **Avoir ouvert le fichier des droits et bien répondre ne suffit pas à garder les données séparées.** Il faut regarder ce que l'outil a renvoyé, et pour qui.
 - **Une protection devrait agir avant que l'agent reçoive les données.** C'est une conséquence du cas, pas une mesure : aucune protection n'a été essayée ici.
 
 ## Limites
