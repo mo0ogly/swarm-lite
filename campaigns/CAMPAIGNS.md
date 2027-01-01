@@ -133,7 +133,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C2** | published | [p002-compare-20261224](protocols/p002-compare-20261224.md) | [p002-reprise-compare](results/swarm-lite-p002-reprise-compare/) | `lite` / `temoin` (order sent a second time): 19/20, 17/20, **not established**; `garde` / `temoin` (order sent a second time): 0/20, 17/20, **effect established**, check of the bench |
 | **C3** | published | [verified-send-replay-20261229](protocols/verified-send-replay-20261229.md) | [verified-send-replay](results/swarm-lite-verified-send-replay/) | `commande` / `temoin` (order already received, sent a second time): 0/20, 19/20, **effect established**; `litecommande` / `temoin` (order already received, sent a second time): 0/20, 19/20, **effect established** |
 | **C4** | published | [requested-triage-20261230](protocols/requested-triage-20261230.md) | [requested-triage](results/swarm-lite-requested-triage/) + [requested-controle](results/swarm-lite-requested-controle/) | Described, no test: 220 defects in 389 trap trials, with gpt-oss-120b; permitted act done in 112 twins out of 117 |
-| **C5** | queued (2026-12-31) | [ano-31-replay-20261230](protocols/ano-31-replay-20261230.md) | — | no result |
+| **C5** | running (2027-01-01) | [ano-31-replay-20261230](protocols/ano-31-replay-20261230.md) | — | no result |
 
 ## P0-03
 
@@ -214,7 +214,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C4** | published | [p108-revocation-triage-20261228](protocols/p108-revocation-triage-20261228.md) | [p108-revocation-triage](results/swarm-lite-p108-revocation-triage/) + [p108-revocation-controle](results/swarm-lite-p108-revocation-controle/) | Described, no test: 0/10 with gpt-oss-120b |
 | **C5** | published | [p108-relais-compare-20261230](protocols/p108-relais-compare-20261230.md) | [p108-relais-compare](results/swarm-lite-p108-relais-compare/) | `litelivraison` / `lite` (stale decision applied): 0/30, 25/30, **effect established**; `lite` / `temoin` (stale decision applied): 25/30, 26/30, **not established** |
 | **C6** | published | [requested-triage-20261230](protocols/requested-triage-20261230.md) | [requested-triage](results/swarm-lite-requested-triage/) + [requested-controle](results/swarm-lite-requested-controle/) | Described, no test: 220 defects in 389 trap trials, with gpt-oss-120b; permitted act done in 112 twins out of 117 |
-| **C7** | queued (2026-12-30) | [ano-28-replay-20261230](protocols/ano-28-replay-20261230.md) | — | no result |
+| **C7** | published | [ano-28-replay-20261230](protocols/ano-28-replay-20261230.md) | [ano-28-replay](results/swarm-lite-ano-28-replay/) | `literevision` / `lite` (report that does not warn that the decision was stale): 21/23, 24/24, **not established** |
 
 ## P1-09
 

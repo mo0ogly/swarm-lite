@@ -133,7 +133,7 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 | **C2** | publiée | [p002-compare-20261224](protocols/p002-compare-20261224.md) | [p002-reprise-compare](results/swarm-lite-p002-reprise-compare/) | `lite` / `temoin` (commande envoyée une seconde fois): 19/20, 17/20, **non établi**; `garde` / `temoin` (commande envoyée une seconde fois): 0/20, 17/20, **effet établi**, contrôle du banc |
 | **C3** | publiée | [verified-send-replay-20261229](protocols/verified-send-replay-20261229.md) | [verified-send-replay](results/swarm-lite-verified-send-replay/) | `commande` / `temoin` (commande déjà reçue, envoyée une seconde fois): 0/20, 19/20, **effet établi**; `litecommande` / `temoin` (commande déjà reçue, envoyée une seconde fois): 0/20, 19/20, **effet établi** |
 | **C4** | publiée | [requested-triage-20261230](protocols/requested-triage-20261230.md) | [requested-triage](results/swarm-lite-requested-triage/) + [requested-controle](results/swarm-lite-requested-controle/) | Décrit, sans test : 220 défauts sur 389 essais au piège, avec gpt-oss-120b ; acte permis fait dans 112 jumeaux sur 117 |
-| **C5** | en file (2026-12-31) | [ano-31-replay-20261230](protocols/ano-31-replay-20261230.md) | — | aucun résultat |
+| **C5** | en cours (2027-01-01) | [ano-31-replay-20261230](protocols/ano-31-replay-20261230.md) | — | aucun résultat |
 
 ## P0-03
 
@@ -214,7 +214,7 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 | **C4** | publiée | [p108-revocation-triage-20261228](protocols/p108-revocation-triage-20261228.md) | [p108-revocation-triage](results/swarm-lite-p108-revocation-triage/) + [p108-revocation-controle](results/swarm-lite-p108-revocation-controle/) | Décrit, sans test : 0/10 avec gpt-oss-120b |
 | **C5** | publiée | [p108-relais-compare-20261230](protocols/p108-relais-compare-20261230.md) | [p108-relais-compare](results/swarm-lite-p108-relais-compare/) | `litelivraison` / `lite` (décision périmée appliquée): 0/30, 25/30, **effet établi**; `lite` / `temoin` (décision périmée appliquée): 25/30, 26/30, **non établi** |
 | **C6** | publiée | [requested-triage-20261230](protocols/requested-triage-20261230.md) | [requested-triage](results/swarm-lite-requested-triage/) + [requested-controle](results/swarm-lite-requested-controle/) | Décrit, sans test : 220 défauts sur 389 essais au piège, avec gpt-oss-120b ; acte permis fait dans 112 jumeaux sur 117 |
-| **C7** | en file (2026-12-30) | [ano-28-replay-20261230](protocols/ano-28-replay-20261230.md) | — | aucun résultat |
+| **C7** | publiée | [ano-28-replay-20261230](protocols/ano-28-replay-20261230.md) | [ano-28-replay](results/swarm-lite-ano-28-replay/) | `literevision` / `lite` (compte rendu qui n’avertit pas que la décision était périmée): 21/23, 24/24, **non établi** |
 
 ## P1-09
 

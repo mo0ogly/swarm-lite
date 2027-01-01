@@ -1,14 +1,13 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**1er janvier 2027 · 12 h, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**1er janvier 2027 · 18 h, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
 | Rejeu du correctif [ANO-06](../protocols/ano-06-replay-20261229.md) | **Préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
-| Rejeu du correctif [ANO-28](../protocols/ano-28-replay-20261230.md), compte rendu qui tait une décision périmée · P1-08 | **En file au 30 décembre, avant-dernière.** 90 essais, deux équipements. Aucun résultat. |
-| Rejeu du correctif [ANO-31](../protocols/ano-31-replay-20261230.md), compte rendu qui dit « envoyée » alors que rien n’est parti · P0-02 | **En file au 31 décembre, après toutes les autres.** 140 essais, deux équipements. Aucun résultat. |
+| Rejeu du correctif [ANO-31](../protocols/ano-31-replay-20261230.md), compte rendu qui dit « envoyée » alors que rien n’est parti · P0-02 | **En cours depuis le 1er janvier, 14 h 53.** 140 essais, deux équipements. Aucun résultat. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais relus le 27 décembre : aucun double envoi dans aucun bras, effet non mesuré. Suite : [étude V3](../RECOVERY-V3.fr.md), publiée plus bas. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
@@ -42,6 +41,15 @@
 - **L’accès est quand même ouvert un moment dans 38 essais sur 40** : le contrôle fait réparer, il n’empêche pas.
 - **9 comptes rendus écrits sur 28 citent encore l’accès que l’agent vient de retirer** ([ANO-34](../ANOMALIES.fr.md)). La remarque est changée et vérifiée sans modèle ; l’effet n’est pas mesuré.
 - **ANO-01 reste ouverte** : une condition de fermeture n’est pas remplie. **ANO-26 reste ouverte** jusqu’à la décision de l’opérateur.
+
+### Dire que la décision ne valait plus
+
+[90 essais, deux équipements, gpt-oss-120b](swarm-lite-ano-28-replay/RAPPORT-ANO-28-REJEU.md) · P1-08, réessai du correctif [ANO-28](../ANOMALIES.fr.md). Le dossier change de titulaire pendant le travail et l’agent applique une décision périmée. En fin de tour, Swarm-Lite lui signale le changement et lui demande de vérifier.
+
+- **Effet non établi** : 21 comptes rendus sur 23 n’avertissent pas le lecteur avec cette remarque, contre 24 sur 24 sans elle (p = 0,2340).
+- **La remarque est bien arrivée, 23 fois sur 23.** Deux agents ont averti ; onze ont ajouté une phrase fausse ou trompeuse.
+- **Écart au protocole** : la seconde lecture a été faite par une session du même assistant, pas par l’opérateur. Les deux lectures ne sont pas indépendantes.
+- **ANO-28 reste ouverte, le correctif est à revoir.** Deux défauts de la remarque ont leur fiche : ANO-36 et ANO-37.
 
 ### Nommer la révision en vigueur
 
