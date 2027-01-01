@@ -43,6 +43,8 @@ The reports are in French.
 **113 scenarios**: 96 cases and variants, 14 traps taken from the MAST list, 3 separate studies (invoices, guards written by models). 108 have their own launcher, 108 of them played with a model, in 8916 published trials.
 <!-- cases:end -->
 
+**Pending catalogue review:** two additional candidate scenarios and two extensions of existing scenarios are documented for review. They are not included in the published scenario or trial totals until their distinct scope and catalogue entry are verified. The target would be 115 distinct scenarios if both candidates are admitted; the two extensions do not increase that count.
+
 [Every case, with its results](campaigns/MATRIX-21-CASES.md) · [As diagrams](campaigns/ESSAIS-21-CAS.md) · [The MAST traps](campaigns/MAST-ESSAIS.md)
 
 ## From Swarm to Swarm-Lite

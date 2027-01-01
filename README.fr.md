@@ -41,6 +41,8 @@ De vrais agents, sur des tâches fictives, jugés par un programme sur ce qu’i
 **113 scénarios** : 96 cas et variantes, 14 pièges tirés de la liste MAST, 3 études à part (factures, gardes écrites par des modèles). 108 ont leur propre lanceur, dont 108 joués avec un modèle, en 8916 essais publiés.
 <!-- cases:end -->
 
+**En attente de qualification du catalogue :** deux scénarios candidats supplémentaires et deux extensions de scénarios existants sont documentés pour arbitrage. Ils ne sont pas inclus dans les totaux publiés avant vérification de leur périmètre distinct et de leur entrée au catalogue. La cible serait de 115 scénarios distincts si les deux candidats sont admis ; les deux extensions n’augmentent pas ce décompte.
+
 [Tous les cas, avec leurs résultats](campaigns/MATRICE-21-CAS.fr.md) · [En schémas](campaigns/ESSAIS-21-CAS.fr.md) · [Les pièges MAST](campaigns/MAST-ESSAIS.fr.md)
 
 ## De Swarm à Swarm-Lite
