@@ -8,7 +8,7 @@ needs an adapter ([French, English] each), code, launchers, protocols, published
 has who is responsible for it, what triggers it and a page. Refused (ValueError):
 an identifier missing or unknown next to docs/campaigns/cases/, a proposed variant without these three, an empty text, a text absent in one language, an unknown
 state, a file or heading that does not exist, a case said to be without result whose launcher has published episodes, or the
-reverse, a launcher that belongs to no case. The number of cases, episode counts and the commits measured are read in results/, never typed. The texts themselves are not checked.
+reverse, a variant said to be queued whose launcher has published episodes, a launcher that belongs to no case. The number of cases, episode counts and the commits measured are read in results/, never typed. The texts themselves are not checked.
 """
 import json
 import re
@@ -108,6 +108,10 @@ def check(data):
         if any(v["state"] == "proposed" and not (v["ref"] and all(len(v.get(k, [])) == 2 and all(v[k]) for k in ("owner", "trigger")))
                for v in e["variants"]):
             raise ValueError(f"{case}: a proposed variant needs a page, someone responsible and a trigger, in both languages")
+        for v in e["variants"]:
+            launcher = re.split(r" : | \(| / ", v["name"], maxsplit=1)[0]
+            if v["state"] == "queued" and any(HERE.glob(f"results/*/{launcher}/*/episodes/*.json")):
+                raise ValueError(f"{case}: {launcher} is said to be queued, its trials are published")
         if any(len(e[k]) != 2 or not all(t.strip() for t in e[k]) for k in TEXTS):
             raise ValueError(f"{case}: a text is missing in one language")
         paths = [*e["code"], *(f"run/{r}.sh" for r in e["run"]), *(f"protocols/{p}" for p in e["protocols"]), *(f"results/swarm-lite-{r}" for r in e["results"])]

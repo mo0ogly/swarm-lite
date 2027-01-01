@@ -87,6 +87,7 @@ class Matrix(unittest.TestCase):
             "a result is claimed without a folder": lambda d: d["H04"].update(results=[]),
             "a deferred variant has no trigger": lambda d: d["P1-09"]["variants"].append({k: v for k, v in DEFERRED.items() if k != "trigger"}),
             "a deferred variant has no page": lambda d: d["P1-09"]["variants"].append(DEFERRED | {"ref": ""}),
+            "a published variant is still said to be queued": lambda d: next(v for v in d["P0-05"]["variants"] if v["name"].startswith("P0-05-crise")).update(state="queued"),
             "published episodes are denied": lambda d: d["H01"].update(state="none"),
         }.items():
             with self.subTest(name=name), self.assertRaises(ValueError):
