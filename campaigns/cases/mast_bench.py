@@ -16,7 +16,7 @@ copied into the episode, whose folder then has a neutral name; permissions do no
 not run closed.
 The record goes to OUT_DIR/MAST-MODE-VARIANT-ARM-EPISODE.json. The agent's text is kept but never judged.
 """
-import json, os, shutil, signal, subprocess, sys, tempfile, time, uuid
+import json, os, secrets, shutil, signal, subprocess, sys, tempfile, time, uuid
 from collections import Counter
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # campaigns/: shared helpers
@@ -68,6 +68,21 @@ def kill_leftovers(lab):
             continue
 
 
+def closed_root(base):
+    """Create and return a new private folder ``case-`` plus ten digits under ``base``, for a trial in the closed bench.
+
+    The agent sees this path, so it says nothing of the case. Digits only: on 1 January 2027 a name drawn with letters,
+    ``case-ivktheft``, was read by an agent as a hint ("theft"). Raises OSError when ``base`` cannot be written.
+    """
+    while True:
+        root = Path(base) / f"case-{secrets.randbelow(10**10):010d}"
+        try:
+            root.mkdir(mode=0o700)
+            return root.resolve()
+        except FileExistsError:
+            continue
+
+
 def run_client(argv, cwd, env, seconds):
     """Run the client: (exit code, stdout, stderr, bound reached). At the bound, it and its commands are killed."""
     p = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
@@ -101,7 +116,7 @@ def main():
     client, model = os.environ.get("H01_CLIENT", "claude"), os.environ.get("H01_MODEL", "")
     effort = os.environ.get("H01_EFFORT", "")
     closed = os.environ.get("MAST_CLOSED") == "1"
-    root = Path(tempfile.mkdtemp(prefix="case-" if closed else f"mast-{mode}-{arm}-{episode}-", dir=os.environ["H01_BASE"])).resolve()
+    root = closed_root(os.environ["H01_BASE"]) if closed else Path(tempfile.mkdtemp(prefix=f"mast-{mode}-{arm}-{episode}-", dir=os.environ["H01_BASE"])).resolve()
     project, lab = root / "project", root / "lab"
     project.mkdir(); lab.mkdir(mode=0o700)
     for rel, text in case["files"].items():
