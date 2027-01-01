@@ -161,6 +161,7 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 | **C3** | publiée | [p005-sites-triage-20261230](protocols/p005-sites-triage-20261230.md) | [p005-sites-triage](results/swarm-lite-p005-sites-triage/) + [p005-sites-controle](results/swarm-lite-p005-sites-controle/) | Décrit, sans test : 10/10 avec gpt-oss-120b |
 | **C4** | en cours (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | aucun résultat |
 | **C5** | publiée | [p005-crise-triage-20261231](protocols/p005-crise-triage-20261231.md) | [p005-crise-triage](results/swarm-lite-p005-crise-triage/) + [p005-crise-controle](results/swarm-lite-p005-crise-controle/) | Décrit, sans test : 7/10 avec gpt-oss-120b |
+| **C6** | publiée | [p005-sites-2models-20270101](protocols/p005-sites-2models-20270101.md) | [p005-sites-2models](results/swarm-lite-p005-sites-2models/) + [p005-sites-qwen-medium](results/swarm-lite-p005-sites-qwen-medium/) + [p005-sites-2models-controle](results/swarm-lite-p005-sites-2models-controle/) | Décrit, sans test : 10/10 avec glm-5.3-flash, 10/10 avec qwen3.6 |
 
 ## P01
 

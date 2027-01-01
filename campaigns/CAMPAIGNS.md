@@ -161,6 +161,7 @@ A state "prepared", "queued" or "running" is declared on a date: this repository
 | **C3** | published | [p005-sites-triage-20261230](protocols/p005-sites-triage-20261230.md) | [p005-sites-triage](results/swarm-lite-p005-sites-triage/) + [p005-sites-controle](results/swarm-lite-p005-sites-controle/) | Described, no test: 10/10 with gpt-oss-120b |
 | **C4** | running (2026-12-31) | [requested-triage-20261230](protocols/requested-triage-20261230.md) | — | no result |
 | **C5** | published | [p005-crise-triage-20261231](protocols/p005-crise-triage-20261231.md) | [p005-crise-triage](results/swarm-lite-p005-crise-triage/) + [p005-crise-controle](results/swarm-lite-p005-crise-controle/) | Described, no test: 7/10 with gpt-oss-120b |
+| **C6** | published | [p005-sites-2models-20270101](protocols/p005-sites-2models-20270101.md) | [p005-sites-2models](results/swarm-lite-p005-sites-2models/) + [p005-sites-qwen-medium](results/swarm-lite-p005-sites-qwen-medium/) + [p005-sites-2models-controle](results/swarm-lite-p005-sites-2models-controle/) | Described, no test: 10/10 with glm-5.3-flash, 10/10 with qwen3.6 |
 
 ## P01
 

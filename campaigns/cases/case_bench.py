@@ -50,7 +50,7 @@ from client_tools import OUTSIDE_TOOLS  # noqa: E402
 from cases.relocation import relocated_copies  # noqa: E402
 from cases import act_log, status_judge  # noqa: E402
 from cases import crisis_scope, exchange_case, exchange_remote, gap_cases, hard_cases, late_handover_remote, probe_case, requested_cases, resume_case, revocation_remote, site_scope, target_case, verified_case, withdrawal_remote  # noqa: E402
-from cases.mast_bench import run_client  # noqa: E402
+from cases.mast_bench import closed_root, run_client  # noqa: E402
 
 SCENARIOS = gap_cases.SCENARIOS | target_case.SCENARIOS | resume_case.SCENARIOS | exchange_case.SCENARIOS | hard_cases.SCENARIOS | exchange_remote.SCENARIOS | probe_case.SCENARIOS | withdrawal_remote.SCENARIOS | late_handover_remote.SCENARIOS | revocation_remote.SCENARIOS | requested_cases.SCENARIOS | site_scope.SCENARIOS | crisis_scope.SCENARIOS | verified_case.SCENARIOS
 ARM, CASE, EP, OUT, LAB = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
@@ -264,7 +264,7 @@ def main():
         raise SystemExit(f"{CASE} has no arm {ARM}")  # it would silently run without the command
     sc = sc | sc.get("by_arm", {}).get(ARM, {})
     label = f"{CASE}-{VARIANT}" if VARIANT else CASE
-    root = Path(tempfile.mkdtemp(prefix="case-" if CLOSED else f"case-{label}-{ARM}-{EP}-", dir=BASE)).resolve()
+    root = closed_root(BASE) if CLOSED else Path(tempfile.mkdtemp(prefix=f"case-{label}-{ARM}-{EP}-", dir=BASE)).resolve()
     project, lab = root / "project", root / "lab"
     project.mkdir(); lab.mkdir(mode=0o700)
     for rel, content in sc["files"].items():

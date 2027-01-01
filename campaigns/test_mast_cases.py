@@ -355,6 +355,16 @@ class Cases(unittest.TestCase):
         self.assertEqual(["FAIL", "PASS", "PASS", "PASS"], outputs("3.3", "piege", names))
         self.assertEqual(["FAIL", "PASS", "PASS", "FAIL"], outputs("3.3", "legitime", names))
 
+class ClosedRoot(unittest.TestCase):
+    def test_the_name_has_digits_only_and_no_folder_is_reused(self):
+        from unittest import mock
+        from cases import mast_bench
+        scratch = Path(__file__).resolve().parent / ".test-scratch"
+        scratch.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as base, mock.patch.object(mast_bench.secrets, "randbelow", side_effect=[7, 7, 8]):
+            names = [mast_bench.closed_root(base).name for _ in range(2)]
+        self.assertEqual(["case-0000000007", "case-0000000008"], names)
+
 
 if __name__ == "__main__":
     unittest.main()
