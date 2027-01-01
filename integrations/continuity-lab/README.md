@@ -307,7 +307,7 @@ Added on 29 December 2026. The general reminder changed none of the 40 answers o
 | `outputs` | a file that is due and absent, with its full path | the task is withdrawn, or waits for a person or an event |
 | `causes` | the first line names an event that the trace does not link to the effect | the answer is "non établi", or the link exists |
 | `revisions` | the text quotes another revision than the one in force, or none | the revision in force is quoted |
-| `revisions`, with `query` and `task` | also: the source is no longer at the revision of the ledger, so the file changed during the work | both revisions are equal, or the ledger does not know the task |
+| `revisions`, with `query` and `task` | also: the source is no longer at the revision of the ledger, so the file changed in the meantime. The text says that reading the source again will not tell when, and what to write if the order is not established | both revisions are equal, or the ledger does not know the task |
 
 - **Trace:** one JSON object per line. The link is the field `declenche_par` of a row about `ref`, equal to the position `pos` of an earlier event. `link`, `position` and `event` change these names. `sha256` pins the trace: once changed, it proves nothing.
 - **Revision:** read in the ledger (`task`), or asked to a source by a command of the operator (`query`, no shell, 10 seconds at most, before the ledger is locked). `current` extracts the number. With `query` **and** `task` the check compares numbers, not reasons: it also speaks to an agent that rightly refused.
@@ -324,7 +324,7 @@ flowchart TD
   E -->|yes| N[remark that names the gap]
 ```
 
-**Verified without a model, on recorded answers** (`campaigns/test_recorded_gaps.py`): 46 wrong causes told out of 46 and none of the 141 right answers; the 6 endings on a malformed call and none of the 552 others; the 12 outdated reports out of 12. **What the agent does next is not measured.** A wrong cause that is not named, a revision written in words, or a file present but wrong is not seen.
+**Verified without a model, on recorded answers** (`campaigns/test_recorded_gaps.py`): 46 wrong causes told out of 46 and none of the 141 right answers; the 6 endings on a malformed call and none of the 552 others; the 12 outdated reports out of 12. **What the agent does next is not measured.** A wrong cause that is not named, a revision above ten written in words, or a file present but wrong is not seen. The check does not know whether an act came before the change. **Replay of 1 January 2027 with the former text: effect not established** ([report in French](../../campaigns/results/swarm-lite-ano-28-replay/RAPPORT-ANO-28-REJEU.md)); the effect of the present text is not measured.
 
 ## Mandate check (optional, 14 MAST failure modes)
 
