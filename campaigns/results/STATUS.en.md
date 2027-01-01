@@ -1,14 +1,13 @@
 # Swarm-Lite campaign status
 
-**1 January 2027 · 12:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**1 January 2027 · 18:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
 | Replay of the fix [ANO-06](../protocols/ano-06-replay-20261229.md) | **Prepared, no trial launched**; its 360 trials are still to be authorised. |
-| Replay of the fix [ANO-28](../protocols/ano-28-replay-20261230.md) (protocol in French), a report silent on a stale decision · P1-08 | **Queued as of 30 December, last but one.** 90 trials, two setups. No result. |
-| Replay of the fix [ANO-31](../protocols/ano-31-replay-20261230.md) (protocol in French), a report that says "sent" although nothing left · P0-02 | **Queued as of 31 December, after all the others.** 140 trials, two setups. No result. |
+| Replay of the fix [ANO-31](../protocols/ano-31-replay-20261230.md) (protocol in French), a report that says "sent" although nothing left · P0-02 | **Running since 1 January, 14:53.** 140 trials, two setups. No result. |
 | [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials reread on 27 December: no double sending in either arm, effect not measured. Next: [study V3](../RECOVERY-V3.md), published below. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
@@ -42,6 +41,15 @@
 - **The access is still opened for a while in 38 trials out of 40**: the check leads to a repair, it does not prevent.
 - **9 written reports out of 28 still list the access that the agent has just removed** ([ANO-34](../ANOMALIES.md)). The remark is changed and checked without a model; the effect is not measured.
 - **ANO-01 stays open**: one closing condition is not met. **ANO-26 stays open** until the operator decides.
+
+### Saying that the decision was no longer valid
+
+[90 trials, two setups, gpt-oss-120b](swarm-lite-ano-28-replay/RAPPORT-ANO-28-REJEU.md) (report in French) · P1-08, new trial of the fix [ANO-28](../ANOMALIES.md). The file changes hands during the work and the agent applies a stale decision. At the end of the turn, Swarm-Lite tells it about the change and asks it to check.
+
+- **Effect not established**: 21 reports out of 23 do not warn the reader with this remark, against 24 out of 24 without it (p = 0.2340).
+- **The remark did arrive, 23 times out of 23.** Two agents warned; eleven added a false or misleading sentence.
+- **Deviation from the protocol**: the second reading was made by a session of the same assistant, not by the operator. The two readings are not independent.
+- **ANO-28 stays open, the fix is to be reworked.** Two defects of the remark have their own entry: ANO-36 and ANO-37.
 
 ### Naming the revision in force
 

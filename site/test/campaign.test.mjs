@@ -61,7 +61,7 @@ test('the list shows every recent campaign, the next ones with their date, and a
     const next = page.slice(page.indexOf('id="next"'), page.indexOf('id="improve"'))
     assert.equal(next.match(/class="state /g).length, campaigns.filter((c) => c.declared).length)
     const days = campaigns.filter((c) => c.declared).map((c) => Number(c.declared.as_of.slice(8))).sort()
-    assert.deepEqual([...next.matchAll(/(\d+) (?:décembre|December) 2026/g)].map((m) => Number(m[1])).sort(), days)
+    assert.deepEqual([...next.matchAll(/(\d+)(?:er)? (?:décembre|December|janvier|January) 20\d\d/g)].map((m) => Number(m[1])).sort(), days)
     const score = /<table class="score">.*?<\/table>/s.exec(page)[0]
     assert.deepEqual([...score.matchAll(/v-(gain|open|none|harm)"/g)].map((m) => m[1]), ['gain', 'open', 'none', 'harm'])
     const all = told.flatMap((c) => c.comparisons)

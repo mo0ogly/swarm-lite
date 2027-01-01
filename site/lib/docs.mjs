@@ -18,8 +18,8 @@ export const SECTIONS = [
   { id: 'project', fr: 'Vie du projet', en: 'Project', match: /^(CHANGELOG|CONTRIBUTING|SECURITY)/ },
 ]
 
-// Left on GitHub: working notes between reviewers, instructions for agents, and tables generated for each run.
-const LEFT_OUT = [/^campaigns\/review\//, /^(AGENTS|CLAUDE)\.md$/, /^\.github\//, /^campaigns\/(guards|p1_09)\//, /^campaigns\/results\/.+\/(resultats|RESULTATS|AGREGAT|PROTOCOL.*|protocol.*)\.md$/, /^campaigns\/results\/[^/]+\/[^/]+\//, /^site\//]
+// Left on GitHub: working notes between reviewers, texts and answers of the blind readings, instructions for agents, and tables generated for each run.
+const LEFT_OUT = [/^campaigns\/(review|readings)\//, /^(AGENTS|CLAUDE)\.md$/, /^\.github\//, /^campaigns\/(guards|p1_09)\//, /^campaigns\/results\/.+\/(resultats|RESULTATS|AGREGAT|PROTOCOL.*|protocol.*)\.md$/, /^campaigns\/results\/[^/]+\/[^/]+\//, /^site\//]
 const FRENCH_ONLY = /^(campaigns\/(results|protocols|RECETTE)|docs\/(release-readiness|campaigns\/repetitions\/|campaigns\/(historical|qualification)))/
 const BOTH = /^(campaigns\/launchers\/|CONTRIBUTING|SECURITY|CHANGELOG|docs\/campaigns\/cases\/|integrations\/hooks|skills\/|docs\/release-readiness)/
 
