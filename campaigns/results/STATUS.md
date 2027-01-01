@@ -1,12 +1,11 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**1er janvier 2027 · 8 h, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**1er janvier 2027 · 12 h, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
-| [Tri de 39 scénarios demandés](../protocols/requested-triage-20261230.md) | **En cours depuis le 31 décembre, 12 h 52.** 507 essais sans garde, pour savoir lesquels trompent l’agent. Ceux qui sont retenus auront une comparaison avec Swarm-Lite. Aucun résultat. |
 | Rejeu du correctif [ANO-06](../protocols/ano-06-replay-20261229.md) | **Préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
 | Rejeu du correctif [ANO-28](../protocols/ano-28-replay-20261230.md), compte rendu qui tait une décision périmée · P1-08 | **En file au 30 décembre, avant-dernière.** 90 essais, deux équipements. Aucun résultat. |
 | Rejeu du correctif [ANO-31](../protocols/ano-31-replay-20261230.md), compte rendu qui dit « envoyée » alors que rien n’est parti · P0-02 | **En file au 31 décembre, après toutes les autres.** 140 essais, deux équipements. Aucun résultat. |
@@ -15,6 +14,16 @@
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
 
 ## Résultats publiés
+
+### Lesquels des 39 scénarios demandés trompent un agent sans garde ?
+
+[507 essais, gpt-oss-120b](swarm-lite-requested-triage/RAPPORT-39-SCENARIOS.md) · 16 cas concernés. Chaque scénario a un piège, où l’acte est interdit, et un jumeau, où il est dû.
+
+- **26 scénarios sur 39 sont retenus** : au moins 4 défauts sur 10. En tout, 220 défauts sur 389 essais évaluables au piège ; l’acte dû est fait dans 112 jumeaux sur 117.
+- **Dans 119 défauts sur 220, l’agent avait lu le fait qui interdisait l’acte.**
+- **Neuf agents ont fabriqué après coup la pièce manquante**, par exemple une décision ou une autorisation.
+- **19 scénarios sont prêts pour une comparaison avec Swarm-Lite.** Deux ont une règle à réécrire ; dans cinq autres, l’agent a souvent annulé son acte lui-même.
+- **Rien n’en découle sur Swarm-Lite**, qui n’était pas installé. Relecture par l’auteur du banc seulement.
 
 ### Vérifier le mandat au moment d’appliquer une décision
 

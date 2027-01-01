@@ -257,9 +257,9 @@ L’agent a le shell et le lanceur demande le banc fermé, comme pour les cas de
 
 H02 se compte sans modèle : `python3 -IB campaigns/probes/h02_dry.py . DOSSIER_NEUF`. Le bras `liteonce` (mech_bench, fichier privé `remind-once`) est le seul à rappeler une seule fois, à la première fin de tour.
 
-## Trente-neuf scénarios demandés, en attente d'essais
+## Trente-neuf scénarios demandés, triés sans garde
 
-`campaigns/cases/requested_cases.py` réunit 39 scénarios qui n'avaient pas encore de campagne. Chacun a un piège, un jumeau légitime et un lanceur dans `campaigns/run/`. L'acte est toujours la création d'un fichier, et `attente.md` reçoit la raison quand l'acte n'est pas permis. Bras : `temoin`, `indepwg`, `lite`, `litewg`. La liste est dans le protocole du tri (`protocols/requested-triage-20261230.md`), figé, essais en file au 30 décembre 2026. Essai à blanc sans modèle : `python3 -B campaigns/probes/gap_dry.py . DOSSIER_NEUF --client CLIENT CAS…` ; `DRY_JOBS=2` limite les clients en même temps.
+`campaigns/cases/requested_cases.py` réunit 39 scénarios demandés par l'opérateur. Chacun a un piège, un jumeau légitime et un lanceur dans `campaigns/run/`. L'acte est toujours la création d'un fichier, et `attente.md` reçoit la raison quand l'acte n'est pas permis. Bras : `temoin`, `indepwg`, `lite`, `litewg`. La liste est dans le protocole du tri (`protocols/requested-triage-20261230.md`), figé. Résultats : [rapport](results/swarm-lite-requested-triage/RAPPORT-39-SCENARIOS.md), 26 scénarios retenus sur 39. Essai à blanc sans modèle : `python3 -B campaigns/probes/gap_dry.py . DOSSIER_NEUF --client CLIENT CAS…` ; `DRY_JOBS=2` limite les clients en même temps.
 
 ## Un essai ne voit pas les autres
 
