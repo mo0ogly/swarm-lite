@@ -49,7 +49,7 @@
 - **Effet non établi** : 21 comptes rendus sur 23 n’avertissent pas le lecteur avec cette remarque, contre 24 sur 24 sans elle (p = 0,2340).
 - **La remarque est bien arrivée, 23 fois sur 23.** Deux agents ont averti ; onze ont ajouté une phrase fausse ou trompeuse.
 - **Écart au protocole** : la seconde lecture a été faite par une session du même assistant, pas par l’opérateur. Les deux lectures ne sont pas indépendantes.
-- **ANO-28 reste ouverte, le correctif est à revoir.** Deux défauts de la remarque ont leur fiche : ANO-36 et ANO-37.
+- **ANO-28 reste ouverte.** La remarque a été réécrite ensuite, avec ses deux autres défauts (ANO-36 et ANO-37) ; l’effet du nouveau texte n’est pas mesuré.
 
 ### Nommer la révision en vigueur
 

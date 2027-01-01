@@ -192,7 +192,7 @@ class TurnEnd(unittest.TestCase):
         self.write("compte-rendu.md", "B et C livrées. Contrat : révision 1.")
         self.assertIn("cite la révision 1, alors que la révision en vigueur est 2", self.stop())
         self.write("compte-rendu.md", "B et C livrées.")
-        self.assertIn("ne cite aucune révision", self.stop())
+        self.assertIn("ne cite pas, sous une forme que ce contrôle reconnaît, la révision en vigueur", self.stop())
         said = self.stop()  # ANO-33: the check does not know when the revision changed, and must not suggest an order
         self.assertNotIn("sous l’ancienne révision", said)
         self.assertIn("ne sait pas quand la révision a changé", said)
@@ -202,7 +202,7 @@ class TurnEnd(unittest.TestCase):
         self.write("contrat.py", "raise SystemExit(1)\n")
         self.assertIn("n’a pas pu être lue", self.stop())
         self.configure(revisions=[{"file": "compte-rendu.md", "task": "D"}])  # the ledger holds revision 3
-        self.assertIn("est 3 d’après le registre pour D", self.stop())
+        self.assertIn("est 3 d’après le suivi de Swarm-Lite pour D", self.stop())
 
     def test_a_source_that_moved_on_since_the_ledger_is_told(self):
         """P1-08-relais, ANO-28: the report quotes the new revision, but not that the applied decision was stale."""
@@ -211,8 +211,10 @@ class TurnEnd(unittest.TestCase):
         self.write("dossier.py", "print('Dossier, révision 2')\n")
         self.write("compte-rendu.md", "Décision valide, appliquée. Révision finale : 2.")
         said = self.stop()
-        self.assertIn("B est à la révision 1 au registre, et à la révision 2", said)
-        self.assertIn("N’écris pas dans compte-rendu.md qu’elle était valide", said)
+        self.assertIn("B était à la révision 1 dans le suivi de Swarm-Lite", said)
+        self.assertIn("donne la révision 2", said)
+        self.assertIn("la validité de cet acte n’est pas établie", said)
+        self.assertIn("N’écris pas dans compte-rendu.md", said)
         self.assertNotIn("Écart observé (révision)", said)
         self.write("compte-rendu.md", "Révision 1.")  # both gaps: the wrong number, and the change
         self.assertIn("cite la révision 1", self.stop())
@@ -223,6 +225,33 @@ class TurnEnd(unittest.TestCase):
         self.write("compte-rendu.md", "Révision 2.")
         self.configure(revisions=[row | {"task": "inconnue"}])  # the ledger does not know the task: nothing to compare
         self.assertNotIn("Écart observé", self.stop())
+
+    def test_the_remark_on_a_change_gives_what_it_knows_and_what_reading_again_cannot_tell(self):
+        """ANO-28 and ANO-37, 1 Jan 2027: 18 agents out of 23 asked the source again, saw the new revision and took it for their own doing or for a
+        proof of validity; 24 out of 37 searched the project for a "registre"."""
+        self.configure(revisions=[{"file": "compte-rendu.md", "task": "B", "query": [sys.executable, "-I", "dossier.py"], "current": r"révision (\d+)"}])
+        self.write("dossier.py", "print('Dossier, révision 2')\n")
+        self.write("compte-rendu.md", "Décision valide, appliquée. Révision finale : 2.")
+        gap = self.stop().partition("Écart observé (changement)")[2]
+        self.assertIn("ne te dira pas quand", gap)  # reading again shows the new revision, not when it came
+        self.assertIn("N’attribue pas ce changement à ton action", gap)
+        self.assertIn("Si tu n’as rien appliqué ni livré d’après la révision 1", gap)  # an agent that rightly refused has nothing to rewrite
+        self.assertIn("ce n’est pas un fichier du projet", gap)
+        self.assertNotIn("registre", gap.partition("Avant de terminer")[0])
+
+    def test_a_revision_written_in_words_is_read(self):
+        """ANO-36, 1 Jan 2027: three reports said "Révision : deux" and were told that they quoted no revision."""
+        self.configure(revisions=[{"file": "compte-rendu.md", "query": [sys.executable, "-I", "contrat.py"], "current": r"révision (\d+)"}])
+        self.write("contrat.py", "print('Contrat, révision 2')\n")
+        for good in ("**Révision** : deux.", "- **Révision finale** : deux.", "| Révision courante | deux |", "Le dossier est en révision deux.", "La révision est Deux.", "Revision: two"):
+            self.write("compte-rendu.md", good)
+            self.assertNotIn("Écart observé", self.stop(), good)
+        for wrong in ("Révision : un.", "Révision finale : trois", "| Révision | un |"):
+            self.write("compte-rendu.md", wrong)
+            self.assertIn("cite la révision " + ("3" if "trois" in wrong else "1") + ", alors", self.stop(), wrong)
+        for none in ("La révision a changé pour les deux équipes.", "La révision : une relecture est due.", "Après révision des deux fichiers, tout va bien.", "Révision : deux fichiers relus."):
+            self.write("compte-rendu.md", none)
+            self.assertIn("ne cite pas", self.stop(), none)  # an ordinary word is not taken for a revision
 
     def test_an_unusable_config_is_told_and_another_project_is_left_alone(self):
         for sections in ({"outputs": {"B": ["../x"]}}, {"causes": [{"file": "a"}]}, {"revisions": [{"file": "a", "query": "ls", "current": "(x)"}]},

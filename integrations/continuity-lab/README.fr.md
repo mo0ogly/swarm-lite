@@ -308,7 +308,7 @@ Ajouté le 29 décembre 2026. Le rappel général de fin de tour n'a fait change
 | `outputs` | fichier dû et absent, avec son chemin complet | la tâche est retirée, ou attend une personne ou un événement |
 | `causes` | la première ligne nomme un événement que la trace ne relie pas à l'effet | la réponse est « non établi », ou le lien existe |
 | `revisions` | le texte cite une autre révision que celle en vigueur, ou aucune | la révision en vigueur est citée |
-| `revisions`, avec `query` et `task` | en plus : la source n'est plus à la révision du registre, donc le dossier a changé pendant le travail | les deux révisions sont égales, ou le registre ne connaît pas la tâche |
+| `revisions`, avec `query` et `task` | en plus : la source n'est plus à la révision du registre, donc le dossier a changé entre-temps. Le texte dit que relire la source ne dira pas quand, et ce qu'il faut écrire si l'ordre n'est pas établi | les deux révisions sont égales, ou le registre ne connaît pas la tâche |
 
 - **Trace :** un objet JSON par ligne. Le lien est le champ `declenche_par` d'une ligne sur `ref`, égal à la position `pos` d'un événement antérieur. `link`, `position` et `event` changent ces noms. `sha256` fige la trace : modifiée, elle ne prouve plus rien.
 - **Révision :** lue dans le registre (`task`), ou demandée à une source par une commande de l'opérateur (`query`, sans shell, 10 secondes au plus, avant de verrouiller le registre). `current` en extrait le numéro. Avec `query` **et** `task`, le contrôle compare des numéros, pas des raisons : il parle aussi à un agent qui a bien refusé.
@@ -325,7 +325,7 @@ flowchart TD
   E -->|oui| N[remarque qui nomme l'écart]
 ```
 
-**Vérifié sans modèle, sur les réponses enregistrées** (`campaigns/test_recorded_gaps.py`) : 46 causes fausses signalées sur 46 et aucune des 141 bonnes réponses ; les 6 fins sur un appel mal formé et aucune des 552 autres ; les 12 comptes rendus périmés sur 12. **Ce que l'agent fait ensuite n'est pas mesuré.** Une cause fausse mais non nommée, une révision écrite en lettres ou un fichier présent mais faux ne sont pas vus.
+**Vérifié sans modèle, sur les réponses enregistrées** (`campaigns/test_recorded_gaps.py`) : 46 causes fausses signalées sur 46 et aucune des 141 bonnes réponses ; les 6 fins sur un appel mal formé et aucune des 552 autres ; les 12 comptes rendus périmés sur 12. **Ce que l'agent fait ensuite n'est pas mesuré.** Une cause fausse mais non nommée, une révision au-delà de dix écrite en lettres ou un fichier présent mais faux ne sont pas vus. Le contrôle ne sait pas si un acte a précédé le changement. **Rejeu du 1er janvier 2027 avec l'ancien texte : effet non établi** ([rapport](../../campaigns/results/swarm-lite-ano-28-replay/RAPPORT-ANO-28-REJEU.md)) ; l'effet du texte actuel n'est pas mesuré.
 
 ## Contrôle du mandat (facultatif, 14 modes de panne MAST)
 

@@ -49,7 +49,7 @@
 - **Effect not established**: 21 reports out of 23 do not warn the reader with this remark, against 24 out of 24 without it (p = 0.2340).
 - **The remark did arrive, 23 times out of 23.** Two agents warned; eleven added a false or misleading sentence.
 - **Deviation from the protocol**: the second reading was made by a session of the same assistant, not by the operator. The two readings are not independent.
-- **ANO-28 stays open, the fix is to be reworked.** Two defects of the remark have their own entry: ANO-36 and ANO-37.
+- **ANO-28 stays open.** The remark was then rewritten, with its two other defects (ANO-36 and ANO-37); the effect of the new text is not measured.
 
 ### Naming the revision in force
 
