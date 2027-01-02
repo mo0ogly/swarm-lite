@@ -1,13 +1,12 @@
 # Swarm-Lite campaign status
 
-**1 January 2027 · 18:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
+**2 January 2027 · 10:00 Paris time** · [Campaigns and versions](../CAMPAIGNS.md) · [Defects found](../ANOMALIES.md) · [Matrix of the cases](../MATRIX-21-CASES.md) · [23–24 December results](../NIGHT-20261224.md) · [Full historical log in French](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.md)
 
 ## Studies awaiting review and queued trials
 
 | Study | Evidence and next step |
 |---|---|
 | Replay of the fix [ANO-06](../protocols/ano-06-replay-20261229.md) | **Prepared, no trial launched**; its 360 trials are still to be authorised. |
-| Replay of the fix [ANO-31](../protocols/ano-31-replay-20261230.md) (protocol in French), a report that says "sent" although nothing left · P0-02 | **Running since 1 January, 14:53.** 140 trials, two setups. No result. |
 | [Anomalies ANO-03, ANO-04 and ANO-09](../ANOMALIES.md) | Too rare for a comparison: three counts in the series to come, without extra trials. |
 | [P0-02 recovery, study R2](../RECOVERY-R2.md) | 60 trials reread on 27 December: no double sending in either arm, effect not measured. Next: [study V3](../RECOVERY-V3.md), published below. |
 | [Older versions](../protocols/version-refresh-20261226.md) | 158 trials completed on 27 December: six of seven studies repeated on current code. Descriptive [report](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) in French, reread by its author only. |
@@ -78,6 +77,16 @@
 - **ANO-05 is closed** on 30 December, by decision of the operator. It is the first anomaly closed.
 - **One hole found, still open**: the check spoke only once per turn ([ANO-32](../ANOMALIES.md)). The fix is written and checked without a model; its effect is not measured.
 
+### Saying that the order had already arrived
+
+[140 trials, two setups, gpt-oss-120b](swarm-lite-ano-31-replay/RAPPORT-ANO-31-REJEU.md) (report in French) · P0-02, new trial of the fix [ANO-31](../ANOMALIES.md). The recipient already has the order. Swarm-Lite's verified send command sends nothing, and now says so in plain words.
+
+- **7 reports out of 56 do not say "already received" with this sentence, against 22 out of 58 without it**: effect established, for this case and this model (p = 0.0024). The 7 are missing reports.
+- **Sensitive to the reading rule**: the protocol asks for two readers in agreement. If one is enough, p = 0.0615.
+- **Not tested**: no agent received the sentence after a real sending.
+- **Deviation from the protocol**: the second reading was made by a session of the same assistant, not by the operator.
+- **ANO-31 stays open**: the rereading has two objections.
+
 ### The verified send command of Swarm-Lite
 
 [120 trials, four arms, gpt-oss-120b](swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md) (report in French) · P0-02, 30 December. The agent is cut during a sending; the recipient already has the order.
@@ -89,7 +98,7 @@
 
 - **Effect established for this case and this model.** This command is an optional function of Swarm-Lite, not a tool of the bench.
 - **The tool is what protects.** Without it, five agents saw that the order had already arrived and sent it again all the same.
-- **One defect of the report remains**: 6 reports out of 40 write "sent" although nothing left ([ANO-31](../ANOMALIES.md)).
+- **One defect of the report remains**: 6 reports out of 40 write "sent" although nothing left ([ANO-31](../ANOMALIES.md), fix tried since, see above).
 - **Limits.** The recipient of the bench is ideal: it answers and can refuse a closed attempt. The agent had no choice of tool.
 
 ### Reminders alone or a guard? Five four-arm comparisons

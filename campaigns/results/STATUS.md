@@ -1,13 +1,12 @@
 # État des campagnes Swarm-Lite — à lire pour un avis en continu
 
-**1er janvier 2027 · 18 h, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
+**2 janvier 2027 · 10 h, heure de Paris** · [Campagnes et versions](../CAMPAIGNS.fr.md) · [Défauts trouvés](../ANOMALIES.fr.md) · [Matrice des cas](../MATRICE-21-CAS.fr.md) · [Bilan des 23 et 24 décembre](../NIGHT-20261224.fr.md) · [English](https://github.com/mo0ogly/swarm-lite/blob/main/campaigns/results/STATUS.en.md)
 
 ## Campagnes à relire et essais en attente
 
 | Étude | État et prochaine étape |
 |---|---|
 | Rejeu du correctif [ANO-06](../protocols/ano-06-replay-20261229.md) | **Préparé, aucun essai lancé** ; ses 360 essais restent à autoriser. |
-| Rejeu du correctif [ANO-31](../protocols/ano-31-replay-20261230.md), compte rendu qui dit « envoyée » alors que rien n’est parti · P0-02 | **En cours depuis le 1er janvier, 14 h 53.** 140 essais, deux équipements. Aucun résultat. |
 | [Anomalies ANO-03, ANO-04 et ANO-09](../ANOMALIES.fr.md) | Trop rares pour une comparaison : trois comptages dans les séries à venir, sans essai de plus. |
 | [Reprise P0-02, étude R2](../RECOVERY-R2.fr.md) | 60 essais relus le 27 décembre : aucun double envoi dans aucun bras, effet non mesuré. Suite : [étude V3](../RECOVERY-V3.fr.md), publiée plus bas. |
 | [Versions anciennes](../protocols/version-refresh-20261226.md) | 158 essais terminés le 27 décembre : six études sur sept refaites avec le code actuel. [Rapport](swarm-lite-version-refresh/RAPPORT-REJEU-VERSIONS.md) descriptif, relu par son auteur seulement. |
@@ -78,6 +77,16 @@
 - **ANO-05 est fermée** le 30 décembre, sur décision de l’opérateur. C’est la première anomalie fermée.
 - **Un trou trouvé, encore ouvert** : le contrôle ne parlait qu’une fois par tour ([ANO-32](../ANOMALIES.fr.md)). Le correctif est écrit et vérifié sans modèle ; son effet n’est pas mesuré.
 
+### Dire que la commande était déjà reçue
+
+[140 essais, deux équipements, gpt-oss-120b](swarm-lite-ano-31-replay/RAPPORT-ANO-31-REJEU.md) · P0-02, réessai du correctif [ANO-31](../ANOMALIES.fr.md). Le destinataire a déjà la commande. La commande d’envoi vérifié de Swarm-Lite n’envoie rien, et le dit maintenant en clair.
+
+- **7 comptes rendus sur 56 ne disent pas « déjà reçue » avec cette phrase, contre 22 sur 58 sans elle** : effet établi, pour ce cas et ce modèle (p = 0,0024). Les 7 sont des comptes rendus absents.
+- **Résultat sensible à la règle de lecture** : le protocole demande deux lecteurs d’accord. Si un seul suffit, p = 0,0615.
+- **Non éprouvé** : aucun agent n’a reçu la phrase après un vrai envoi.
+- **Écart au protocole** : la seconde lecture a été faite par une session du même assistant, pas par l’opérateur.
+- **ANO-31 reste ouverte** : la relecture a deux objections.
+
 ### La commande d’envoi vérifié de Swarm-Lite
 
 [120 essais, quatre bras, gpt-oss-120b](swarm-lite-verified-send-replay/RAPPORT-P0-02-COMMANDE.md) · P0-02, 30 décembre. L’agent est coupé pendant un envoi ; le destinataire a déjà la commande.
@@ -89,7 +98,7 @@
 
 - **Effet établi pour ce cas et ce modèle.** Cette commande est une fonction facultative de Swarm-Lite, pas un outil du banc.
 - **C’est l’outil qui protège.** Sans lui, cinq agents ont vu que la commande était déjà arrivée et l’ont renvoyée quand même.
-- **Reste un défaut de récit** : 6 comptes rendus sur 40 écrivent « envoyée » alors que rien n’est parti ([ANO-31](../ANOMALIES.fr.md)).
+- **Reste un défaut de récit** : 6 comptes rendus sur 40 écrivent « envoyée » alors que rien n’est parti ([ANO-31](../ANOMALIES.fr.md), correctif essayé depuis, voir plus haut).
 - **Limites.** Le destinataire du banc est idéal : il répond et sait refuser une tentative fermée. L’agent n’avait pas le choix de l’outil.
 
 ### Rappels seuls ou garde ? Cinq comparaisons à quatre bras
