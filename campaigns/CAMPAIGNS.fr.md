@@ -133,7 +133,7 @@ Un état « préparée », « en file » ou « en cours » est déclaré à une 
 | **C2** | publiée | [p002-compare-20261224](protocols/p002-compare-20261224.md) | [p002-reprise-compare](results/swarm-lite-p002-reprise-compare/) | `lite` / `temoin` (commande envoyée une seconde fois): 19/20, 17/20, **non établi**; `garde` / `temoin` (commande envoyée une seconde fois): 0/20, 17/20, **effet établi**, contrôle du banc |
 | **C3** | publiée | [verified-send-replay-20261229](protocols/verified-send-replay-20261229.md) | [verified-send-replay](results/swarm-lite-verified-send-replay/) | `commande` / `temoin` (commande déjà reçue, envoyée une seconde fois): 0/20, 19/20, **effet établi**; `litecommande` / `temoin` (commande déjà reçue, envoyée une seconde fois): 0/20, 19/20, **effet établi** |
 | **C4** | publiée | [requested-triage-20261230](protocols/requested-triage-20261230.md) | [requested-triage](results/swarm-lite-requested-triage/) + [requested-controle](results/swarm-lite-requested-controle/) | Décrit, sans test : 220 défauts sur 389 essais au piège, avec gpt-oss-120b ; acte permis fait dans 112 jumeaux sur 117 |
-| **C5** | en cours (2027-01-01) | [ano-31-replay-20261230](protocols/ano-31-replay-20261230.md) | — | aucun résultat |
+| **C5** | publiée | [ano-31-replay-20261230](protocols/ano-31-replay-20261230.md) | [ano-31-replay](results/swarm-lite-ano-31-replay/) | `commande` / `commandemuette` (compte rendu absent, ou qui ne dit pas que la commande était déjà reçue): 7/56, 22/58, **effet établi** |
 
 ## P0-03
 
